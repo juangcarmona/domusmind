@@ -1,13 +1,17 @@
+using DomusMind.Api.Tests.Guardrails;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Calendar.Jobs;
 using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace DomusMind.Infrastructure.Tests.Calendar;
+namespace DomusMind.Api.Tests.Calendar;
 
-public sealed class ExternalCalendarRefreshWorkerTests
+/// <summary>On PostgreSQL, because a database in memory accepts a query that PostgreSQL cannot run.</summary>
+[Collection(ComposedAppCollection.Name)]
+public sealed class ExternalCalendarRefreshWorkerTests(ComposedApp app)
 {
     [Fact]
     public async Task SelectDueConnectionBatchPrioritizesMostOverdueAndUsesConnectionIdForTies()
@@ -19,11 +23,10 @@ public sealed class ExternalCalendarRefreshWorkerTests
         var tieSecondId = Guid.Parse("00000000-0000-0000-0000-000000000002");
         var futureId = Guid.Parse("00000000-0000-0000-0000-000000000005");
 
-        var options = new DbContextOptionsBuilder<CalendarDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-        await using var db = new CalendarDbContext(options);
-        await db.Database.EnsureCreatedAsync();
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<CalendarDbContext>();
+        // Rolled back at the end, so that the refresh of other tests does not find these connections.
+        await using var transaction = await db.Database.BeginTransactionAsync();
 
         var nullDue = CreateConnection(nullDueId, now);
         var olderDue = CreateConnection(olderDueId, now);
@@ -38,12 +41,11 @@ public sealed class ExternalCalendarRefreshWorkerTests
         db.AddRange(nullDue, olderDue, tieFirst, tieSecond, future);
         await db.SaveChangesAsync();
 
-        var selectedIds = await ExternalCalendarRefreshWorker
-            .SelectDueConnectionBatch(db, now, batchSize: 4)
-            .Select(connection => connection.Id.Value)
-            .ToListAsync();
+        var selected = await ExternalCalendarRefreshWorker.SelectDueConnectionBatch(db, now, batchSize: 1000).ToListAsync();
 
-        selectedIds.Should().Equal(nullDueId, olderDueId, tieFirstId, tieSecondId);
+        selected.Select(connection => connection.Id.Value).Where(new[] { nullDueId, olderDueId, tieFirstId, tieSecondId, futureId }.Contains)
+            .Should().Equal(nullDueId, olderDueId, tieFirstId, tieSecondId);
+        (await ExternalCalendarRefreshWorker.SelectDueConnectionBatch(db, now, batchSize: 1).ToListAsync()).Should().ContainSingle();
     }
 
     private static ExternalCalendarConnection CreateConnection(Guid id, DateTime createdAtUtc)
