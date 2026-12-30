@@ -1,0 +1,39 @@
+using System.Text.Json.Serialization;
+
+namespace DomusMind.Node.Protocol;
+
+/// <summary>Separate, disabled-by-default preparation contract; diagnosis v1 is unchanged.</summary>
+public static class RepositoryPreparationProtocol
+{
+    public const int Version = 1;
+    public const string Profile = "suricata-repository-v1";
+    public const int MaximumFiles = 32;
+    public const int MaximumFileBytes = 16384;
+    public const int MaximumSourceBytes = MaximumFiles * MaximumFileBytes;
+    public const long WorkspaceBytes = 8 * 1024 * 1024;
+    public const int WorkspaceInodes = 256;
+    public const int MaximumRetained = 16;
+}
+
+public sealed record RepositorySourceFile(string Path, string Content);
+
+/// <summary>Administrator-enrolled immutable export, never a request-selected host path or clone URL.</summary>
+public sealed record RepositorySourceSnapshot(int Version, Guid WorkspaceId, string RepositoryFullName, long RepositoryId,
+    string BaseRevision, string TestRecipeId, string TestRecipeSha256, string[] AllowedPaths, RepositorySourceFile[] Files);
+
+public sealed record PreparedFileChange(string Path, string Kind, string? BeforeSha256, string? AfterSha256,
+    string? Before, string? After);
+
+/// <summary>Only the trusted test runner can supply this observation. Engine claims belong elsewhere.</summary>
+public sealed record PreparationTestObservation(string RecipeSha256, string Outcome, int? ExitCode,
+    DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt, string? OutputSha256);
+
+public sealed record RepositoryPreparationArtifact(int Version, Guid ExecutionId, Guid WorkspaceId, string RepositoryFullName,
+    long RepositoryId, string BaseRevision, string SourceSha256, string Profile, string[] AllowedPaths,
+    PreparedFileChange[] Changes, string[] UntrackedPaths, PreparationTestObservation Test, string? UnverifiedEngineClaims);
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, RespectRequiredConstructorParameters = true)]
+[JsonSerializable(typeof(RepositorySourceSnapshot))]
+[JsonSerializable(typeof(RepositoryPreparationArtifact))]
+public sealed partial class RepositoryPreparationJson : JsonSerializerContext;
