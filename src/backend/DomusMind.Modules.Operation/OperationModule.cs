@@ -56,6 +56,7 @@ public static class OperationModule
         services.TryAddScoped<IOperatorAgentGate, AuthorityOperatorAgentGate>();
         services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogCommitParticipant, OperationEventCommitParticipant>();
         services.AddScoped<IConfirmedRepositoryPreparations, ConfirmedRepositoryPreparations>();
+        services.AddScoped<IRepositoryPreparationAuthority, RepositoryPreparationAuthority>();
         services.AddScoped<OperatorRepositoryAccess>();
         services.AddScoped<ICommandHandler<ReportRepositoryAvailability.Command, Done>, ReportRepositoryAvailability.Handler>();
         services.AddScoped<OperatorNodeReadAccess>();

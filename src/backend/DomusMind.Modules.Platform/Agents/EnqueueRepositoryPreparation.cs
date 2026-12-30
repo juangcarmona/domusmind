@@ -8,14 +8,14 @@ using DomusMind.Modules.Platform.Queue;
 namespace DomusMind.Modules.Platform.Agents;
 
 /// <summary>The persisted confirmation event is the only queue trigger. It carries no private instruction body.</summary>
-internal sealed class EnqueueRepositoryPreparation(WorkQueue queue, IConfirmedRepositoryPreparations preparations)
+internal sealed class EnqueueRepositoryPreparation(WorkQueue queue, IConfirmedRepositoryPreparations? preparations = null)
     : IDomainEventHandler<RepositoryPreparationConfirmed>
 {
     internal sealed record Payload(Guid Owner, Guid Node, Guid Revision, Guid PreparationId, string SpecificationDigest, string Text);
 
     public async Task Handle(RepositoryPreparationConfirmed e, CancellationToken ct)
     {
-        var preparation = await preparations.ReadAsync(e.PreparationId, ct)
+        var preparation = (preparations is null ? null : await preparations.ReadAsync(e.PreparationId, ct))
             ?? throw new InvalidOperationException("Confirmed preparation is unavailable.");
         if (preparation.RootWorkId != e.RootWorkId || preparation.OwnerAccountId != e.OwnerAccountId
             || preparation.NodeId != e.NodeId || preparation.ProfileRevision != e.ProfileRevision

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using DomusMind.Agents.Contracts;
+using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
@@ -19,8 +20,9 @@ internal sealed class OperatorNodeOptions
 }
 
 /// <summary>The configured owner/profile/node tuple is the first operator-owned agent instance (BR-OPERATOR-NODE-DIAGNOSIS).</summary>
-internal sealed class OperatorNodeAdmission(IPlatformOperators operators, IOptionsMonitor<OperatorNodeOptions> options,
-    WorkQueue queue, TimeProvider clock, IOperatorNodeAccess? nodes = null, IOperatorNodeExecutionAccess? executions = null)
+internal sealed partial class OperatorNodeAdmission(IPlatformOperators operators, IOptionsMonitor<OperatorNodeOptions> options,
+    WorkQueue queue, TimeProvider clock, IOperatorNodeAccess? nodes = null, IOperatorNodeExecutionAccess? executions = null,
+    IRepositoryOperatorProfile? repositoryProfile = null, IRepositoryPreparationAuthority? repositoryAuthority = null)
 {
     internal sealed record Payload(Guid Owner, Guid Node, Guid Revision, string Text);
     internal static string Write(Payload value) => JsonSerializer.Serialize(value);
@@ -44,6 +46,7 @@ internal sealed class OperatorNodeAdmission(IPlatformOperators operators, IOptio
 
     public async Task<AgentDerivation> AuthorizeAsync(WorkItem item, int generation, CancellationToken ct)
     {
+        if (item.Kind == RepositoryPreparationWork.Kind) return await AuthorizePreparationAsync(item, generation, ct);
         var payload = Read(item.Payload);
         var isolated = item.Kind == IsolatedNodeWork.Kind;
         if (item.Kind is not (OperatorNodeWork.Kind or IsolatedNodeWork.Kind) || item.Agent != OperatorNodeWork.Agent || item.Id.Value != item.RootId
