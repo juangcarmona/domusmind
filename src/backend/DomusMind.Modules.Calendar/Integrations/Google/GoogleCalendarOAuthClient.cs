@@ -70,14 +70,6 @@ internal sealed class GoogleCalendarOAuthClient(HttpClient client, IOptions<Goog
         return tokens?.AccessToken;
     }
 
-    internal async Task RevokeAsync(string refreshToken, CancellationToken ct)
-    {
-        using var form = new FormUrlEncodedContent(new Dictionary<string, string> { ["token"] = refreshToken });
-        using var response = await client.PostAsync("https://oauth2.googleapis.com/revoke", form, ct);
-        if (response.StatusCode != HttpStatusCode.BadRequest)
-            response.EnsureSuccessStatusCode();
-    }
-
     private async Task<Tokens?> PostTokensAsync(Dictionary<string, string> values, CancellationToken ct)
     {
         values["client_id"] = options.Value.ClientId!;

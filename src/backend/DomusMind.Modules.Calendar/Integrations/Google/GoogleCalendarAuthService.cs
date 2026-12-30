@@ -97,18 +97,10 @@ internal sealed class GoogleCalendarAuthService(
 
     public async Task RevokeAsync(Guid connectionId, CancellationToken cancellationToken)
     {
-        var disconnected = Connections(connectionId).Where(row => row.Status == ExternalCalendarConnectionStatus.Disconnected);
-        var encrypted = await disconnected.Select(row => EF.Property<string?>(row, "EncryptedRefreshToken"))
-            .SingleOrDefaultAsync(cancellationToken);
-        if (encrypted is null)
-            return;
-
-        var cleared = await disconnected.Where(row => EF.Property<string?>(row, "EncryptedRefreshToken") == encrypted)
+        await Connections(connectionId).Where(row => row.Status == ExternalCalendarConnectionStatus.Disconnected)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(row => EF.Property<string?>(row, "EncryptedRefreshToken"), (string?)null)
                 .SetProperty(row => EF.Property<string?>(row, "GrantedScopes"), (string?)null), cancellationToken);
-        if (cleared == 1 && Unprotect(_refreshTokens, encrypted) is { } refresh)
-            await oauth.RevokeAsync(refresh, cancellationToken);
     }
 
     private IQueryable<ExternalCalendarConnection> Connections(Guid connectionId) => db.Set<ExternalCalendarConnection>()
