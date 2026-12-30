@@ -31,6 +31,7 @@
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Chats\DomusMind.Modules.Chats.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Chats.Contracts\DomusMind.Modules.Chats.Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Api\DomusMind.Api.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Agents.Host\DomusMind.Agents.Host.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Application\DomusMind.Application.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Contracts\DomusMind.Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Languages\DomusMind.Modules.Languages.csproj" />
