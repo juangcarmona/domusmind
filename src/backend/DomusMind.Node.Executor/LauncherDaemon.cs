@@ -89,6 +89,11 @@ internal static class LauncherDaemon
         if (bytes is null || bytes.Length > 65536) return;
         var message = JsonSerializer.Deserialize(bytes, LocalExecutionJson.Default.LocalExecutionMessage);
         if (message is null || message.Version != NodeExecutionProtocol.Version) return;
+        if (message.Profile == RepositoryApplicationProtocol.Profile)
+        {
+            await ApplicationLauncher.HandleAsync(config, channel, message, ct);
+            return;
+        }
         if (message.Profile == RepositoryPreparationProtocol.Profile)
         {
             await RepositoryLauncher.HandleAsync(config, channel, message, ct);

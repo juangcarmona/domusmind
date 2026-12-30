@@ -94,7 +94,7 @@ public sealed class ApplicationInstallationTests
         File.ReadAllText(fixture.File).Should().Be("export const value = 1;\n");
     }
 
-    private static (RepositoryPreparationArtifact Artifact, RepositoryApplicationBinding Binding) Prepare(ApplicationInstallation installation)
+    internal static (RepositoryPreparationArtifact Artifact, RepositoryApplicationBinding Binding) Prepare(ApplicationInstallation installation)
     {
         var source = new RepositorySourceSnapshot(1, Guid.NewGuid(), installation.Target.RepositoryFullName, installation.Target.RepositoryId,
             installation.Target.BaseRevision, "node-test-v1", new string('c', 64), [installation.Target.SourcePath],
@@ -147,7 +147,7 @@ public sealed class ApplicationInstallationTests
         fixture.Config.Application!.Valid().Should().BeTrue();
     }
 
-    private sealed class Target : IDisposable
+    internal sealed class Target : IDisposable
     {
         internal string Root { get; } = Path.Combine("/tmp", "dm662-target-" + Guid.NewGuid().ToString("N"));
         internal string File => Path.Combine(Root, "src", "example.mjs");
