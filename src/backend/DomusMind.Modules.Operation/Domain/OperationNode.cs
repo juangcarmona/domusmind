@@ -16,4 +16,8 @@ internal sealed class OperationNode
     public string? ExecutionPolicyHash { get; set; }
     public DateTimeOffset? ExecutionSeenAt { get; set; }
     public bool ExecutionReady { get; set; }
+    public string? RepositoryWorkspaceJson { get; set; }
+    public string? RepositoryPolicyHash { get; set; }
+    public DateTimeOffset? RepositorySeenAt { get; set; }
+    public bool RepositoryReady { get; set; }
 }

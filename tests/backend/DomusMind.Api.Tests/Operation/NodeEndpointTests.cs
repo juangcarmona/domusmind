@@ -228,7 +228,7 @@ public sealed class NodeEndpointTests
         operatorEndpoints.Should().NotBeEmpty("an empty scan would pass vacuously");
         nodeEndpoints.Select(e => e.RoutePattern.RawText).Should().BeEquivalentTo(
             NodeRoutes.Enrol, NodeRoutes.Claim, NodeRoutes.Results,
-            NodeExecutionProtocol.AvailabilityPath, NodeExecutionProtocol.ClaimPath,
+            NodeExecutionProtocol.AvailabilityPath, NodeExecutionProtocol.ClaimPath, ReportRepositoryAvailability.Path,
             "/node/execution/v1/{id:guid}/heartbeat", "/node/execution/v1/{id:guid}/events",
             "/node/execution/v1/{id:guid}/artifact", "/node/execution/v1/{id:guid}/models",
             "/node/execution/v1/recovery", "/node/execution/v1/recovery/{id:guid}",

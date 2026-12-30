@@ -56,6 +56,8 @@ public static class OperationModule
         services.TryAddScoped<IOperatorAgentGate, AuthorityOperatorAgentGate>();
         services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogCommitParticipant, OperationEventCommitParticipant>();
         services.AddScoped<IConfirmedRepositoryPreparations, ConfirmedRepositoryPreparations>();
+        services.AddScoped<OperatorRepositoryAccess>();
+        services.AddScoped<ICommandHandler<ReportRepositoryAvailability.Command, Done>, ReportRepositoryAvailability.Handler>();
         services.AddScoped<OperatorNodeReadAccess>();
         services.AddScoped<IOperatorNodeAccess>(sp => sp.GetRequiredService<OperatorNodeReadAccess>());
         services.AddScoped<OperatorNodeExecutionAccess>();
@@ -269,6 +271,7 @@ public static class OperationModule
                 .WithTags("OperationNode");
             Enrol.MapEndpoint(nodeGroup);
             ReportExecutionAvailability.MapEndpoint(nodeGroup);
+            ReportRepositoryAvailability.MapEndpoint(nodeGroup);
             ClaimNodeExecution.MapEndpoint(nodeGroup);
             RenewNodeExecution.MapEndpoint(nodeGroup);
             ReportExecutionEvent.MapEndpoint(nodeGroup);

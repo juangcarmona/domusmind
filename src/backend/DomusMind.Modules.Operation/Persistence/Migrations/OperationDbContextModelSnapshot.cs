@@ -869,6 +869,24 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .HasColumnType("character varying(63)")
                         .HasColumnName("name");
 
+                    b.Property<string>("RepositoryPolicyHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("repository_policy_hash");
+
+                    b.Property<bool>("RepositoryReady")
+                        .HasColumnType("boolean")
+                        .HasColumnName("repository_ready");
+
+                    b.Property<DateTimeOffset?>("RepositorySeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("repository_seen_at");
+
+                    b.Property<string>("RepositoryWorkspaceJson")
+                        .HasMaxLength(16384)
+                        .HasColumnType("character varying(16384)")
+                        .HasColumnName("repository_workspace");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(20)

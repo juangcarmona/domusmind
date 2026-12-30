@@ -10,6 +10,20 @@ public sealed class RepositorySnapshotTests
         ["src/example.js", "test/example.test.js", "src/new.js"],
         [new("src/example.js", "export const value = 1;\n"), new("test/example.test.js", "// existing test\n")]);
 
+    [Fact]
+    public void Enrollment_metadata_contains_source_identity_and_hashes_without_private_source_bodies()
+    {
+        var source = Source();
+        var metadata = RepositorySnapshot.Metadata(source);
+        RepositoryWorkspaceRules.Valid(metadata).Should().BeTrue();
+        metadata.SourceSha256.Should().Be(RepositorySnapshot.Digest(source));
+        metadata.Files.Should().HaveCount(source.Files.Length);
+        var serialized = System.Text.Json.JsonSerializer.Serialize(metadata, RepositoryPreparationJson.Default.RepositoryWorkspaceMetadata);
+        serialized.Should().NotContain("export const").And.NotContain("existing test");
+        RepositoryWorkspaceRules.Valid(metadata with { AllowedPaths = [.. metadata.AllowedPaths, "SRC/EXAMPLE.js"] }).Should().BeFalse();
+        RepositoryWorkspaceRules.Valid(metadata with { Files = [metadata.Files[0], metadata.Files[0]] }).Should().BeFalse();
+    }
+
     [Theory]
     [InlineData("../outside")]
     [InlineData("/absolute")]

@@ -27,7 +27,14 @@ internal static class CapabilitySeeder
             + $"|memory={NodeExecutionProtocol.MemoryLimitBytes}|pids={NodeExecutionProtocol.ProcessLimit}"
             + $"|home={NodeExecutionProtocol.HomeLimitBytes}|tmp={NodeExecutionProtocol.TemporaryLimitBytes}"
             + $"|runtime={NodeExecutionProtocol.MaximumRuntimeSeconds}|lease={NodeExecutionProtocol.LeaseSeconds}"
-            + $"|model-alias={NodeExecutionProtocol.ModelAlias}|completion={NodeExecutionProtocol.MaximumCompletionTokens}|launcher=v1")
+            + $"|model-alias={NodeExecutionProtocol.ModelAlias}|completion={NodeExecutionProtocol.MaximumCompletionTokens}|launcher=v1"),
+        new(RepositoryPreparationProtocol.Profile, CapabilityKind.Execution, [],
+            $"linux-x64|{NodeExecutionProtocol.Engine}|{NodeExecutionProtocol.EngineVersion}|{NodeExecutionProtocol.EngineSha256}"
+            + $"|image={NodeExecutionProtocol.RuntimeImage}|network=none|model=core-local|cpu={NodeExecutionProtocol.CpuLimit}"
+            + $"|memory={NodeExecutionProtocol.MemoryLimitBytes}|pids={NodeExecutionProtocol.ProcessLimit}|runtime={NodeExecutionProtocol.MaximumRuntimeSeconds}"
+            + $"|lease={NodeExecutionProtocol.LeaseSeconds}|source-files={RepositoryPreparationProtocol.MaximumFiles}|file-bytes={RepositoryPreparationProtocol.MaximumFileBytes}"
+            + $"|workspace-bytes={RepositoryPreparationProtocol.WorkspaceBytes}|inodes={RepositoryPreparationProtocol.WorkspaceInodes}"
+            + $"|retained={RepositoryPreparationProtocol.MaximumRetained}|custody=v1|confirmation=exact-preparation|apply=denied")
     ];
 
     public static Task SeedAsync(OperationDbContext db, CancellationToken cancellationToken) =>

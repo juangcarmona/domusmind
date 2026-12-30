@@ -15,6 +15,7 @@ internal sealed class OperatorNodeOptions
     public Guid NodeId { get; set; }
     public Guid Revision { get; set; }
     public Guid IsolatedRevision { get; set; }
+    public Guid RepositoryRevision { get; set; }
 }
 
 /// <summary>The configured owner/profile/node tuple is the first operator-owned agent instance (BR-OPERATOR-NODE-DIAGNOSIS).</summary>

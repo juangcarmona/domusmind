@@ -34,6 +34,18 @@ public sealed record RepositoryPreparationArtifact(int Version, Guid ExecutionId
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, RespectRequiredConstructorParameters = true)]
+[JsonSerializable(typeof(RepositoryWorkspaceMetadata))]
+[JsonSerializable(typeof(RepositoryWorkspaceAvailability))]
 [JsonSerializable(typeof(RepositorySourceSnapshot))]
 [JsonSerializable(typeof(RepositoryPreparationArtifact))]
 public sealed partial class RepositoryPreparationJson : JsonSerializerContext;
+
+public sealed record RepositoryFileIdentity(string Path, string Sha256);
+
+/// <summary>Availability metadata only: no source body, host path, clone URL or authority grant.</summary>
+public sealed record RepositoryWorkspaceMetadata(int Version, Guid WorkspaceId, string RepositoryFullName, long RepositoryId,
+    string BaseRevision, string SourceSha256, string TestRecipeId, string TestRecipeSha256,
+    string[] AllowedPaths, RepositoryFileIdentity[] Files);
+
+public sealed record RepositoryWorkspaceAvailability(int ProtocolVersion, bool Ready, string Profile, string EngineVersion,
+    string EngineSha256, string PolicyHash, RepositoryWorkspaceMetadata? Workspace);

@@ -187,6 +187,6 @@ public sealed partial class OperationMigrationPostgreSqlTests
         await OperationModule.MigrateOperationAsync(provider, CancellationToken.None);
         await OperationModule.MigrateOperationAsync(provider, CancellationToken.None);
 
-        (await database.CountAsync("SELECT count(*) FROM operation.capabilities")).Should().Be(7);
+        (await database.CountAsync("SELECT count(*) FROM operation.capabilities")).Should().Be(8);
     }
 }

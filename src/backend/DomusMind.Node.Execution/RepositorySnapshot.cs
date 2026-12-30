@@ -36,9 +36,9 @@ public static class RepositorySnapshot
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         if (snapshot.Version != RepositoryPreparationProtocol.Version || snapshot.WorkspaceId == Guid.Empty
-            || snapshot.RepositoryId <= 0 || !RepositoryName(snapshot.RepositoryFullName)
+            || snapshot.RepositoryId <= 0 || !RepositoryWorkspaceRules.RepositoryName(snapshot.RepositoryFullName)
             || !Hex(snapshot.BaseRevision, 40) || !Hex(snapshot.TestRecipeSha256, 64)
-            || !SafeSegment(snapshot.TestRecipeId) || snapshot.TestRecipeId.Length > 80
+            || !RepositoryWorkspaceRules.SafeSegment(snapshot.TestRecipeId) || snapshot.TestRecipeId.Length > 80
             || snapshot.AllowedPaths is not { Length: > 0 and <= RepositoryPreparationProtocol.MaximumFiles }
             || snapshot.Files is not { Length: > 0 and <= RepositoryPreparationProtocol.MaximumFiles })
             throw new InvalidDataException("Invalid repository enrollment.");
@@ -72,15 +72,12 @@ public static class RepositorySnapshot
         catch (EncoderFallbackException ex) { throw new InvalidDataException("Source must be valid UTF-8 text.", ex); }
     }
 
-    public static bool SafeRelativePath(string? path) => path is { Length: > 0 and <= 120 }
-        && path.Split('/').All(SafeSegment);
+    public static bool SafeRelativePath(string? path) => RepositoryWorkspaceRules.SafeRelativePath(path);
+    public static bool Hex(string? value, int length) => RepositoryWorkspaceRules.Hex(value, length);
 
-    public static bool Hex(string? value, int length) => value is not null && value.Length == length
-        && value.All(c => char.IsAsciiDigit(c) || c is >= 'a' and <= 'f');
-
-    private static bool SafeSegment(string? value) => value is { Length: > 0 } && value[0] != '.'
-        && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.');
-
-    private static bool RepositoryName(string? value) => value is { Length: > 0 and <= 160 }
-        && value.Split('/') is [var owner, var repository] && SafeSegment(owner) && SafeSegment(repository);
+    public static RepositoryWorkspaceMetadata Metadata(RepositorySourceSnapshot snapshot) => new(
+        snapshot.Version, snapshot.WorkspaceId, snapshot.RepositoryFullName, snapshot.RepositoryId, snapshot.BaseRevision,
+        Digest(snapshot), snapshot.TestRecipeId, snapshot.TestRecipeSha256, [.. snapshot.AllowedPaths],
+        snapshot.Files.Select(file => new RepositoryFileIdentity(file.Path,
+            Convert.ToHexStringLower(SHA256.HashData(Utf8.GetBytes(file.Content))))).ToArray());
 }
