@@ -43,7 +43,7 @@ Telegram may reset update numbering after a long idle period; do not infer missi
 
 The proposed Product Change `CHG-TELEGRAM-EXPLICIT-DIRECT-READS` records the replacement for the outage example and the proposed private-calendar clarification.
 
-<!-- pdac:cite id="BR-DIRECT-READS-WITHOUT-AGENTS" digest="sha256:a124370a89f73ff092d68fceb5482c7b289b968b47470dbaf138b7062122e726" -->
+<!-- pdac:cite id="BR-DIRECT-READS-WITHOUT-AGENTS" digest="sha256:916f9dbf2e903d77dec5ef2886272f04166bde59cd82ceb8c716b65e622fb3d7" -->
 
 ## Publish a local occurrence
 

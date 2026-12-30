@@ -46,14 +46,13 @@ Every person in the conversation is a known, linked member. The member may read 
 - A detail is still missing: the agent asks, and the same person answers by replying.
 - The member asks for a change: UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION applies.
 - The member asks about a day, or about the Agenda without a day: the agent gives the complete day in the form it finds most useful, by time or by person, and may add what matters in the next days. A member with nothing scheduled is free.
-- The member asks about their own day in a one-person conversation: it includes their connected calendars. In a group, it includes only details every recipient may see.
+- The member asks about their own day: it includes all their connected calendars.
 - The member asks about somebody else or the whole household: personal calendars appear only as busy time.
 - Someone in the conversation may not read part of the answer: that part is left out, and the member is told that they can ask in Chats.
 
 ## Failure Conditions
 
 - Interpretation is unavailable: the bot explains this and shows direct Agenda and shared-list controls.
-
 - The information does not answer the question: the product says so and invents nothing.
 - The people in the conversation cannot be confirmed: the bot explains that it is paused and gives no household information.
 - A definite sending failure may be retried with the same result within policy; an uncertain one is not sent again automatically.

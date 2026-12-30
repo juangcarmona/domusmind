@@ -11,7 +11,7 @@ applies-to:
 
 ## Rule
 
-A member MUST be able to read the household Agenda and shared lists, in the web app and in Telegram, while agents, search or models are unavailable. The product MUST say that a request needing interpretation is unavailable. It MUST NOT present that as an empty answer.
+A member MUST be able to read the household Agenda and shared lists, in the web app and in Telegram, while agents, search or models are unavailable. The product MUST say that a request needing interpretation is unavailable. It MUST NOT present that as an empty answer. In Telegram, explicit commands and buttons open today’s Agenda, tomorrow’s Agenda and shared lists. A free-text request that cannot be interpreted shows those controls.
 
 ## Rationale
 
@@ -19,7 +19,7 @@ The family needs today's plan most when something else has failed.
 
 ## Examples
 
-- The specialist agents are down. "@bot qué toca hoy" still returns today's Agenda.
+- The models are down. The member taps Today's Agenda and receives today's shared Agenda.
 - "Añade 2 litros de leche" receives a clear "not available now" and changes nothing. The member can still add it in the web app.
 
 ## Exceptions
