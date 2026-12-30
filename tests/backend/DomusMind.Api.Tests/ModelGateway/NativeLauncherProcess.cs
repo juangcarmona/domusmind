@@ -19,7 +19,8 @@ internal sealed class NativeLauncherProcess : IAsyncDisposable
     private Task<string>? output;
     private Task<string>? errors;
 
-    internal static async Task<NativeLauncherProcess> StartAsync(string engine, string worker, CancellationToken ct)
+    internal static async Task<NativeLauncherProcess> StartAsync(string engine, string worker, CancellationToken ct,
+        RepositorySourceSnapshot? source = null, string? recipe = null)
     {
         var host = new NativeLauncherProcess();
         try
@@ -34,12 +35,22 @@ internal sealed class NativeLauncherProcess : IAsyncDisposable
                     | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
             using var workerFile = File.OpenRead(workerCopy);
             var config = Path.Combine(host.Root, "config.json");
+            if (source is not null)
+            {
+                await File.WriteAllBytesAsync(Path.Combine(host.Root, "source.json"),
+                    JsonSerializer.SerializeToUtf8Bytes(source, RepositoryPreparationJson.Default.RepositorySourceSnapshot), ct);
+                await File.WriteAllTextAsync(Path.Combine(host.Root, "recipe.mjs"), recipe ?? throw new ArgumentNullException(nameof(recipe)), ct);
+                foreach (var name in new[] { "source.json", "recipe.mjs" })
+                    File.SetUnixFileMode(Path.Combine(host.Root, name), UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            }
             await File.WriteAllTextAsync(config, JsonSerializer.Serialize(new
             {
                 version = 1, enabled = true, nodeUserId = UnixPeerIdentity.CurrentUserId, socketPath = host.SocketPath,
                 stateDirectory = Path.Combine(host.Root, "state"), engineBinary = engineCopy, workerBinary = workerCopy,
                 workerSha256 = Convert.ToHexStringLower(await SHA256.HashDataAsync(workerFile, ct)),
-                capacityReport = "/run/bastion-storage-capacity.json", storageGuard = "/usr/local/libexec/bastion-storage-guard"
+                capacityReport = "/run/bastion-storage-capacity.json", storageGuard = "/usr/local/libexec/bastion-storage-guard",
+                repository = source is null ? null : new { version = 1, enabled = true, workspaceId = source.WorkspaceId,
+                    revision = Guid.NewGuid(), sourceFile = Path.Combine(host.Root, "source.json"), testRecipeFile = Path.Combine(host.Root, "recipe.mjs") }
             }), ct);
             File.SetUnixFileMode(config, UnixFileMode.UserRead | UnixFileMode.UserWrite);
             var start = new ProcessStartInfo(workerCopy) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
@@ -113,7 +124,8 @@ internal sealed class NativeLauncherProcess : IAsyncDisposable
                 if (Guid.TryParseExact(Path.GetFileName(directory), "N", out var id) && !Executions.Contains(id)) Executions.Add(id);
         foreach (var id in Executions)
         {
-            var name = "domusmind-engine-" + id.ToString("N");
+          foreach (var name in new[] { "domusmind-engine-" + id.ToString("N"), "domusmind-preparation-test-" + id.ToString("N"), "domusmind-preparation-" + id.ToString("N") + "-custodian" })
+          {
             var found = await DockerAsync(["container", "ls", "--all", "--filter", "name=^/" + name + "$", "--format", "{{.ID}}"]);
             if (string.IsNullOrWhiteSpace(found)) continue;
             var label = await DockerAsync(["inspect", "--format", "{{index .Config.Labels \"domusmind.execution\"}}", name]);
@@ -121,6 +133,14 @@ internal sealed class NativeLauncherProcess : IAsyncDisposable
             if ((await DockerAsync(["inspect", "--format", "{{.State.Running}}", name])).Trim() == "true") await DockerAsync(["kill", name]);
             (await DockerAsync(["inspect", "--format", "{{.State.Running}}|{{.State.Pid}}", name])).Trim().Should().Be("false|0");
             await DockerAsync(["rm", name]);
+          }
+          var volume = "domusmind-preparation-" + id.ToString("N") + "-source";
+          var present = await DockerAsync(["volume", "ls", "--format", "{{.Name}}"]);
+          if (present.Split('\n').Any(n => n.Trim() == volume))
+          {
+              (await DockerAsync(["volume", "inspect", "--format", "{{index .Labels \"domusmind.execution\"}}", volume])).Trim().Should().Be(id.ToString("N"));
+              await DockerAsync(["volume", "rm", volume]);
+          }
         }
         if (Directory.Exists(Root)) Directory.Delete(Root, recursive: true);
     }

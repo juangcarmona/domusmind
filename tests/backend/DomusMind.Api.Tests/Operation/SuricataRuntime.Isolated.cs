@@ -15,7 +15,8 @@ internal sealed partial class SuricataRuntime
     private void ConfigureNodeExecution(IServiceCollection services, string model)
     {
         if (execution is null) return;
-        services.PostConfigure<OperationOptions>(options => { options.IsolatedDiagnosisEnabled = true; options.IsolatedDiagnosisModel = model; });
+        services.PostConfigure<OperationOptions>(options => { options.IsolatedDiagnosisEnabled = true; options.IsolatedDiagnosisModel = model;
+            options.RepositoryPreparationEnabled = PreparationEnabled; options.RepositoryPreparationModel = PreparationEnabled ? model : ""; });
         var ports = new CoreWorkPorts(Core.Services);
         services.AddSingleton<IWorkLeases>(ports);
         services.AddSingleton<IWorkChatCompletion>(ports);

@@ -48,6 +48,8 @@ internal sealed partial class SuricataRuntime : IAsyncDisposable
     public DateTimeOffset StartedAt { get; } = DateTimeOffset.UtcNow;
     public Guid Revision { get; } = Guid.NewGuid();
     public Guid IsolatedRevision { get; } = Guid.NewGuid();
+    public Guid RepositoryRevision { get; } = Guid.NewGuid();
+    private bool PreparationEnabled => execution?.RepositoryPolicyPath is not null;
 
     public static async Task<SuricataRuntime> StartAsync(AgentApiDatabase database, EndpointSetting endpoint, HttpMessageHandler upstream,
         NodeExecutionConfiguration? execution = null, string? nodeBinary = null, Task? firstOrdinaryPoll = null)
@@ -59,25 +61,32 @@ internal sealed partial class SuricataRuntime : IAsyncDisposable
 
     private async Task StartCoreAsync(AgentApiDatabase database, EndpointSetting endpoint, HttpMessageHandler upstream)
     {
+        await using (var events = new DomusMind.Infrastructure.Persistence.DomusMindDbContext(
+            new DbContextOptionsBuilder<DomusMind.Infrastructure.Persistence.DomusMindDbContext>().UseNpgsql(database.ConnectionString).Options))
+            await events.Database.EnsureCreatedAsync();
         admin = await PostgreSqlServer.AdminConnectionStringAsync();
         await SqlAsync($"CREATE DATABASE \"{agentDatabase}\"");
         var settings = EndpointSetting.Section([endpoint], "00:01:20");
         settings["Platform:Suricata:OwnerAccountId"] = AgentApiHost.Operator.ToString();
         settings["Platform:Suricata:Revision"] = Revision.ToString();
         if (execution is not null) settings["Platform:Suricata:IsolatedRevision"] = IsolatedRevision.ToString();
+        if (PreparationEnabled) settings["Platform:Suricata:RepositoryRevision"] = RepositoryRevision.ToString();
         settings["Platform:Queue:RequestDeadline"] = "00:03:00";
-        settings["Agents:Budget:ModelCalls"] = "4";
+        settings["Agents:Budget:ModelCalls"] = PreparationEnabled ? "12" : "4";
         settings["Agents:Budget:Tokens"] = execution is null ? "8000" : "32000";
         settings["Agents:Budget:Children"] = "0";
         var operation = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
             ["ConnectionStrings:domusmind"] = database.ConnectionString,
             ["Operation:IsolatedDiagnosisEnabled"] = (execution is not null).ToString(),
+            ["Operation:RepositoryPreparationEnabled"] = PreparationEnabled.ToString(),
+            ["Operation:RepositoryPreparationModel"] = PreparationEnabled ? endpoint.Models.Single() : "",
             ["Operation:IsolatedDiagnosisModel"] = execution is null ? "" : endpoint.Models.Single() }).Build();
         Core = await AgentApiHost.StartAsync(database, gateway: true, settings: settings, environment: "Development",
             configureServices: services => {
                 services.AddSingleton<IHomeMembers, NoHouseholdReads>();
                 services.AddOperationModule(operation);
                 services.AddOperationPersistence(operation);
+                ConfigurePreparationEvents(services, database.ConnectionString);
                 services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => upstream));
             }, configureApp: async app => {
                 app.MapOperationEndpoints();
@@ -86,7 +95,7 @@ internal sealed partial class SuricataRuntime : IAsyncDisposable
         // Both HTTP faces use the same store and real work authority; only the node face listens on loopback TCP.
         wire = await NodeEndpointHost.StartAsync(postgresConnectionString: database.ConnectionString,
             authority: new CoreAuthority(Core.Services), clock: TimeProvider.System,
-            configure: services => ConfigureNodeExecution(services, endpoint.Models.Single()),
+            configure: services => { ConfigureNodeExecution(services, endpoint.Models.Single()); ConfigurePreparationEvents(services, database.ConnectionString); },
             configureApp: ConfigureOrdinaryPollTiming);
         string enrolment;
         await using (var scope = Core.Services.CreateAsyncScope())
@@ -95,7 +104,9 @@ internal sealed partial class SuricataRuntime : IAsyncDisposable
             NodeId = (await new RegisterNode.Handler(db, TimeProvider.System).Handle(new(nodeName), CancellationToken.None)).NodeId;
             enrolment = (await new CreateEnrolmentToken.Handler(db, TimeProvider.System,
                 Microsoft.Extensions.Options.Options.Create(new OperationOptions())).Handle(new(NodeId), CancellationToken.None)).Token;
-            foreach (var capability in execution is null ? OperatorNodeWork.Readings : OperatorNodeWork.Readings.Append(DomusMind.Node.Protocol.NodeExecutionProtocol.Profile))
+            var capabilities = execution is null ? OperatorNodeWork.Readings : OperatorNodeWork.Readings.Append(DomusMind.Node.Protocol.NodeExecutionProtocol.Profile);
+            if (PreparationEnabled) capabilities = capabilities.Append(DomusMind.Node.Protocol.RepositoryPreparationProtocol.Profile);
+            foreach (var capability in capabilities)
                 await new GrantCapability.Handler(db, TimeProvider.System).Handle(new(NodeId, capability,
                     (await db.Capabilities.SingleAsync(c => c.Id == capability)).DefinitionHash, "isolated-runtime"), CancellationToken.None);
         }

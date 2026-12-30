@@ -15,7 +15,7 @@ Evolve DomusMind's existing Platform and Operation modules and its Native AOT no
 
 Add technical operator agents separately from family agents. Introduce remote coding execution as an isolated, optional workload with an explicit execution profile. Codex, Claude Code and OpenCode are execution engines used by a specialist; they are not new household identities and do not decide permissions.
 
-Start with one operator specialist, Suricata, doing read-only diagnosis through existing node capabilities. Then qualify one existing deterministic action. Introduce coding engines first against a curated evidence workspace, then an isolated writable repository checkout. Changes to live infrastructure continue through confirmed, closed operations.
+Start with one operator specialist, Suricata, doing read-only diagnosis through existing node capabilities. Then qualify one existing deterministic action. Introduce coding engines first against a curated evidence workspace, then an isolated writable copy of an enrolled repository source export. Changes to live infrastructure continue through confirmed, closed operations.
 
 ## Review basis and limits
 
@@ -102,7 +102,7 @@ Proposed closed profiles:
 | Profile | Accessible data and effects | Result |
 | --- | --- | --- |
 | Evidence diagnosis | Read-only curated metrics/configuration excerpts and source files; private writable scratch only; no live service APIs | Cited diagnosis and proposed next action |
-| Repository preparation | An isolated checkout at an approved revision with a bounded writable worktree; no live configuration mounts or production credentials | Diff, test evidence, untracked-file inventory and artifact manifest |
+| Repository preparation | An isolated copy of an enrolled UTF-8 repository export at an identified base revision, with bounded disposable writes; no live configuration mounts or production credentials | Diff, test evidence, untracked-file inventory and artifact manifest |
 | Infrastructure apply | Existing fixed operation, such as a named service restart; no coding CLI | Confirmed action receipt and observed postcondition |
 
 Evidence diagnosis may run on Bastion even when it concerns Node Home. Remote execution is selected when local source/build tools or data locality provide value. A laptop offline at admission remains unavailable; queued jobs expire rather than migrating invisibly.
@@ -186,7 +186,7 @@ Extend existing Operation and Node tests for authority, policy, confirmations an
 
 Success journey for owner acceptance: the operator asks Suricata privately why a selected service is slow; it reads node state and permitted telemetry, cites observations, runs an approved evidence diagnosis on the chosen executor, and offers a concrete remediation. The operator confirms the displayed action. The node checks local policy and executes the fixed operation, then reports its observed postcondition.
 
-Failure journey: a writable preparation starts, then connectivity is lost. The core retains the last confirmed state and signals uncertainty. The local worker stops when its lease expires; its journal and worktree survive. Reconnect delivers the same execution's remaining events/artifacts. No second CLI run or infrastructure apply is launched. The operator sees any unverified changes and chooses the next action.
+Failure journey: a writable preparation starts, then connectivity is lost. The core retains the last confirmed state and signals uncertainty. The local worker stops when its lease expires; its durable journal remains, and the separate custodian retains the bounded workspace across process or connectivity loss. A host or daemon unmount can lose uncaptured tmpfs contents; the preparation runtime then reports artifact unavailable. Reconnect delivers the same execution's remaining events/artifacts. No second CLI run or infrastructure apply is launched. The operator sees any unverified changes and chooses the next action.
 
 Owner-run manual cases: ordinary family member asks for host access; operator changes a target after preview; revoked grant during a run; stopped agent with active children; laptop offline; machine restarts after reservation but before result; provider unavailable; credential-like tool output; workspace full; attempt to access another session. Automate deterministic contracts and permissions; retain conversational acceptance on the real candidate for the owner.
 
