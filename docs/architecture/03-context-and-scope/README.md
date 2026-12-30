@@ -95,9 +95,9 @@ Boundary risks (token custody for Outlook connections, the Microsoft app-registr
 dependency, transport security in front of the container) are assessed in
 [section 11](../11-risks-and-technical-debt/README.md).
 
-## Accepted Telegram architecture context
+## Telegram context
 
-This target implements the accepted [Telegram contract](../../../openspec/specs/telegram/spec.md) under accepted [ADR-0015](../09-architecture-decisions/ADR-0015-keep-one-telegram-receiver-and-store-conversations.md). The implemented pairing and identity foundation is described in section 05. Continuous ingress, replies and publications are still target contracts, outside the current-implementation diagrams above.
+The Telegram behaviour is in the product model; [ADR-0015](../09-architecture-decisions/ADR-0015-keep-one-telegram-receiver-and-store-conversations.md) records its architecture decision and [section 05](../05-building-block-view/telegram-components.md) its building blocks.
 
 | Partner | Authorized exchange | Boundary |
 | --- | --- | --- |

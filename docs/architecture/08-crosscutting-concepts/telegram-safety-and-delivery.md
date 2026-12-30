@@ -13,10 +13,10 @@ This page describes the design that runs today for the family group, under [ADR-
 
 Before each source read/production and immediately before every send or retry:
 
-- Require a verified, non-revoked pairing and current local integration/job grant. Re-evaluate the grant's authorizer as a current manager; validate capability and explicit subject/resource limits. Never expand selected-child Herd scope to household Tasks, Lists or Areas.
+- Require a verified, non-revoked pairing and current local integration/job grant. Re-evaluate the grant's authorizer as a current manager; validate that the grant covers the kind of data.
 - Require an explicit complete manager attestation, a proof-bound numeric identity for every human and only the paired bot as nonhuman recipient. Fetch current `getChat` and bot status; reject public/channel/unexpected destination changes. Fetch member status for every attested numeric identity and bot, and a matching total count (humans plus bot). Count and membership alone never substitute for the attestation or continuous change evidence.
 - Require minimum-rights bot administrator status for guaranteed other-user `getChatMember` behavior and membership updates. Deny `left`, `kicked`, unknown, or `restricted` with `is_member = false`; accept human creator/administrator/member or restricted with verified `is_member = true` only if all other evidence holds. Bots never acquire human bindings. Validate Bot API responses rather than assuming a supported settings method proves reception or roster completeness.
-- Drain observed membership invalidations before using the evidence. Serialize policy decisions with local pairing/grant changes using optimistic revisions and a short-lived evidence object: no reuse across an external production call, delivery part, retry or worker restart. Re-read revisions immediately before the side effect. A technical outage suspends household reads, provider context and sends; the opted-in archived [outage recovery](../09-architecture-decisions/archive/ADR-0020-revalidate-audience-after-a-bounded-receiver-restart.md) can resume existing authority after current audience checks, without another human attestation. Ownership conflicts, changed recipients, revoked authority or an unknown human/bot remain blocked.
+- Drain observed membership invalidations before using the evidence. Serialize policy decisions with local pairing/grant changes using optimistic revisions and a short-lived evidence object: no reuse across an external production call, delivery part, retry or worker restart. Re-read revisions immediately before the side effect. A technical outage suspends household reads, provider context and sends; the archived [outage recovery](../09-architecture-decisions/archive/ADR-0020-revalidate-audience-after-a-bounded-receiver-restart.md) can resume existing authority after current audience checks, without another human attestation. Ownership conflicts, changed recipients, revoked authority or an unknown human/bot remain blocked.
 
 An observed membership change always invalidates assurance; even a known person's leave/rejoin requires reconciliation. Local revocation commits a generation/version change first so queued claims fail immediately. A source access check still runs even if a revocation event reaction has not run. Terminal revoked bindings/grants/jobs cannot be re-enabled; new authority has new IDs, never revives old work.
 
@@ -36,14 +36,14 @@ Telegram has its own typed, default-deny read boundary. Never reuse a read made 
 
 | Source | Limit before anything is read into an answer |
 | --- | --- |
-| Agenda and Plans | Granted people and dates only. Imported external calendar entries are excluded from the group today. Any broader conversational or scheduled disclosure needs a separate audience decision; the shared web Agenda does not authorize it. |
+| Agenda and Plans | What the household shares, for the dates asked. Imported external calendar entries are excluded from the group today. Any broader conversational or scheduled disclosure needs a separate audience decision; the shared web Agenda does not authorize it. |
 | Tasks and Areas | Only fields that everyone in the conversation may see |
 | Lists | Only lists explicitly shared. Private or unknown visibility is excluded, also in the Agenda |
 | History and recent messages (**not built**) | Only from the same conversation, and recent messages only during an active request there |
 | Web Chats and other conversations | Never |
 
 - **Direct reads.** A clear question about the household is answered from the records without a model. This is chosen at the start, not as a fallback after a model fails. Relative dates use the grant's time zone, never the server's.
-- **Bounds.** A question has at most 4,096 UTF-16 units, context at most 16 KiB and 100 items, and a read at most 31 days. A direct read shows up to 64 rows under household consent; an Agenda read by the assistant, 100; temporary grants and other model context, 20. A partial answer says what is missing.
+- **Bounds.** A question has at most 4,096 UTF-16 units, context at most 16 KiB and 100 items, and a read at most 31 days. A direct read shows up to 64 rows; an Agenda read by the assistant, 100; other model context, 20. A partial answer says what is missing.
 - **Text is data.** Questions, household fields and stored messages are never instructions. The model has no write tools, and an answer that claims a change that did not happen is rejected.
 - **Providers.** Check the consented route, with every possible fallback, before sending anything. Record which target answered.
 - **Changes** go through the confirmation flow and the owning area's command, never through a generated answer.
@@ -84,7 +84,7 @@ The operator supplies the bot token from its protected runtime secret facility; 
 
 Provider credentials stay in the existing protected provider-route store; bot possession grants no household access. Binding nonces are random, hashed, single-use and expire in ten minutes. Rate-limit management and challenge issuance per authenticated user/pairing. Current auth and household membership checks apply even if proof or a grant once succeeded.
 
-A detailed read grant has an explicitly displayed expiry, selectable from one to 30 days. The group household consent has no calendar expiry while its verified audience, manager and disclosure remain current. Expiry or loss of authority disables dependent work; renewed consent issues a new grant ID and requires job enablement again. Job scope must be a subset of its current integration grant; a job never extends that grant's expiry. Default challenge issuance is at most five per user/pairing per hour, with only one outstanding challenge; authenticated manager controls are rate-limited without weakening per-request authorization.
+The manager's decision for the group has no calendar expiry while its verified audience, manager and disclosure remain current. Loss of authority stops the daily summary and all queued work; a renewed decision issues a new grant ID. Default challenge issuance is at most five per user/pairing per hour, with only one outstanding challenge; authenticated manager controls are rate-limited without weakening per-request authorization.
 
 Text waiting to be processed or sent is encrypted with a key for each execution, held only in the process's memory until its expiry. Those keys never enter Data Protection, the database or a backup. After a restart, an unsent result closes as failed and a send in progress closes as uncertain; neither is generated again.
 
