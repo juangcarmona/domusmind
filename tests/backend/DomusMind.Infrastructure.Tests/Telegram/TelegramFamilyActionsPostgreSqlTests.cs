@@ -164,7 +164,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         return item;
     }
 
-    private static async Task SetConsent(TelegramDatabaseFixture f, bool enabled, Guid? actor = null)
+    internal static async Task SetConsent(TelegramDatabaseFixture f, bool enabled, Guid? actor = null)
     {
         var status = await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId));
         var pairing = status.Pairing!;
