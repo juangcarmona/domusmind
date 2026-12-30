@@ -58,6 +58,16 @@ internal static class ToolSet
                         ToolNames.SearchKnowledge,
                         "Search the household's papers the requester may read. Returns passages with their source and place."));
                     break;
+                case ToolNames.RecallRememberedFacts:
+                    tools.Add(AIFunctionFactory.Create(
+                        async ([Description("Short topic words relevant to the current request.")] string query, CancellationToken ct) =>
+                        {
+                            var result = Live(await core.RecallRememberedFactsAsync(claim.WorkToken, query, ct), state);
+                            return Refusal(result) ?? JsonSerializer.Serialize(result.Value, JsonSerializerOptions.Web);
+                        },
+                        ToolNames.RecallRememberedFacts,
+                        "Look up current remembered facts when they could affect this request. A confirmationRequired flag means ask before relying on an old fact."));
+                    break;
                 case ToolNames.ReadShopping:
                     tools.Add(AIFunctionFactory.Create(
                         async (CancellationToken cancellationToken) =>

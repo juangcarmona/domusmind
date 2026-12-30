@@ -1,3 +1,4 @@
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using Microsoft.Extensions.Configuration;
@@ -7,6 +8,13 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public static class TelegramInfrastructureRegistration
 {
+    public static void AddNativeTelegramPlanning(this IServiceCollection services)
+    {
+        services.AddScoped<ITelegramFamilyActionPlanner, NativeTelegramFamilyActionPlanner>();
+        services.AddScoped<ITelegramPlanningAuthority, TelegramPlanningAuthority>();
+        services.AddScoped<TelegramHomeInterpreter>();
+    }
+
     public static IServiceCollection AddTelegramInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         services.Configure<TelegramOptions>(config.GetSection("Telegram"));

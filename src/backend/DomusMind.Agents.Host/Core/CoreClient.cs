@@ -90,6 +90,10 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
         ToolAsync<KnowledgeSearchToolResponse>(
             HttpMethod.Post, "api/agent/knowledge/search", workToken, JsonContent.Create(new KnowledgeSearchToolRequest(query, null)), cancellationToken);
 
+    public Task<ToolCall<RecallRememberedFactsResponse>> RecallRememberedFactsAsync(string workToken, string query, CancellationToken ct) =>
+        ToolAsync<RecallRememberedFactsResponse>(HttpMethod.Post, "api/agent/knowledge/remembered-facts",
+            workToken, JsonContent.Create(new RecallRememberedFactsRequest(query)), ct);
+
     public Task<ToolCall<ShoppingReadToolResponse>> ReadShoppingAsync(string workToken, CancellationToken cancellationToken) =>
         ToolAsync<ShoppingReadToolResponse>(
             HttpMethod.Get, "api/agent/shopping/read", workToken, null, cancellationToken);
