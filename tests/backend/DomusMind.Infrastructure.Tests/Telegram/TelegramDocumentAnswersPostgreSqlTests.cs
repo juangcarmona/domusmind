@@ -245,7 +245,11 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await EnableDocumentToolAsync(import, model, async () =>
         {
             await using var db = f.Open();
-            Assert.Equal(1, await db.Docs().Set<HouseholdDocument>().Where(document => document.Id == deleted).ExecuteDeleteAsync());
+            var documents = db.Docs();
+            var document = await documents.Set<HouseholdDocument>().SingleAsync(item => item.Id == deleted);
+            document.Delete(f.Clock.Now.UtcDateTime);
+            await documents.SaveChangesAsync();
+            Assert.True(await documents.Set<DocumentContentIndex>().AnyAsync(item => item.DocumentId == deleted));
         });
         deleted = new(await ImportIndexedDocument(import, 216, "Reference to remove", shared: true));
         var before = f.Messages.Sent.Count;
