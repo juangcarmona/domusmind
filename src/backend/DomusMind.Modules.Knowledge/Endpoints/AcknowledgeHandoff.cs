@@ -31,9 +31,8 @@ internal static class AcknowledgeHandoff
 
     internal sealed class Handler(MemoryActorResolver actors, HandoffReceiver receiver) : ICommandHandler<Command, Outcome<bool>>
     {
-        public async Task<Outcome<bool>> Handle(Command command, CancellationToken cancellationToken) =>
-            await actors.ResolveAsync(command.Work, cancellationToken) is { } actor
-                ? await OutcomeHttp.WhenOpen(() => receiver.AcknowledgeAsync(actor, command.Id, command.Version, cancellationToken))
-                : OutcomeHttp.NoActor<bool>();
+        public Task<Outcome<bool>> Handle(Command command, CancellationToken cancellationToken) =>
+            actors.RunAsync(command.Work, AgentMemoryAccess.WriteHandoff,
+                actor => receiver.AcknowledgeAsync(actor, command.Id, command.Version, cancellationToken), cancellationToken);
     }
 }

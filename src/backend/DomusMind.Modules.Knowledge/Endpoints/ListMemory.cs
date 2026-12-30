@@ -42,12 +42,12 @@ internal static class ListMemory
 
     internal sealed class Handler(MemoryActorResolver actors, MemoryReader reader) : IQueryHandler<Query, Outcome<IReadOnlyList<MemoryView>>>
     {
-        public async Task<Outcome<IReadOnlyList<MemoryView>>> Handle(Query query, CancellationToken cancellationToken)
-        {
-            if (await actors.ResolveAsync(query.Work, cancellationToken) is not { } actor) return OutcomeHttp.NoActor<IReadOnlyList<MemoryView>>();
-            if (query.Type is not null && !MemoryTypes.All.Contains(query.Type))
-                return Outcome<IReadOnlyList<MemoryView>>.Fail(Failure.Invalid, "memory.type_unknown");
-            return await OutcomeHttp.WhenOpen(async () => Outcome<IReadOnlyList<MemoryView>>.Ok(await reader.ListAsync(actor, query.Type, cancellationToken)));
-        }
+        public Task<Outcome<IReadOnlyList<MemoryView>>> Handle(Query query, CancellationToken cancellationToken) =>
+            actors.RunAsync(query.Work, AgentMemoryAccess.Read, async actor =>
+            {
+                if (query.Type is not null && !MemoryTypes.All.Contains(query.Type))
+                    return Outcome<IReadOnlyList<MemoryView>>.Fail(Failure.Invalid, "memory.type_unknown");
+                return Outcome<IReadOnlyList<MemoryView>>.Ok(await reader.ListAsync(actor, query.Type, cancellationToken));
+            }, cancellationToken);
     }
 }

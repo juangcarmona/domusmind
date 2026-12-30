@@ -4,6 +4,7 @@ namespace DomusMind.Modules.Knowledge.Domain;
 internal sealed class Handoff
 {
     public HandoffId Id { get; set; }
+    public Guid? HouseholdId { get; set; }
     public int Version { get; set; }
     public string Sender { get; set; } = string.Empty;
     public string Recipient { get; set; } = string.Empty;

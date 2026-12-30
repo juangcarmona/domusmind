@@ -30,9 +30,8 @@ internal static class RecordMemory
 
     internal sealed class Handler(MemoryActorResolver actors, MemoryEntries entries) : ICommandHandler<Command, Outcome<MemoryView>>
     {
-        public async Task<Outcome<MemoryView>> Handle(Command command, CancellationToken cancellationToken) =>
-            await actors.ResolveAsync(command.Work, cancellationToken) is { } actor
-                ? await OutcomeHttp.WhenOpen(() => entries.RecordAsync(actor, command.Request, cancellationToken))
-                : OutcomeHttp.NoActor<MemoryView>();
+        public Task<Outcome<MemoryView>> Handle(Command command, CancellationToken cancellationToken) =>
+            actors.RunAsync(command.Work, AgentMemoryAccess.Write,
+                actor => entries.RecordAsync(actor, command.Request, cancellationToken), cancellationToken);
     }
 }

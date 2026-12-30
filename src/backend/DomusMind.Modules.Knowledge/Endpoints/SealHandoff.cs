@@ -31,9 +31,8 @@ internal static class SealHandoff
 
     internal sealed class Handler(MemoryActorResolver actors, HandoffSender sender) : ICommandHandler<Command, Outcome<HandoffSealed>>
     {
-        public async Task<Outcome<HandoffSealed>> Handle(Command command, CancellationToken cancellationToken) =>
-            await actors.ResolveAsync(command.Work, cancellationToken) is { } actor
-                ? await OutcomeHttp.WhenOpen(() => sender.SealAsync(actor, command.Request, cancellationToken))
-                : OutcomeHttp.NoActor<HandoffSealed>();
+        public Task<Outcome<HandoffSealed>> Handle(Command command, CancellationToken cancellationToken) =>
+            actors.RunAsync(command.Work, AgentMemoryAccess.WriteHandoff,
+                actor => sender.SealAsync(actor, command.Request, cancellationToken), cancellationToken);
     }
 }
