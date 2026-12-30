@@ -27,5 +27,15 @@ public interface IWorkModelCalls
     Task RecordTokensAsync(Guid itemId, int tokens, CancellationToken cancellationToken);
 
     /// <summary>Marks the root and the part document derived, so every later call of the request is local only. False when the claim is not live.</summary>
-    Task<bool> MarkDocumentDerivedAsync(Guid itemId, int generation, CancellationToken cancellationToken);
+    Task<bool> MarkDocumentDerivedAsync(Guid itemId, int generation, CancellationToken cancellationToken,
+        IReadOnlyCollection<AgentDocumentVersion>? evidence = null);
+}
+
+
+public sealed record AgentDocumentVersion(string SourceId, string Version);
+
+/// <summary>Checks exact document versions against the current permissions of an account.</summary>
+public interface IAgentDocumentAccess
+{
+    Task<bool> IsCurrentAsync(Guid account, IReadOnlyCollection<AgentDocumentVersion> evidence, CancellationToken ct);
 }

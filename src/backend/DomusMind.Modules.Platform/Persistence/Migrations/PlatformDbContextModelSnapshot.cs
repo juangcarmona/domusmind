@@ -449,6 +449,13 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("document_derived");
 
+                    b.Property<string>("DocumentEvidence")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("document_evidence")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
                     b.Property<string>("IdempotencyKey")
                         .IsRequired()
                         .HasMaxLength(200)

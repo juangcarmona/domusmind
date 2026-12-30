@@ -1,3 +1,4 @@
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
@@ -10,7 +11,7 @@ namespace DomusMind.Modules.Documents;
 
 // BR-SEARCH-ONLY-WITHIN-SCOPE. The caller is an auth user; Documents owns member resolution and revision visibility.
 internal sealed class DocumentKnowledgeSource(DocumentsDbContext db, DocumentAccess access, IDocumentStorage storage,
-    IUserFamilyAccessReader families) : IPermittedVersionSource, IDocumentContentSource, ISourceVersions, IIndexableVersionSource, IDocumentCitationSource
+    IUserFamilyAccessReader families) : IPermittedVersionSource, IDocumentContentSource, ISourceVersions, IIndexableVersionSource, IDocumentCitationSource, IAgentDocumentAccess
 {
     public string OwningModule => DocumentRemovalState.SourceKind;
 
@@ -64,6 +65,13 @@ internal sealed class DocumentKnowledgeSource(DocumentsDbContext db, DocumentAcc
             }
         }
         return citations;
+    }
+
+    public async Task<bool> IsCurrentAsync(Guid account, IReadOnlyCollection<AgentDocumentVersion> evidence, CancellationToken ct)
+    {
+        var requested = evidence.Select(version => new PermittedVersion(OwningModule, version.SourceId, version.Version)).Distinct().ToArray();
+        var current = await ResolveAsync(new KnowledgeCaller(account), requested, ct);
+        return requested.Length > 0 && requested.All(current.ContainsKey);
     }
 
     public async Task<IReadOnlyList<PermittedVersion>> IndexableVersionsAsync(CancellationToken cancellationToken)

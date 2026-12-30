@@ -81,7 +81,7 @@ Not built, with the gaps recorded in [section 11](../11-risks-and-technical-debt
 
 Document readiness refers to the current authorized PDF revision. The index worker writes page coverage with passages in the same transaction. An older index keeps its existing passages and is queued to record coverage without guessing which pages were read. While there is no completed coverage, the work queue supplies the progress and retry outcome for the current revision and rebuild generation.
 
-Beaver receives the document name and page link from Documents after retrieval. Documents rechecks the exact revision, the requester's access and the original's availability before issuing the citation.
+Beaver receives the document name and page link from Documents after retrieval. Documents rechecks the exact revision, the requester's access and the original's availability before issuing the citation. Work stores only the exact references consulted. The core rechecks them before returning specialist answers, the final answer or conversation history. Previously stored answers without their evidence are withheld.
 
 <!-- pdac:cite id="BR-REMOVAL-SURVIVES-RESTORE" digest="sha256:6b1bbf811d41788dbc997df91d551f7ad0bde50a3f63749c190179012b0870ba" -->
 <!-- pdac:cite id="BR-SEARCH-ONLY-WITHIN-SCOPE" digest="sha256:93ba05eda81713cd5c5aa2bad211b980c46a40da38ffe877fbfdbaab03ff7b2d" -->

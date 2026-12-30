@@ -30,7 +30,7 @@ internal static class ReadChildResult
 
     internal sealed record Query(AgentPrincipal Principal, string Key) : IQuery<CallResult<ChildResultResponse>>;
 
-    internal sealed class Handler(WorkQueue queue) : IQueryHandler<Query, CallResult<ChildResultResponse>>
+    internal sealed class Handler(WorkQueue queue, AgentDocumentEvidence evidence) : IQueryHandler<Query, CallResult<ChildResultResponse>>
     {
         public async Task<CallResult<ChildResultResponse>> Handle(Query query, CancellationToken cancellationToken)
         {
@@ -39,7 +39,8 @@ internal static class ReadChildResult
                 return CallResult<ChildResultResponse>.Failed(CallStatus.Forbidden);
 
             // The request must still be live when the part is read: a cancelled request shows no part, finished or not.
-            if (await queue.GetAsync(new WorkItemId(principal.RootId), cancellationToken) is not { CancelledAt: null, Status: WorkStatus.Queued or WorkStatus.Claimed })
+            var rootId = new WorkItemId(principal.RootId);
+            if (await queue.GetAsync(rootId, cancellationToken) is not { CancelledAt: null, Status: WorkStatus.Queued or WorkStatus.Claimed })
                 return CallResult<ChildResultResponse>.Failed(CallStatus.Conflict);
 
             var parts = await queue.ContributionsAsync(principal.RootId, cancellationToken);
@@ -47,6 +48,10 @@ internal static class ReadChildResult
                 return CallResult<ChildResultResponse>.Failed(CallStatus.Unprocessable);
 
             var answer = part.Status == ContributionStatuses.Completed ? AgentRequestPayload.AnswerOf(part.Outcome) : null;
+            if (answer is not null &&
+                (await queue.GetAsync(rootId, cancellationToken) is not { CancelledAt: null, Status: WorkStatus.Queued or WorkStatus.Claimed } root
+                    || !await evidence.IsCurrentAsync(root, principal.MemberId, cancellationToken)))
+                return CallResult<ChildResultResponse>.Failed(CallStatus.Conflict);
             return CallResult<ChildResultResponse>.Ok(new ChildResultResponse(part.Key, part.Agent, part.Part, part.Status, answer));
         }
     }
