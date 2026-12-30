@@ -114,11 +114,14 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
             .Select(x => (Guid?)x.ExecutionId).SingleOrDefaultAsync(ct);
         var ids = turns.Where(x => x.Proposal).Select(x => x.ExecutionId).ToArray();
         var now = clock.GetUtcNow().UtcDateTime;
-        var pendingPlans = (await db.Set<TelegramShoppingProposal>().Where(x => ids.Contains(x.OriginExecutionId)
-            && x.PairingId == row.PairingId && x.BindingId == row.BindingId && x.StreamEpoch == row.StreamEpoch
-            && x.CreatedPlanId == null && x.ListId == Guid.Empty && x.IsFamilyAction && x.DecisionExecutionId == null
-            && x.ExpiresAtUtc > now && x.Ciphertext != null)
-            .Select(x => x.OriginExecutionId).ToListAsync(ct)).ToHashSet();
+        var offers = await db.Set<TelegramShoppingProposal>().Where(x => ids.Contains(x.OriginExecutionId)
+            && x.PairingId == row.PairingId && x.BindingId == row.BindingId && x.IsFamilyAction)
+            .Select(x => new
+            {
+                x.OriginExecutionId,
+                Open = x.StreamEpoch == row.StreamEpoch && x.DecisionExecutionId == null && x.ExpiresAtUtc > now && x.Ciphertext != null,
+                ConfirmedPlan = x.CreatedPlanId != null,
+            }).ToDictionaryAsync(x => x.OriginExecutionId, ct);
         var budget = HistoryCharacters;
         var result = new List<TelegramPlanningTurn>();
         foreach (var turn in turns.OrderBy(x => x.MessageId))
@@ -127,8 +130,11 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
             var request = Clip(turn.Request, Math.Min(500, budget));
             var answer = Clip(turn.Answer!, Math.Min(500, budget - request.Length));
             budget -= request.Length + answer.Length;
-            result.Add(new(turn.SentAtUtc, request, answer, turn.Proposal, turn.ExecutionId == repliedTurn,
-                pendingPlans.Contains(turn.ExecutionId) ? turn.ExecutionId : null));
+            var known = offers.GetValueOrDefault(turn.ExecutionId);
+            var offerState = known is not null ? known.Open ? "open" : known.ConfirmedPlan ? "confirmed" : "closed"
+                : turn.Proposal ? "historical" : null;
+            result.Add(new(turn.SentAtUtc, request, answer, offerState, turn.ExecutionId == repliedTurn,
+                known?.Open == true ? turn.ExecutionId : null));
         }
         // This cue lets a reference to the ongoing group discussion take precedence over a completed exchange.
         var latestExchange = turns.Count == 0 ? 0 : turns.Max(turn => turn.MessageId);
