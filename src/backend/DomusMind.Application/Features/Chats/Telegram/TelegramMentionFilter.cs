@@ -10,14 +10,18 @@ public sealed record TelegramOriginalText(long ChatId, long SenderId, long Messa
 public sealed record TelegramOriginalPdf(long ChatId, long SenderId, long MessageId, DateTime SentAtUtc,
     string FileId, long Bytes, string ProposedTitle, bool ShareWithFamily, bool AllowGroupSearch);
 
+public sealed record TelegramPrivateTopicText(long ChatId, long SenderId, long ThreadId, long MessageId,
+    DateTime SentAtUtc, string Text);
+
 public sealed record TelegramIngressUpdate(long Id, long? ChangedChat, TelegramOriginalText? Message,
-    TelegramOriginalPdf? Pdf = null, TelegramCallbackPress? Callback = null, TelegramOriginalText? OrdinaryText = null, bool BotLeft = false);
+    TelegramOriginalPdf? Pdf = null, TelegramCallbackPress? Callback = null, TelegramOriginalText? OrdinaryText = null,
+    bool BotLeft = false, TelegramPrivateTopicText? PrivateTopic = null);
 
 public static class TelegramMentionFilter
 {
     // Takes ownership of the wire array. No raw envelope survives into persistence/authorization.
     public static IReadOnlyList<TelegramIngressUpdate> Normalize(JsonElement[] updates, TelegramBotIdentity bot,
-        bool allowPdfImports = false, bool allowPdfHelp = false)
+        bool allowPdfImports = false, bool allowPdfHelp = false, bool allowPrivateTopics = false)
     {
         try
         {
@@ -31,7 +35,10 @@ public static class TelegramMentionFilter
                     && changedChat is null) throw new TelegramTransportUnavailableException();
                 var (pdf, help) = changedChat is null && (allowPdfImports || allowPdfHelp)
                     ? TelegramPdfCaption.Read(update, bot, allowPdfImports) : default;
-                normalized.Add(new(id, changedChat, Read(update, bot) ?? (allowPdfHelp ? help : null), allowPdfImports ? pdf : null, TelegramFamilyInteraction.ReadCallback(update, bot)));
+                var privateTopic = allowPrivateTopics && bot.HasPrivateTopics && changedChat is null
+                    ? ReadPrivateTopic(update) : null;
+                normalized.Add(new(id, changedChat, Read(update, bot) ?? (allowPdfHelp ? help : null),
+                    allowPdfImports ? pdf : null, TelegramFamilyInteraction.ReadCallback(update, bot), PrivateTopic: privateTopic));
             }
             if (normalized.Select(x => x.Id).Distinct().Count() != normalized.Count)
                 throw new TelegramTransportUnavailableException();
@@ -67,19 +74,34 @@ public static class TelegramMentionFilter
         return new(m.ChatId, m.SenderId, m.MessageId, m.SentAtUtc, topic is null ? text : "", nonce, mention || command, explicitStart, topic);
     }
 
-    internal static OriginalHumanMessage? OriginalMessage(JsonElement update, bool allowForwardedPdf = false)
+    private static TelegramPrivateTopicText? ReadPrivateTopic(JsonElement update)
+    {
+        if (OriginalMessage(update, privateChat: true) is not { } m
+            || !m.Message.TryGetProperty("is_topic_message", out var topic) || topic.ValueKind != JsonValueKind.True
+            || !Number(m.Message, "message_thread_id", out var thread) || thread <= 0
+            || !m.Message.TryGetProperty("text", out var textJson) || textJson.ValueKind != JsonValueKind.String
+            || textJson.GetString()?.Trim() is not { Length: > 0 and <= 4000 } text || HasAttachment(m.Message))
+            return null;
+
+        return new(m.ChatId, m.SenderId, thread, m.MessageId, m.SentAtUtc, text);
+    }
+
+    internal static OriginalHumanMessage? OriginalMessage(JsonElement update, bool allowForwardedPdf = false, bool privateChat = false)
     {
         if (update.ValueKind != JsonValueKind.Object || !update.TryGetProperty("message", out var m)
             || m.ValueKind != JsonValueKind.Object || m.TryGetProperty("sender_chat", out _)
             || m.TryGetProperty("is_automatic_forward", out _)
+            || privateChat && m.TryGetProperty("business_connection_id", out _)
             || m.TryGetProperty("via_bot", out _) || m.TryGetProperty("edit_date", out _)
             || !m.TryGetProperty("from", out var from) || from.ValueKind != JsonValueKind.Object
             || !from.TryGetProperty("is_bot", out var isBot) || isBot.ValueKind != JsonValueKind.False
             || !Number(from, "id", out var sender) || sender <= 0
             || !m.TryGetProperty("chat", out var chat) || chat.ValueKind != JsonValueKind.Object
-            || !Number(chat, "id", out var chatId) || chatId >= 0
+            || !Number(chat, "id", out var chatId)
             || !chat.TryGetProperty("type", out var kind) || kind.ValueKind != JsonValueKind.String
-            || kind.GetString() is not ("group" or "supergroup")
+            || (privateChat
+                ? chatId != sender || kind.GetString() != "private"
+                : chatId >= 0 || kind.GetString() is not ("group" or "supergroup"))
             || !Number(m, "message_id", out var messageId) || messageId <= 0
             || !Number(m, "date", out var sent) || sent < 0 || sent > 253402300799)
             return null;
