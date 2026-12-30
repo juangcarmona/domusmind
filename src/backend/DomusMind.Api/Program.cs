@@ -6,7 +6,6 @@ using DomusMind.Application.DependencyInjection;
 using DomusMind.Modules.Languages;
 using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Documents;
-using DomusMind.Modules.Inbox;
 using DomusMind.Modules.Tasks;
 using DomusMind.Modules.Family;
 using DomusMind.Modules.MealPlanning;
@@ -87,7 +86,6 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddDocumentsModule(builder.Configuration);
 builder.Services.AddSetupModule(builder.Configuration);
 builder.Services.AddLanguagesModule();
-builder.Services.AddInboxPersistence(builder.Configuration);
 builder.Services.AddCalendarHandlers(builder.Configuration);
 builder.Services.AddCalendarPersistence(builder.Configuration);
 builder.Services.AddListsHandlers();
@@ -194,7 +192,6 @@ using (var scope = app.Services.CreateScope())
 }
 await DomusMind.Modules.Documents.DocumentsModule.MigrateDocumentsAsync(app.Services, CancellationToken.None);
 await LanguagesModule.MigrateLanguagesAsync(app.Services, CancellationToken.None);
-await InboxModule.MigrateInboxAsync(app.Services, CancellationToken.None);
 await TasksModule.MigrateTasksAsync(app.Services, CancellationToken.None);
 await FamilyModule.MigrateFamilyAsync(app.Services, CancellationToken.None);
 await MealPlanningModule.MigrateMealPlanningAsync(app.Services, CancellationToken.None);

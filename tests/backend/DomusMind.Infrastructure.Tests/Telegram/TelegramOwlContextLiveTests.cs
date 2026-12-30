@@ -40,7 +40,7 @@ public sealed class TelegramOwlContextLiveTests
         await File.WriteAllTextAsync(Path.Combine(exchange, "result.json"), JsonSerializer.Serialize(new
         {
             created = 2, added = 4, purchased = 1, pending = new { navidad = 1, weekly = 2 },
-            agendaRead = true, selfPlanCreated = true, lostAckRecovered = true, inboxRows = 0, committed,
+            agendaRead = true, selfPlanCreated = true, lostAckRecovered = true, committed,
         }, json));
     }
 }

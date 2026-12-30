@@ -30,7 +30,6 @@ public static class TasksModule
         services.AddScoped<IQueryHandler<GetRoutinesByFamily.GetRoutinesByFamilyQuery, RoutineListResponse>, GetRoutinesByFamily.GetRoutinesByFamilyQueryHandler>();
         services.AddScoped<IDomainEventHandler<ResponsibilityDomainArchived>, ClearArchivedAreaReferences>();
         services.AddScoped<ITaskReader, TaskReader>();
-        services.AddScoped<ITaskCreator, TaskCreator>();
         services.AddScoped<IRoutineQueries, RoutineQueries>();
         return services;
     }

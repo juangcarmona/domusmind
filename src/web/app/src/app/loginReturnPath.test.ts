@@ -9,7 +9,6 @@ describe("authenticated return paths", () => {
     [`/assets/${id}`, "", ""],
     [`/lists/${id}`, "", ""],
     ["/agenda", "?date=2026-12-21", ""],
-    ["/inbox", "", ""],
     ["/settings", "?tab=telegram", ""],
   ])("returns to %s with its query and fragment in both auth modes", (path, query, hash) => {
     const returnPath = loginReturnPath(path, query, hash);
@@ -20,7 +19,7 @@ describe("authenticated return paths", () => {
     expect(challenge.hash).toBe("");
   });
 
-  it.each(["//example.invalid", "https://example.invalid", "/settings/../other", "/other",
+  it.each(["//example.invalid", "https://example.invalid", "/settings/../other", "/other", "/inbox",
     "/settings/oauth/outlook/callback", "/documents/not-a-document", "/settings\n"])(
     "falls back from %s", (path) => {
       expect(loginReturnPath(path, "?tab=telegram", "#account")).toBe("/");

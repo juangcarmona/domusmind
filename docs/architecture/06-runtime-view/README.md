@@ -58,42 +58,21 @@ The API publishes an empty invalidation notice only after a Lists command has co
 
 `ListChangeNotifier` is in-memory and supports the one-application-instance self-hosted topology. The controller rechecks subscription access on its keep-alive interval, while every mutation handler performs its own household authorization. On reconnect, the stream sends another refresh event so the browser reloads current state. The product does not define a latency target; the browser journey checks eventual visibility without a manual refresh.
 
-## Capture and interpret an Inbox note
-
-This flow records the retired Inbox behavior. The API no longer maps capture, consultation or approval. The old browser URL goes to Agenda, where a household member can add a note to the selected day. Existing Inbox rows remain in storage. [#439](https://github.com/juangcarmona/domusmind/issues/439)
-
-The authenticated capture request stores the raw note in the Inbox aggregate first. A separate command invokes the configured interpreter so an unavailable provider never loses the captured note. The provider-neutral application port returns structured proposals; the Inbox handler persists them as pending. Infrastructure selects Ollama or an OpenAI-compatible endpoint from configuration, and the Inbox tells the member when text is sent outside the deployment.
-
-![Capture and interpret an Inbox note](./diagrams/capture-and-interpret-an-inbox-note.png)
-<!-- diagram-source: ./diagrams/capture-and-interpret-an-inbox-note.mmd sha256:a60c4b6933ac5443392cde13a62a2cd75e21e0e54779a3a19b782d3b481d435e png-sha256:126be7b77078fe604ca6cb69f2f63da25ec0e6c77c62b9d8d8be5826a1e5a558 -->
-
-The member's approval command changes one Inbox aggregate and emits `InboxProposalApproved`. Its synchronous domain-event reaction dispatches the normal Calendar or Tasks command, then marks the proposal applied. The owning area handler repeats household authorization and input validation. The event writer keeps all aggregate and event-log writes in one PostgreSQL transaction, so a failed action leaves the proposal pending and creates no Plan or Task. Rejected proposals update only Inbox state. <!-- pdac:cite id="BR-INBOX-REVIEW-AND-EXECUTION" digest="sha256:b0f9a8b3e92e4a4e3f60a358ddd8263bae3221eb878f29abbd027349d249c6ca" -->
-
 ## Private native agent conversations
 
 A linked member submits a private turn to the native agent request endpoint. For a child, each new turn requires acknowledgement of the current disclosure. The Core records the conversation ID, owner, household and disclosed child audience with the root work item. One insert binds the turn to its queued work, and an idempotent retry returns the original conversation. The history endpoints show the owner completed, failed and unfinished turns with their recorded agent activity. A current household manager can read the disclosed conversations of a current linked child. The manager view adds no ability to write or cancel for the child. Adult conversations keep their original audience if the member's role changes. Skill improvement work and legacy shared threads have no native conversation ID. When access is current, the Core may add up to five earlier completed questions from the same owner and conversation as background, each bounded to 800 characters. These requests use local-only routing. Past answers, tool results and retrieved sources are excluded from model context because their underlying read authority may have changed.
 
-<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
+<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:41ed2d8b4404d6b6fb176112dc2780c6d7fe38aec6db902ffded845ce899a287" -->
 <!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:5f53ac6b40fd33f19a6b63a1e27478e5b46756394a408bc00134639afaa6d151" -->
 <!-- pdac:cite id="BR-CHILD-INFORMATION-OPEN-TO-MANAGERS" digest="sha256:f07a39642d85df69b3a432438604076b76af70aebadb995ae95e9601c4ed9e56" -->
 
 ## Household conversation and explicit assistant request
 
-The flow below records the retired shared web Chats. Their write routes are gone. The old read routes expose only the requesting member’s Notices. Provider configuration remains available.
-
-The Chats controller reads the authenticated user and dispatches commands and queries. Handlers resolve the household member, enforce thread participation, and persist each message through the event-log writer. For an explicit `@dm` request, the application gathers information through the invoking member's authorized read path and asks the household's ordered provider route. Only retryable availability or required-capability failures advance to the next target. The assistant response records the handling target and whether fallback occurred; route details and saved credentials are managed through a household-scoped application slice, with credentials protected by ASP.NET Core Data Protection.
-
-For a complete action request in a household thread, the assistant message raises `AssistantProposalRequested`. The Inbox-owned reaction stores an unreviewed proposal linked to the originating Chat message. It does not call a Calendar or Lists command. A private-thread request never raises this event. On explicit approval, Inbox dispatches the normal command owned by Calendar or Lists, then marks its proposal applied. The Chat message, event and Inbox reaction participate in the event writer's transaction.
+The shared web Chats and their `@dm` assistant are retired. Their write routes are gone. The old read routes expose only the requesting member’s Notices. Provider configuration remains available.
 
 <!-- pdac:cite id="FR-CHAT-ASK-ASSISTANT" digest="sha256:efe823ebbcd4108fc6dd783f61f9833c0400645f6736c59e2756a8ffd08b659d" -->
-<!-- pdac:cite id="FR-INBOX-INTERPRET" digest="sha256:82e3480e880a825076b2d234aaebdb739c1556be602fffe760fc84fe66182621" -->
 <!-- pdac:cite id="FR-ASSISTANT-CONFIGURE-PROVIDERS" digest="sha256:cbc68a46b1c8cdec569c82e15ae1ae4de01a615795e09a8f543c24e2ad215d99" -->
 <!-- pdac:cite id="QR-ASSISTANT-PROVIDER-PRIVACY" digest="sha256:53c54e57872a7a64589fc061ad86f73f462ff8e234652657ed0b76d068c86b1d" -->
-
-![Household conversation and explicit assistant request](./diagrams/household-conversation-and-explicit-assistant-request.png)
-<!-- diagram-source: ./diagrams/household-conversation-and-explicit-assistant-request.mmd sha256:92c2110689f629413b9bdc72f4105de37814f57e024f0d956f07966ac7b60700 png-sha256:6deeb6c896ac08e5c8d582b0374d61a1f5ba7faa82db7a5d25d8058012cfcdd5 -->
-
-The member message is persisted before calling the provider, so an unavailable assistant does not lose the conversation text. The API indicates that the assistant is unavailable while retaining the member's message. Thread list and message queries return data only to participants. Chat provider metadata and the Inbox source-message link preserve the origin needed to review which target handled the request and whether fallback occurred.
 
 ### Failure Behavior
 

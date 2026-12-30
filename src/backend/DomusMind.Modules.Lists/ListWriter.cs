@@ -11,11 +11,6 @@ internal sealed class ListWriter(ICommandDispatcher commands) : IListWriter
         commands.Dispatch(new AddItemToList.Command(listId, name, quantity, note, addedByMemberId,
             requestedByUserId, expectedFamilyId), cancellationToken);
 
-    public Task<UpdateListItemResponse> UpdateItemAsync(Guid listId, Guid itemId, string name, string? quantity,
-        string? note, Guid requestedByUserId, CancellationToken cancellationToken) =>
-        commands.Dispatch(new UpdateListItem.Command(listId, itemId, name, quantity, note, requestedByUserId),
-            cancellationToken);
-
     public Task<ToggleListItemResponse> SetItemCheckedAsync(Guid listId, Guid itemId, bool isChecked,
         Guid requestedByUserId, CancellationToken cancellationToken) =>
         commands.Dispatch(new ToggleListItem.Command(listId, itemId, requestedByUserId, isChecked),

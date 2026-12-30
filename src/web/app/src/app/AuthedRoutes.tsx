@@ -63,7 +63,6 @@ export function AuthedRoutes() {
       <Routes>
         {/* Primary surfaces */}
         <Route path="/agenda" element={<AgendaPage />} />
-        <Route path="/inbox" element={<Navigate to="/agenda" replace />} />
         <Route path="/chats" element={<ChatsPage />} />
         <Route path="/chats/personal/:agentId" element={<PersonalAgentChatPage />} />
         <Route path="/agents/:agentId?" element={<AgentsPage />} />

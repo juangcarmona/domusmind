@@ -45,7 +45,6 @@ public static class ListsModule
         services.AddScoped<IAssistantListReader, AssistantListReader>();
         services.AddScoped<IListItemCountReader, ListItemCountReader>();
         services.AddScoped<IListPresenceReader, ListPresenceReader>();
-        services.AddScoped<IListProposalReader, ListProposalReader>();
         services.AddScoped<ISharedListCatalogReader, SharedListCatalogReader>();
         services.AddScoped<ITemporalListReader, TemporalListReader>();
         services.AddHouseholdListReads();
