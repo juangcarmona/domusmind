@@ -10,8 +10,10 @@ namespace DomusMind.Api.Tests.Knowledge;
 
 public sealed partial class KnowledgeRemovalEndToEndTests
 {
-    [Fact]
-    public async Task An_uploaded_household_pdf_is_indexed_and_removed_without_an_external_index()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_uploaded_household_pdf_reports_whether_it_has_searchable_text(bool hasText)
     {
         if (!OperatingSystem.IsLinux()) return;
         var admin = await Languages.PostgreSqlServer.AdminConnectionStringAsync();
@@ -42,14 +44,27 @@ public sealed partial class KnowledgeRemovalEndToEndTests
             upload.Add(new StringContent(Guid.NewGuid().ToString("D")), "RequestId");
             upload.Add(new StringContent("Synthetic boiler contract"), "Title");
             upload.Add(new StringContent("Synthetic test fixture"), "Provenance");
-            upload.Add(new ByteArrayContent(FixturePdf()), "Pdf", "fixture.pdf");
+            upload.Add(new ByteArrayContent(FixturePdf(hasText)), "Pdf", "fixture.pdf");
             using var register = await client.PostAsync(documents + "/pdf", upload);
             register.StatusCode.Should().Be(HttpStatusCode.Created, await register.Content.ReadAsStringAsync());
             var document = (await register.Content.ReadFromJsonAsync<DocumentModel>())!;
 
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(55));
-            while (!(await SearchAsync(client)).Passages.Any(result => result.SourceId == document.Id.ToString("D")))
-                await Task.Delay(TimeSpan.FromMilliseconds(500), timeout.Token);
+            DocumentContentIndexModel? index;
+            do
+            {
+                index = await client.GetFromJsonAsync<DocumentContentIndexModel>($"{documents}/{document.Id}/index", timeout.Token);
+                if (index?.State is "pending" or "reading") await Task.Delay(TimeSpan.FromMilliseconds(500), timeout.Token);
+            }
+            while (index?.State is "pending" or "reading");
+
+            index.Should().BeEquivalentTo(new { State = hasText ? "ready" : "no_text", FileRevision = 1 });
+            if (!hasText)
+            {
+                (await SearchAsync(client)).Passages.Should().BeEmpty();
+                model.Calls.Should().Be(0);
+                return;
+            }
 
             (await SearchAsync(client)).Passages.Should().ContainSingle()
                 .Which.Place.Should().Be("page 1");
@@ -96,9 +111,9 @@ public sealed partial class KnowledgeRemovalEndToEndTests
         }
     }
 
-    private static byte[] FixturePdf()
+    private static byte[] FixturePdf(bool hasText)
     {
-        const string pageText = "BT /F1 14 Tf 40 740 Td (The boiler service contract renews in March.) Tj ET\n";
+        var pageText = hasText ? "BT /F1 14 Tf 40 740 Td (The boiler service contract renews in March.) Tj ET\n" : string.Empty;
         string[] objects =
         [
             "<< /Type /Catalog /Pages 2 0 R >>",

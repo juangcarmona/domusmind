@@ -6,5 +6,8 @@ public interface IKnowledgeDocumentSearch
     Task<SearchResult> SearchAsync(IReadOnlyCollection<PermittedVersion> approved, string query,
         bool textOnly, int limit, CancellationToken cancellationToken);
 
-    Task<bool> IsIndexedAsync(IReadOnlyCollection<PermittedVersion> approved, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<PermittedVersion, NativeDocumentReadiness>> GetReadinessAsync(
+        IReadOnlyCollection<PermittedVersion> approved, CancellationToken cancellationToken);
 }
+
+public enum NativeDocumentReadiness { Pending, Ready, NoExtractableText, Unavailable }

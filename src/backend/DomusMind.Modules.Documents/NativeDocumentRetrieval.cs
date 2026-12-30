@@ -50,15 +50,29 @@ internal sealed class NativeDocumentRetrieval(DocumentKnowledgeSource source, IK
     {
         var file = await source.Eligible(documents).SingleOrDefaultAsync(ct);
         if (file is null) return new("disabled", revision);
-        return new(await knowledge.IsIndexedAsync([source.VersionOf(file)], ct) ? "ready" : "pending", file.Number);
+        var version = source.VersionOf(file);
+        var statuses = await knowledge.GetReadinessAsync([version], ct);
+        return new(statuses[version] switch
+        {
+            NativeDocumentReadiness.Ready => "ready",
+            NativeDocumentReadiness.NoExtractableText => "no_text",
+            NativeDocumentReadiness.Unavailable => "unavailable",
+            _ => "pending",
+        }, file.Number);
     }
 
     internal async Task<GroupDocumentIndexStatus> GetIndexStatusAsync(IQueryable<HouseholdDocument> documents, CancellationToken ct)
     {
         var approved = await BoundedScopeAsync(documents, ct);
         if (approved.Count == 0) return default;
-        return await knowledge.IsIndexedAsync(approved.Select(source.VersionOf).ToArray(), ct)
-            ? default : GroupDocumentIndexStatus.Pending;
+        var statuses = await knowledge.GetReadinessAsync(approved.Select(source.VersionOf).ToArray(), ct);
+        return statuses.Values.Select(status => status switch
+        {
+            NativeDocumentReadiness.Pending => GroupDocumentIndexStatus.Pending,
+            NativeDocumentReadiness.Unavailable => GroupDocumentIndexStatus.Unavailable,
+            NativeDocumentReadiness.NoExtractableText => GroupDocumentIndexStatus.NoExtractableText,
+            _ => GroupDocumentIndexStatus.NoKnownIssue,
+        }).Max();
     }
 
     private async Task<List<DocumentKnowledgeSource.IndexedDocument>> BoundedScopeAsync(

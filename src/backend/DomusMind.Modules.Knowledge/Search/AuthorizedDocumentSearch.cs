@@ -13,15 +13,25 @@ internal sealed class AuthorizedDocumentSearch(KnowledgeSearch search, Knowledge
         bool textOnly, int limit, CancellationToken cancellationToken) =>
         search.SearchAsync(ScopeResolver.ResolveDocuments(approved), query, limit, cancellationToken, textOnly);
 
-    public async Task<bool> IsIndexedAsync(IReadOnlyCollection<PermittedVersion> approved, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<PermittedVersion, NativeDocumentReadiness>> GetReadinessAsync(
+        IReadOnlyCollection<PermittedVersion> approved, CancellationToken cancellationToken)
     {
-        if (!await gate.IsOpenAsync(cancellationToken)) return false;
         var scope = ScopeResolver.ResolveDocuments(approved);
+        if (!await gate.IsOpenAsync(cancellationToken))
+            return scope.Versions.ToDictionary(version => version, _ => NativeDocumentReadiness.Unavailable);
+
         var ids = scope.Versions.Select(version => version.SourceId).ToArray();
-        var versions = await db.Sources.AsNoTracking().Where(source => source.OwningModule == "documents"
+        var indexed = await db.Sources.AsNoTracking().Where(source => source.OwningModule == "documents"
             && source.State == KnowledgeSourceStates.Published && ids.Contains(source.SourceId))
-            .Select(source => new PermittedVersion(source.OwningModule, source.SourceId, source.CurrentVersion))
-            .ToListAsync(cancellationToken);
-        return scope.Versions.All(versions.ToHashSet().Contains);
+            .Select(source => new
+            {
+                Version = new PermittedVersion(source.OwningModule, source.SourceId, source.CurrentVersion),
+                HasText = db.Passages.Any(passage => passage.SourceRef == source.Id && passage.Version == source.CurrentVersion),
+            })
+            .ToDictionaryAsync(row => row.Version, row => row.HasText, cancellationToken);
+
+        return scope.Versions.ToDictionary(version => version, version =>
+            !indexed.TryGetValue(version, out var hasText) ? NativeDocumentReadiness.Pending
+                : hasText ? NativeDocumentReadiness.Ready : NativeDocumentReadiness.NoExtractableText);
     }
 }
