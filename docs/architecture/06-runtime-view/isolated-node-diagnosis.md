@@ -46,4 +46,10 @@ Cancellation or revocation blocks new model requests immediately. The local work
 
 Retain the journal and evidence when execution or cleanup is uncertain. Remove disposable scratch only after termination and after checking mounts, service references and artifact retention. Initial resident provisioning and certificate continuity remain separate qualification gates; ephemeral development experiments do not satisfy them.
 
+## Qualification observed on 30 December 2026
+
+The native AOT launcher and worker ran the pinned OpenCode 2.1.0 artifact under the fixed container envelope and a disposable user-manager systemd guard. The CLI recovered a synthetic identifier available only inside the read-only evidence file. The actual local Core model gateway recorded three calls and 5,487 tokens. Repeating the same execution with a higher generation did not launch another CLI. A separate execution was cancelled while waiting for its model response; the launcher reported Cancelled only after inspecting a stopped container. The qualification removed its containers, transient units and private installation afterwards.
+
+This verifies the launcher/worker protocol, adapter, accounted model conduit, duplicate refusal and process stop together. The test supplies parent operator/node authority and renewals through declared stand-ins; it does not exercise the node mTLS execution routes or qualify distinct resident OS accounts. The ordinary node coordinator, joined root cancellation/recovery and resident installation remain separate checks. Earlier experiments failed closed on omitted required null fields and an overlong Unix socket path; regression checks now cover both admission failures.
+
 <!-- pdac:cite id="BR-OPERATOR-ISOLATED-DIAGNOSIS" digest="sha256:98afd25cb9c4ffb31be77293e6ab130ff94c2ffb484efd23c25e9f46c95c713f" -->

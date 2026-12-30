@@ -15,7 +15,12 @@ namespace DomusMind.Api.Tests.ModelGateway;
 public sealed class NativeOpenCodeCompatibilitySmoke(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
 {
     [NativeEngineFact]
-    public async Task Native_AOT_relay_and_pinned_OpenCode_read_one_file_through_the_actual_core_model_gateway()
+    public Task Native_AOT_relay_and_pinned_OpenCode_read_one_file_through_the_actual_core_model_gateway() => RunAsync(false);
+
+    [NativeLauncherFact]
+    public Task Native_launcher_guards_one_OpenCode_process_refuses_relaunch_and_confirms_cancellation() => RunAsync(true);
+
+    private async Task RunAsync(bool launcher)
     {
         if (!OperatingSystem.IsLinux()) throw new PlatformNotSupportedException();
         var endpoint = Environment.GetEnvironmentVariable("DOMUSMIND_REAL_MODEL_ENDPOINT");
@@ -45,6 +50,11 @@ public sealed class NativeOpenCodeCompatibilitySmoke(AgentApiDatabase database) 
             AgentApiHost.Operator, new NewOperatorQuestion("Synthetic native adapter exercise", Guid.NewGuid(), revision)));
         submitted.EnsureSuccessStatusCode();
         var claim = (await core.ClaimAsync())!;
+        if (launcher)
+        {
+            await NativeLauncherQualification.RunAsync(core, database, claim.WorkToken, claim.Item.Id, model, engine, worker);
+            return;
+        }
         await using var broker = NativeModelSocket.Start(core, claim.WorkToken, model);
         var code = Guid.NewGuid().ToString("N");
         var file = Path.Combine(broker.DirectoryPath, "observation.json");
@@ -151,6 +161,14 @@ public sealed class NativeOpenCodeCompatibilitySmoke(AgentApiDatabase database) 
         public NativeEngineFactAttribute()
         {
             if (Environment.GetEnvironmentVariable("DOMUSMIND_NATIVE_ENGINE_LIVE") != "1") Skip = "Opt in to the native CLI/local-model qualification.";
+        }
+    }
+
+    private sealed class NativeLauncherFactAttribute : FactAttribute
+    {
+        public NativeLauncherFactAttribute()
+        {
+            if (Environment.GetEnvironmentVariable("DOMUSMIND_NATIVE_LAUNCHER_LIVE") != "1") Skip = "Opt in to the guarded native launcher qualification.";
         }
     }
 }
