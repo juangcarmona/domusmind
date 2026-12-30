@@ -6,6 +6,14 @@ status: proposed
 base-revision: '492802506f603ead2915208a693ace34fe1a971d'
 operations:
   add:
+    - TERM-AGENT-TYPE
+    - TERM-AGENT-INSTANCE
+    - BR-NAMED-AGENT-INSTANCES
+    - FR-NAMED-AGENT-INSTANCES
+    - SB-AGENT-CREATE-FROM-TYPE
+    - SB-ASSIGNMENT-SAME-ORCHESTRATOR
+    - SB-ASSIGNMENT-TWO-SPECIALISTS-OF-ONE-TYPE
+    - SB-ASSIGNMENT-DELEGATED-BRIEFING
     - TERM-RECURRING-AGENT-ASSIGNMENT
     - BR-RECURRING-AGENT-ASSIGNMENT
     - UC-MANAGE-RECURRING-AGENT-ASSIGNMENT
@@ -23,6 +31,7 @@ operations:
     - SB-ASSIGNMENT-TRY-NOW
     - SB-ASSIGNMENT-SOURCE-REVOKED
   modify:
+    - TERM-FAMILY-AGENT
     - BR-TRIGGER-IS-NOT-PUBLICATION
     - BR-TELEGRAM-JOB-POLICY
   remove: []
@@ -31,13 +40,13 @@ unaffected:
     cause: BR-RECURRING-AGENT-ASSIGNMENT
     relationship: applies-to
     digest: sha256:b5e11ce0d85204011e5be0bdb31efb0ab6718be411e1f2fdef1e126581e74cde
-    cause-digest: sha256:ae5b48ceca74c5c8087000e53dae2f48dbe702af199b1c94eab56709e23d66de
+    cause-digest: sha256:9c4e96c4d7ef8d04320ba371382295bf0164615ea1de19949e59f65a67a67c15
     reason: "Agents continues to own work and its grants. The assignment has a dedicated requirement and use case."
   - id: BC-CHATS
     cause: BR-RECURRING-AGENT-ASSIGNMENT
     relationship: applies-to
     digest: sha256:564bfd39f233292bad9db8bd1dba94e72d78e70beb619624e4aa101f4b120625
-    cause-digest: sha256:ae5b48ceca74c5c8087000e53dae2f48dbe702af199b1c94eab56709e23d66de
+    cause-digest: sha256:9c4e96c4d7ef8d04320ba371382295bf0164615ea1de19949e59f65a67a67c15
     reason: "Chats continues to own the current conversation and audience boundaries."
   - id: BC-CHATS
     cause: BR-TELEGRAM-JOB-POLICY
@@ -99,6 +108,48 @@ unaffected:
     digest: sha256:ed9596817a2a9efc410245f7e22e150b6c4c77588c328d925c197f43125fe81d
     cause-digest: sha256:14505252785ac02dd35381ac85f65ddcb3dd4cba540a261f4231ce9c9d904891
     reason: "The trigger lifecycle continues to govern disabled, enabled and paused work independently of publication authority."
+  - id: BC-AGENTS
+    cause: BR-NAMED-AGENT-INSTANCES
+    relationship: applies-to
+    digest: sha256:b5e11ce0d85204011e5be0bdb31efb0ab6718be411e1f2fdef1e126581e74cde
+    cause-digest: sha256:2fadef257bf77437fd00488c814ddad113ce450ee6ae459779417886c0b1f4c7
+    reason: "Agents already owns agent definitions. The new rule describes how individual agents are configured."
+  - id: BC-CHATS
+    cause: BR-NAMED-AGENT-INSTANCES
+    relationship: applies-to
+    digest: sha256:564bfd39f233292bad9db8bd1dba94e72d78e70beb619624e4aa101f4b120625
+    cause-digest: sha256:2fadef257bf77437fd00488c814ddad113ce450ee6ae459779417886c0b1f4c7
+    reason: "The conversation still owns its audience and disclosure checks when it addresses a named agent."
+  - id: BR-OWL-SPEAKS
+    cause: TERM-FAMILY-AGENT
+    relationship: uses-terms
+    digest: sha256:674b5628a71081f219fca83bb4d0601807830696c799ece5c85907d5c2982af8
+    cause-digest: sha256:de6785e588c5c8d2993ada2c3a6a2ba472384734ba5c09dff0562140482341ca
+    reason: "The selected Owl instance remains the coordinating family voice. Its display name identifies it."
+  - id: BR-STOPPING-AGENTS
+    cause: TERM-FAMILY-AGENT
+    relationship: uses-terms
+    digest: sha256:18d0c6930bd3177b4c6488d69332ac68e2b78b3fc254520ab245e1c4a22591e8
+    cause-digest: sha256:de6785e588c5c8d2993ada2c3a6a2ba472384734ba5c09dff0562140482341ca
+    reason: "The existing stopping rules still apply. Naming an agent does not create an alternate to a stopped coordinating instance."
+  - id: FR-STOP-AGENTS
+    cause: TERM-FAMILY-AGENT
+    relationship: uses-terms
+    digest: sha256:333d8060212e6c8c06b2dbb482bbfebc85e3b4682f3c9aa47cef895d5f58271e
+    cause-digest: sha256:de6785e588c5c8d2993ada2c3a6a2ba472384734ba5c09dff0562140482341ca
+    reason: "Existing controls still stop one family agent or all family agents."
+  - id: FR-WEB-LOOKUP
+    cause: TERM-FAMILY-AGENT
+    relationship: uses-terms
+    digest: sha256:8bbd5130e5ac3f76b9ff34f22acca3707cc9c5274e3e720962479c87dc0c7bee
+    cause-digest: sha256:de6785e588c5c8d2993ada2c3a6a2ba472384734ba5c09dff0562140482341ca
+    reason: "A configured family instance uses public lookup under the same authorization and disclosure rules."
+  - id: UC-STOP-AGENTS
+    cause: TERM-FAMILY-AGENT
+    relationship: uses-terms
+    digest: sha256:cbba32543ff83110de3f8d9d5473cff99c38a5e9b86b706fb05845f343504b6b
+    cause-digest: sha256:de6785e588c5c8d2993ada2c3a6a2ba472384734ba5c09dff0562140482341ca
+    reason: "The existing operator and household stopping flows retain their current authority."
 ---
 
 ## Problem
@@ -111,7 +162,13 @@ A member asks an agent of their choice to repeat work in Chats or Telegram. They
 
 The assignment works for any read-and-report request the selected agent can fulfill with its authorized tools. For example, a member can ask an agent to review a public conference programme each day and flag sessions that meet the member's criteria. Someone else can ask a family agent for their Agenda at 08:00 on weekdays and 10:30 on weekends. Independent timing rules can share the same instruction. If the member leaves the weekend time vague, the agent asks before activation.
 
+A person creates an agent by choosing a type, optionally setting a name, and writing or editing its standing instructions. The type supplies the starting tools and specialization. The effective name defaults to the type name. Jeffrey is one instance of type Owl. Chats and the verified Telegram family group can both reach Jeffrey. Another instance can have its own name, instructions and authorized resources. A person can set up an Agenda agent for management and ask Jeffrey or another eligible agent for a daily briefing covering each person's visible entries.
+
+A recurring assignment is a separate prompt given to an existing agent. Its scheduled runs use that agent's instructions and the assignment prompt. A coordinator can collect contributions from the named specialists available within the same request and combine them into one report.
+
 ## Rationale
+
+Herd's individual definitions are a reference for editable instructions, stable identities and a reusable starting definition. In DomusMind, choosing a type supplies the initial tools and instructions, subject to previews and grants. An individual's instructions and a recurring assignment's prompt are edited independently.
 
 The schedule, read scope and destination are independently visible decisions. A person's confirmation can bind all three without asking them to approve each edition again. The existing operator workflow under UC-MANAGE-WORK-TRIGGER and FR-WORK-TRIGGERS covers a different actor and remains available.
 
@@ -121,9 +178,11 @@ The family-group proposal keeps the household manager authority of BR-TELEGRAM-J
 
 ## Affected Product Areas
 
-- Agents owns assignment proposals, confirmation and management. [#523](https://github.com/juangcarmona/domusmind/issues/523) supplies the work and outcome context. [#542](https://github.com/juangcarmona/domusmind/issues/542) supplies the separate personal-agent journey and live owner boundary.
+- Agents owns the type, instance and display-name distinction, as well as assignment proposals, confirmation and management. [#523](https://github.com/juangcarmona/domusmind/issues/523) supplies the work and outcome context. [#542](https://github.com/juangcarmona/domusmind/issues/542) supplies the separate personal-agent journey and live owner boundary.
 - Chats and Telegram enforce source and audience rules at the destination. Calendar defines what a group can see and [#466](https://github.com/juangcarmona/domusmind/issues/466) defines the complete Agenda answer and plain-list fallback.
 - Public-source assignments apply BR-WEB-LOOKUP and FR-WEB-LOOKUP. The same flow carries the member's own prompt and criteria. The selected agent needs an authorized tool for any source in the proposal.
+
+- [#387](https://github.com/juangcarmona/domusmind/issues/387) records the need for named agents and explicit grants. [#656](https://github.com/juangcarmona/domusmind/issues/656) governs operator agents and node capabilities. A household assignment does not use authority reserved for operator work. An authorized private operator may receive an operator report under the separate operator rules.
 
 ## Open Questions
 
@@ -133,6 +192,9 @@ The family-group proposal keeps the household manager authority of BR-TELEGRAM-J
 
 ## Product Acceptance
 
+- Create two agents of the same type from Agents with different instructions. Leave one name blank and see the type name, then give the other a name. The starting tools come from the selected type and each agent keeps its own instructions and authority.
+- Give the current Owl a configurable name and use the same configured instance in Chats and the verified Telegram family group. Create a second Owl and distinguish the two by stable identity. Renaming one does not retarget an assignment.
+- Run a prompt through the chosen coordinator, collect evidence from two authorized named specialists and return their attributed contributions within one run. A specialist outside the audience's scope contributes no data.
 - Ask a selected agent to repeat a custom instruction. Review and edit the stored prompt, confirm it and verify that each eligible run receives the saved prompt, with the chosen agent and authorized scope.
 - Ask for the same brief at different times on weekdays and weekends. Review the concrete local times and days before the runner schedules either set.
 - For a family Agenda example, send two eligible editions with the permitted per-person detail under one confirmation.
