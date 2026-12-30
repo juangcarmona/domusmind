@@ -6,7 +6,8 @@ namespace DomusMind.Node.Protocol;
 /// <summary>Private node/launcher messages. Paths, images, executables, credentials and arbitrary arguments do not exist here.</summary>
 public sealed record LocalExecutionMessage(int Version, string Kind, Guid ExecutionId, long Generation, string Profile,
     string? SpecificationDigest = null, string? Question = null, NodeResult[]? Evidence = null,
-    int? LeaseMilliseconds = null, int? CallId = null, int? StatusCode = null, string? Body = null);
+    int? LeaseMilliseconds = null, int? CallId = null, int? StatusCode = null, string? Body = null,
+    bool? Ready = null, bool? ProcessStopped = null, string? State = null);
 
 public sealed record LocalModelRequest(string Nonce, JsonObject Request);
 public sealed record LocalModelReply(int StatusCode, string Body);

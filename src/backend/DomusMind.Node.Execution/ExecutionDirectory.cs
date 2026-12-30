@@ -6,12 +6,12 @@ namespace DomusMind.Node.Execution;
 
 /// <summary>Linux-only filesystem boundary. The administrator owns all parent directories.</summary>
 [SupportedOSPlatform("linux")]
-internal static partial class ExecutionDirectory
+public static partial class ExecutionDirectory
 {
     private const UnixFileMode PrivateDirectory = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
     internal const UnixFileMode PrivateFile = UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
-    internal static void EnsurePrivate(string path)
+    public static void EnsurePrivate(string path)
     {
         Directory.CreateDirectory(path, PrivateDirectory);
         if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0
@@ -29,7 +29,7 @@ internal static partial class ExecutionDirectory
         UnixCreateMode = PrivateFile
     });
 
-    internal static void Flush(string path)
+    public static void Flush(string path)
     {
         // Linux O_DIRECTORY | O_CLOEXEC. Never resolve a supplied task path here.
         var descriptor = Open(path, 0x10000 | 0x80000);

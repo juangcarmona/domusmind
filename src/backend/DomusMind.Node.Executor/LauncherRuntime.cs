@@ -1,0 +1,38 @@
+using System.Globalization;
+using DomusMind.Node.Protocol;
+
+namespace DomusMind.Node.Executor;
+
+internal sealed record LauncherRuntimeState(bool Exists, bool Stopped);
+
+/// <summary>Inspect identity before touching a deterministic container. Failure is never evidence of absence.</summary>
+internal static class LauncherRuntime
+{
+    internal static async Task<LauncherRuntimeState> InspectAsync(LauncherConfiguration config, Guid id, CancellationToken ct)
+    {
+        var name = FixedContainerPlan.Name(id);
+        var present = await DockerAsync(config, ["container", "ls", "--all", "--filter", "name=^/" + name + "$", "--format", "{{.ID}}"], ct);
+        if (present.ExitCode != 0) throw new IOException("Runtime availability is unknown.");
+        if (string.IsNullOrWhiteSpace(present.Output)) return new(false, true);
+        const string fields = "{{index .Config.Labels \"domusmind.executor\"}}|{{index .Config.Labels \"domusmind.execution\"}}|"
+            + "{{index .Config.Labels \"domusmind.profile\"}}|{{.State.Running}}|{{.State.Pid}}";
+        var inspected = await DockerAsync(config, ["container", "inspect", "--format", fields, name], ct);
+        var values = inspected.Output.Trim().Split('|');
+        if (inspected.ExitCode != 0 || values.Length != 5 || values[0] != "v1" || values[1] != id.ToString("N")
+            || values[2] != NodeExecutionProtocol.Profile || !bool.TryParse(values[3], out var running)
+            || !int.TryParse(values[4], NumberStyles.None, CultureInfo.InvariantCulture, out var pid) || pid < 0)
+            throw new IOException("Runtime identity or state is unknown.");
+        return new(true, !running && pid == 0);
+    }
+
+    internal static async Task<bool> StopAsync(LauncherConfiguration config, Guid id, CancellationToken ct)
+    {
+        var state = await InspectAsync(config, id, ct);
+        if (state.Stopped) return true;
+        await DockerAsync(config, ["kill", FixedContainerPlan.Name(id)], ct);
+        return (await InspectAsync(config, id, ct)).Stopped;
+    }
+
+    internal static Task<LauncherCommandResult> DockerAsync(LauncherConfiguration config, string[] arguments, CancellationToken ct) =>
+        LauncherCommand.RunAsync("/usr/bin/docker", [FixedContainerPlan.DockerHost, .. arguments], config.StateDirectory, TimeSpan.FromSeconds(5), ct);
+}

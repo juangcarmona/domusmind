@@ -20,6 +20,12 @@ internal static class LauncherCommand
         start.Environment["HOME"] = home;
         start.Environment["DOCKER_CONFIG"] = Path.Combine(home, ".docker");
         start.Environment["LANG"] = "C.UTF-8";
+        if (OperatingSystem.IsLinux() && DomusMind.Node.Execution.UnixPeerIdentity.CurrentUserId is var uid && uid != 0)
+        {
+            var runtime = "/run/user/" + uid.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            start.Environment["XDG_RUNTIME_DIR"] = runtime;
+            start.Environment["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=" + runtime + "/bus";
+        }
         return start;
     }
 
@@ -53,7 +59,7 @@ internal static class LauncherCommand
             int read;
             while ((read = await stream.ReadAsync(buffer, bound.Token)) != 0)
             {
-                if (text.Length + read > 65536) throw new InvalidDataException("Administrative output exceeds its bound.");
+                if (text.Length + read > 131072) throw new InvalidDataException("Administrative output exceeds its bound.");
                 text.Append(buffer, 0, read);
             }
             return text.ToString();

@@ -30,7 +30,7 @@ internal static class LauncherReadiness
         using var engine = File.OpenRead(config.EngineBinary);
         using var worker = File.OpenRead(config.WorkerBinary);
         if (Convert.ToHexStringLower(await SHA256.HashDataAsync(engine, ct)) != NodeExecutionProtocol.EngineSha256
-            || Convert.ToHexStringLower(await SHA256.HashDataAsync(worker, ct)) != config.WorkerSha256) return false;
+            || !string.Equals(Convert.ToHexStringLower(await SHA256.HashDataAsync(worker, ct)), config.WorkerSha256, StringComparison.OrdinalIgnoreCase)) return false;
         foreach (var mode in new[] { "admit", "containers" })
         {
             var guard = await LauncherCommand.RunAsync(config.StorageGuard, [mode], config.StateDirectory, TimeSpan.FromSeconds(5), ct);
