@@ -50,8 +50,8 @@ internal sealed class OpenCodeBridge(string nonce, uint launcherUser) : IDisposa
                 response.StatusCode = 403;
                 return;
             }
-            if (Interlocked.Increment(ref _requests) > 4) { response.StatusCode = 429; return; }
             Volatile.Write(ref _lastStop, 0);
+            if (Interlocked.Increment(ref _requests) > 4) { response.StatusCode = 429; return; }
             var bytes = await ReadBoundedAsync(context.Request.InputStream, ct);
             if (JsonNode.Parse(bytes) is not JsonObject body || body["model"] is not JsonValue model
                 || !model.TryGetValue<string>(out var name) || name != NodeExecutionProtocol.ModelAlias)
