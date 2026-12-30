@@ -17,3 +17,5 @@ citations:
     digest: sha256:4281752ed62ac0acd95f173e3c726b95702000ca4a0601bae2defb32dc4311f7
   - id: SB-WEB-ADMINISTRATION-OPERATOR-ONLY
     digest: sha256:f50ce981c96aea7d91cbbefbb70f155ab05781eb23a5d24a58da6aaf799de53d
+  - id: FR-PERSONAL-GMAIL-REVIEW
+    digest: sha256:2f969ba7a6745dc674cca0fe16b650dadbab22cae5e426ee74629cb798a648d6
