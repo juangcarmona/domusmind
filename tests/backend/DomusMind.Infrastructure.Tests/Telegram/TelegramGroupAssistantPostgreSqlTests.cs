@@ -3,6 +3,7 @@ using DomusMind.Agents.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Contracts.Chats.Telegram;
 using DomusMind.Infrastructure.Integrations.Telegram;
+using DomusMind.Infrastructure.Persistence.Configurations.Chats;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
@@ -100,6 +101,40 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
             TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid")));
         Assert.Contains(mine, row => row.Title == "REVISION DEL PROYECTO" && row.Time == expected);
         Assert.DoesNotContain(mine, row => row.Title is "CITA PRIVADA" or "ENTREVISTA AJENA");
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_mention_inside_a_question_is_answered_in_the_group_and_kept_in_its_history()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services =>
+        {
+            model.Register(services);
+            services.AddScoped<TelegramConversationMemory>();
+        });
+        var h = await TelegramAnswerHarness.CreateAsync(f, inference: true);
+        await ConnectAsync(f, await OtherAdultAsync(f), h.Day, ("ENTREVISTA AJENA", "normal", 11));
+        TelegramReadProjection? read = null;
+        model.UseTool(f, ToolNames.ReadAgenda, new { from = h.Day, to = h.Day, mine = false }, "Hoy tienes la cita compartida.",
+            result => read = JsonSerializer.Deserialize<TelegramReadProjection>(result.Output, Web));
+        const string question = "Oye, @fixture_bot ¿qué hay hoy?";
+
+        var id = await h.Mention(question, 560);
+        Assert.True(await h.Produce(id));
+        await h.Deliver(id);
+
+        var answer = f.Messages.Sent.Last();
+        Assert.Equal(TelegramDatabaseFixture.ChatId, answer.ChatId);
+        Assert.StartsWith("Owl · Manager", answer.Text);
+        Assert.Contains("Hoy tienes la cita compartida.", answer.Text);
+        Assert.Contains(read!.Rows, row => row.Title == "Cita compartida");
+        Assert.Equal("Ocupado", Assert.Single(read.Rows, row => row.Kind == "Calendario personal" && row.PersonName == "Participant").Title);
+        Assert.DoesNotContain(read.Rows, row => row.Title.Contains("SENTINEL"));
+        await using var db = f.Open();
+        var kept = await db.Set<TelegramConversationTurn>().SingleAsync();
+        Assert.Equal(question, kept.Request);
+        Assert.Contains("Hoy tienes la cita compartida.", kept.Answer);
+        Assert.Equal(2, await db.CalendarEvents.CountAsync());
     }
 
     [TelegramPostgreSqlFact]

@@ -81,6 +81,11 @@ public sealed class TelegramReceiverRecoveryPostgreSqlTests
         await PollAndRecover(f, lease);
         await using var verify = f.Open();
         Assert.Equal("Paused", (await verify.Set<TelegramPairingRecord>().SingleAsync()).State);
+        if (change != "third-party") return;
+        await new TelegramAnswerHarness(f, lease).Process([TelegramIngressPrivacyTests.Update("@fixture_bot agenda de hoy",
+            new[] { new { type = "mention", offset = 0, length = 12 } }, updateId: 580, sent: f.Clock.Now.UtcDateTime)]);
+        Assert.False(await verify.Set<TelegramExecutionRecord>().AnyAsync(x => x.UpdateId == 580));
+        Assert.Equal("audience_changed", (await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId))).Pairing!.Reason);
     }
 
     [TelegramPostgreSqlFact]
