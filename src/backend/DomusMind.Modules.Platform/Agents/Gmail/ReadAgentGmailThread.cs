@@ -38,6 +38,8 @@ internal static class ReadAgentGmailThread
 
             GmailThread thread;
             try { thread = await gmail.ReadThreadAsync(token, query.Input.ThreadId, ct); }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            { return CallResult<GmailThreadEvidence>.Failed(CallStatus.Unavailable); }
             catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidDataException)
             { return CallResult<GmailThreadEvidence>.Failed(CallStatus.Unavailable); }
 

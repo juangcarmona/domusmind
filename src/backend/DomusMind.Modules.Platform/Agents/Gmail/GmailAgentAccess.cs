@@ -35,6 +35,7 @@ internal sealed class GmailAgentAccess(GmailMailboxOwnership ownership, GmailOAu
             var access = await oauth.RefreshAsync(_tokens.Unprotect(mailbox.ProtectedRefreshToken), ct);
             return access is not null && await IsCurrentAsync(owner, mailbox, ct) ? access : null;
         }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return null; }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or CryptographicException)
         {
             return null;

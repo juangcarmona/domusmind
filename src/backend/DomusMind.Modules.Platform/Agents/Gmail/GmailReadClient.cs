@@ -35,6 +35,9 @@ internal sealed class GmailReadClient(HttpClient client)
 
     private async Task<JsonElement> CallAsync(string accessToken, string name, object arguments, CancellationToken ct)
     {
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        budget.CancelAfter(TimeSpan.FromSeconds(8));
+
         using var request = new HttpRequestMessage(HttpMethod.Post, "https://gmailmcp.googleapis.com/mcp/v1self");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         request.Headers.Accept.ParseAdd("application/json");
@@ -47,10 +50,10 @@ internal sealed class GmailReadClient(HttpClient client)
             @params = new { name, arguments },
         });
 
-        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, budget.Token);
         response.EnsureSuccessStatusCode();
-        await response.Content.LoadIntoBufferAsync(2 * 1024 * 1024, ct);
-        var body = await response.Content.ReadAsStringAsync(ct);
+        await response.Content.LoadIntoBufferAsync(2 * 1024 * 1024, budget.Token);
+        var body = await response.Content.ReadAsStringAsync(budget.Token);
         using var envelope = response.Content.Headers.ContentType?.MediaType == "text/event-stream"
             ? ReadEventStream(body)
             : JsonDocument.Parse(body);

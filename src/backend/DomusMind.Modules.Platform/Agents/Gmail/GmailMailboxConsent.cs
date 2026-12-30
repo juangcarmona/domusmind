@@ -63,6 +63,8 @@ internal sealed class GmailMailboxConsent(
 
         GmailOAuthGrant? grant;
         try { grant = await oauth.ExchangeAsync(request.AuthorizationCode, callback, _verifiers.Unprotect(encrypted), ct); }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        { return CallResult<GmailMailboxResponse>.Failed(CallStatus.Unavailable); }
         catch (CryptographicException) { return CallResult<GmailMailboxResponse>.Failed(CallStatus.Invalid); }
         catch (Exception ex) when (ex is HttpRequestException or JsonException)
         { return CallResult<GmailMailboxResponse>.Failed(CallStatus.Unavailable); }

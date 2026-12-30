@@ -91,7 +91,11 @@ public static class PlatformModule
         services.AddOptions<GmailOAuthOptions>().Bind(configuration.GetSection(GmailOAuthOptions.Section))
             .Validate(options => options.IsValid(), "Gmail requires both credentials and allowed callback URIs.")
             .ValidateOnStart();
-        services.AddHttpClient<GmailOAuthClient>().RemoveAllLoggers()
+        services.AddHttpClient<GmailOAuthClient>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(5);
+            client.MaxResponseContentBufferSize = 64 * 1024;
+        }).RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddHttpClient<GmailReadClient>().RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });

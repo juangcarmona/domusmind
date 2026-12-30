@@ -46,6 +46,7 @@ internal static class SearchAgentGmail
                 if (await access.TokenAsync(owner, mailbox, ct) is { } token)
                 {
                     try { page = await gmail.SearchAsync(token, text, pageToken, ct); }
+                    catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
                     catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidDataException) { }
                 }
                 if (page is null || !await access.IsCurrentAsync(owner, mailbox, ct))
