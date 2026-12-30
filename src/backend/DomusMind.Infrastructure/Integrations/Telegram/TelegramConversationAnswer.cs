@@ -60,12 +60,12 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
             {
                 var displayName = names is null ? null : await names.FindAsync(row.FamilyId, "owl", ct);
                 var signature = TelegramAnswerText.SingleLine(displayName ?? "Owl");
+                var copy = TelegramConversationText.In(language);
                 var lookedBack = result.ToolEvidence?.Any(e => e.Tool == TelegramToolNames.ReadRecentMessages) == true;
+                var disclosure = lookedBack ? $"\n{copy.UsedRecentMessages}" : "";
                 TelegramProducedAnswer Sign(TelegramProducedAnswer answer) => answer with
                 {
-                    Parts = answer.Parts.Select(part => $"{signature}\n{part}" + (lookedBack
-                        ? language == "es" ? "\nConsulté los mensajes recientes." : "\nI checked recent messages."
-                        : "")).ToArray(),
+                    Parts = answer.Parts.Select(part => $"{signature}\n{part}{disclosure}").ToArray(),
                     FormatText = true,
                 };
                 if (assignments is not null && result.ToolEvidence?.SingleOrDefault(e => e.Tool == "assignment-preview") is { } assignment)
@@ -76,7 +76,7 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
                 var offer = result.ToolEvidence?.SingleOrDefault(evidence => evidence.Tool is
                     TelegramToolNames.OfferPlan or TelegramToolNames.OfferShopping or ToolNames.OfferHomeAction);
                 if (offer is not null)
-                    return tools is not null && await tools.PrepareAsync(row, offer, ct) is { } prepared
+                    return tools is not null && await tools.PrepareAsync(row, offer, copy, ct) is { } prepared
                         ? Sign(prepared.Answer with
                         {
                             FamilyActionRevision = prepared.FamilyActionRevision,
@@ -85,14 +85,13 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
                             ToolEvidence = (result.ToolEvidence ?? []).Where(evidence => evidence != offer)
                                 .Concat(prepared.Answer.ToolEvidence ?? []).ToArray(),
                         })
-                        : Sign(new(["I couldn’t prepare that action."], "DomusMind"));
+                        : Sign(new([copy.ActionUnavailable], "DomusMind"));
                 var text = clarification?.Data.GetString() ?? result.Plan?.Trim() ?? "";
                 if (string.IsNullOrWhiteSpace(text)) return Unavailable(row, access, language);
                 // Recognize a single plain question when a model answers without calling the tool.
                 var forceReply = text is { Length: <= 240 } && text[^1] == '?'
                     && text.Count(character => character == '?') == 1 && !text.Any(char.IsControl);
                 var attribution = signature + (access.RequesterName is { } requester ? $" · {TelegramAnswerText.SingleLine(requester)}" : "");
-                var disclosure = lookedBack ? language == "es" ? "\nConsulté los mensajes recientes." : "\nI checked recent messages." : "";
                 return new(TelegramAnswerText.Parts(attribution, text + disclosure, null), "Owl",
                     FactEvidence: result.FactEvidence, ToolEvidence: evidence, ForceReply: forceReply, FormatText: true);
             }
