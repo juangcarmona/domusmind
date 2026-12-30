@@ -9,9 +9,9 @@ public sealed class TelegramSharedAgenda(IDomusMindDbContext db, IHouseholdReade
     public static readonly TimeOnly QuietStart = new(22, 0);
     public static readonly TimeOnly QuietEnd = new(8, 0);
     public const string Resources = "[\"*\"]";
-    public const string Capabilities = "[\"Agenda\",\"Lists\",\"Assets\"]";
+    public const string Capabilities = "[\"Agenda\",\"Tasks\",\"Lists\",\"Areas\",\"Assets\"]";
     public static bool IsHouseholdReadScope(IReadOnlyCollection<string> capabilities) =>
-        capabilities.Count == 3 && capabilities.Contains("Agenda") && capabilities.Contains("Lists") && capabilities.Contains("Assets");
+        capabilities.Count == TelegramReadScope.HouseholdCapabilities.Length && TelegramReadScope.HouseholdCapabilities.All(capabilities.Contains);
 
     public Task<TelegramPairingRecord?> PairingAsync(Guid familyId, CancellationToken ct) =>
         db.Set<TelegramPairingRecord>().AsNoTracking()
