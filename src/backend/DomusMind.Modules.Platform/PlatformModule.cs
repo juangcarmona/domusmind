@@ -211,6 +211,7 @@ public static class PlatformModule
         services.AddScoped<ICommandHandler<HeartbeatWork.Command, CallResult<HeartbeatResponse>>, HeartbeatWork.Handler>();
         services.AddScoped<ICommandHandler<CompleteWork.Command, CallResult<bool>>, CompleteWork.Handler>();
         services.AddScoped<IValidator<CompleteWork.Command>, CompleteWork.Validator>();
+        services.AddScoped<ICommandHandler<InvokeTelegramTool.Command, CallResult<TelegramToolResponse>>, InvokeTelegramTool.Handler>();
         services.AddScoped<ICommandHandler<DelegateWork.Command, CallResult<DelegatedWorkResponse>>, DelegateWork.Handler>();
         services.AddScoped<IValidator<DelegateWork.Command>, DelegateWork.Validator>();
         services.AddScoped<IQueryHandler<ReadChildResult.Query, CallResult<ChildResultResponse>>, ReadChildResult.Handler>();
