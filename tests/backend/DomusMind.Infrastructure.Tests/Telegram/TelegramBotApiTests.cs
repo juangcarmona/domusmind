@@ -115,6 +115,25 @@ public sealed class TelegramBotApiTests
         if (status == 429) { Assert.True(result.Retryable); Assert.Equal(7, result.RetryAfterSeconds); }
     }
 
+    [Theory]
+    [InlineData(8, "private", "Confirmed")]
+    [InlineData(9, "private", "Uncertain")]
+    [InlineData(8, "supergroup", "Uncertain")]
+    public async Task Private_reply_is_bound_to_the_acknowledged_chat_and_thread(int replyThread, string replyType, string expected)
+    {
+        await using var send = new WireFixture($$"""
+            {"ok":true,"result":{"message_id":45,"message_thread_id":{{replyThread}},"chat":{"id":15,"type":"{{replyType}}"}}}
+            """);
+        var result = await send.Client.SendPrivateTopicAsync(15, 8, 20, "Synthetic answer", default);
+        Assert.Equal(expected, result.Outcome);
+        Assert.Equal(1, send.Handler.Calls);
+        using var wire = System.Text.Json.JsonDocument.Parse(send.Handler.Body!);
+        Assert.Equal(8, wire.RootElement.GetProperty("message_thread_id").GetInt64());
+        Assert.True(wire.RootElement.GetProperty("protect_content").GetBoolean());
+        Assert.Equal(20, wire.RootElement.GetProperty("reply_parameters").GetProperty("message_id").GetInt64());
+        Assert.False(wire.RootElement.GetProperty("reply_parameters").GetProperty("allow_sending_without_reply").GetBoolean());
+    }
+
     [Fact]
     public async Task Interactive_question_replies_to_the_requester_with_selective_force_reply_and_bold()
     {
