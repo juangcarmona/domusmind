@@ -4,6 +4,7 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Calendar.Integrations;
 using DomusMind.Modules.Calendar.Integrations.Microsoft;
+using DomusMind.Modules.Calendar.Integrations.Google;
 using DomusMind.Modules.Calendar.Jobs;
 using DomusMind.Modules.Calendar.Persistence;
 using DomusMind.Modules.Platform.Contracts;
@@ -71,6 +72,15 @@ public static class CalendarModule
             .ValidateOnStart();
         services.AddScoped<IExternalCalendarAuthService, MicrosoftGraphCalendarAuthService>();
         services.AddScoped<IExternalCalendarProviderClient, MicrosoftGraphCalendarClient>();
+        services.AddOptions<GoogleCalendarOptions>()
+            .Bind(configuration.GetSection(GoogleCalendarOptions.SectionName))
+            .Validate(options => options.IsValid(), "GoogleCalendar requires both credentials and allowed callback URIs.")
+            .ValidateOnStart();
+        services.AddHttpClient<GoogleCalendarOAuthClient>()
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddHttpClient<GoogleCalendarSnapshotClient>()
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddScoped<GoogleCalendarAuthService>();
         services.AddScoped<IExternalCalendarSyncLeaseService, ExternalCalendarConnectionLeaseService>();
         services.AddHttpClient("MicrosoftGraph")
             .ConfigureHttpClient(c => c.BaseAddress = new Uri("https://graph.microsoft.com/"));
