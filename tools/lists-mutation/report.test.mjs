@@ -44,6 +44,8 @@ test('survivors link to their source and the rules cited by that source file', (
   assert.doesNotMatch(report, /FR-LISTS-EDIT/);
   assert.match(report, /&lt;bad&gt;/);
   assert.doesNotMatch(report, /<bad>/);
+  assert.ok(report.indexOf('The Lists API behaviour tests are outside the .NET measurement.') >= 0);
+  assert.ok(report.indexOf('The Lists API behaviour tests are outside the .NET measurement.') < report.indexOf('<td>33.33%</td>'));
   assert.match(report, /<td>33\.33%<\/td>/);
   assert.match(report, /<td>Timed out<\/td><td>300<\/td><td>—<\/td>/);
   assert.match(report, /Report data are unavailable/);

@@ -90,7 +90,8 @@ export function renderReport(directory, { repository, revision, runUrl, date, ro
   const run = runUrl ? ` · <a href="${html(runUrl)}">Workflow run</a>` : '';
   const measured = (complete, count) => complete ? count : '—';
   return page(`<p><time>${html(date)}</time> · <a href="${github}/commit/${revision}"><code>${revision.slice(0, 8)}</code></a>${run}</p>
-<p>The score is advisory. Elapsed time includes preparation and execution by each mutation engine.</p>
+<p>The scores are advisory. Only the tests named below take part. The Lists API behaviour tests are outside the .NET measurement. A survivor can still be caught by those tests.</p>
+<p>Elapsed time includes preparation and execution by each mutation engine.</p>
 <div class="table"><table><thead><tr><th>Engine and tests</th><th>Result</th><th>Seconds</th><th>Score</th><th>Killed</th><th>Survived</th><th>Uncovered</th><th>Timeouts</th><th>Errors</th></tr></thead><tbody>
 ${reports.map(({ title, tests, outcome, seconds, score, count, complete }) => `<tr><th scope="row">${html(title)}<br><small>${html(tests)}</small></th><td>${outcome}</td><td>${seconds ?? '—'}</td><td>${score}</td><td>${measured(complete, count.Killed)}</td><td>${measured(complete, count.Survived)}</td><td>${measured(complete, count.NoCoverage)}</td><td>${measured(complete, count.Timeout)}</td><td>${measured(complete, count.CompileError + count.RuntimeError)}</td></tr>`).join('\n')}
 </tbody></table></div>
