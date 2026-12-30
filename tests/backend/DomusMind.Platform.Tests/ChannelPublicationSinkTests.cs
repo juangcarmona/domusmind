@@ -115,6 +115,19 @@ public sealed class ChannelPublicationSinkTests
     }
 
     [Fact]
+    public async Task An_unavailable_group_channel_cannot_fall_back_to_private_notices()
+    {
+        var privateChannel = new Channel();
+        var sink = new ChannelPublicationSink([privateChannel]);
+        var group = Audience with { Destination = PublicationDestination.TelegramFamilyGroup };
+
+        (await sink.SendAsync(Household, "group", "shared Agenda", group, CancellationToken.None))
+            .Should().Be(new DeliveryReport(DeliveryOutcome.Failed, "no_channel"));
+        (await sink.CheckAsync(Household, "group", group, CancellationToken.None)).Should().Be(DeliveryCheck.NotDelivered);
+        privateChannel.Sent.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task An_ambiguous_group_channel_configuration_sends_nothing()
     {
         var first = new Channel { Destination = PublicationDestination.TelegramFamilyGroup };
