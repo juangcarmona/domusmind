@@ -2,7 +2,7 @@
 id: CHG-PERSONAL-ORGANISATION
 type: product-change
 title: Private Gmail review and a personal Agenda across accounts
-status: draft
+status: approved
 base-revision: 'f4e1f2b3425ffb9b1f3f36d8b11a5e526939e763'
 operations:
   add:
@@ -448,6 +448,8 @@ A member checks multiple mailboxes for messages requiring attention and multiple
 
 An adult member can create a dedicated private chat with their own agent in DomusMind web and in Telegram. Every message the member sends in that chat goes to the selected agent. The agent answers questions across the full message history of all enabled and authorized accounts. Gmail is the first provider. The member can search and summarize email, ask who writes and how often over a given period, and follow links to original messages or threads. The pilot processes mail using the configured local model. Their personal Agenda combines selected Google and Outlook calendars, with the source and availability of each connection visible. For each calendar the owner chooses whether to include it and whether the household may see it, subject to the existing calendar detail and privacy rules. Each Google account can grant mail and calendar access independently.
 
+The chat retains the member’s messages, agent summaries and source links under its ordinary retention policy. The agent does not store raw mail excerpts or a separate mailbox copy. Disconnect stops new reads and leaves existing summaries and links subject to ordinary retention. Google Calendar uses the existing Calendar refresh interval by default. Each source shows its last successful refresh and unavailable sources make the Agenda result partial.
+
 ## Rationale
 
 Reviewing mail and time commitments together reduces repeated checks and missed messages. Issues [#575](https://github.com/juangcarmona/domusmind/issues/575) and [#688](https://github.com/juangcarmona/domusmind/issues/688) capture the broader goal and this first slice.
@@ -458,8 +460,7 @@ Personal Agenda, external calendar connections, member settings, private convers
 
 ## Open Questions
 
-- Default for review: use the existing private chat retention rules for the user’s messages and the agent’s summaries with source links. Keep only the minimum content needed to answer, with no separate mailbox copy or stored raw excerpts. On disconnect, keep prior summaries and links under ordinary chat retention and stop new access. Does this default fit the retention and deletion rules for both surfaces?
-- What freshness must Agenda promise for Google Calendar, and how should a partial result be presented?
+None.
 
 ## Product Acceptance
 
