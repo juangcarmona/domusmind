@@ -5,13 +5,15 @@ import { externalCalendarApi, type ExternalCalendarConnectionSummary } from "../
 
 export function CalendarRefreshNotice({ familyId, memberId }: { familyId: string; memberId: string }) {
   const { t, i18n } = useTranslation("agenda");
-  const [connections, setConnections] = useState<ExternalCalendarConnectionSummary[]>([]);
+  const [{ connections, checkedAt }, setSnapshot] = useState<{
+    connections: ExternalCalendarConnectionSummary[]; checkedAt: number;
+  }>({ connections: [], checkedAt: 0 });
 
   useEffect(() => {
     let active = true;
     externalCalendarApi.listConnections(familyId, memberId)
-      .then((result) => { if (active) setConnections(result); })
-      .catch(() => { if (active) setConnections([]); });
+      .then((result) => { if (active) setSnapshot({ connections: result, checkedAt: Date.now() }); })
+      .catch(() => { if (active) setSnapshot({ connections: [], checkedAt: 0 }); });
     return () => { active = false; };
   }, [familyId, memberId]);
 
@@ -22,7 +24,7 @@ export function CalendarRefreshNotice({ familyId, memberId }: { familyId: string
     (["auth_expired", "failed", "partial_failure"].includes(connection.status) ||
       !connection.lastSuccessfulSyncUtc ||
       (connection.scheduledRefreshEnabled && connection.status !== "syncing" &&
-        Date.now() - Date.parse(connection.lastSuccessfulSyncUtc) > connection.scheduledRefreshIntervalMinutes * 60_000)));
+        checkedAt - Date.parse(connection.lastSuccessfulSyncUtc) > connection.scheduledRefreshIntervalMinutes * 60_000)));
 
   return (
     <>
