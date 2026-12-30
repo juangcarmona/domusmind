@@ -36,8 +36,8 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         {
             if (claim.Item.Kind == PersonalAgentWork.Kind)
                 return await RunPersonalAsync(claim, cancellationToken);
-            if (claim.Item.Kind == IsolatedNodeWork.Kind)
-                return await RunIsolatedAsync(claim, cancellationToken);
+            if (claim.Item.Kind is IsolatedNodeWork.Kind or RepositoryPreparationWork.Kind)
+                return await RunNodeExecutionAsync(claim, cancellationToken);
 
             using var input = JsonDocument.Parse(claim.Item.Input);
             var text = input.RootElement.GetProperty("text").GetString() ?? string.Empty;
@@ -88,9 +88,10 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         }
     }
 
-    private async Task<RunOutcome> RunIsolatedAsync(ClaimWorkResponse claim, CancellationToken ct)
+    private async Task<RunOutcome> RunNodeExecutionAsync(ClaimWorkResponse claim, CancellationToken ct)
     {
-        if (claim.Item.Agent != OperatorNodeWork.Agent || claim.AllowedTools.Count != 1 || claim.AllowedTools[0] != IsolatedNodeWork.Tool)
+        var expectedTool = claim.Item.Kind == RepositoryPreparationWork.Kind ? RepositoryPreparationWork.Tool : IsolatedNodeWork.Tool;
+        if (claim.Item.Agent != OperatorNodeWork.Agent || claim.AllowedTools.Count != 1 || claim.AllowedTools[0] != expectedTool)
             return new RunOutcome.Failed(AgentOutcomeCodes.AgentsUnavailable, Retryable: false);
         using var run = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var state = new RunState(run);
@@ -100,7 +101,8 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
             var status = (await tool.InvokeAsync(new AIFunctionArguments(), run.Token))?.ToString();
             return status == "Succeeded"
                 // The core substitutes the node's accounted artifact; this host marker is never the published answer.
-                ? new RunOutcome.Completed("Isolated diagnosis receipt available.", 0, 0)
+                ? new RunOutcome.Completed(claim.Item.Kind == RepositoryPreparationWork.Kind
+                    ? "Repository preparation receipt available." : "Isolated diagnosis receipt available.", 0, 0)
                 : new RunOutcome.Failed(AgentOutcomeCodes.AgentsUnavailable, Retryable: false);
         }
         catch (OperationCanceledException) when (state.LeaseGone)

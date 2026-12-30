@@ -68,6 +68,11 @@ internal static partial class ToolSet
                         await IsolatedDiagnosisAsync(claim, core, options, state, cancellationToken), IsolatedNodeWork.Tool,
                         "Request the one approved isolated diagnosis. Repeated calls read its progress; they never start another engine."));
                     break;
+                case RepositoryPreparationWork.Tool when claim.Item.Kind == RepositoryPreparationWork.Kind:
+                    tools.Add(AIFunctionFactory.Create(async (CancellationToken cancellationToken) =>
+                        await RepositoryPreparationAsync(claim, core, options, state, cancellationToken), RepositoryPreparationWork.Tool,
+                        "Request the one concretely confirmed repository preparation. Repeated calls only read its progress; no application is allowed."));
+                    break;
                 case ToolNames.RecallRememberedFacts:
                     tools.Add(AIFunctionFactory.Create(
                         async ([Description("Short topic words relevant to the current request.")] string query, CancellationToken ct) =>
