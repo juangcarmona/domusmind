@@ -119,9 +119,11 @@ An operator can check the action services advertised by one configured installat
 
 For an independently reviewed and verified action, the core sends one request to Home Assistant's `POST /api/services/{domain}/{service}` after consuming the member's confirmation. The request names only the authorized entity. Power verbs map to the device's light, switch or fan service, open and close to cover services, and lock and unlock to lock services. Each exact service has its own operation review. The previous generic `call-service` grant cannot authorize the HTTP transport. Any uncertain response remains unknown and the command is never repeated. The operator workflows currently verify reads only, so adding a connection does not activate actions.
 
-<!-- pdac:cite id="FR-HOME-ACTIONS" digest="sha256:2e97fbd0a652fefd89ce8d5c7ab9c4de2b7a16e0701912f7a916c932bb83c368" -->
+The discovered-action gateway starts with Home Assistant's native climate entity contract. It combines service selectors with the individual entity's supported features, modes and target-temperature limits. Older climate entities use the installation's temperature unit from Home Assistant's configuration API. Each action names one classified climate entity and carries bounded scalar arguments. The manager reviews the broader action disclosure in DomusMind. An existing home keeps its prior scope until that review. The previous individual operation reviews continue to govern legacy actions. The gateway needs no additional Home Assistant service or integration. The scope excludes scripts, scenes, areas and ambiguous selectors. See [Home Assistant climate entities](https://contributors.home-assistant.io/core/entities/climate/) and the [climate service metadata](https://github.com/home-assistant/core/blob/dev/homeassistant/components/climate/services.yaml).
+
+<!-- pdac:cite id="FR-HOME-ACTIONS" digest="sha256:e51cfc7d9b5d888bebdab8ba9400478c6b3cf8608d75ac9141251a0299c05ffe" -->
 <!-- pdac:cite id="BR-CONFIGURED-IS-NOT-AUTHORIZED" digest="sha256:41526ec53a90ed9cfe1da24249f24e8c46a793bc39bb07f6113e62a37402c60a" -->
-<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513" -->
+<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:36d19ef339170ad2f6463deb57f98645c8f3508a26eb5c97eb48d8a069711868" -->
 <!-- pdac:cite id="FR-HOME-READINGS" digest="sha256:419c7752d5fd89715b2e8d2da6303040fe977962bf2c97edb866ea2f24ce7e21" -->
 
 ## Infrastructure Level 1: Public Site

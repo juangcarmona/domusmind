@@ -74,3 +74,7 @@ The manager can preserve an enabled legacy Agenda job or explicitly replace it f
 ## Power and network recovery
 
 The opted-in receiver now uses the archived [ADR-0020 proposal](../09-architecture-decisions/archive/ADR-0020-revalidate-audience-after-a-bounded-receiver-restart.md): technical outages leave existing authority dormant while the new sole receiver drains retained events and checks the current authorized audience. Long downtime and transient transport errors do not demand another human attestation. Manual/revoked/changed audience authority stays blocked. Legacy restart-only pauses can rebind only immediately preceding active authority after live validation. Schedules retain occurrence fences; old uncertain deliveries and commands never replay. The proposal is implemented for owner-requested qualification, not applied to the product baseline.
+
+## Confirming discovered home actions
+
+The agent discovers capability descriptors for exact permitted climate entities and stages one offer with up to two explicit operations. The core records the connection revision, the discovered constraints and the effective parameters. A single Telegram button claims the offer for its requester in the same conversation. Operation rechecks the group's authority, the connection and each target before dispatch. It reads each device's resulting state independently and preserves unknown outcomes without repeating a send.

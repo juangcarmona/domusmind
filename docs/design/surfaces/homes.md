@@ -38,7 +38,7 @@ On desktop, keep the application rail, a compact heading and a list or workspace
 
 The current directory groups assigned connections by their recorded home ID. A household manager sees assigned homes with incomplete setup and can open a dedicated management page for each home. Other linked members see homes with household access open. The overview shows compact, expandable room cards with device identifiers and types. It offers snapshots only from that home's eligible cameras. A manager can select eligible devices individually or by room and apply one batch per connection directly from the house overview. A blank field preserves the current value for each selected device. A room move preserves security device types and flags. The view separates unassigned devices from room cards and restores the current grouping after a successful save. Settings retains technical connection work. Creating a dwelling without a connection, stable room links and individual device readings from the home overview depend on the corresponding product slices.
 
-<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513" -->
+<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:36d19ef339170ad2f6463deb57f98645c8f3508a26eb5c97eb48d8a069711868" -->
 
 ## Daily use, management and connection setup
 

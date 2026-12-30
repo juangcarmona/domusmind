@@ -54,7 +54,7 @@ internal static class ListHomes
                 var cameraReady = connection.CanUse(HomeCameraAccess.Operation, HomeCameraAccess.Definition);
                 var entities = connection.Entities.Select(entity =>
                     Coverage(entity, connection, opened, configured, reviewed, cameraReady, cameraConsent, proposalsOpen));
-                return new HomeModel(connection.Id, connection.HomeId, connection.Name, opened, connection.Revision, [.. entities], cameraConsent);
+                return new HomeModel(connection.Id, connection.HomeId, connection.Name, opened, connection.Revision, [.. entities], connection.OpenedDisclosureRevision == HomeDisclosure.Revision);
             }).ToArray();
             return new Response(new DisclosureModel(HomeDisclosure.Revision, HomeDisclosure.Statements), homes);
         }

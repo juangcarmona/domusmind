@@ -1,7 +1,7 @@
 ---
 id: FR-HOME-ACTIONS
 type: functional-requirement
-title: "Use authorized home device capabilities"
+title: "Use home devices after one confirmation"
 status: draft
 derived-from:
   - UC-CONTROL-HOME-DEVICE
@@ -15,17 +15,23 @@ verification:
   - scenario: "An adult asks in Chats to use a device that nobody has classified; it is refused until a manager classifies it."
   - scenario: "A scene that also unlocks the front door is requested in the group; it is refused as a security device."
   - scenario: "The operator has configured a home but no manager has opened it; the family can neither read nor use it."
-  - scenario: "A scheduled agent job without a current approval tries to turn on a device; nothing happens."
+  - scenario: "A scheduled agent job tries to turn on a device; nothing happens."
   - scenario: "Telegram delivers a confirmation twice; the action is sent once."
   - scenario: "A member presses Confirm 11 minutes after the offer; nothing is sent."
-  - scenario: "A member requests a supported temperature setting and sees the target dwelling and requested value before confirming."
+  - scenario-ref: SB-HOME-CLIMATE-BATCH-CONFIRMED
+  - scenario-ref: SB-HOME-NEW-ACTION-DISCOVERED
+  - scenario-ref: SB-HOME-OPAQUE-EFFECT-REFUSED
+  - scenario-ref: SB-HOME-ACTION-SCOPE-CHANGED
+  - scenario-ref: SB-HOME-ACTION-PARTIAL-RESULT
 uses-terms:
   - TERM-SECURITY-DEVICE
 ---
 
 ## Requirement
 
-A linked member MUST be able to use supported home device operations from the dwelling view or an authorized conversation under BR-HOME-ACCESS. An ad hoc request uses one confirmation valid for 10 minutes. A supported advance authorization may cover eligible repeat actions under BR-HOME-ADVANCE-AUTHORIZATION. The product MUST check permission again at execution, send each authorized action at most once and report the device result or mark it unknown. Restricted security actions continue to require explicit confirmation by an adult in the authenticated web surface.
+A linked member MUST be able to use home devices from Telegram and Chats, under BR-HOME-ACCESS: one confirmation for every action, and security devices only for adults in Chats. An offer lasts 10 minutes. The product MUST use actions described by the integration, validate target-specific arguments, and show concrete values for every target. It MUST recheck authority and effects before dispatch, send each confirmed action at most once and report the verified or unknown result for each target.
+
+It MUST NOT edit Home Assistant automations or configuration.
 
 ## Rationale
 
