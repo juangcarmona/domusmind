@@ -67,7 +67,7 @@ The manager can preserve an enabled legacy Agenda job or explicitly replace it f
 
 <!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:b87cd57c85c307a1273bda4e5c0b0076bdb6a0c7c5a662cc4e56a9e7c5632f3d" -->
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:690014c78686b72d837eb4bdb6f8d971ce44e0f4af64bc2e367d8a715b6ac6c3" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e47f0951ffeb803cbdea4316864d46c3ae1538096f49a5da36548c180cc5afeb" -->
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507" -->
 <!-- pdac-drift ids="BR-QUIET-HOURS, BR-TELEGRAM-JOB-POLICY" summary="The scheduler skips an occurrence that falls in quiet hours and never defers it to the morning; in the model it waits until they end and is prepared then (#462)" -->
 

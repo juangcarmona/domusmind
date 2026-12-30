@@ -2,7 +2,7 @@
 id: CHG-RECURRING-AGENT-ASSIGNMENTS
 type: product-change
 title: Confirm a recurring agent assignment once
-status: proposed
+status: applied
 base-revision: '492802506f603ead2915208a693ace34fe1a971d'
 operations:
   add:

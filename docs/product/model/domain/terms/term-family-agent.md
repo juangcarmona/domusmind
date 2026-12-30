@@ -4,13 +4,14 @@ type: domain-term
 title: "Family agent"
 status: draft
 defined-in: BC-AGENTS
+uses-terms: [TERM-AGENT-INSTANCE, TERM-AGENT-TYPE]
 ---
 
 ## Definition
 
-One of the household's shared agents. Each is an animal whose character fits its work.
+One of the household's shared agent instances. The animal is its type and describes the character and usual work. Each family agent has its own identity and display name.
 
-| Agent | Character | Work |
+| Type | Character | Work |
 | --- | --- | --- |
 | Owl | Calm and wise | Listens, answers and passes work to the others |
 | Elephant | Never forgets and protects the young | Agenda, people, children and dates |

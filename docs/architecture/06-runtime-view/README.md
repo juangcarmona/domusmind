@@ -287,7 +287,7 @@ A trigger decides when one supported job starts ([ADR-0018](../09-architecture-d
 - **Grant revoked during the read or the run:** the occurrence is `not_allowed` and no draft is kept.
 - **Uncertain delivery:** checked through the sink before any new send; a claim with no outcome for two minutes becomes uncertain.
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:f03f8cacecdc090221d79681b1438efc61cf2bea3ce3d63ef0bc736801b8f903" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:14505252785ac02dd35381ac85f65ddcb3dd4cba540a261f4231ce9c9d904891" -->
 
 ## Governed skill change (issue #449)
 

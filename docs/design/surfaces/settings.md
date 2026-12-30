@@ -332,4 +332,4 @@ Existing scoped grants and jobs remain available. The manager sees their scope, 
 The fixed Settings entry point survives normal local login. Other arbitrary or external destinations cannot become login redirects. The Telegram surface uses native labelled controls, semantic Lighthouse roles, keyboard-operable Settings tabs and the same stacked content at phone width.
 
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:d5ebbfb3e10e57921f8d09f39c4f4b0b21d96f474a687bd83b01aa9ede1544db" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e93ca4a2fdc45adbbad57771c377e908c340bf39d13437b645f0d13c31f8a4be" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e47f0951ffeb803cbdea4316864d46c3ae1538096f49a5da36548c180cc5afeb" -->
