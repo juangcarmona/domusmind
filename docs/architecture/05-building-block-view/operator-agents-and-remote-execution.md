@@ -222,5 +222,25 @@ The qualification checks the exact preview, one consumed confirmation, one chang
 
 The operator-agent gate and human confirmation are stand-ins in the joined action fixture. This is bounded technical evidence for the existing deterministic action; it does not establish a real authenticated operator journey, resident installation, system-manager permission or OS confinement. No existing service is selected. Cleanup stops and verifies the transient unit before deleting its private files; uncertain cleanup retains the files. Optional runtime evidence is written outside the repository to a new owner-readable file only.
 
+## Phase 3: CLI protocols and first adapter candidate
+
+On 30 December 2026, #659 exercised the installed native binaries below in isolated containers. `tools/engine-qualification/` pins each executable by SHA-256 and verifies its version inside the runtime. Refusal captures use a synthetic gateway, with no upstream model; cancellation captures hold an inference stream open before stopping the client and checking that the container stopped.
+
+| Engine | Observed native request | Current core contract | Qualification disposition |
+| --- | --- | --- | --- |
+| Codex 0.179.0 | Responses SSE, `/v1/responses` | No Responses endpoint | Disabled; requires its own Responses/tool-loop qualification |
+| Claude Code 2.1.353 | Anthropic Messages, `/v1/messages`; streaming and blocking retry observed | No Messages endpoint | Disabled; requires its own Messages/tool-loop qualification |
+| OpenCode 2.1.0 | Chat Completions SSE | `/v1/chat/completions` explicitly rejects `stream: true` | First adapter candidate, after the bounded adaptation below; no production profile admitted |
+
+The observed protocols agree with the official [Codex gateway requirements](https://developers.openai.com/codex/enterprise/gateway-compatibility/), [Claude Code gateway protocol](https://code.claude.com/docs/en/llm-gateway-protocol) and [OpenCode provider documentation](https://opencode.ai/docs/providers/). Version-specific execution flags come from each installed CLI's help. A version upgrade needs renewed qualification.
+
+OpenCode's prototype uses a private loopback Chat Completions-to-SSE adapter inside a network-none container. Its only external conduit is one private model socket. A parent broker retains the actual work token, fixes the model alias and forwards nonstreaming requests to the existing core. The core retains routing, lease checks, budget charges and model receipts under ADR-0028. The adapter buffers each accounted completion, then emits its function calls, IDs, finish reason and usage as SSE. It does not provide incremental upstream streaming or a direct-provider exception.
+
+The opt-in `OpenCodeCoreCompatibilitySmoke.cs` joins the actual CLI, core and local `qwen4-ninfer` endpoint. A synthetic identifier exists only in one mounted read-only file. The qualified run completed a real read/tool-result loop and returned that identifier; the core recorded two non-stub local calls with positive token usage. A different broker key/model and a call after work cancellation are refused without another upstream call. The operator session and node permission are stand-ins; this proves bounded model/CLI interoperability, not a resident remote executor or a real operator conversation.
+
+The container has a read-only root, private home/tmp, UID 10000, dropped capabilities, no privilege escalation, one CPU, 1 GiB RAM and 128 processes. Only its loopback interface exists; owner homes, credentials, repositories and Docker sockets are absent. OpenCode uses a standalone private server. A fixed title avoids an observed auxiliary title-model call. An initial Claude alias probe attempted another model ID; explicit model IDs and broker-side alias checks are required. No cost or successful action is inferred from CLI output; the actual core's receipts own accounting.
+
+Keep the two unsupported engines disabled. Select OpenCode 2.1.0 as the first implementation candidate for #660, porting the model bridge into the .NET runtime. A new approved product profile, durable execution protocol, independent node policy, fixed launcher admission, lease/restart reconciliation and isolation tests still precede production execution. The Node-based qualification harness remains test tooling, not a second product runtime.
+
 <!-- pdac:cite id="BR-OPERATOR-NODE-DIAGNOSIS" digest="sha256:ebfd89a504d05518fd2097693ac4ccebc6157b33e1b942742918b1f0dc7f6c28" -->
 <!-- pdac:cite id="UC-ASK-OPERATOR-SURICATA" digest="sha256:bc81ffc45fe5dc9727b8395913114cd8d70b71fd3297634bbf2f2d1049b749ca" -->
