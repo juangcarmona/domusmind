@@ -11,7 +11,7 @@ namespace DomusMind.Node.Executor;
 [SupportedOSPlatform("linux")]
 internal static class LauncherReadiness
 {
-    internal static async Task<bool> CheckAsync(LauncherConfiguration config, CancellationToken ct)
+    internal static async Task<bool> CheckAsync(LauncherConfiguration config, CancellationToken ct, string runtimeImage = NodeExecutionProtocol.RuntimeImage)
     {
         if (!OperatingSystem.IsLinux() || RuntimeInformation.ProcessArchitecture != Architecture.X64 || !config.Enabled) return false;
         var owner = UnixPeerIdentity.CurrentUserId;
@@ -36,8 +36,8 @@ internal static class LauncherReadiness
             var guard = await LauncherCommand.RunAsync(config.StorageGuard, [mode], config.StateDirectory, TimeSpan.FromSeconds(5), ct);
             if (guard.ExitCode != 0) return false;
         }
-        var image = await LauncherCommand.RunAsync("/usr/bin/docker", [FixedContainerPlan.DockerHost, "image", "inspect", "--format", "{{.Id}}", NodeExecutionProtocol.RuntimeImage],
+        var image = await LauncherCommand.RunAsync("/usr/bin/docker", [FixedContainerPlan.DockerHost, "image", "inspect", "--format", "{{.Id}}", runtimeImage],
             config.StateDirectory, TimeSpan.FromSeconds(5), ct);
-        return image.ExitCode == 0 && image.Output.Trim() == NodeExecutionProtocol.RuntimeImage && await LauncherRuntime.IsIdleAsync(config, ct);
+        return image.ExitCode == 0 && image.Output.Trim() == runtimeImage && await LauncherRuntime.IsIdleAsync(config, ct);
     }
 }

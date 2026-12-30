@@ -54,7 +54,7 @@ public sealed class WorkspaceCustodyQualification
                 "--label", "domusmind.execution=" + id.ToString("N"), "--network", "none", "--read-only", "--user", "10000:10000",
                 "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", "134217728", "--memory-swap", "134217728",
                 "--cpus", "0.5", "--pids-limit", "32", "--log-driver", "none", "--mount", WorkspaceCustodyPlan.Mount(id),
-                NodeExecutionProtocol.RuntimeImage, "node", "-e", script);
+                RepositoryPreparationProtocol.RuntimeImage, "node", "-e", script);
             written.ExitCode.Should().Be(0);
             using var limits = JsonDocument.Parse(written.Output);
             limits.RootElement.GetProperty("bytes").GetBoolean().Should().BeTrue();

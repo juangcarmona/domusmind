@@ -20,7 +20,7 @@ internal static class RepositoryLauncher
         {
             var installation = RepositoryInstallation.Load(config);
             var ready = installation is not null && count < 32 && RepositoryCustody.Retained(config) < RepositoryPreparationProtocol.MaximumRetained
-                && await LauncherReadiness.CheckAsync(config, ct);
+                && await LauncherReadiness.CheckAsync(config, ct, RepositoryPreparationProtocol.RuntimeImage);
             var availability = new RepositoryLauncherAvailability(ready,
                 ready ? RepositorySnapshot.Metadata(installation!.Source) : null, ready ? installation!.RuntimeSha256 : "");
             await Reply(channel, message with { Ready = ready, Body = JsonSerializer.Serialize(availability,

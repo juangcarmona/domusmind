@@ -25,7 +25,7 @@ internal static class WorkspaceCustodyPlan
         "--network", "none", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
         "--user", "10000:10000", "--cpus", "0.1", "--memory", "33554432", "--memory-swap", "33554432",
         "--pids-limit", "8", "--ulimit", "nofile=32:32", "--log-driver", "none", "--no-healthcheck", "--restart", "no",
-        "--mount", Mount(id, readOnly: true), "--entrypoint", "/bin/sleep", NodeExecutionProtocol.RuntimeImage, "infinity"];
+        "--mount", Mount(id, readOnly: true), "--entrypoint", "/bin/sleep", RepositoryPreparationProtocol.RuntimeImage, "infinity"];
 
     private static string Identity(Guid id) => id != Guid.Empty ? "domusmind-preparation-" + id.ToString("N")
         : throw new ArgumentException("Preparation identity required.", nameof(id));

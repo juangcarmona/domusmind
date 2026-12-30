@@ -26,7 +26,7 @@ internal static class RepositoryContainerPlan
             "--mount", $"type=bind,src={Path.Combine(directory, "preparation.json")},dst=/input/preparation.json,readonly",
             "--mount", $"type=bind,src={Path.Combine(directory, "question.json")},dst=/evidence/question.json,readonly",
             "--mount", WorkspaceCustodyPlan.Mount(id), "--workdir", "/evidence",
-            NodeExecutionProtocol.RuntimeImage, "/engine/worker", "prepare"];
+            RepositoryPreparationProtocol.RuntimeImage, "/engine/worker", "prepare"];
     }
 
     internal static string[] CreateTest(LauncherConfiguration config, Guid id) =>
@@ -39,7 +39,7 @@ internal static class RepositoryContainerPlan
             "--tmpfs", "/tmp:rw,nosuid,nodev,noexec,size=33554432,nr_inodes=256,mode=1777",
             "--env", "HOME=/tmp", "--env", "NODE_ENV=test", "--mount", WorkspaceCustodyPlan.Mount(id, readOnly: true),
             "--mount", $"type=bind,src={Path.Combine(FixedContainerPlan.DirectoryPath(config, id), "tests.mjs")},dst=/recipe/tests.mjs,readonly",
-            "--workdir", "/workspace", "--entrypoint", "/usr/local/bin/node", NodeExecutionProtocol.RuntimeImage,
+            "--workdir", "/workspace", "--entrypoint", "/usr/local/bin/node", RepositoryPreparationProtocol.RuntimeImage,
             "--test", "/recipe/tests.mjs"];
 
     internal static string[] TestGuard(Guid id, bool userManager) =>

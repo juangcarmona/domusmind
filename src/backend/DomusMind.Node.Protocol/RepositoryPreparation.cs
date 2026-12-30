@@ -7,6 +7,7 @@ public static class RepositoryPreparationProtocol
 {
     public const int Version = 1;
     public const string Profile = "suricata-repository-v1";
+    public const string RuntimeImage = "sha256:9f60923c6b0961e6e7a5e3bae0bc73e5dc9b995f51900b31588cfc130a0cac17";
     public const string WorkspaceMarker = ".domusmind-preparation";
     public const string TestCommand = "node --test /recipe/tests.mjs";
     public const int MaximumFiles = 32;

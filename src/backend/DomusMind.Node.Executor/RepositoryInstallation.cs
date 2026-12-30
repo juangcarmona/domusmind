@@ -35,7 +35,7 @@ internal sealed record RepositoryInstallation(RepositorySourceSnapshot Source, s
             var recipe = ReadBounded(repository.TestRecipeFile, 65536);
             if (recipe.Length == 0 || Convert.ToHexStringLower(SHA256.HashData(recipe)) != source.TestRecipeSha256) return null;
             var definition = $"repository-runtime-v1|{repository.Revision:N}|{sourceHash}|{source.TestRecipeSha256}"
-                + $"|{config.WorkerSha256.ToLowerInvariant()}|{NodeExecutionProtocol.EngineSha256}|{NodeExecutionProtocol.RuntimeImage}"
+                + $"|{config.WorkerSha256.ToLowerInvariant()}|{NodeExecutionProtocol.EngineSha256}|{RepositoryPreparationProtocol.RuntimeImage}"
                 + $"|{RepositoryPreparationProtocol.TestCommand}|{RepositoryPreparationProtocol.WorkspaceBytes}"
                 + $"|{RepositoryPreparationProtocol.WorkspaceInodes}|{RepositoryPreparationProtocol.MaximumArtifactBytes}";
             return new(source, sourceHash, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(definition))), recipe);

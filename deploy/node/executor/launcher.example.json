@@ -8,5 +8,13 @@
   "workerBinary": "/usr/local/libexec/domusmind-node-executor",
   "workerSha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "capacityReport": "/run/bastion-storage-capacity.json",
-  "storageGuard": "/usr/local/libexec/bastion-storage-guard"
+  "storageGuard": "/usr/local/libexec/bastion-storage-guard",
+  "repository": {
+    "version": 1,
+    "enabled": false,
+    "workspaceId": "00000000-0000-0000-0000-000000000000",
+    "revision": "00000000-0000-0000-0000-000000000000",
+    "sourceFile": "/etc/domusmind-executor/repository-source.json",
+    "testRecipeFile": "/etc/domusmind-executor/repository-tests.mjs"
+  }
 }

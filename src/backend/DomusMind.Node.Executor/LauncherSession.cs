@@ -32,7 +32,8 @@ internal static class LauncherSession
         try
         {
             if (!reserved) throw new IOException("Existing intent cannot launch again.");
-            if (preparation && repository is null || !await LauncherReadiness.CheckAsync(config, execution.Token))
+            if (preparation && repository is null || !await LauncherReadiness.CheckAsync(config, execution.Token,
+                preparation ? RepositoryPreparationProtocol.RuntimeImage : NodeExecutionProtocol.RuntimeImage))
             {
                 state = "Refused";
                 result = new(false, null, "executor_unavailable");
