@@ -16,7 +16,9 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
         }
 
         /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder) =>
-            throw new System.NotSupportedException("Inbox was removed with its records. Restore a backup to read them.");
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            // Nothing to return: the earlier version keeps working without these tables, and only a backup has their records.
+        }
     }
 }
