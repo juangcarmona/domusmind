@@ -110,6 +110,6 @@ public sealed class CalendarSharingAuthorizationTests
         public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken ct) =>
             Task.FromResult(familyId == family && memberId == member);
-        public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken ct) => Task.FromResult<HouseholdSettings?>(null);
     }
 }
