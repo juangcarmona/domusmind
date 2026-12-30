@@ -2,7 +2,8 @@ namespace DomusMind.Modules.Platform.Contracts;
 
 public sealed record TelegramPlanningScope(Guid ExecutionId, Guid HouseholdId, Guid PairingId);
 public sealed record TelegramPlanningInput(TelegramPlanningScope Scope, string Text, DateTimeOffset LocalTime, string TimeZone,
-    string LanguageCode, string? Requester);
+    string LanguageCode, string? Requester, IReadOnlyList<TelegramPlanningTurn>? RecentExchange = null);
+public sealed record TelegramPlanningTurn(DateTime SentAtUtc, string Request, string Answer, bool Proposal, bool RepliedTo = false, Guid? PendingPlanReference = null);
 public sealed record TelegramPlanningReply(string Plan, IReadOnlyList<RememberedFactVersion> FactEvidence,
     IReadOnlyList<TelegramToolEvidence>? ToolEvidence = null);
 

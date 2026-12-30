@@ -18,7 +18,7 @@ internal sealed partial class TelegramShoppingActions
             && row.DecisionExecutionId == null && row.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime && row.Ciphertext != null, ct);
 
     public async Task<TelegramProducedAnswer?> OfferAgentAsync(TelegramExecutionRecord execution,
-        TelegramFamilyIntent intent, Guid conversationGrantId, CancellationToken ct)
+        TelegramFamilyIntent intent, Guid conversationGrantId, CancellationToken ct, Guid? replacesPendingPlan = null)
     {
         var proof = await authority.CurrentAsync(execution, true, ct);
         if (proof is null) return null;
@@ -36,7 +36,16 @@ internal sealed partial class TelegramShoppingActions
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var current = await LockAndCheckAsync(execution, proof, ct);
-        return current is null ? null : await OfferFamilyAsync(tx, execution, current, body with { ConversationGrantId = conversationGrantId }, ct);
+        if (current is null) return null;
+        TelegramShoppingProposal? previous = null;
+        if (replacesPendingPlan is { } origin && body.Agenda is not null)
+        {
+            previous = await db.Set<TelegramShoppingProposal>().SingleOrDefaultAsync(x => x.OriginExecutionId == origin
+                && x.DecisionExecutionId == null && x.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime, ct);
+            if (previous is null || !previous.BelongsTo(execution, current.Binding) || ReadOffer(previous)?.Agenda is null)
+                return FamilyReply("La propuesta anterior ya no está disponible.");
+        }
+        return await OfferFamilyAsync(tx, execution, current, body with { ConversationGrantId = conversationGrantId }, ct, previous);
     }
 
     private async Task<TelegramProducedAnswer?> ProduceFamilyActionAsync(TelegramExecutionRecord execution,

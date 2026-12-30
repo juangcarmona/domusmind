@@ -22,6 +22,7 @@ internal sealed class TelegramPlanningTurns
         internal ConcurrentDictionary<Guid, byte> Children { get; } = new();
         internal int Calls;
         internal int Offer;
+        internal int LookBack;
     }
 
     internal ConcurrentDictionary<Guid, Turn> Pending { get; } = new();
@@ -66,13 +67,13 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
         var data = JsonSerializer.Serialize(new
         {
             text = input.Text, localTime = input.LocalTime, localDayOfWeek = input.LocalTime.DayOfWeek.ToString(), timeZone = input.TimeZone,
-            language = input.LanguageCode, requester = input.Requester,
+            language = input.LanguageCode, requester = input.Requester, recentExchange = input.RecentExchange,
         });
         var canRecall = facts is not null && await authority.ResolveFactAudienceAsync(input.Scope, ct) == userId
             && await facts.HasFamilyFactsAsync(input.Scope.HouseholdId, ct);
         var turn = new TelegramPlanningTurns.Turn(input.Scope, userId, data, completion, canRecall, new());
         if (!turns.Pending.TryAdd(reference, turn)) return null;
-        var timeout = TimeSpan.FromSeconds(25);
+        var timeout = TimeSpan.FromSeconds(45);
         try
         {
             var familyId = input.Scope.HouseholdId;
@@ -126,7 +127,9 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
         if (!(await conversationTools.AllowedAsync(turn.Scope, ct)).Contains(call.Name, StringComparer.Ordinal)
             || turn.ParentId is not null && !ToolsFor(agent.Agent).Contains(call.Name))
             return CallResult<TelegramToolResponse>.Failed(CallStatus.Forbidden);
-        var isOffer = call.Name is TelegramToolNames.OfferPlan or TelegramToolNames.OfferShopping or ToolNames.OfferHomeAction or TelegramToolNames.OfferAgendaAssignment;
+        if (call.Name == TelegramToolNames.ReadRecentMessages && Interlocked.Exchange(ref turn.Budget.LookBack, 1) != 0)
+            return CallResult<TelegramToolResponse>.Failed(CallStatus.Exhausted);
+        var isOffer = call.Name is TelegramToolNames.AskClarification or TelegramToolNames.OfferPlan or TelegramToolNames.OfferShopping or ToolNames.OfferHomeAction or TelegramToolNames.OfferAgendaAssignment;
         if (isOffer && Interlocked.Exchange(ref turn.Budget.Offer, 1) != 0)
             return CallResult<TelegramToolResponse>.Failed(CallStatus.Forbidden);
         var result = await conversationTools.InvokeAsync(turn.Scope, call.Name, call.Arguments, ct);
@@ -190,6 +193,7 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
         if (!TrySpend(payload)) return CallResult<DelegatedWorkResponse>.Failed(CallStatus.Exhausted);
         var reference = Guid.NewGuid();
         var data = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(turn.Data)!;
+        data.Remove("recentExchange");
         data["text"] = JsonSerializer.SerializeToElement(question);
         var child = turn with { Data = JsonSerializer.Serialize(data), ParentId = agent.ItemId,
             ParentGeneration = agent.Generation, Completion = new(TaskCreationOptions.RunContinuationsAsynchronously) };
