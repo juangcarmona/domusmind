@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppDispatch } from "../../../store/hooks";
 import { connectCalendar } from "../../../store/externalCalendarSlice";
-import { externalCalendarApi, type CalendarOAuthProvider } from "../../../api/externalCalendarApi";
+import { CALENDAR_CALLBACK_PATHS, externalCalendarApi, type CalendarOAuthProvider } from "../../../api/externalCalendarApi";
 import type { ApiError } from "../../../api/request";
 
 interface Props {
@@ -12,11 +12,6 @@ interface Props {
   onConnected: () => void;
   onCancel: () => void;
 }
-
-export const CALENDAR_CALLBACK_PATHS = {
-  outlook: "/settings/oauth/outlook/callback",
-  google: "/settings/oauth/google-calendar/callback",
-} as const;
 
 export function ConnectCalendarPanel({ familyId, memberId, provider, onConnected, onCancel }: Props) {
   const { t } = useTranslation("settings");

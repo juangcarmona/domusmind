@@ -9,9 +9,9 @@ import {
   disconnectConnection,
   clearDetail,
 } from "../../../store/externalCalendarSlice";
-import { externalCalendarApi, type CalendarOAuthProvider, type CalendarSharingChoice, type ExternalCalendarConnectionDetail } from "../../../api/externalCalendarApi";
+import { CALENDAR_CALLBACK_PATHS, externalCalendarApi, type CalendarOAuthProvider, type CalendarSharingChoice, type ExternalCalendarConnectionDetail } from "../../../api/externalCalendarApi";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
-import { ConnectCalendarPanel, CALENDAR_CALLBACK_PATHS } from "./ConnectCalendarPanel";
+import { ConnectCalendarPanel } from "./ConnectCalendarPanel";
 import { CalendarFeedSelector } from "./CalendarFeedSelector";
 import { HouseholdCalendarStatuses } from "./HouseholdCalendarStatuses";
 

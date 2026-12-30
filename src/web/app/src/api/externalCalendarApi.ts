@@ -4,6 +4,11 @@ import { request } from "./request";
 
 export type CalendarOAuthProvider = "outlook" | "google";
 
+export const CALENDAR_CALLBACK_PATHS = {
+  outlook: "/settings/oauth/outlook/callback",
+  google: "/settings/oauth/google-calendar/callback",
+} as const;
+
 export interface ExternalCalendarFeedSummary {
   feedId: string;
   defaultSharingLabel: string | null;
