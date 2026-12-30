@@ -9,6 +9,18 @@ namespace DomusMind.Api.Tests.Operation;
 public sealed class GrantTests
 {
     [Fact]
+    public void Reviewed_profiles_bind_their_own_runtime_image_and_a_changed_preparation_image_invalidates_the_hash()
+    {
+        var diagnosis = CapabilitySeeder.Definitions.Single(d => d.Id == NodeExecutionProtocol.Profile);
+        var preparation = CapabilitySeeder.Definitions.Single(d => d.Id == RepositoryPreparationProtocol.Profile);
+        diagnosis.ProfileDefinition.Should().Contain("image=" + NodeExecutionProtocol.RuntimeImage);
+        preparation.ProfileDefinition.Should().Contain("image=" + RepositoryPreparationProtocol.RuntimeImage);
+        var previousImage = preparation with { ProfileDefinition = preparation.ProfileDefinition!.Replace(
+            RepositoryPreparationProtocol.RuntimeImage, NodeExecutionProtocol.RuntimeImage, StringComparison.Ordinal) };
+        previousImage.Hash().Should().NotBe(preparation.Hash(), "reviewing the diagnosis image does not authorize the preparation image");
+    }
+
+    [Fact]
     public async Task The_seeded_catalogue_is_exactly_the_closed_list_with_definition_hashes()
     {
         await using var fixture = await OperationFixture.CreateAsync();

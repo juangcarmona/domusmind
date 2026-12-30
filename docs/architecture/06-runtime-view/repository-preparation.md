@@ -40,6 +40,14 @@ The fixed test recipe is enrolled outside writable source and bound to the previ
 
 The review shows repository/base/source identity, allowed paths, actual additions/modifications/deletions and untracked inventory, artifact digest, witnessed test outcome, unverified claims and execution provenance. Diff text and output are untrusted, escaped and bounded. Model usage comes only from Core receipts. Failed or incomplete preparations remain reviewable as such; they cannot be applied as a successful artifact.
 
+## Disabled installation inputs
+
+The existing enrolled node adds `execution.repositoryPolicyPath` to its optional execution configuration; the other fields remain `policyPath`, `launcherSocketPath` and `launcherUserId`. The root-owned `repository-policy.example.json` keeps preparation disabled and binds one workspace ID independently of diagnosis permissions. In `launcher.example.json`, the optional `repository` block selects the administrator-owned source export and fixed test recipe. Its workspace ID must match both the export and node policy; its revision is a separate installation identity. No wire message or agent chooses those paths.
+
+Core admission requires `Operation:RepositoryPreparationEnabled`, an explicit `Operation:RepositoryPreparationModel`, the configured `Platform:Suricata:OwnerAccountId` and `NodeId`, a nonempty `Platform:Suricata:RepositoryRevision`, and a reviewed grant for the current preparation capability definition. The owner/profile revision is distinct from the workspace and launcher revisions. None of these settings replaces per-preparation confirmation. The operator surface is `/chats/operator/suricata/preparation`.
+
+The selected preparation image is identified by `RepositoryPreparationProtocol.RuntimeImage`. The checked-in Dockerfile records its pinned base and OpenSSL package. A rebuilt image can have a different identity and cannot substitute for the qualified artifact automatically; transfer the exact selected image or qualify and explicitly pin a replacement. The qualification image remains local to Bastion and has not been published to a registry. Resident root ownership, system-manager installation and owner-login acceptance remain deployment gates.
+
 ## Qualification gates
 
 Before enabling: confirm actual size and inode enforcement, custody across engine termination and launcher loss, refused traversal/symlinks/unexpected files, bounded collection, captured artifact immutability, current source/profile checks, cross-owner refusal, cancellation/replay without a second CLI, actual core-mediated preparation and a witnessed fixed test. Resident root installation and owner-login conversational acceptance remain separate gates from disposable technical qualification.

@@ -30,7 +30,7 @@ internal static class CapabilitySeeder
             + $"|model-alias={NodeExecutionProtocol.ModelAlias}|completion={NodeExecutionProtocol.MaximumCompletionTokens}|launcher=v1"),
         new(RepositoryPreparationProtocol.Profile, CapabilityKind.Execution, [],
             $"linux-x64|{NodeExecutionProtocol.Engine}|{NodeExecutionProtocol.EngineVersion}|{NodeExecutionProtocol.EngineSha256}"
-            + $"|image={NodeExecutionProtocol.RuntimeImage}|network=none|model=core-local|cpu={NodeExecutionProtocol.CpuLimit}"
+            + $"|image={RepositoryPreparationProtocol.RuntimeImage}|network=none|model=core-local|cpu={NodeExecutionProtocol.CpuLimit}"
             + $"|memory={NodeExecutionProtocol.MemoryLimitBytes}|pids={NodeExecutionProtocol.ProcessLimit}|runtime={NodeExecutionProtocol.MaximumRuntimeSeconds}"
             + $"|lease={NodeExecutionProtocol.LeaseSeconds}|source-files={RepositoryPreparationProtocol.MaximumFiles}|file-bytes={RepositoryPreparationProtocol.MaximumFileBytes}"
             + $"|workspace-bytes={RepositoryPreparationProtocol.WorkspaceBytes}|inodes={RepositoryPreparationProtocol.WorkspaceInodes}"
