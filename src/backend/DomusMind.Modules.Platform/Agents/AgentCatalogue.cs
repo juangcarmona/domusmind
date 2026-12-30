@@ -14,6 +14,8 @@ internal static class AgentCatalogue
     internal const string Elephant = "elephant";
     internal const string Squirrel = "squirrel";
     internal const string Gecko = "gecko";
+    internal static IReadOnlyList<string> PrivateHomeReferenceTools { get; } =
+        [ToolNames.RecallHomeReference, ToolNames.RememberHomeReference];
 
     internal sealed record Entry(string Name, string[] Tools, string[] Delegates);
 
@@ -23,11 +25,11 @@ internal static class AgentCatalogue
         new("beaver", [ToolNames.SearchKnowledge], []),
         new(Elephant, [ToolNames.ReadAgenda], []),
         new(Squirrel, [ToolNames.ReadShopping], []),
-        new(Gecko, [ToolNames.ListHomeEntities, ToolNames.ReadHome, ToolNames.OfferHomeAction, ToolNames.RecallHomeReference, ToolNames.RememberHomeReference], []),
+        new(Gecko, [ToolNames.ListHomeEntities, ToolNames.ReadHome, ToolNames.OfferHomeAction], []),
     ];
 
     internal static IReadOnlyList<string> Capabilities(Entry entry) => entry.Name == Gecko
-        ? [.. entry.Tools, ToolNames.InspectHomeSetup, ToolNames.ProposeHomeClassification] : entry.Tools;
+        ? [.. entry.Tools, ToolNames.InspectHomeSetup, ToolNames.ProposeHomeClassification, .. PrivateHomeReferenceTools] : entry.Tools;
 
     public static IReadOnlyList<FamilyAgentModel> GetFamilyAgents() =>
         [.. Entries.Select(e => new FamilyAgentModel(e.Name, Capabilities(e), e.Delegates))];

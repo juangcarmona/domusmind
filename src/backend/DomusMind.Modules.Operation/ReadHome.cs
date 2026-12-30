@@ -65,7 +65,7 @@ internal static class ReadHome
     }
 
     internal sealed class Handler(IUserFamilyAccessReader households, IHomeConversations homes,
-        IPrivateAgentRequests requests, IRememberedHomeReadTarget? references = null) : IQueryHandler<Query, HomeReadToolResponse>
+        IPrivateAgentRequests? requests = null, IRememberedHomeReadTarget? references = null) : IQueryHandler<Query, HomeReadToolResponse>
     {
         public async Task<HomeReadToolResponse> Handle(Query query, CancellationToken cancellationToken)
         {
@@ -76,7 +76,7 @@ internal static class ReadHome
             HomeReadQuestion question = new(query.Room, query.Kind, query.Home, query.EntityId);
             if (query.RememberedReferenceId is { } reference)
             {
-                if (references is null || await requests.ReadAsync(query.Agent, cancellationToken) is not { } request
+                if (references is null || requests is null || await requests.ReadAsync(query.Agent, cancellationToken) is not { } request
                     || request.FamilyId != family
                     || await references.ResolveAsync(family, query.Agent.MemberId, reference, cancellationToken) is not { } target)
                     return Unavailable();
