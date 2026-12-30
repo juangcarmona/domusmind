@@ -45,7 +45,7 @@ here. They are accepted constraints, not delivered behaviour: see [what is not b
 | Constraint | Source | Architectural consequence | Negotiable |
 | --- | --- | --- | --- |
 | The product model is the single source of product intent; specs and architecture cite it | [`docs/product/`](../../product/README.md), `product-ci` workflow | Architecture and OpenSpec documents carry ProductShape citations that CI verifies; they never restate requirements. | No |
-| Behaviour is specified in the product model | [`docs/product/model/behaviours/`](../../product/model/behaviours/) | A test that proves a Structured Behaviour cites it; architecture documents stay at the level of shape. | No |
+| Behaviour is described by the Structured Behaviours of the product model, and tests cite them | [`docs/product/model/`](../../product/model/), `product-ci` workflow | An OpenSpec change serves one issue and is deleted when the issue closes. | No |
 
 ## Convention constraints
 
