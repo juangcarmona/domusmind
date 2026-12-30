@@ -2,6 +2,7 @@ using System.Text.Json;
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Contracts.Chats.Telegram;
+using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
@@ -51,7 +52,7 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
         await StartAsync(f);
         var settings = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
         var disclosure = (await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId))).Disclosures.Revision;
-        AllowTelegramAssistantCommand Command(Guid user, long revision, string shown) =>
+        AllowTelegramAssistant.Command Command(Guid user, long revision, string shown) =>
             new(f.FamilyId, user, new(settings.GrantId!.Value, revision, shown, true));
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => f.Send(Command(f.MemberId, settings.GrantRevision!.Value, disclosure)));
@@ -59,7 +60,7 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
         await RefusedAsync(Command(f.ManagerId, settings.GrantRevision!.Value, "earlier"), "disclosures_changed");
         Assert.False((await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId))).AssistantAllowed);
 
-        async Task RefusedAsync(AllowTelegramAssistantCommand command, string code) =>
+        async Task RefusedAsync(AllowTelegramAssistant.Command command, string code) =>
             Assert.Equal(code, (await Assert.ThrowsAsync<TelegramOperationException>(() => f.Send(command))).Code);
     }
 
@@ -175,7 +176,7 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
     {
         var settings = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
         var disclosure = (await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId))).Disclosures.Revision;
-        await f.Send(new AllowTelegramAssistantCommand(f.FamilyId, f.ManagerId,
+        await f.Send(new AllowTelegramAssistant.Command(f.FamilyId, f.ManagerId,
             new(settings.GrantId!.Value, settings.GrantRevision!.Value, disclosure, allow)));
     }
 
