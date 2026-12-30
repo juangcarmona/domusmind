@@ -20,6 +20,7 @@ export default {
     cancel: "Annuler",
   },
   reminders: {
+    where: "Ils sont envoyés au groupe familial sur Telegram.",
     title: "Rappels",
     add: "Ajouter un rappel",
     before: "{{time}} avant",

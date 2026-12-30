@@ -7,3 +7,5 @@ citations:
     digest: sha256:6947f51e95e1fbacb010e3c918fbaebca9047543d8866372441b1b618e4897db
   - id: UC-FAMILY-CONFIGURE-HOUSEHOLD-SETTINGS
     digest: sha256:02bcf9e53ed209f8dc97caaeed5cfcf48df10325ce8c2bf2fe0cc678ad750ee1
+  - id: BR-REMINDER-DELIVERY
+    digest: sha256:2501bef37723e57ffb0a0b010c0c45378463edb6dc7b4f6c72b43b481e9064d6

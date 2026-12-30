@@ -6,6 +6,7 @@ services:
       Telegram__BotTokenFile: /run/secrets/telegram_bot_token
       Telegram__ApplicationBaseUrl: ${TELEGRAM_APPLICATION_BASE_URL:?Set the reachable application base URL}
       Telegram__SuggestedChatId: ${TELEGRAM_SUGGESTED_CHAT_ID:-}
+      Telegram__RemindersEnabled: ${TELEGRAM_REMINDERS_ENABLED:-true}
       DOTNET_DbgEnableMiniDump: "0"
       COMPlus_DbgEnableMiniDump: "0"
     volumes:

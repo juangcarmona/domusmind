@@ -1,0 +1,137 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using DomusMind.Application.Abstractions.Integrations.Telegram;
+using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Family.Contracts;
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Infrastructure.Integrations.Telegram;
+
+/// <summary>Publishes the reminders of Plans in the family group (BR-REMINDER-DELIVERY). Calendar says when each one is due.</summary>
+public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader reminders, IHouseholdReader household, TelegramReadAuthority authority,
+    TelegramStreamStore streams, TelegramProcessIdentity process, TelegramSendPacer pacer, ITelegramMessages messages,
+    ITelegramPairingInvalidator invalidator, TimeProvider clock)
+{
+    private const int MostRetries = 3;
+    private static readonly TimeSpan RetryWindow = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan OnTime = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan ClaimLasts = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan Kept = TimeSpan.FromDays(400);
+
+    private DateTime UtcNow => clock.GetUtcNow().UtcDateTime;
+
+    public async Task RunAsync(Guid pairingId, CancellationToken ct)
+    {
+        var pairing = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == pairingId && x.State == "Verified", ct);
+        if (pairing is null) return;
+        var settings = await household.GetSettingsAsync(pairing.FamilyId, ct);
+        if (settings?.TimeZoneId is not { } zoneId || !TelegramPublicationTiming.TryZone(zoneId, out var zone)) return;
+
+        await QueueAsync(pairing, zone!, ct);
+        await CloseInterruptedAsync(pairing.Id, ct);
+        var pending = await db.Set<TelegramReminderRecord>().AsNoTracking()
+            .Where(x => x.PairingId == pairing.Id && x.State == "Pending" && (x.NextAttemptAtUtc == null || x.NextAttemptAtUtc <= UtcNow))
+            .OrderBy(x => x.QueuedAtUtc).ThenBy(x => x.PlanStartsAt).Select(x => x.Id).Take(20).ToListAsync(ct);
+        foreach (var id in pending) await SendAsync(id, zone!, settings, ct);
+    }
+
+    /// <summary>Writes down what came due since the last time, once, together with how far it looked.</summary>
+    private async Task QueueAsync(TelegramPairingRecord pairing, TimeZoneInfo zone, CancellationToken ct)
+    {
+        var now = UtcNow;
+        var scan = await db.Set<TelegramReminderScanRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.FamilyId == pairing.FamilyId, ct);
+        var due = scan is null ? [] : await reminders.GetDueAsync(pairing.FamilyId, Local(scan.ScannedUntilUtc, zone), Local(now, zone), ct);
+        // While the group may not receive them, the mark stays, so that they are sent late if their Plans have not started by then.
+        if (due.Count > 0 && await GrantAsync(pairing, ct) is null) return;
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var stream = await streams.LockAsync(pairing.BotId, ct);
+        if (!streams.Owns(stream, process.Id, pairing.EvidenceEpoch) || !stream.IsContinuous) return;
+        foreach (var reminder in due)
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO telegram_reminders (id, family_id, pairing_id, plan_id, minutes_before, plan_starts_at, queued_at_utc, state, retry_count)
+                VALUES ({Guid.NewGuid()}, {pairing.FamilyId}, {pairing.Id}, {reminder.PlanId}, {reminder.MinutesBefore}, CAST({reminder.StartsAt.ToString("s", CultureInfo.InvariantCulture)} AS timestamp), {now}, 'Pending', 0)
+                ON CONFLICT (plan_id, minutes_before, plan_starts_at) DO NOTHING
+                """, ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO telegram_reminder_scans (family_id, scanned_until_utc) VALUES ({pairing.FamilyId}, {now})
+            ON CONFLICT (family_id) DO UPDATE SET scanned_until_utc = GREATEST(telegram_reminder_scans.scanned_until_utc, EXCLUDED.scanned_until_utc)
+            """, ct);
+        await db.Set<TelegramReminderRecord>().Where(x => x.FamilyId == pairing.FamilyId && x.QueuedAtUtc < now - Kept).ExecuteDeleteAsync(ct);
+        await tx.CommitAsync(ct);
+    }
+
+    private async Task SendAsync(Guid id, TimeZoneInfo zone, HouseholdSettings settings, CancellationToken ct)
+    {
+        var row = await db.Set<TelegramReminderRecord>().AsNoTracking().SingleAsync(x => x.Id == id, ct);
+        var pairing = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == row.PairingId && x.State == "Verified", ct);
+        if (pairing is null) return;
+        using var pacing = await pacer.EnterAsync(pairing.BotId, pairing.ChatId, ct);
+
+        // The Plan may have moved or been cancelled since, and a moved one is queued again at its new time.
+        var reminder = await reminders.FindAsync(row.FamilyId, row.PlanId, row.MinutesBefore, ct);
+        var now = Local(UtcNow, zone);
+        var stop = reminder is null || reminder.StartsAt != row.PlanStartsAt ? "plan_changed"
+            : reminder.StartsAt <= now ? "plan_started"
+            : row.RetryCount > 0 && UtcNow > row.QueuedAtUtc + RetryWindow ? "retry_window_passed" : null;
+        if (stop is not null) { await CloseAsync(id, "Pending", "Skipped", stop, ct); return; }
+        if (!reminder!.AtItsOwnTime && settings.QuietHours.Contains(TimeOnly.FromDateTime(now))) return;
+
+        // Fresh evidence of who is in the group, right before the claim.
+        if (await GrantAsync(pairing, ct) is not { } grant || !MayRead(grant, row.PlanId)) return;
+        var stream = await db.Set<TelegramStreamRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.BotId == pairing.BotId, ct);
+        if (stream is null || !streams.Owns(stream, process.Id, pairing.EvidenceEpoch) || !stream.IsContinuous) return;
+        var claimed = await db.Set<TelegramReminderRecord>().Where(x => x.Id == id && x.State == "Pending" && x.RetryCount == row.RetryCount)
+            .ExecuteUpdateAsync(set => set.SetProperty(x => x.State, "Sending").SetProperty(x => x.ClaimedAtUtc, UtcNow), ct);
+        if (claimed == 0) return;
+
+        var names = (await household.GetMembersAsync(row.FamilyId, ct) ?? []).Where(person => reminder.ParticipantIds.Contains(person.Id))
+            .Select(person => person.DisplayName).Order(StringComparer.CurrentCulture).ToArray();
+        var text = TelegramReminderText.Write(reminder, names, now, late: now > reminder.SentAt + OnTime, settings.PrimaryLanguageCode);
+        await RecordAsync(row, await messages.SendPlainAsync(pairing.ChatId, text, null, ct), ct);
+    }
+
+    private async Task RecordAsync(TelegramReminderRecord row, TelegramSendResult outcome, CancellationToken ct)
+    {
+        if (outcome is { Outcome: "Rejected", Retryable: true, PausePairing: false } && row.RetryCount < MostRetries)
+        {
+            var next = UtcNow + TelegramPublicationTiming.RetryDelay(row.RetryCount + 1, outcome.RetryAfterSeconds, RandomNumberGenerator.GetInt32(1001));
+            await db.Set<TelegramReminderRecord>().Where(x => x.Id == row.Id && x.State == "Sending").ExecuteUpdateAsync(set => set
+                .SetProperty(x => x.State, "Pending").SetProperty(x => x.RetryCount, x => x.RetryCount + 1).SetProperty(x => x.NextAttemptAtUtc, next), ct);
+            return;
+        }
+
+        // An uncertain one may have arrived, so it is never sent again.
+        var state = outcome.Outcome switch { "Confirmed" => "Confirmed", "Rejected" => "Failed", _ => "Uncertain" };
+        await db.Set<TelegramReminderRecord>().Where(x => x.Id == row.Id && x.State == "Sending").ExecuteUpdateAsync(set => set
+            .SetProperty(x => x.State, state).SetProperty(x => x.Reason, outcome.Reason)
+            .SetProperty(x => x.MessageId, state == "Confirmed" ? outcome.MessageId : null), ct);
+        if (outcome.PausePairing) await invalidator.PauseAsync(row.PairingId, outcome.Reason, ct);
+    }
+
+    private Task<int> CloseInterruptedAsync(Guid pairingId, CancellationToken ct) => db.Set<TelegramReminderRecord>()
+        .Where(x => x.PairingId == pairingId && x.State == "Sending" && x.ClaimedAtUtc < UtcNow - ClaimLasts)
+        .ExecuteUpdateAsync(set => set.SetProperty(x => x.State, "Uncertain").SetProperty(x => x.Reason, "processing_interrupted"), ct);
+
+    private Task<int> CloseAsync(Guid id, string from, string state, string reason, CancellationToken ct) => db.Set<TelegramReminderRecord>()
+        .Where(x => x.Id == id && x.State == from).ExecuteUpdateAsync(set => set.SetProperty(x => x.State, state).SetProperty(x => x.Reason, reason), ct);
+
+    /// <summary>The permission that a manager gave to show the Agenda in this group, checked again with Telegram.</summary>
+    private async Task<AuthorizedTelegramRead?> GrantAsync(TelegramPairingRecord pairing, CancellationToken ct)
+    {
+        var now = UtcNow;
+        var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking()
+            .Where(x => x.PairingId == pairing.Id && x.RevokedAtUtc == null && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now))
+            .OrderByDescending(x => x.ExpiresAtUtc == null).ThenByDescending(x => x.CreatedAtUtc).ToListAsync(ct);
+        return grants.FirstOrDefault(grant => TelegramReadScope.Parse(grant)?.Allows("Agenda") == true) is { } agenda
+            ? await authority.AuthorizeAsync(agenda.Id, null, ct) : null;
+    }
+
+    private static bool MayRead(AuthorizedTelegramRead read, Guid plan) =>
+        read.Scope.Allows("Agenda") && (read.Scope.AllSharedResources || read.Scope.ResourceIds.Contains(plan));
+
+    private static DateTime Local(DateTime utc, TimeZoneInfo zone) =>
+        DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone), DateTimeKind.Unspecified);
+}

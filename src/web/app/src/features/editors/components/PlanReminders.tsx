@@ -99,6 +99,7 @@ export function PlanReminders({ familyId, date, time, value, onChange, isChild }
           <option key={minutes} value={minutes}>{t("reminders.before", { time: duration(minutes, i18n.language) })}</option>
         ))}
       </select>
+      {value.length > 0 && <p className="settings-description">{t("reminders.where")}</p>}
     </div>
   );
 }
