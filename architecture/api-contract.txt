@@ -673,6 +673,25 @@ GET /api/families/{familyId}/members/{memberId}/external-calendar-connections pa
 GET /api/families/{familyId}/members/{memberId}/external-calendar-connections -> 200: ExternalCalendarConnectionSummaryResponse[]
 GET /api/families/{familyId}/members/{memberId}/external-calendar-connections -> 401:
 GET /api/families/{familyId}/members/{memberId}/external-calendar-connections -> 403:
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google path familyId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google path memberId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google body application/json: ConnectGoogleCalendarRequest
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google body text/json: ConnectGoogleCalendarRequest
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google body application/*+json: ConnectGoogleCalendarRequest
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 201: ExternalCalendarConnectionDetailResponse
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 400: ProblemDetails
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 401: ProblemDetails
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 403: ProblemDetails
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 409: ProblemDetails
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 503:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url path familyId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url path memberId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url query redirectUri?: string
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url -> 200: GoogleCalendarAuthorizationResponse
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url -> 400: ProblemDetails
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url -> 401: ProblemDetails
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url -> 403: ProblemDetails
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url -> 503:
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook path familyId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook path memberId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook body application/json: ConnectOutlookAccountRequest
@@ -1762,6 +1781,10 @@ ConfirmPersonalAgent.revision: string(uuid)
 ConfirmRepositoryApplication.specificationDigest?: string
 ConfirmRepositoryPreparation.specificationDigest?: string
 ConfirmTelegramIdentityRequest.challengeId: string(uuid)
+ConnectGoogleCalendarRequest.accountDisplayLabel?: string
+ConnectGoogleCalendarRequest.authorizationCode?: string
+ConnectGoogleCalendarRequest.redirectUri?: string
+ConnectGoogleCalendarRequest.state?: string
 ConnectOutlookAccountRequest.accountDisplayLabel?: string
 ConnectOutlookAccountRequest.authorizationCode?: string
 ConnectOutlookAccountRequest.connectState?: string
@@ -2137,6 +2160,7 @@ GetSkillProposalStatusProposalStatus.id: string(uuid)
 GetSkillProposalStatusProposalStatus.outcome?: string
 GetSkillProposalStatusProposalStatus.rollback: SkillRollbackPoint
 GetSkillProposalStatusProposalStatus.status?: string
+GoogleCalendarAuthorizationResponse.authorizationUrl?: string
 GrantCapabilityGrantRequest.reviewedDefinitionHash?: string
 GrantChange.execution?: boolean
 GrantChange.publication?: boolean
