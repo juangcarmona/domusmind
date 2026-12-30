@@ -130,6 +130,9 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                         history.Should().Contain(turn => turn.GetProperty("OfferState").GetString() == "open"
                             && turn.GetProperty("Answer").GetString()!.Contains("21:30"));
                     current.Should().NotBe("@fixture_bot apúntalo", "the structured decision must resolve the plan using recent messages");
+                    if (current is "@fixture_bot no, a las 22:00" or "@fixture_bot ¿qué hora es?")
+                        request.GetProperty("tools").EnumerateArray().Should().NotContain(tool =>
+                            tool.GetProperty("function").GetProperty("name").GetString() == TelegramToolNames.ReadRecentMessages);
                     if (current == "@fixture_bot ¿qué hora es?")
                         return Task.FromResult(ScriptedModel.Text(modelName, "Son las 18:00."));
                     var next = JsonSerializer.Serialize(new

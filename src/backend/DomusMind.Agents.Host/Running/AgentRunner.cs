@@ -61,7 +61,10 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
                     current = await TelegramTurnContext.ResolveAsync(claim.Item.Input, input.RootElement, chat, tools, run.Token);
                     if (current.Answer is { } contextualAnswer)
                         return new RunOutcome.Completed(Shorten(contextualAnswer), (int)current.PromptTokens, (int)current.OutputTokens);
-                    agent = new ChatClientAgent(chat, instructions: TelegramInstructions, name: claim.Item.Agent, tools: [.. tools]);
+                    var scopedTools = current.Source is null
+                        ? tools
+                        : tools.Where(tool => tool.Name != TelegramToolNames.ReadRecentMessages);
+                    agent = new ChatClientAgent(chat, instructions: TelegramInstructions, name: claim.Item.Agent, tools: [.. scopedTools]);
                 }
                 else
                     agent = await BuildAsync(claim, state, cancellationToken, hasEarlierQuestions);
