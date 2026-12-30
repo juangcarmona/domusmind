@@ -1,6 +1,6 @@
 # Personal Gmail review and Google Calendar delivery proposal
 
-[Issue #688](https://github.com/juangcarmona/domusmind/issues/688) is the first slice of [epic #575](https://github.com/juangcarmona/domusmind/issues/575). Review the [Product Change](../../product/changes/active/chg-personal-organisation/change.md) and [proposed ADR](../../architecture/09-architecture-decisions/ADR-0031-connect-personal-google-accounts.md) together.
+[Issue #688](https://github.com/juangcarmona/domusmind/issues/688) is the first slice of [epic #575](https://github.com/juangcarmona/domusmind/issues/575). Review the [Product Change](../../product/changes/completed/chg-personal-organisation/change.md) and [proposed ADR](../../architecture/09-architecture-decisions/ADR-0031-connect-personal-google-accounts.md) together.
 
 ## Baseline and impact
 
