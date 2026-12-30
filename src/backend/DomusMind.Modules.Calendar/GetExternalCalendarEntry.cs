@@ -100,6 +100,11 @@ internal static class GetExternalCalendarEntry
             if (feed is null || !ExternalCalendarDisclosure.IsWithinRecordedWindow(entry, feed))
                 throw new CalendarException(CalendarErrorCode.EventNotFound, "External calendar entry not found.");
 
+            if (!ExternalCalendarDisclosure.IsShared(connection, feed) &&
+                (await _household.FindMemberByAccountAsync(query.FamilyId, query.RequestedByUserId, cancellationToken))?.Id
+                    != connection.MemberId.Value)
+                throw new CalendarException(CalendarErrorCode.EventNotFound, "External calendar entry not found.");
+
             var feedName = feed.CalendarName;
             var providerLabel = ExternalCalendarProviderNames.ToProviderLabel(connection.Provider);
 

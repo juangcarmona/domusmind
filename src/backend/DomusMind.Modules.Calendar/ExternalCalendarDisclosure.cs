@@ -4,6 +4,9 @@ namespace DomusMind.Modules.Calendar;
 
 internal static class ExternalCalendarDisclosure
 {
+    internal static bool IsShared(ExternalCalendarConnection connection, ExternalCalendarFeed feed) =>
+        connection.Provider != ExternalCalendarProvider.Google || feed.ShareWithHousehold == true;
+
     internal static bool IsWithinRecordedWindow(ExternalCalendarEntry entry, ExternalCalendarFeed feed)
     {
         // Missing window metadata can occur on legacy rows or while a reload is pending.

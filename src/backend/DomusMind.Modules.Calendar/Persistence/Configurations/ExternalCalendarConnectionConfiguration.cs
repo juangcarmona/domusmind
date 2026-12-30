@@ -126,6 +126,11 @@ internal sealed class ExternalCalendarConnectionConfiguration
         builder.HasIndex(c => new { c.MemberId, c.Provider })
             .HasDatabaseName("ix_external_calendar_connections_member_provider");
 
+        builder.HasIndex(c => c.ProviderAccountId)
+            .IsUnique()
+            .HasFilter("provider = 'Google' AND status <> 'Disconnected'")
+            .HasDatabaseName("ux_external_calendar_active_google_account");
+
         builder.HasIndex(c => c.NextScheduledSyncUtc)
             .HasDatabaseName("ix_external_calendar_connections_next_sync");
 

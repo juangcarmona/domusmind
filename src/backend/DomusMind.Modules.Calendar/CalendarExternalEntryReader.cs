@@ -19,7 +19,7 @@ internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalen
             .ToListAsync(cancellationToken);
 
         var selectedFeedIds = activeConnections
-            .SelectMany(c => c.Feeds.Where(f => f.IsSelected).Select(f => f.Id))
+            .SelectMany(c => c.Feeds.Where(f => f.IsSelected && ExternalCalendarDisclosure.IsShared(c, f)).Select(f => f.Id))
             .ToHashSet();
         if (selectedFeedIds.Count == 0) return [];
 
