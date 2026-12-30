@@ -51,7 +51,7 @@ The [building blocks](../../05-building-block-view/telegram-components.md), [flo
 
 ## References
 
-- [Accepted Telegram specification](../../../../openspec/specs/telegram/spec.md), [proposed test seams](../../06-runtime-view/telegram-verification.md).
+- [Accepted Telegram specification](https://github.com/juangcarmona/domusmind/blob/313e1b39/openspec/specs/telegram/spec.md), [proposed test seams](../../06-runtime-view/telegram-verification.md).
 - Existing [internal mediator](../ADR-0001-use-an-internal-application-mediator.md), [monolith](../ADR-0004-build-a-domain-centric-modular-monolith.md), [EF Core](../ADR-0007-use-ef-core-directly-without-generic-repositories.md), [events](../ADR-0008-collaborate-across-modules-through-persisted-domain-events.md) and [MCP](../ADR-0011-expose-mcp-through-an-in-process-sdk-endpoint.md) decisions remain unchanged.
 - Telegram [getUpdates](https://core.telegram.org/bots/api#getupdates), [getChatMember](https://core.telegram.org/bots/api#getchatmember), [message reception FAQ](https://core.telegram.org/bots/faq#what-messages-will-my-bot-get), [setMySettings](https://core.telegram.org/bots/api#setmysettings), [sendMessage](https://core.telegram.org/bots/api#sendmessage) and [rate limits FAQ](https://core.telegram.org/bots/faq#my-bot-is-hitting-limits-how-do-i-avoid-this).
 

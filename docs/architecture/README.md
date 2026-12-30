@@ -17,7 +17,7 @@ that belongs to the product model.
 | How the surfaces look and behave on screen | [`docs/design/`](../design/README.md) |
 | How the system realises that intent | `docs/architecture/` (this directory) |
 | Rationale and consequences of significant decisions | [Section 09 ADR index](09-architecture-decisions/README.md): one collection, renumbered from ADR-0001 on 23 December 2026, with superseded and never-accepted records in its `archive/` |
-| Behaviour specifications per capability | [`openspec/specs/`](../../openspec/specs/) |
+| Behaviour, scenario by scenario | The Structured Behaviours of the product model, cited by the [`tests/`](../../tests/) that prove them |
 | Implementation reality | [`src/`](../../src/), [`tests/`](../../tests/), [`deploy/`](../../deploy/), [`.github/workflows/`](../../.github/workflows/) |
 
 Architecture statements that depend on product intent carry a ProductShape citation,

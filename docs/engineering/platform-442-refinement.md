@@ -63,7 +63,7 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 
 **3. Approve and apply the first Product Change.** Done on 23 December 2026 in [#463](https://github.com/juangcarmona/domusmind/pull/463). The owner moved its two [conditions](../product/changes/completed/chg-platform-consolidation/change.md#before-applying) to #439.
 
-- Result: the definition is ahead of the code. [Section 11](../architecture/11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built) and the drift markers in `openspec/specs/` list what is not built.
+- Result: the definition is ahead of the code. [Section 11](../architecture/11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built) lists what is not built.
 
 **4. Run the four #445 experiments** in throwaway copies and record the results as ADR evidence.
 
