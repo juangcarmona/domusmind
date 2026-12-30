@@ -16,6 +16,13 @@ public sealed class RepositoryArchiveTests
         files[0].Content.Should().Be("changed\n");
     }
 
+    [Fact]
+    public void Empty_regular_files_are_valid_source_and_are_not_mistaken_for_missing_files()
+    {
+        var files = RepositoryArchive.Read(Archive(File("src/example.js", "")), RepositorySnapshotTests.Source());
+        files.Should().ContainSingle().Which.Content.Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData("../outside")]
     [InlineData("/src/example.js")]

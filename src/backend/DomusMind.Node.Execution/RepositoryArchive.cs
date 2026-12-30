@@ -38,10 +38,10 @@ public static class RepositoryArchive
             }
             if (entry.EntryType is not (TarEntryType.RegularFile or TarEntryType.V7RegularFile)
                 || !snapshot.AllowedPaths.Contains(path, StringComparer.Ordinal) || !names.Add(path)
-                || entry.Length > RepositoryPreparationProtocol.MaximumFileBytes || entry.DataStream is null)
+                || entry.Length > RepositoryPreparationProtocol.MaximumFileBytes || entry.Length > 0 && entry.DataStream is null)
                 throw new InvalidDataException("Unexpected, linked, repeated or oversized captured source.");
             var bytes = new byte[checked((int)entry.Length)];
-            entry.DataStream.ReadExactly(bytes);
+            entry.DataStream?.ReadExactly(bytes);
             string content;
             try { content = Utf8.GetString(bytes); }
             catch (DecoderFallbackException ex) { throw new InvalidDataException("Captured source is not UTF-8.", ex); }
