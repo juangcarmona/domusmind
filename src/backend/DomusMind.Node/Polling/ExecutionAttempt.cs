@@ -139,7 +139,7 @@ internal sealed class ExecutionAttempt(NodeConfig config, ExecutionCoreClient co
         ExecutionFailure.Record(logger, offer.ExecutionId, message);
         var stage = message.State switch
         {
-            "Succeeded" => ExecutionStage.Succeeded, "Failed" => ExecutionStage.Failed, "Refused" => ExecutionStage.Refused,
+            "Succeeded" => ExecutionStage.Succeeded, "Failed" => ExecutionStage.Failed, "Refused" => ExecutionStage.Failed,
             "Cancelled" => ExecutionStage.Cancelled, _ => ExecutionStage.Unknown
         };
         if (stage == ExecutionStage.Succeeded)
