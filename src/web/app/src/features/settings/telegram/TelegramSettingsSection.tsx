@@ -26,8 +26,7 @@ function HouseholdTelegram({ familyId }: { familyId: string }) {
       {(busy || (!data && !error)) && <p role="status">{t(data ? "working" : "loading")}</p>}
       {success && !error && !busy && <p role="status">{t("saved")}</p>}
       {data && (
-        <fieldset className="telegram-controls" disabled={busy}>
-          <legend className="sr-only">Telegram</legend>
+        <fieldset className="telegram-controls" aria-labelledby="telegram-title" disabled={busy}>
           {data.integration.enabled ? <Content data={data} run={run} /> : <p>{t("notConfigured")}</p>}
         </fieldset>
       )}
