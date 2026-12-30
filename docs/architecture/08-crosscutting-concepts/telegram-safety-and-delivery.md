@@ -34,7 +34,7 @@ Telegram has its own typed, default-deny read boundary. Never reuse the web [ass
 | Tasks and Areas | Only fields that everyone in the conversation may see |
 | Lists | Only lists explicitly shared. Private or unknown visibility is excluded, also in the Agenda |
 | History and recent messages (**not built**) | Only from the same conversation, and recent messages only during an active request there |
-| Web Chats, Inbox and other conversations | Never |
+| Web Chats and other conversations | Never |
 
 - **Direct reads.** A clear question about the household is answered from the records without a model. This is chosen at the start, not as a fallback after a model fails. Relative dates use the grant's time zone, never the server's.
 - **Bounds.** A question has at most 4,096 UTF-16 units, context at most 16 KiB and 100 items, and a read at most 31 days. A direct read shows up to 64 rows under household consent; an Agenda read by the assistant, 100; temporary grants and other model context, 20. A partial answer says what is missing.

@@ -22,14 +22,12 @@ This #394 delivery changes documentation only. Product runtime tests below are *
 | `SB-TELEGRAM-OUTSIDER-PAUSE`: outsider membership event → pause replies, scheduled sends and retries; manager reconciliation reason | `PairTelegramGroup`, audience policy and every production/send gate; `TG-AUDIENCE-PAUSE` in future application/API Telegram tests | Inject outsider/unexpected bot/missing event/count mismatch/403 membership query/lost poll lease; assert denial before reading and before each queued part/retry; authenticated manager reason contains no content |
 | `SB-TELEGRAM-DAILY-AGENDA`: explicit 09:00 Europe/Madrid slot → one durable execution, scoped read once, authority recheck, job attribution, zero writes | `ConfigureTelegramPublication`, occurrence claim and deterministic producer; `TG-DAILY-AGENDA` in future application/infrastructure Telegram tests | Frozen-clock unit tests plus real PostgreSQL parallel claims; fake read/send boundaries; separate live explicit-enable acceptance |
 | `SB-TELEGRAM-UNCERTAIN-DELIVERY`: possible acceptance → uncertain, no automatic resend/inference/action, bodies erased, redacted manager status | Delivery adapter/claims and expiry; `TG-SEND-UNCERTAIN` in future infrastructure/API Telegram tests | Fault injection after request write and before ack commit, including process restart; assert one producer and no subsequent send, key/body erasure, manager-visible uncertainty within 30 days |
-| `SB-TELEGRAM-ACTION-TO-INBOX`: explicit Plan request → authenticated Inbox instruction, zero automatic copy/staging/Plan change, normal review still required | History-free answer boundary; `TG-ACTION-TO-INBOX` in future application Telegram tests | Spy Chat/Inbox/event/domain writes and malicious provider proposal; all remain zero. Browser management/content review later verifies the instruction has no prefilled Telegram body |
 
 <!-- pdac:cite id="SB-TELEGRAM-GROUP-READ" digest="sha256:0af9f082160a532a6f9c009584f1c877b08cb84d97d823ec6eb5e4c2bd628b4a" -->
 <!-- pdac:cite id="SB-TELEGRAM-ORDINARY-MESSAGE" digest="sha256:9d1541cecda8115f30022ac911281e6b00b12c4cee8422fed4248dca937ad20c" -->
 <!-- pdac:cite id="SB-TELEGRAM-OUTSIDER-PAUSE" digest="sha256:eec2c3d5f5eb9f2d1ff06e37075d24128733fd55a73a7abbf21c0b01e53eaf17" -->
 <!-- pdac:cite id="SB-TELEGRAM-DAILY-AGENDA" digest="sha256:f985f8adff463c6801b5881dfc527552f58ee4bbd300d0ee74762576608ff96c" -->
 <!-- pdac:cite id="SB-TELEGRAM-UNCERTAIN-DELIVERY" digest="sha256:84c3ca12b313cfc67e23dd63e33d522081ed978912eddd554545bfa2fd8fb183" -->
-<!-- pdac:cite id="SB-TELEGRAM-ACTION-TO-INBOX" digest="sha256:0e597f4ff74f248446f30da58e00fedb23b5ee573c6b1ccf6e367b2464a148b8" -->
 
 The provider-generated citation digest, not a copied SB title, binds scenario meaning. Later implementation receipts must name actual test IDs/paths, run/source/model revisions, exact command and outcome; use ProductShape's supported `pdac-verification-evidence/v1alpha1` external-evidence format for those results. Architecture checks do not masquerade as executed SB behavior evidence.
 
@@ -57,10 +55,6 @@ The provider-generated citation digest, not a copied SB title, binds scenario me
 ## Lifecycle applicability and remaining gaps
 
 There is no accepted Telegram domain lifecycle artifact. Proposed pairing/claim/delivery state names are integration control states, not invented product lifecycle transitions. The six Telegram SB artifacts contain no `covers-transition` edges; do not manufacture them.
-
-`LC-INBOX-PROPOSAL` is an unchanged neighbour: `PENDING → EXECUTING` only through authorized `APPROVE`, then `APPLIED` through `APPLY`, `REJECTED` through `REJECT`, or `PENDING` through `RECOVER-UNAPPLIED-FAILURE`. Applied/rejected are terminal. Telegram creates no proposal and triggers none of these transitions. `TG-ACTION-TO-INBOX` must prove forbidden Telegram approval/execution and unchanged terminal proposals; accepted Inbox transition tests remain owned by Inbox. Tasks/Plans/Lists lifecycles are likewise not advanced by a read-only publication.
-
-<!-- pdac:cite id="LC-INBOX-PROPOSAL" digest="sha256:f80facee31e7c368cfc880494c1775b6a204ad77750288ef32805b3163719d4e" -->
 
 Known delivery prerequisites are explicit source List privacy enforcement, a reachable disclosed provider for inference, real per-person consent and operator-qualified polling/admin handover. They are not missing architecture decisions or permission to claim runtime delivery. Any later change to accepted audience/retention/scheduling intent requires a Product Change, not an implementation workaround.
 

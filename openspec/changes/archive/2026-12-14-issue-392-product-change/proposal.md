@@ -23,8 +23,6 @@ A household manager can pair one private family group whose entire human audienc
 - CON-PRODUCT-PHASED-ROADMAP: record a narrow additive Telegram proposal, not acceptance of all intelligence/integration work or evidence of delivery.
 <!-- pdac:cite id="CON-PRODUCT-PHASED-ROADMAP" digest="sha256:859d7a74c5dcf53c28878909df883dbf033a92d56cf8ebac3b5a6ee0305f4c87" -->
 - BR-INBOX-REVIEW-AND-EXECUTION and BC-INBOX: depended on, unchanged. Telegram directs action requests to existing authenticated capture; no message mirroring, new action type or approval channel.
-<!-- pdac:cite id="BR-INBOX-REVIEW-AND-EXECUTION" digest="sha256:4cefc25292234d58d9972915de22d8811ee3bb7b3989512d161482347dc0b267" -->
-<!-- pdac:cite id="BC-INBOX" digest="sha256:dc000d44ca9852b67481248905e09f5116b84637d4cc725137ab80dc4524498e" -->
 - BR-CHAT-ASSISTANT-READ-ONLY: depended on as the preserved web-only interaction, not repurposed as unattended job authority.
 <!-- pdac:cite id="BR-CHAT-ASSISTANT-READ-ONLY" digest="sha256:d8dd787f0b4bb9bbaaac8e897ecd777ad057866d3e8288a1d060bb1c0dc6321f" -->
 - QR-ASSISTANT-PROVIDER-PRIVACY: preserve web provider protection; the new Telegram privacy obligation adds audience intersection, retention and external delivery disclosures.
