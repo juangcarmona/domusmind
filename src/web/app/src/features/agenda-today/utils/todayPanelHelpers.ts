@@ -40,7 +40,7 @@ export interface TodayPanelDisplayState {
 
 /**
  * Sort a mixed entry list using the strict Today Panel ordering:
- *   1. overdue  2. task  3. event  4. routine  5. completed
+ *   1. overdue  2. task  3. important list item  4. event  5. routine  6. list item  7. completed
  *
  * Within events, timed events sort before untimed. All other types keep
  * their original relative order (stable sort on equal priority).

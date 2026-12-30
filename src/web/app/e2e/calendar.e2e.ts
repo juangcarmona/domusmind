@@ -70,8 +70,9 @@ test("a person creates an all-day Plan for the people who take part", async ({ p
 
 test("moving a Plan from the Agenda keeps its description and its people", async ({ page }) => {
   const home = await openHousehold(page);
+  const marta = await addPerson(home, unique("Marta"));
   const title = unique("Dentist");
-  await schedule(home, title, { time: "17:00", endDate: day(), endTime: "18:00", description: "Bring the card", participantMemberIds: [home.memberId] });
+  await schedule(home, title, { time: "17:00", endDate: day(), endTime: "18:00", description: "Bring the card", participantMemberIds: [marta] });
   await openDay(page);
   await page.getByText(title).first().click();
   await expect(page.locator("#plan-form-desc")).toHaveValue("Bring the card");
@@ -82,7 +83,7 @@ test("moving a Plan from the Agenda keeps its description and its people", async
 
   await expect(page.getByText("18:30").first()).toBeVisible();
   expect(await planOf(home, title)).toMatchObject({
-    date: day(), time: "18:30", endTime: "19:30", description: "Bring the card", participantMemberIds: [home.memberId] });
+    date: day(), time: "18:30", endTime: "19:30", description: "Bring the card", participantMemberIds: [marta] });
 });
 
 test("a cancelled Plan leaves the Agenda after a confirmation", async ({ page }) => {
@@ -167,6 +168,23 @@ test("a person's Agenda has their Plans and the ones for nobody in particular", 
   await expect(page.getByText(hers)).toHaveCount(0);
 });
 
+test("a list item in a person's Agenda is read there and changed in Lists", async ({ page }) => {
+  const home = await openHousehold(page);
+  const [list, item] = [unique("Shopping"), unique("Milk")];
+  const { listId } = await home.send<{ listId: string }>("POST", "/api/shared-lists", { familyId: home.familyId, name: list });
+  const { itemId } = await home.send<{ itemId: string }>("POST", `/api/shared-lists/${listId}/items`, { name: item });
+  await home.send("PATCH", `/api/shared-lists/${listId}/items/${itemId}/temporal`, { dueDate: day() });
+
+  await page.goto(`/agenda/members/${home.memberId}?date=${day()}`);
+  await page.getByText(item).first().click();
+
+  const detail = page.locator(".agenda-inspector-item");
+  await expect(detail).toContainText(list);
+  await expect(detail.locator("input, textarea, select")).toHaveCount(0);
+  await detail.getByRole("button", { name: "Open in Lists" }).click();
+  await expect(page).toHaveURL(new RegExp(`/lists/${listId}`));
+});
+
 test("a dated note is written on its day and read there", async ({ page }) => {
   await openHousehold(page);
   const text = unique("The boiler was serviced");
@@ -181,6 +199,16 @@ test("a dated note is written on its day and read there", async ({ page }) => {
   await expect(notes.locator("p").filter({ hasText: text })).toBeVisible();
   await openDay(page, day(2));
   await expect(page.getByText(text)).toHaveCount(0);
+});
+
+test("before connecting Outlook a person is told that the household will see their events", async ({ page }) => {
+  await openHousehold(page);
+  await page.goto("/settings?tab=connectedCalendars");
+
+  await page.getByRole("button", { name: "Connect Outlook" }).click();
+
+  await expect(page.getByText(/shared with your household by default. You can choose a label/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Authorize with Microsoft" })).toBeVisible();
 });
 
 test("a private calendar link is shown once and stops working when it is revoked", async ({ page }) => {
