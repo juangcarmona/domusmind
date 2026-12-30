@@ -235,6 +235,38 @@ public sealed class WorkTriggerScheduleTests(AgentApiDatabase database) : IClass
         source.Reads.Should().Be(0);
     }
 
+    [Fact]
+    public async Task A_persisted_weekly_schedule_produces_one_slot_at_the_weekend_time()
+    {
+        var source = new FakeJobSource();
+        await using var host = await StartAsync(source, Morning.AddDays(1));
+        var id = await host.ReadyTriggerAsync(Alice, "08:00");
+        await using (var connection = new Npgsql.NpgsqlConnection(database.ConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var command = new Npgsql.NpgsqlCommand("""
+                UPDATE platform.work_triggers
+                SET weekly_at_local = ARRAY['10:30', '08:00', '08:00', '08:00', '08:00', '08:00', '10:30']::time[]
+                WHERE id = @id
+                """, connection);
+            command.Parameters.AddWithValue("id", id);
+            await command.ExecuteNonQueryAsync();
+        }
+
+        host.Clock!.SetUtcNow(Morning.AddDays(1).AddHours(1).AddMinutes(1));
+        await host.TickAsync();
+        (await host.OccurrencesAsync(Alice, id)).Should().BeEmpty();
+
+        var weekend = Morning.AddDays(1).AddHours(3).AddMinutes(30);
+        host.Clock.SetUtcNow(weekend.AddMinutes(1));
+        await host.TickAsync();
+        await host.TickAsync();
+
+        var occurrence = (await host.OccurrencesAsync(Alice, id)).Should().ContainSingle().Subject;
+        occurrence.GetProperty("dueAt").GetDateTimeOffset().Should().Be(weekend);
+        (await Work()).Should().Be(1);
+    }
+
     private async Task InsertPendingAsync(Guid trigger, string key, long definitionRevision, DateTimeOffset? dueAt = null)
     {
         var due = dueAt ?? new DateTimeOffset(2027, 1, 15, 8, 0, 0, TimeSpan.Zero);

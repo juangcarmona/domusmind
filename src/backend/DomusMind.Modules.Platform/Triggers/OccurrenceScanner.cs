@@ -24,7 +24,7 @@ internal sealed class OccurrenceScanner(PlatformDbContext db, TimeProvider clock
         var trigger = await TriggerStore.LockTriggerAsync(db, id, cancellationToken);
         var now = clock.GetUtcNow();
         if (trigger is not { State: TriggerStates.Enabled } || !TriggerTiming.TryZone(trigger.TimeZoneId, out var zone)) return;
-        if (TriggerTiming.LatestDue(trigger.AtLocal, zone, now, trigger.LocalDateFence, trigger.EnabledAt) is not { } slot) return;
+        if (TriggerTiming.LatestDue(trigger.AtLocal, zone, now, trigger.LocalDateFence, trigger.EnabledAt, trigger.WeeklyAtLocal) is not { } slot) return;
 
         var occurrence = TriggerStore.NewOccurrence(trigger, OccurrenceOrigins.Scheduled, slot.Key, slot.LocalDate, slot.DueAt, now);
         if (slot.Skipped is { } skipped)
