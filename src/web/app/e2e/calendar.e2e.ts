@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { openHousehold, type HouseholdSession } from "./household-session.fixture";
+import { openHousehold, signInAs, type HouseholdSession } from "./household-session.fixture";
 
 // What a person sees of Plans, dated notes, private links and the Agenda. The rules and refusals are checked through the API,
 // in tests/backend/DomusMind.Api.Tests/Calendar/Behaviours, and so is Outlook, which needs a simulated account.
@@ -19,8 +19,8 @@ const planOf = async (home: HouseholdSession, title: string) => (await home.send
   "GET", `/api/events?familyId=${home.familyId}`)).events.find((plan) => plan.title === title);
 const schedule = (home: HouseholdSession, title: string, details: object = {}) => home.send<{ calendarEventId: string }>(
   "POST", "/api/events", { familyId: home.familyId, title, date: day(), ...details });
-const addPerson = async (home: HouseholdSession, name: string) => (await home.send<{ memberId: string }>(
-  "POST", `/api/families/${home.familyId}/members`, { name, role: "Adult" })).memberId;
+const addPerson = async (home: HouseholdSession, name: string, role = "Adult") => (await home.send<{ memberId: string }>(
+  "POST", `/api/families/${home.familyId}/members`, { name, role })).memberId;
 
 const openDay = async (page: Page, date = day()) => {
   await page.goto(`/agenda?date=${date}`);
@@ -102,6 +102,37 @@ test("a cancelled Plan leaves the Agenda after a confirmation", async ({ page })
   await expect(page.locator("#plan-form-title")).toHaveCount(0);
   await expect(page.getByText(title)).toHaveCount(0);
   expect(await planOf(home, title)).toMatchObject({ status: "Cancelled" });
+});
+
+test("a child plans for themselves and only reads the Plans that an adult made", async ({ page, browser }) => {
+  const home = await openHousehold(page);
+  const vera = await addPerson(home, unique("Vera"), "Child");
+  const [dentist, football] = [unique("Dentist"), unique("Football")];
+  await schedule(home, dentist, { time: "17:00", participantMemberIds: [vera] });
+  const context = await browser.newContext();
+  try {
+    const hers = await context.newPage();
+    await signInAs(hers, home, vera);
+    await hers.goto(`/agenda/members/${vera}?date=${day()}`);
+    await hers.getByText(dentist).first().click();
+    await expect(hers.getByText("Only an adult can change this Plan.")).toBeVisible();
+    await expect(hers.locator("#plan-form-title")).toBeDisabled();
+    await expect(hers.getByRole("button", { name: "Cancel event" })).toHaveCount(0);
+    await expect(hers.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
+
+    await openDay(hers);
+    await newPlan(hers, football);
+    await expect(hers.locator("#plan-form-scope")).toHaveCount(0);
+    await save(hers, "Schedule");
+    await expect(hers.getByText(football).first()).toBeVisible();
+    expect(await planOf(home, football)).toMatchObject({ participantMemberIds: [vera] });
+
+    await hers.getByText(football).first().click();
+    await expect(hers.locator("#plan-form-title")).toBeEnabled();
+    await expect(hers.getByRole("button", { name: "Cancel event" })).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });
 
 test("the Agenda opens on the household and today, and keeps the mode and the date when the scope changes", async ({ page }) => {

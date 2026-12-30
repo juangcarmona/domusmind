@@ -65,13 +65,6 @@ drift | openspec/changes/issue-397-telegram-answers/design.md BR-LISTS-PRIVATE-L
 drift | openspec/changes/issue-397-telegram-answers/proposal.md BR-LISTS-PRIVATE-LIST BR-TELEGRAM-CLOSED-AUDIENCE FR-TELEGRAM-REPLY QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
 drift | openspec/changes/issue-398-telegram-publications/design.md BR-TELEGRAM-DELIVERY BR-TELEGRAM-JOB-POLICY FR-TELEGRAM-PUBLICATION QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
 drift | openspec/changes/issue-398-telegram-publications/proposal.md BR-TELEGRAM-DELIVERY BR-TELEGRAM-JOB-POLICY FR-TELEGRAM-PUBLICATION QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
-drift | openspec/specs/calendar/spec.md BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY BR-CHILD-INFORMATION-OPEN-TO-MANAGERS UC-AGENDA-VIEW-MEMBER-AGENDA | #574 | the document has a drift marker
-drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM BR-REMINDER-DELIVERY FR-TELEGRAM-REMINDERS TERM-REMINDER | #574 | the document has a drift marker
-drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-CANCEL-PLAN | #574 | the document has a drift marker
-drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-EDIT-PLAN-DETAILS | #574 | the document has a drift marker
-drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-MANAGE-PLAN-PARTICIPANTS | #574 | the document has a drift marker
-drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-RESCHEDULE-PLAN | #574 | the document has a drift marker
-drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-SCHEDULE-PLAN | #574 | the document has a drift marker
 drift | openspec/specs/chats/spec.md BC-CHATS TERM-ASSISTANT-RESPONSE TERM-CHAT-MESSAGE TERM-CHAT-THREAD | #574 | the document has a drift marker
 drift | openspec/specs/chats/spec.md BR-CHAT-ASSISTANT-READ-ONLY BR-FAMILY-ACTION-CONFIRMATION FR-CHAT-ASK-ASSISTANT TERM-INBOX-PROPOSAL UC-CHAT-ASK-ASSISTANT | #574 | the document has a drift marker
 drift | openspec/specs/chats/spec.md BR-CHAT-MEMBER-ACCESS FR-CHAT-MANAGE-THREADS QR-CHAT-PRIVATE-CONTENT UC-CHAT-USE-CONVERSATIONS | #574 | the document has a drift marker

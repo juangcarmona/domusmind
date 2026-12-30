@@ -14,6 +14,8 @@ export default {
     scopeHousehold: "Gesamter Haushalt",
     scopeMembers: "Bestimmte Mitglieder",
     targetMembersLabel: "Mitglieder",
+    onlyForYou: "Dieser Plan ist nur für dich.",
+    onlyAdults: "Nur ein Erwachsener kann diesen Plan ändern.",
     save: "Planen",
     cancel: "Abbrechen",
   },

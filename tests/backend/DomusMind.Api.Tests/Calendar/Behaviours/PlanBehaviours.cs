@@ -3,7 +3,10 @@ using System.Net.Http.Json;
 using DomusMind.Api.Tests.Guardrails;
 using DomusMind.Contracts.Family;
 using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Api.Tests.Calendar.Behaviours;
 
@@ -173,6 +176,47 @@ public sealed class PlanBehaviours(ComposedApp app)
         await SucceedsAsync(ForgetReminderAsync(home, id, 30));
         await IsRefusedAsync(ForgetReminderAsync(home, id, 30), HttpStatusCode.NotFound);
         await IsRefusedAsync(RemindAsync(home, id, 1440), HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task A_child_creates_and_changes_only_the_Plans_for_themselves()
+    {
+        var home = await Household.CreateAsync(app);
+        var (child, own) = (home.Child.Client, home.Child.MemberId);
+        foreach (var people in new Guid[][] { [], [home.Adult.MemberId], [own, home.Adult.MemberId] })
+            await IsRefusedAsync(child.PostAsJsonAsync("/api/events", Plan(home, "Football", people)), HttpStatusCode.Forbidden);
+        (await PlansAsync(home)).Should().BeEmpty();
+
+        using var created = await child.PostAsJsonAsync("/api/events", Plan(home, "Football", own));
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = (await created.Content.ReadFromJsonAsync<ScheduleEventResponse>())!.CalendarEventId;
+        await SucceedsAsync(child.PostAsJsonAsync($"/api/events/{id}/reschedule", new RescheduleEventRequest(Day, "18:00", null, null, "Football match", "Bring water", null)));
+        await SucceedsAsync(child.PostAsJsonAsync($"/api/events/{id}/reminders", new AddReminderRequest(30)));
+        await SucceedsAsync(child.DeleteAsync($"/api/events/{id}/reminders/30"));
+        await IsRefusedAsync(child.PostAsJsonAsync($"/api/events/{id}/participants", new AddEventParticipantRequest(home.Adult.MemberId)), HttpStatusCode.Forbidden);
+        await IsRefusedAsync(child.DeleteAsync($"/api/events/{id}/participants/{own}"), HttpStatusCode.Forbidden);
+        (await PlanAsync(home, id)).Should().BeEquivalentTo(new { Title = "Football match", Time = "18:00", ParticipantMemberIds = new[] { own }, CanChange = true });
+        await SucceedsAsync(child.PostAsync($"/api/events/{id}/cancel", null));
+    }
+
+    [Fact]
+    public async Task A_child_reads_the_Plans_of_others_and_cannot_change_them_not_even_the_ones_of_unknown_origin()
+    {
+        var home = await Household.CreateAsync(app);
+        var byAdult = await ScheduleAsync(home, Plan(home, "Dentist", home.Child.MemberId));
+        using var response = await home.Child.Client.PostAsJsonAsync("/api/events", Plan(home, "Football", home.Child.MemberId));
+        var old = (await response.Content.ReadFromJsonAsync<ScheduleEventResponse>())!.CalendarEventId;
+        using (var scope = app.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<CalendarDbContext>().Database
+                .ExecuteSqlAsync($"UPDATE calendar.calendar_events SET created_by_member_id = NULL WHERE id = {old}");
+
+        var seen = (await home.Child.Client.GetFromJsonAsync<FamilyTimelineResponse>($"/api/events?familyId={home.Id}"))!.Events;
+
+        seen.Should().HaveCount(2).And.OnlyContain(plan => !plan.CanChange);
+        (await PlansAsync(home)).Should().OnlyContain(plan => plan.CanChange);
+        foreach (var plan in new[] { byAdult, old })
+            await IsRefusedAsync(home.Child.Client.PostAsync($"/api/events/{plan}/cancel", null), HttpStatusCode.Forbidden);
+        await SucceedsAsync(home.Adult.Client.PostAsync($"/api/events/{old}/cancel", null));
     }
 
     private static ScheduleEventRequest Plan(Household home, string title, params Guid[] people) =>

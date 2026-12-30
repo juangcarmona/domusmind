@@ -120,13 +120,13 @@ The originating MealPlan, `ShoppingListRequested` row, new `SharedList`, and its
 
 Subscription management uses authenticated REST commands and queries. A feed request carries its bearer secret in the URL, resolves only a stored token hash, rejects revoked or expired subscriptions, projects scoped Plans into ICS, and records successful access metadata in the subscription aggregate and event log. The route uses a parameterized template so request telemetry identifies the endpoint without needing the token value.
 <!-- pdac:cite id="FR-CALENDAR-MANAGE-SUBSCRIPTIONS" digest="sha256:d6628e5804a8e959841593a3a5b86044b264a42b170ee6b1233c7e6e9ebd6f61" -->
-<!-- pdac:cite id="FR-CALENDAR-SERVE-SUBSCRIPTION-FEED" digest="sha256:bc9e6ff594f9ef7ba062d7e02e5f50b42b20f7407ef9c9bbf0c5b1a6b011a454" -->
+<!-- pdac:cite id="FR-CALENDAR-SERVE-SUBSCRIPTION-FEED" digest="sha256:31fec4683506c48e449bfcfa68a3a9200aa532a78026cf3b5e4bf0bce6d878cb" -->
 
 ![Calendar subscription access](./diagrams/calendar-subscription-access.png)
 <!-- diagram-source: ./diagrams/calendar-subscription-access.mmd sha256:a8b06d7b79ccc28ba741b25929158c5c81f11854dddd9d3b1650486c4f702188 png-sha256:05d018fc0c2010eefe55e11a6a5d47a30fb142b5631a293362839120a5f99ef2 -->
 
 The application never persists the raw URL. Listing is owner-scoped and returns access metadata only; revocation changes the subscription and is appended to the event log. Feed URLs are bearer credentials and must not be included in application logs.
-<!-- pdac:cite id="BR-CALENDAR-SUBSCRIPTION-ACCESS" digest="sha256:f7db6fc0557ada6415b104ae666d440ece7d3752dab4dcbcfff063274ce987d5" -->
+<!-- pdac:cite id="BR-CALENDAR-SUBSCRIPTION-ACCESS" digest="sha256:88354afae1087ec2658ae95baf3e350869c90fb49f4c09bbba5b3ac1b6d69ded" -->
 <!-- pdac:cite id="QR-CALENDAR-SUBSCRIPTION-SECURITY" digest="sha256:e7404164d86baa68d2cc524cdb77da384d83aa22a4449f5cf94b4bf8caa02147" -->
 
 ## Agenda read projection
@@ -139,7 +139,7 @@ The Agenda is assembled at read time; it has no stored projection and no event s
 ### Notable Interactions
 
 - Each source module stays the owner of its entries; the projection is read-only and the web app edits an entry by navigating to its owning surface, which calls that module's commands.
-  <!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874" -->
+  <!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:2015362ad94c475610325e274559cae42a373f28c1165969a7d599896a319e07" -->
 - Eligible imported entries appear in the owning member’s row in the shared grid. The Calendar reader applies calendar defaults, event overrides and provider privacy before returning details; all household viewers, including managers, receive the same reduced representation.
   <!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089" -->
 - Recurring routines and repeating list items are expanded into occurrences in the query (`Application/Temporal`), not stored as occurrences.
@@ -150,12 +150,12 @@ The Agenda is assembled at read time; it has no stored projection and no event s
 
 External calendars are ingested one way, from Microsoft Graph into Calendar-owned integration records, with delegated per-member access ([ADR-0003](../09-architecture-decisions/ADR-0003-use-delegated-graph-auth-for-outlook-calendar-ingestion.md)).
 
-<!-- pdac:cite id="CON-CALENDAR-OUTLOOK-PULL-ONLY" digest="sha256:c575d9e19b4520f13a09facea0c1196b6a42ec1f4554865cdb470485d46eb4b0" -->
+<!-- pdac:cite id="CON-CALENDAR-OUTLOOK-PULL-ONLY" digest="sha256:40409af1356ed5c373b88263278b045e34cb851f417140d60eeaa5f221cc9fea" -->
 
 Two triggers converge on the same command: a member's manual sync from Settings, and the `ExternalCalendarRefreshWorker` hosted service, which wakes every 300 seconds and selects up to 10 due connections (scheduled refresh enabled, not disconnected or auth-expired, next sync time reached, no live lease). The worker selects the most overdue connections first; connections without a next-sync timestamp come first, and connection id breaks ties. It dispatches the sync for each with a small random delay. Each connection's next sync is scheduled from its own interval, 60 minutes by default.
 
 <!-- pdac:cite id="FR-CALENDAR-SYNC-EXTERNAL-CALENDAR" digest="sha256:f16504c1d6cf6675d7c6c69c42341df2bbd3bbf0bb34fafbdf436295cfe0d04b" -->
-<!-- pdac:cite id="FR-CALENDAR-BACKGROUND-REFRESH" digest="sha256:370d3be76355ceae3e9b2a35f5bdd2482fb036b6fcf012e11c401b4684e55acc" -->
+<!-- pdac:cite id="FR-CALENDAR-BACKGROUND-REFRESH" digest="sha256:b8399ce355cdf36b34841c90006f14256b697b86c564903fca74b1503428a27e" -->
 
 ![External calendar sync with Outlook](./diagrams/external-calendar-sync-with-outlook.png)
 <!-- diagram-source: ./diagrams/external-calendar-sync-with-outlook.mmd sha256:9274b138840b39099be08329a29d878e8a7264cc901215dbc29424452dbb942d png-sha256:f84b3693de4d1af37bdb6acfbb5ad98cc5f0e1ced2020db5470514f561e663da -->
@@ -166,7 +166,9 @@ Two triggers converge on the same command: a member's manual sync from Settings,
   <!-- pdac:cite id="BR-CALENDAR-NO-CONCURRENT-SYNC" digest="sha256:cb91537c8a00c86ee5a8efeb0ae78ae4d5c94f112a9f7445c4792e78295b0d78" -->
 - The first sync of a feed loads the sync window computed from the connection's horizon; later syncs use the Graph delta token. If eligible entries lack provider privacy metadata or the provider reports an expired cursor, a bounded initial load recovers without clearing existing entries; provider pages are buffered before applying the completed result. Changing the horizon invalidates every feed's delta state so the next run reloads the window. Reads enforce the last successfully recorded window; if no window is recorded, existing selected entries stay available under the sharing rules until a successful reload. A failed reload does not replace a previously recorded window.
 - Imported entries are stored only as Calendar integration records and never create native plans.
-- The catch-up sync on sign-in or on opening a member's Agenda is not implemented: the API exposes a sync-all endpoint for a member, but the web app never calls it.
+- Connecting an account whose authorization expired uses the same connection: it keeps its calendars and sharing choices, and the background worker refreshes it again.
+  <!-- pdac:cite id="BR-CALENDAR-ONE-CONNECTION-PER-ACCOUNT" digest="sha256:4dfdeffc30e954fa02dfc8afeed341366c3ea7f009ace66b1a1a4a4d023786a1" -->
+- The API exposes a sync-all endpoint for a member. The web app does not call it.
 
 ### Failure Behavior
 

@@ -54,6 +54,12 @@ internal sealed class CalendarEventConfiguration : IEntityTypeConfiguration<Doma
             .HasColumnName("created_at_utc")
             .IsRequired();
 
+        builder.Property(e => e.CreatedByMemberId)
+            .HasConversion(
+                id => id.HasValue ? id.Value.Value : (Guid?)null,
+                value => value.HasValue ? MemberId.From(value.Value) : (MemberId?)null)
+            .HasColumnName("created_by_member_id");
+
         // EventTime stored as five columns: kind + date + time + end_date + end_time
         builder.OwnsOne(e => e.Time, time =>
         {

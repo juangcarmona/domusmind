@@ -128,6 +128,7 @@ export function AgendaInlineEntityEditor({
         initialEndTime={event.endTime}
         initialColor={event.color}
         initialDescription={event.description}
+        canChange={event.canChange}
         initialParticipantMemberIds={event.participantMemberIds}
         members={members}
         onCancel={onCancel}

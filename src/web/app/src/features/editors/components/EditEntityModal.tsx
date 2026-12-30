@@ -148,6 +148,7 @@ export function EditEntityModal({ type, id, onClose, onEntitySaved }: EditEntity
             initialEndTime={event.endTime}
             initialColor={event.color}
             initialDescription={event.description}
+            canChange={event.canChange}
             initialParticipantMemberIds={event.participantMemberIds}
             members={members}
             onCancel={onClose}

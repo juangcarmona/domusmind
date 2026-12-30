@@ -99,6 +99,7 @@ internal static class ScheduleEvent
             if (participants.Distinct().Count() != participants.Count)
                 throw new CalendarException(CalendarErrorCode.InvalidInput, "Each person takes part once.");
             await _household.RequireParticipantsAsync(command.FamilyId, participants, cancellationToken);
+            var creator = await _household.RequirePlannerAsync(command.FamilyId, command.RequestedByUserId, participants, cancellationToken);
 
             EventTime eventTime;
             try
@@ -133,7 +134,7 @@ internal static class ScheduleEvent
             {
                 title = EventTitle.Create(command.Title);
                 calendarEvent = Domain.Calendar.CalendarEvent.Create(
-                    id, familyId, title, command.Description, eventTime, color, areaId, now);
+                    id, familyId, title, command.Description, eventTime, color, areaId, now, creator);
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
             {
