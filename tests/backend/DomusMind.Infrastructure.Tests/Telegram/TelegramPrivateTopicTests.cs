@@ -1,6 +1,7 @@
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Infrastructure.Integrations.Telegram;
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
 
@@ -31,19 +32,19 @@ public sealed class TelegramPrivateTopicTests
             },
         });
 
-        var result = Assert.Single(TelegramMentionFilter.Normalize([update], new TelegramBotIdentity(42, "fixture_bot", qualified),
-            allowPrivateTopics: enabled));
-        Assert.Null(result.Message);
+        var bot = new TelegramBotIdentity(42, "fixture_bot", qualified);
+        Assert.Null(Assert.Single(TelegramMentionFilter.Normalize([update], bot)).Message);
+        var result = TelegramPrivateTopicInput.Read(update, bot, enabled);
         if (!accepted)
         {
-            Assert.Null(result.PrivateTopic);
+            Assert.Null(result);
             return;
         }
 
-        Assert.NotNull(result.PrivateTopic);
-        Assert.Equal(chat, result.PrivateTopic.ChatId);
-        Assert.Equal(sender, result.PrivateTopic.SenderId);
-        Assert.Equal(thread, result.PrivateTopic.ThreadId);
-        Assert.Equal("Did Gema reply?", result.PrivateTopic.Text);
+        Assert.NotNull(result);
+        Assert.Equal(chat, result.ChatId);
+        Assert.Equal(sender, result.SenderId);
+        Assert.Equal(thread, result.ThreadId);
+        Assert.Equal("Did Gema reply?", result.Text);
     }
 }
