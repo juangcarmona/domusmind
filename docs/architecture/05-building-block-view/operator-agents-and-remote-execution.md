@@ -66,7 +66,7 @@ Paths beginning `DomusMind.*` in this table are under `src/backend/`. DomusMind 
 
 Use immutable instance IDs for future operator agents, with owner ID, scope and versioned profile. Animal names are display/profile identifiers. Keep current family identifiers compatible. Do not put an operator agent into `GetFamilyAgents()` or widen `ToolsForRequest()` for ordinary family requests.
 
-Personal agents currently run through a separate admission path and the host rejects personal claims with tools. Operator-owned technical agents therefore need a deliberate admission extension; simply assigning `operate_nodes` to an existing personal agent is insufficient. Product ownership must decide how operator-personal instances relate to the static family catalogue before implementation.
+Ordinary personal agents run through a separate admission path and the host rejects their claims with tools. Phase 1 adds a deliberate operator-only admission path, independently configured and outside the family catalogue. Simply assigning `operate_nodes` to an existing personal agent remains insufficient. Additional operator instances and action-capable profiles require their own product change.
 
 ## Target structure
 
@@ -194,7 +194,7 @@ Implementation checks will include the repository-required Release build, full b
 
 ## Decisions still needed before the affected slices
 
-- Approve operator-agent instance/admission semantics, consistent with the distinction between family and operator-personal agents.
+- Define additional operator-instance/admission semantics beyond the approved single-owner read-only profile, preserving the distinction between family and operator-personal agents.
 - Decide whether bounded preparation writes receive per-run confirmation; preserve separate approval for live application.
 - Select pilot node/profile after current operational inspection, and select the first engine after the compatibility spike.
 - Decide whether any direct-provider exception to ADR-0028 is acceptable. Default recommendation: preserve core routing and leave incompatible adapters disabled.
@@ -211,6 +211,16 @@ On 30 December 2026, an isolated qualification on Bastion joined the production 
 Manual inspection of the first real-provider reply found an incorrect conversion of the correctly quoted uptime seconds into days and hours. Suricata's skill now requires original numeric units and forbids unverified conversions, percentages and calculated durations. Owner acceptance must compare the reply against actual readings, including original values, sources and timestamps; a passing transport smoke does not establish numeric or conversational fidelity.
 
 These runs use isolated databases, a synthetic authenticated operator session and the node entry point in the test process. They establish live local readings, transport and model integration. They do not establish deployment as a resident node, OS confinement, production certificate continuity, or acceptance through the owner's real login. Existing observers and production settings remain in place. Phase 2 and later profiles require their own product changes and qualification; the final combined PR remains tracked by #656.
+
+## Phase 2: qualification of the existing fixed restart
+
+Issue #658 qualifies the existing Operation proposal/confirmation/request flow and Node `restart-service` implementation. It introduces no action-capable agent, tool, endpoint or production grant. `BR-MACHINE-CHANGES` retains its existing draft status; the qualification does not promote its metadata or admit a new product profile. Any later operator action profile still needs its owning Product Change before implementation.
+
+`tests/backend/DomusMind.Api.Tests/Operation/ConfirmedRestartQualification.cs` opts in with `DOMUSMIND_NODE_ACTION_LIVE=1`. It creates a uniquely named transient systemd user unit with a bounded lifetime and a private start receipt. The real Operation module uses an isolated PostgreSQL store; an enrolled node polls over mTLS. The production policy loader/guard, action runner, file journal and systemctl adapter handle a local policy allowing only that disposable unit. A test executable prefixes `systemctl --user`; it cannot qualify the system manager's polkit rules.
+
+The qualification checks the exact preview, one consumed confirmation, one changed systemd invocation and the node's observed active state with source and policy version. Reopening the journal and replaying the same key returns the stored receipt without another start. An intent without a receipt returns Unknown without another start; a different unit is refused locally. Ordinary HTTP tests separately check that a real Suricata work token cannot propose, queue or confirm a change.
+
+The operator-agent gate and human confirmation are stand-ins in the joined action fixture. This is bounded technical evidence for the existing deterministic action; it does not establish a real authenticated operator journey, resident installation, system-manager permission or OS confinement. No existing service is selected. Cleanup stops and verifies the transient unit before deleting its private files; uncertain cleanup retains the files. Optional runtime evidence is written outside the repository to a new owner-readable file only.
 
 <!-- pdac:cite id="BR-OPERATOR-NODE-DIAGNOSIS" digest="sha256:ebfd89a504d05518fd2097693ac4ccebc6157b33e1b942742918b1f0dc7f6c28" -->
 <!-- pdac:cite id="UC-ASK-OPERATOR-SURICATA" digest="sha256:bc81ffc45fe5dc9727b8395913114cd8d70b71fd3297634bbf2f2d1049b749ca" -->
