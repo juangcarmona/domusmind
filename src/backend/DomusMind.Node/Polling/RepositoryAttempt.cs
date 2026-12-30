@@ -90,7 +90,7 @@ internal sealed class RepositoryAttempt(NodeConfig config, ExecutionCoreClient c
                             var attached = captured is { } data && (await core.RepositoryArtifactAsync(offer.ExecutionId,
                                 new(offer.Generation, data.Hash, data.Artifact), finish.Token)).ReceiptAttached;
                             var stage = message.State switch { "Succeeded" when attached && Allowed() => ExecutionStage.Succeeded,
-                                "Failed" => ExecutionStage.Failed, "Cancelled" => ExecutionStage.Cancelled, _ => ExecutionStage.Unknown };
+                                "Failed" or "Refused" => ExecutionStage.Failed, "Cancelled" => ExecutionStage.Cancelled, _ => ExecutionStage.Unknown };
                             await progress.AppendAsync(stage, true, finish.Token);
                             if (stage == ExecutionStage.Succeeded && captured is { } retained)
                                 await RepositoryArtifacts.AcknowledgeAsync(config, offer.ExecutionId, offer.Generation, retained.Hash, finish.Token);
