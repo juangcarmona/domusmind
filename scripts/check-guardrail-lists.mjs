@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { checkTelegramLanguageBoundary } from './check-telegram-language-boundary.mjs';
 // Compares the guardrail lists with the base ref (#574). The tests prove that each list equals what they find today; this adds the
 // half that needs history, so that a violation cannot be excused by listing it and a protection cannot be removed unseen.
 //   known-violations.txt     no violation may be added
@@ -96,7 +97,8 @@ function main() {
         .map((entry) => `a tested refusal is gone: ${entry}`),
     })[name]());
   }
-  for (const problem of problems) console.error(problem);
+  for (const violation of checkTelegramLanguageBoundary()) problems.push(violation);
+  for (const violation of problems) console.error(violation);
   if (problems.length > 0) process.exit(1);
   console.log(`The guardrail lists protect at least as much as on ${base}.`);
 }

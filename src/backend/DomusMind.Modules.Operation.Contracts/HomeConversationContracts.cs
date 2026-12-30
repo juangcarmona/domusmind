@@ -42,6 +42,11 @@ public sealed record HomeReadRevision(Guid ConnectionId, long Revision);
 public sealed record HomeReadAnswer(HomeReadOutcome Outcome, HomeReading? Reading = null, HomeUnavailableReason? Reason = null,
     IReadOnlyList<string>? Homes = null, IReadOnlyList<HomeReadRevision>? Disclosure = null);
 
+public sealed record HomeCatalogueQuery(string? Home, string? Room, string? Kind, int Offset);
+public sealed record HomeCatalogueItem(string Home, string Room, string Kind, string EntityId);
+public sealed record HomeCatalogueAnswer(IReadOnlyList<string> Homes, IReadOnlyList<HomeCatalogueItem> Entities,
+    int? NextOffset, IReadOnlyList<HomeReadRevision> Disclosure);
+
 /// <summary>
 /// The only way conversations read homes (ADR-0023, ADR-0026): Telegram and the Chats agent tool call it and never read
 /// Operation tables. Every call checks the member, the household, the home and the entity again.
@@ -49,6 +54,9 @@ public sealed record HomeReadAnswer(HomeReadOutcome Outcome, HomeReading? Readin
 public interface IHomeConversations
 {
     Task<HomeReadAnswer> ReadAsync(HomeAsker asker, HomeReadQuestion question, CancellationToken cancellationToken);
+
+    Task<HomeCatalogueAnswer> ListAsync(HomeAsker asker, HomeCatalogueQuery query, CancellationToken ct) =>
+        Task.FromResult(new HomeCatalogueAnswer([], [], null, []));
 
     /// <summary>Rechecks captured authority without reading a device or returning household data.</summary>
     Task<bool> IsDisclosureCurrentAsync(HomeAsker asker, IReadOnlyList<HomeReadRevision> disclosure, CancellationToken cancellationToken);

@@ -95,10 +95,11 @@ internal static class ClaimWork
             var allowedTools = grant is null || agent is null ? [] : RequestGrants.ToolsFor(agent,
                 AgentRequestPayload.IsSkillImprovement(lease.PayloadJson)).Where(grant.Tools.Contains).ToArray();
             if (lease.Kind == TelegramPlanningWork.Kind && telegram is not null)
-                allowedTools = await telegram.FactToolsAsync(lease.PayloadJson, cancellationToken);
+                allowedTools = await telegram.FactToolsAsync(lease.PayloadJson, lease.Agent, cancellationToken);
             var allowedDelegates = grant is not null && agent is not null && allowedTools.Contains(ToolNames.AskSpecialist)
                 ? agent.Delegates.Where(target => AgentCatalogue.MayDelegate(agent, target, grant)).ToArray()
-                : [];
+                : lease.Kind == TelegramPlanningWork.Kind && telegram is not null
+                    ? await telegram.DelegatesAsync(lease.PayloadJson, cancellationToken) : [];
 
             // Skill work carries the operator's switch as it is at this claim; native conversation history is scoped before sending any earlier questions to the host.
             var input = lease.Kind switch

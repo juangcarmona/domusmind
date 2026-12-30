@@ -102,6 +102,11 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
     public Task<ToolCall<RepositoryApplicationProgress>> RequestRepositoryApplicationAsync(string workToken, CancellationToken ct) =>
         ToolAsync<RepositoryApplicationProgress>(HttpMethod.Post, "api/agent/operation/repository-application", workToken, null, ct);
 
+    public Task<ToolCall<TelegramToolResponse>> InvokeTelegramToolAsync(string token, Guid item,
+        string tool, object arguments, CancellationToken ct) =>
+        ToolAsync<TelegramToolResponse>(HttpMethod.Post, $"api/agent/work/{item}/telegram-tools", token,
+            JsonContent.Create(new TelegramToolCall(tool, JsonSerializer.SerializeToElement(arguments, JsonSerializerOptions.Web))), ct);
+
     public Task<ToolCall<RecallRememberedFactsResponse>> RecallRememberedFactsAsync(string workToken, string query, CancellationToken ct) =>
         ToolAsync<RecallRememberedFactsResponse>(HttpMethod.Post, "api/agent/knowledge/remembered-facts",
             workToken, JsonContent.Create(new RecallRememberedFactsRequest(query)), ct);

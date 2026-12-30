@@ -65,7 +65,8 @@ public sealed class GetTelegramSharedAgendaHandler(IDomusMindDbContext db, Teleg
             job?.Id, job?.Revision, job?.AtLocal.ToString("HH:mm", CultureInfo.InvariantCulture), publishing,
             next,
             last?.State, last?.Reason, legacy?.Name,
-            legacy is null ? null : TelegramLegacyAgendaTransition.Describe(legacy, now), replacementBlock);
+            legacy is null ? null : TelegramLegacyAgendaTransition.Describe(legacy, now), replacementBlock,
+            current && grant!.AllowInference);
     }
 }
 

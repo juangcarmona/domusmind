@@ -93,12 +93,12 @@ internal sealed partial class WorkQueue
             INSERT INTO platform.work_items
                 (id, kind, agent, payload, status, attempts, max_attempts, deadline_at, lease_generation, idempotency_key, created_at, updated_at,
                  parent_id, root_id, depth, requester, routing, document_derived)
-            VALUES (@id, 'agent-request', @agent, @payload, 'queued', 0, @max, @deadline, 0, @key, @now, @now,
+            VALUES (@id, @kind, @agent, @payload, 'queued', 0, @max, @deadline, 0, @key, @now, @now,
                  @root, @root, 1, @requester, @routing, @doc)
             ON CONFLICT (idempotency_key) DO NOTHING
             RETURNING id
             """,
-            P("id", childId), P("agent", request.Agent), Json("payload", request.PayloadJson), P("max", root.MaxAttempts),
+            P("id", childId), P("kind", request.Kind), P("agent", request.Agent), Json("payload", request.PayloadJson), P("max", root.MaxAttempts),
             P("deadline", root.Deadline), P("key", key), P("now", now), P("root", request.RootId),
             new NpgsqlParameter("requester", (object?)root.Requester ?? DBNull.Value), P("routing", root.Routing), P("doc", root.DocumentDerived)))
         {

@@ -41,11 +41,13 @@ internal static class FailWork
             Task.FromResult(Codes.Contains(instance.Code) ? ValidationResult.Success() : ValidationResult.Failure("work.outcome_code_unknown"));
     }
 
-    internal sealed class Handler(WorkQueue queue) : ICommandHandler<Command, CallResult<bool>>
+    internal sealed class Handler(WorkQueue queue, TelegramPlanning? telegram = null) : ICommandHandler<Command, CallResult<bool>>
     {
         public async Task<CallResult<bool>> Handle(Command command, CancellationToken cancellationToken)
         {
             var result = await queue.FailAsync(new WorkItemId(command.Principal.ItemId), command.Principal.Generation, command.Code, command.Retryable, null, cancellationToken);
+            if (result == LeaseResult.Applied && telegram is not null && command.Principal.Kind == TelegramPlanningWork.Kind)
+                await telegram.NotifyFailedAsync(command.Principal.ItemId, cancellationToken);
             return result == LeaseResult.Stale ? CallResult<bool>.Failed(CallStatus.Conflict) : CallResult<bool>.Ok(true);
         }
     }

@@ -53,8 +53,7 @@ internal sealed class HerdOwlCoordinator(IHttpClientFactory clients, IOptions<He
             if (response.LookupListName is { } lookup)
             {
                 if (response.Status != "resumed" || response.Target is not null || response.Proposal is not null
-                    || response.Specialist is not null || !lookup.Equals(TelegramFamilyActionPlanning.ShoppingResumeName(text),
-                        StringComparison.OrdinalIgnoreCase)) return null;
+                    || response.Specialist is not null || !TelegramFamilyIntentParser.BoundedText(lookup, 200)) return null;
                 intent = new TelegramFamilyIntent.ResumeShopping(lookup);
             }
             if (response.ClockChoices is not null)
@@ -62,8 +61,8 @@ internal sealed class HerdOwlCoordinator(IHttpClientFactory clients, IOptions<He
                 if (response.Status != "clarify" || response.Reason != "ambiguous_time"
                     || response.Specialist?.Agent != "agenda-specialist" || response.ClockChoices is not { Length: 2 } clocks
                     || !TelegramFamilyActionPlanning.TryClockReply(clocks[0], out var first)
-                    || !TelegramFamilyActionPlanning.TryClockReply(clocks[1], out var second) || first >= second
-                    || TelegramFamilyActionPlanning.ReplaceAmbiguousHour(text, first, second, first) is null) return null;
+                    || !TelegramFamilyActionPlanning.TryClockReply(clocks[1], out var second)
+                    || first.Hour >= 12 || first.Minute != 0 || second != first.AddHours(12)) return null;
                 intent = new TelegramFamilyIntent.ClarifyTime(first, second);
             }
             return new(turnId, response.Status, intent, response.Target,

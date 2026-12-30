@@ -1,3 +1,4 @@
+using DomusMind.Agents.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -58,6 +59,11 @@ internal static class AgentRoutes
 
             var derived = await http.RequestServices.GetRequiredService<IAgentAuthority>().DeriveAsync(subject, http.RequestAborted);
             if (derived.Principal is not { } principal) return Refusal(derived.Refusal);
+
+            var metadata = http.GetEndpoint()?.Metadata;
+            if (principal.Kind == TelegramPlanningWork.Kind && metadata?.GetMetadata<AgentToolRequirement>() is null
+                && metadata?.GetMetadata<AgentToolExemption>() is null)
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
 
             http.Items[PrincipalKey] = principal;
             return await next(context);

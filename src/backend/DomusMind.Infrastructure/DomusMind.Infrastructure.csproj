@@ -52,5 +52,5 @@
     <InternalsVisibleTo Include="DomusMind.Infrastructure.Tests" />
   </ItemGroup>
 
-  <ItemGroup><ProjectReference Include="..\DomusMind.Modules.Setup.Contracts\DomusMind.Modules.Setup.Contracts.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\DomusMind.Modules.Setup.Contracts\DomusMind.Modules.Setup.Contracts.csproj" /><ProjectReference Include="..\DomusMind.Agents.Contracts\DomusMind.Agents.Contracts.csproj" /></ItemGroup>
 </Project>

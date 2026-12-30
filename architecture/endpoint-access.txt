@@ -49,6 +49,7 @@ GET /api/agent/work/{id:guid}/delegations/{key} | agent | ADR-0022
 POST /api/agent/work/{id:guid}/fail | agent | ADR-0022
 POST /api/agent/work/{id:guid}/heartbeat | agent | ADR-0022
 POST /api/agent/work/{id:guid}/operator-notices | agent | ADR-0022
+POST /api/agent/work/{id:guid}/telegram-tools | agent | ADR-0022
 GET /api/agent/work/{id:guid}/skills/auto-activation | agent | ADR-0022
 POST /api/agent/work/{id:guid}/skills/{skill}/proposals | agent | ADR-0022
 GET /api/agents | unreviewed | #574
@@ -181,6 +182,7 @@ POST /api/families/{familyId:guid}/telegram/read-grant | unreviewed | #574
 GET /api/families/{familyId:guid}/telegram/setup | unreviewed | #574
 GET /api/families/{familyId:guid}/telegram/shared-agenda | unreviewed | #574
 PUT /api/families/{familyId:guid}/telegram/shared-agenda | unreviewed | #574
+PUT /api/families/{familyId:guid}/telegram/shared-agenda/assistant | manager | BR-TELEGRAM-JOB-POLICY
 POST /api/families/{familyId:guid}/telegram/shared-agenda/replace | unreviewed | #574
 POST /api/families/{familyId:guid}/telegram/shared-agenda/revoke | unreviewed | #574
 PUT /api/families/{familyId:guid}/telegram/shopping-action | unreviewed | #574

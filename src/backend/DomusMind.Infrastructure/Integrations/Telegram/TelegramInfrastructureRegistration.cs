@@ -1,6 +1,9 @@
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
+using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Contracts.Chats.Telegram;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -8,11 +11,10 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public static class TelegramInfrastructureRegistration
 {
-    public static void AddNativeTelegramPlanning(this IServiceCollection services)
+    public static IEndpointRouteBuilder MapTelegramEndpoints(this IEndpointRouteBuilder routes)
     {
-        services.AddScoped<ITelegramFamilyActionPlanner, NativeTelegramFamilyActionPlanner>();
-        services.AddScoped<ITelegramPlanningAuthority, TelegramPlanningAuthority>();
-        services.AddScoped<TelegramHomeInterpreter>();
+        AllowTelegramAssistant.MapEndpoint(routes);
+        return routes;
     }
 
     public static IServiceCollection AddTelegramInfrastructure(this IServiceCollection services, IConfiguration config)
@@ -20,6 +22,9 @@ public static class TelegramInfrastructureRegistration
         services.Configure<TelegramOptions>(config.GetSection("Telegram"));
         services.AddHttpClient<TelegramBotApi>(client => { client.Timeout = TimeSpan.FromSeconds(35); client.MaxResponseContentBufferSize = 2 * 1024 * 1024; })
             .RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddScoped<TelegramAudienceContext>();
+        services.AddScoped<TelegramDailyAgendaProducer>();
+        services.AddScoped<ICommandHandler<AllowTelegramAssistant.Command, TelegramMutationResult>, AllowTelegramAssistant.Handler>();
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
         services.AddScoped<ITelegramBotApi>(p => p.GetRequiredService<TelegramBotApi>());
         services.AddSingleton<TelegramProcessIdentity>();
@@ -38,11 +43,13 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<TelegramDocumentImports>();
         services.AddScoped<TelegramDocumentImportDelivery>();
         services.AddScoped<TelegramFamilyActionPlanning>();
-        if (config.GetValue<bool>("Telegram:NativePlanningEnabled"))
-            services.AddNativeTelegramPlanning();
         if (config.GetValue<bool>("Telegram:ShoppingConfirmationEnabled"))
             services.AddScoped<ITelegramShoppingActions, TelegramShoppingActions>();
         services.AddScoped<TelegramExecutionFinalizer>();
+        services.AddScoped<ITelegramPlanningAuthority, TelegramPlanningAuthority>();
+        services.AddScoped<TelegramConversationTools>();
+        services.AddScoped<ITelegramConversationTools>(sp => sp.GetRequiredService<TelegramConversationTools>());
+        services.AddScoped<TelegramConversationAnswer>();
         services.AddScoped<TelegramAnswerExecution>();
         if (config.GetValue<bool>("Telegram:DocumentGroupSearchEnabled"))
             services.AddScoped<TelegramGroupDocumentAnswers>();
@@ -53,7 +60,6 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<TelegramResultDelivery>();
         services.AddScoped<TelegramKeyboardRetirement>();
         services.AddScoped<TelegramOwlReceipts>();
-        services.AddScoped<TelegramOwlAgenda>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramAnswerWorker>();
         services.AddSingleton<ITelegramTransientBodies, TelegramTransientBodies>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramIngressWorker>();

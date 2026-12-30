@@ -82,6 +82,10 @@ The #398 source adds [`TelegramPublicationTimingTests.cs`](../../../tests/backen
 
 ## Final qualification seams
 
-[`TelegramTemporalQualificationTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Telegram/TelegramTemporalQualificationTests.cs) reproduces and guards the explicit Tasks period boundary on real PostgreSQL. Supported explicit dates/periods exclude undated Tasks before projection; general pending reads retain them visibly labelled. [`TelegramExplicitPeriodTests.cs`](../../../tests/backend/DomusMind.Application.Tests/Chats/TelegramExplicitPeriodTests.cs) covers supported syntax.
+[`TelegramTemporalQualificationTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Telegram/TelegramTemporalQualificationTests.cs) reproduces and guards the explicit Tasks period boundary on real PostgreSQL. The typed date range excludes undated Tasks before projection. A general pending read retains them.
 
 Publication PostgreSQL cases additionally cover quiet hours after production, process loss with produced versus unacknowledged sends and active-job audit retention independent of revoked pairing/grant cleanup. [`AssistantHttpLoggingTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Chats/AssistantHttpLoggingTests.cs) resolves the real named provider clients and checks transport-failure redaction against an enabled logging control. These fixtures remain distinct from live family/device acceptance in #401.
+
+## Agents Host conversation evidence
+
+[`TelegramPlanningEndToEndTests.cs`](../../../tests/backend/DomusMind.Agents.Host.Tests/TelegramPlanningEndToEndTests.cs) sends the original Telegram message to a scripted model through the real Agents Host and core. It verifies shared fact scope, withdrawal before delivery, consent revocation before confirmation and the actor-bound action button. [`NativeFamilyAgentAdmissionTests.cs`](../../../tests/backend/DomusMind.Api.Tests/Platform/NativeFamilyAgentAdmissionTests.cs) exercises typed argument validation, forbidden calls and the call budget.

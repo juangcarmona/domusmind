@@ -24,7 +24,6 @@ internal static class TelegramOwlTranscript
             if (householdAgents is not null) services.AddSingleton(householdAgents);
             services.AddScoped<TelegramFamilyActionPlanning>();
             services.AddScoped<TelegramOwlReceipts>();
-            services.AddScoped<TelegramOwlAgenda>();
         }, enableLegacyApproval: false, readCapabilities: ["Agenda", "Lists"]);
         var f = scenario.Answers.Fixture;
         await EnableAgendaActionsAsync(f, approve: false);

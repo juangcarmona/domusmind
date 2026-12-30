@@ -7,6 +7,7 @@ public sealed record RememberedFactVersion(Guid Id, DateTimeOffset ConfirmedAt);
 public interface IRememberedFactWork
 {
     Task<RememberedFactAudience?> AudienceAsync(AgentPrincipal agent, CancellationToken ct);
+    Task<bool> TrySpendAsync(AgentPrincipal agent, CancellationToken ct) => Task.FromResult(true);
     Task<bool> TrackAsync(AgentPrincipal agent, IReadOnlyList<RememberedFactVersion> evidence, CancellationToken ct);
 }
 

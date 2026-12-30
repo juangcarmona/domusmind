@@ -24,18 +24,22 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         IServiceCollection registrations = null!;
         var yaker = new PendingYaker { Ready = true };
+        var model = new TelegramFixtureConversation();
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             { ["Telegram:DocumentGroupSearchEnabled"] = "true" }).Build();
         await using var harness = await ImportHarness.CreateAsync(MenuPdf(), configuration, services =>
         {
             registrations = services;
+            model.Register(services);
             services.AddSingleton<IYakerClient>(yaker);
             services.AddScoped<TelegramGroupDocumentAnswers>();
             services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
         }, approveFamilyKnowledge: true);
         var fixture = harness.Fixture;
-        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú antes del reinicio", 300);
+        IServiceProvider currentProvider = fixture.Services;
+        await EnableDocumentToolAsync(harness, model, provider: () => currentProvider);
+        await harness.ReceiveAsync("@fixture_bot /save_search Menú antes del reinicio", 300);
         await harness.ProcessAsync();
         HouseholdDocument original;
         TelegramPairingRecord before;
@@ -59,6 +63,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         registrations.AddSingleton(Options.Create(new TelegramOptions { RecoverVerifiedAudienceAfterRestart = true }));
         registrations.AddScoped<ITelegramStreamEvidence>(sp => sp.GetRequiredService<TelegramStreamStore>());
         await using var services = registrations.BuildServiceProvider();
+        currentProvider = services;
         long epoch;
         await using (var scope = services.CreateAsyncScope())
         {
@@ -108,14 +113,14 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var afterRevocation = await RestartQuestion(services, fixture, replacement.Id, epoch, 304);
         await RestartDeliver(services, afterRevocation);
         var refusal = fixture.Messages.Sent.Last().Text;
-        Assert.Contains("No encontré información suficiente", refusal);
+        Assert.Contains("Shared document results", refusal);
         Assert.DoesNotContain("lentejas", refusal, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain($"/documents/{original.Id.Value:D}", refusal);
     }
 
     private static void AssertMenuCitation(string text, Guid id)
     {
-        Assert.Contains("Herd · Documentos", text);
+        Assert.Contains("Shared document results", text);
         Assert.Contains("lentejas", text, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("pág. 1 · versión 1", text);
         Assert.Contains($"/documents/{id:D}?revision=1&page=1", text);

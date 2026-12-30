@@ -1,0 +1,22 @@
+using System.Text.Json;
+
+namespace DomusMind.Agents.Contracts;
+
+public sealed record TelegramToolCall(string Name, JsonElement Arguments);
+public sealed record TelegramToolResponse(string Output);
+
+public static class TelegramToolNames
+{
+    public const string Invoke = "invoke_telegram_tool";
+    public const string ReadTasks = "read_tasks";
+    public const string ReadAreas = "read_areas";
+    public const string ReadAssets = "read_assets";
+    public const string ReadSharedLists = "read_shared_lists";
+    public const string OfferPlan = "offer_plan";
+    public const string OfferShopping = "offer_shopping";
+}
+
+public sealed record TelegramDayRange(DateOnly? From, DateOnly? To, bool Mine = false);
+public sealed record TelegramPlanOffer(string Title, DateOnly Date, TimeOnly Time);
+public sealed record TelegramShoppingOffer(string Operation, string? List, IReadOnlyList<TelegramShoppingItem>? Items, bool? Purchased);
+public sealed record TelegramShoppingItem(string Name, string? Quantity, string? Note);

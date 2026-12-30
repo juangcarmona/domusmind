@@ -133,6 +133,9 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddScoped<IAuthUserRepository, AuthUserRepository>();
         services.AddScoped<ICommandDispatcher, CommandDispatcher>();
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();
+        services.AddScoped<TelegramAudienceContext>();
+        services.AddScoped<TelegramDailyAgendaProducer>();
+        services.AddScoped<ICommandHandler<AllowTelegramAssistant.Command, TelegramMutationResult>, AllowTelegramAssistant.Handler>();
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
         services.AddScoped<TelegramStreamStore>();
         services.AddScoped<ITelegramAgendaSettingsFence, TelegramLegacyAgendaFence>();
@@ -141,6 +144,9 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
             { RecoverVerifiedAudienceAfterRestart = recoverAfterRestart }));
         services.AddScoped<TelegramUpdateProcessor>();
         services.AddScoped<TelegramExecutionFinalizer>();
+        services.AddScoped<TelegramConversationTools>();
+        services.AddScoped<ITelegramConversationTools>(sp => sp.GetRequiredService<TelegramConversationTools>());
+        services.AddScoped<TelegramConversationAnswer>();
         services.AddScoped<TelegramAnswerExecution>();
         services.AddSingleton<IHouseholdProposalAdmission, OpenProposalAdmission>();
         services.AddScoped<TelegramPublicationScheduler>();

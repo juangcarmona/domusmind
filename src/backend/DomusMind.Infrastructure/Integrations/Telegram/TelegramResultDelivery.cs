@@ -13,7 +13,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
     ITelegramMessages messages, ITelegramTransientBodies bodies, ITelegramPairingInvalidator invalidator,
     TelegramExecutionFinalizer finalizer, TelegramSendPacer pacer, TelegramPublicationPolicy publications, TimeProvider clock,
     TelegramGroupDocumentAnswers? documents = null, TelegramShoppingAuthority? shoppingAuthority = null,
-    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null, IHomeConversations? homes = null, IRememberedFactEvidence? rememberedFacts = null)
+    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null, IHomeConversations? homes = null, IRememberedFactEvidence? rememberedFacts = null, TelegramConversationTools? toolEvidence = null)
 {
     public async Task DeliverAsync(Guid id, CancellationToken ct)
     {
@@ -52,13 +52,18 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             if (result.HomeDisclosure is { } disclosure && !await IsHomeDisclosureCurrentAsync(row, disclosure, ct))
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct, true); return; }
             var text = result.Parts[index];
+            if ((result.ToolEvidence is { Count: > 0 } || result.ConversationGrantId.HasValue)
+                && (toolEvidence is null || !await toolEvidence.IsCurrentAsync(row, result.ToolEvidence ?? [],
+                    result.Producer == "DomusMind", result.ConversationGrantId, ct)))
+            { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct, true); return; }
             if (result.FactEvidence is { Count: > 0 } evidence)
             {
-                if (!row.IsFamilyAction || result.Parts.Count != 1 || rememberedFacts is null
+                if (rememberedFacts is null
                     || await rememberedFacts.ReadCurrentAsync(new(row.FamilyId, null), evidence, ct) is not { } reminders)
                 { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct, true); return; }
 
-                text += "\n\nRecordatorios de la familia\n" + string.Join("\n", reminders.Select(reminder => "• " + reminder.ReplaceLineEndings(" ")));
+                if (row.IsFamilyAction)
+                    text += "\n\nRecordatorios de la familia\n" + string.Join("\n", reminders.Select(reminder => "• " + reminder.ReplaceLineEndings(" ")));
                 if (text.Length > 3500)
                 { await finalizer.CloseAsync(id, "Failed", "part_invalid", ct, true); return; }
             }

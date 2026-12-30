@@ -25,6 +25,14 @@ internal sealed class RememberedFactWork(WorkQueue queue, TimeProvider clock, Te
         return new(family, agent.MemberId);
     }
 
+    public async Task<bool> TrySpendAsync(AgentPrincipal agent, CancellationToken ct)
+    {
+        if (agent.Kind != TelegramPlanningWork.Kind) return true;
+        return telegram is not null
+            && await AgentAuthority.GetLiveClaimAsync(queue, clock, agent.ItemId, agent.Generation, ct) is { } item
+            && telegram.TrySpend(item.Payload);
+    }
+
     public async Task<bool> TrackAsync(AgentPrincipal agent, IReadOnlyList<RememberedFactVersion> evidence, CancellationToken ct)
     {
         if (await AgentAuthority.GetLiveClaimAsync(queue, clock, agent.ItemId, agent.Generation, ct) is not { } item)

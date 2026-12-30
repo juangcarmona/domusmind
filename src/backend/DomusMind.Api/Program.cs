@@ -1,3 +1,4 @@
+using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Modules.HouseholdAssets;
 using DomusMind.Api;
 using DomusMind.Api.OpenApi;
@@ -174,6 +175,7 @@ app.MapFamilyEndpoints();
 app.MapMealPlanningEndpoints();
 app.MapResponsibilitiesEndpoints();
 app.MapChatsEndpoints();
+app.MapTelegramEndpoints();
 app.MapPlatformEndpoints();
 app.MapModelGatewayEndpoints();
 app.MapKnowledgeEndpoints();

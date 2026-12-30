@@ -62,7 +62,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
             (await Assert.ThrowsAsync<TelegramOperationException>(() => activating)).Code);
         await SetHouseholdZone(f);
         await f.Send(read);
-        var query = await h.Mention("@fixture_bot ¿Qué hay hoy?");
+        var query = await h.Mention("/today@fixture_bot");
         Assert.True(await h.Produce(query));
         await h.Deliver(query);
         Assert.Contains("martes 22 de diciembre de 2026 · Europe/Madrid", f.Messages.Sent.Last().Text);

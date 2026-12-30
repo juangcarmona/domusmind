@@ -122,6 +122,7 @@ POST /api/agent/knowledge/remembered-facts -> 401:
 POST /api/agent/knowledge/remembered-facts -> 403:
 POST /api/agent/knowledge/remembered-facts -> 404:
 POST /api/agent/knowledge/remembered-facts -> 409:
+POST /api/agent/knowledge/remembered-facts -> 429:
 POST /api/agent/knowledge/remembered-facts -> 503:
 POST /api/agent/knowledge/search body application/json: SearchKnowledgeRequest
 POST /api/agent/knowledge/search -> 200: SearchResult
@@ -223,6 +224,7 @@ GET /api/agent/work/{id}/delegations/{key} -> 403:
 GET /api/agent/work/{id}/delegations/{key} -> 404:
 GET /api/agent/work/{id}/delegations/{key} -> 409:
 GET /api/agent/work/{id}/delegations/{key} -> 422:
+GET /api/agent/work/{id}/delegations/{key} -> 429:
 POST /api/agent/work/{id}/fail path id: string(uuid)
 POST /api/agent/work/{id}/fail body application/json: FailWorkRequest
 POST /api/agent/work/{id}/fail -> 200:
@@ -255,6 +257,15 @@ POST /api/agent/work/{id}/skills/{skill}/proposals -> 400:
 POST /api/agent/work/{id}/skills/{skill}/proposals -> 401:
 POST /api/agent/work/{id}/skills/{skill}/proposals -> 403:
 POST /api/agent/work/{id}/skills/{skill}/proposals -> 409:
+POST /api/agent/work/{id}/telegram-tools path id: string(uuid)
+POST /api/agent/work/{id}/telegram-tools body application/json: TelegramToolCall
+POST /api/agent/work/{id}/telegram-tools -> 200: TelegramToolResponse
+POST /api/agent/work/{id}/telegram-tools -> 400:
+POST /api/agent/work/{id}/telegram-tools -> 401:
+POST /api/agent/work/{id}/telegram-tools -> 403:
+POST /api/agent/work/{id}/telegram-tools -> 404:
+POST /api/agent/work/{id}/telegram-tools -> 409:
+POST /api/agent/work/{id}/telegram-tools -> 429:
 GET /api/agents -> 200: FamilyAgentModel[]
 GET /api/agents -> 403: ProblemDetails
 GET /api/agents/personal-drafts -> 200: PersonalAgentDraftList
@@ -837,6 +848,13 @@ PUT /api/families/{familyId}/telegram/shared-agenda body application/json: SaveT
 PUT /api/families/{familyId}/telegram/shared-agenda body text/json: SaveTelegramSharedAgendaRequest
 PUT /api/families/{familyId}/telegram/shared-agenda body application/*+json: SaveTelegramSharedAgendaRequest
 PUT /api/families/{familyId}/telegram/shared-agenda -> 200: TelegramMutationResult
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant path familyId: string(uuid)
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant body application/json: AllowTelegramAssistantRequest
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 200: TelegramMutationResult
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 401:
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 403:
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 409:
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 503:
 POST /api/families/{familyId}/telegram/shared-agenda/replace path familyId: string(uuid)
 POST /api/families/{familyId}/telegram/shared-agenda/replace body application/json: ReplaceTelegramAgendaPublicationRequest
 POST /api/families/{familyId}/telegram/shared-agenda/replace body text/json: ReplaceTelegramAgendaPublicationRequest
@@ -1561,6 +1579,10 @@ AgentTokenRequest.clientId?: string
 AgentTokenRequest.clientSecret?: string
 AgentTokenResponse.accessToken?: string
 AgentTokenResponse.expiresInSeconds: integer(int32)
+AllowTelegramAssistantRequest.allow: boolean
+AllowTelegramAssistantRequest.disclosureRevision?: string
+AllowTelegramAssistantRequest.expectedGrantRevision: integer(int64)
+AllowTelegramAssistantRequest.grantId: string(uuid)
 AlternativeTimeSlot.date?: string
 AlternativeTimeSlot.endDate?: string
 AlternativeTimeSlot.endTime?: string
@@ -3037,6 +3059,7 @@ TelegramSetupInfo.receiverConnected: boolean
 TelegramSetupInfo.resources?: TelegramResourceOption[]
 TelegramSetupInfo.resourcesTruncated: boolean
 TelegramSetupInfo.suggestedChatId?: string
+TelegramSharedAgendaSettings.assistantAllowed: boolean
 TelegramSharedAgendaSettings.atLocal?: string
 TelegramSharedAgendaSettings.consentCurrent: boolean
 TelegramSharedAgendaSettings.consentReason?: string
@@ -3062,6 +3085,9 @@ TelegramShoppingConsentRequest.expectedRevision: integer(int64)
 TelegramShoppingConsentRequest.familyActions: boolean
 TelegramShoppingConsentRequest.pairingGeneration: integer(int64)
 TelegramShoppingConsentRequest.pairingId: string(uuid)
+TelegramToolCall.arguments: any
+TelegramToolCall.name?: string
+TelegramToolResponse.output?: string
 TemplateSlotRequest.dayOfWeek?: string
 TemplateSlotRequest.freeText?: string
 TemplateSlotRequest.isLocked: boolean
