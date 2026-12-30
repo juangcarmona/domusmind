@@ -7,7 +7,7 @@ namespace DomusMind.Agents.Host.Running;
 
 internal static class TelegramTurnContext
 {
-    internal sealed record Input(string Data, long PromptTokens = 0, long OutputTokens = 0, string? Answer = null);
+    internal sealed record Input(string Data, long PromptTokens = 0, long OutputTokens = 0, string? Answer = null, string? Source = null);
 
     private sealed record GroupPlan(string Kind, string? Title, string? Date, string? Time, string? Question);
 
@@ -80,7 +80,10 @@ internal static class TelegramTurnContext
             using var answer = JsonDocument.Parse(response.Text ?? "");
             if (answer.RootElement.ValueKind != JsonValueKind.Object
                 || !answer.RootElement.TryGetProperty("source", out var source)
-                || source.ValueKind != JsonValueKind.String || source.GetString() != "group") return input;
+                || source.ValueKind != JsonValueKind.String
+                || source.GetString() is not ("current" or "exchange" or "group")) return input;
+            input = input with { Source = source.GetString() };
+            if (input.Source != "group") return input;
 
             var limit = answer.RootElement.TryGetProperty("limit", out var requestedLimit)
                 && requestedLimit.ValueKind == JsonValueKind.Number && requestedLimit.TryGetInt32(out var count) && count == 100
