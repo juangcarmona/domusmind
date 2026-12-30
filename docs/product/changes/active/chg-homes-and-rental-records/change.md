@@ -32,9 +32,6 @@ operations:
   modify:
     - BC-HOMES-AND-OPERATION
     - BC-HOUSEHOLD-ASSETS
-    - BR-HOME-ACCESS
-    - FR-HOME-ACTIONS
-    - UC-CONTROL-HOME-DEVICE
   remove: []
 ---
 
@@ -66,6 +63,8 @@ Fiscal preparation needs original evidence, dates, amounts, distinctions between
 - Homes and Operation owns connections, the device catalogue, controls, supported automation management and action policy. Family and channel rules govern access and disclosure.
 - Documents owns original evidence and source-linked extraction. The proposed Household Finances scope must be reconciled with rental income and per-dwelling expenses before this change is accepted. See [#256](https://github.com/juangcarmona/domusmind/issues/256).
 - Agents discover capabilities through DomusMind. Agenda can show authorized dated records from their owning modules.
+
+Ordinary confirmed device operations are governed by BR-HOME-ACCESS, FR-HOME-ACTIONS and UC-CONTROL-HOME-DEVICE. The dwelling view is a proposed additional entry point for those operations. Advance authorization, recordings and automation management remain separate proposals in this draft and require their own review before they can extend the accepted behaviour.
 
 ## First review stage — Dwelling records
 

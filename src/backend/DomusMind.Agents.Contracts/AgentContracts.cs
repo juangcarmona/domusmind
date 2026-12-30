@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace DomusMind.Agents.Contracts;
@@ -51,6 +52,7 @@ public static class ToolNames
     public const string ProposeHomeClassification = "propose_home_classification";
 
     /// <summary>Prepares one device action for the requester to confirm in Chats. It never acts: only the signed-in member confirms.</summary>
+    public const string DiscoverHomeActions = "discover_home_actions";
     public const string OfferHomeAction = "offer_home_action";
 }
 
@@ -79,9 +81,18 @@ public sealed record HomeReadingDto(string Home, string Room, string Kind, strin
 /// <summary><paramref name="Outcome"/> is Available, Ambiguous or Unavailable. <paramref name="Reason"/> says NotAvailable or Unreachable when unavailable.</summary>
 public sealed record HomeReadToolResponse(string Outcome, HomeReadingDto? Reading, string? Reason, IReadOnlyList<string>? Homes);
 
+public sealed record HomeActionDiscoveryToolRequest(string Home, string EntityId);
+
+public sealed record HomeActionTargetToolRequest(string EntityId, string Operation, JsonElement Arguments, bool UseMaximumIfLower = false);
+
 /// <summary>Request body of <c>offer_home_action</c>. <paramref name="Verb"/> is one of turn_on, turn_off, open, close, lock, unlock.</summary>
 public sealed record HomeActionToolRequest(string? Room, string? Kind, string Verb, string? Home,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EntityId = null);
+
+/// <summary>Telegram's work-bound tool accepts a legacy verb or one batch of discovered actions.</summary>
+public sealed record TelegramHomeActionToolRequest(string? Room, string? Kind, string? Verb, string? Home,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EntityId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HomeActionTargetToolRequest[]? Actions = null);
 
 /// <summary><paramref name="Status"/> is Offered, Ambiguous, NotAvailable, SecurityOnlyInWebChats or SecurityOnlyForAdults. An offer carries the code and text the member sees.</summary>
 public sealed record HomeActionToolResponse(string Status, string? Description, string? Code, DateTimeOffset? ExpiresAt);

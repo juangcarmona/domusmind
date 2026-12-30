@@ -154,6 +154,57 @@ public sealed class HomeAssistantActionTransportTests
         Assert.Equal(0, outgoing.Sends);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Discovery_binds_native_climate_inputs_and_forwards_only_the_exact_confirmed_entity(bool legacy)
+    {
+        using var tokens = new PrivateToken();
+        var outgoing = new StateAndServiceHandler
+        {
+            Discovered = true,
+            LegacyClimate = legacy,
+            CatalogueJson = """
+                [{"domain":"climate","services":{
+                   "set_temperature":{"target":{"entity":[{"domain":["climate"],"supported_features":[1]}]},
+                     "fields":{"temperature":{"selector":{"number":{"min":0,"max":250}}},
+                               "hvac_mode":{"selector":MODE_SELECTOR}}},
+                   "set_duration":{"target":{"entity":{"domain":"climate"}},
+                     "fields":{"duration":{"required":true,"selector":{"number":{"min":1,"max":60}}}}},
+                   "unbounded":{"target":{},"fields":{}},
+                   "unsafe":{"target":{"entity":{"domain":["climate","lock"]}}}
+                }},{"domain":"script","services":{"turn_on":{"target":{"entity":{"domain":"script"}}}}}]
+                """.Replace("MODE_SELECTOR", legacy
+                    ? """{"select":{"options":["off","cool","heat"],"custom_value":false,"multiple":false}}"""
+                    : """{"state":{"hide_states":["unknown"]}}""", StringComparison.Ordinal),
+        };
+        var connection = Guid.NewGuid();
+        var transport = Transport(tokens, connection, outgoing);
+        var actions = await transport.DiscoverAsync(connection, "climate.living", CancellationToken.None);
+        Assert.Equal(["climate.set_duration", "climate.set_temperature"], actions.Select(action => action.Operation));
+        var climate = actions.Single(action => action.Operation == "climate.set_temperature");
+        Assert.Equal(28, climate.Inputs["temperature"].Maximum);
+        Assert.Equal(["heat", "off"], climate.Inputs["hvac_mode"].Choices);
+        Assert.Equal("°C", climate.Unit);
+        Assert.Equal(0, outgoing.Sends);
+
+        var request = JsonSerializer.SerializeToElement(new { temperature = 30, hvac_mode = "heat" });
+        Assert.Null(HomeActionArguments.Validate(climate, request, useMaximumIfLower: false));
+        var arguments = HomeActionArguments.Validate(climate, request, useMaximumIfLower: true)!;
+        var action = new HomePreparedAction("climate.living", climate.Operation, arguments, HomeActionArguments.Definition(climate), "Living room");
+        Assert.Equal(HomeSendResult.Accepted, await transport.SendDiscoveredAsync(connection, action, CancellationToken.None));
+        Assert.Equal("/api/services/climate/set_temperature", outgoing.ActionPath);
+        Assert.Equal("climate.living", outgoing.ActionEntity);
+        Assert.Equal(28, outgoing.ActionBody.GetProperty("temperature").GetDecimal());
+        Assert.Equal("heat", outgoing.ActionBody.GetProperty("hvac_mode").GetString());
+        var report = await transport.ReadDiscoveredResultAsync(connection, action, DateTimeOffset.UtcNow.AddMinutes(-1), CancellationToken.None);
+        Assert.Contains("temperature=28", report?.Value);
+        Assert.Equal(1, outgoing.Sends);
+
+        var bad = JsonSerializer.SerializeToElement(new { entity_id = "lock.door", temperature = 28, hvac_mode = "heat" });
+        Assert.Null(HomeActionArguments.Validate(climate, bad, useMaximumIfLower: false));
+    }
+
     private static HomeAssistantReadTransport Transport(PrivateToken tokens, Guid connection, StateAndServiceHandler handler) =>
         new(handler, Options.Create(new HomeAssistantReadOptions
         {
@@ -165,6 +216,9 @@ public sealed class HomeAssistantActionTransportTests
 
     private sealed class StateAndServiceHandler : HttpMessageHandler, IHttpClientFactory
     {
+        public bool Discovered { get; init; }
+        public bool LegacyClimate { get; init; }
+        public JsonElement ActionBody { get; private set; }
         public int Reads { get; private set; }
         public int ServicePreviews { get; private set; }
         public string? CatalogueJson { get; init; }
@@ -186,7 +240,8 @@ public sealed class HomeAssistantActionTransportTests
                 Assert.True(request.Headers.ConnectionClose);
                 var body = await request.Content!.ReadFromJsonAsync<JsonElement>(cancellationToken);
                 ActionEntity = body.GetProperty("entity_id").GetString();
-                Assert.Single(body.EnumerateObject());
+                ActionBody = body;
+                if (!Discovered) Assert.Single(body.EnumerateObject());
                 return new HttpResponseMessage(ActionStatus);
             }
 
@@ -197,8 +252,25 @@ public sealed class HomeAssistantActionTransportTests
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(CatalogueJson!) };
             }
 
+            if (request.RequestUri.AbsolutePath == "/api/config")
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = JsonContent.Create(new { unit_system = new { temperature = "°C" } }),
+                };
+
             Reads++;
             var entity = request.RequestUri!.Segments[^1];
+            if (Discovered)
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = JsonContent.Create(new
+                    {
+                        entity_id = entity, state = Sends == 0 ? "off" : "heat",
+                        last_reported = DateTimeOffset.UtcNow,
+                        attributes = new { supported_features = 1, min_temp = 7, max_temp = 28,
+                            hvac_modes = new[] { "off", "heat" }, temperature_unit = LegacyClimate ? null : "°C", temperature = Sends == 0 ? 20 : 28 },
+                    }),
+                };
             var observed = Sends == 0 ? "2027-01-15T08:59:00Z" : "2027-01-15T09:00:00Z";
             return new HttpResponseMessage(HttpStatusCode.OK)
             {

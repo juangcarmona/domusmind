@@ -10,7 +10,6 @@ supporting-actors:
 bounded-context: BC-HOMES-AND-OPERATION
 governed-by:
   - BR-HOME-ACCESS
-  - BR-HOME-ADVANCE-AUTHORIZATION
   - BR-CONFIGURED-IS-NOT-AUTHORIZED
   - BR-TELEGRAM-CLOSED-AUDIENCE
   - BR-CHAT-MEMBER-ACCESS
@@ -25,7 +24,7 @@ Change something at home by asking for it.
 
 ## Trigger
 
-A linked member asks from the dwelling view, a Telegram conversation or Chats, for example "apaga las luces del salón" or "pon la calefacción a 21".
+A linked member asks in a Telegram conversation or in Chats, for example "apaga las luces del salón" or "pon la calefacción a 21".
 
 ## Preconditions
 
@@ -33,15 +32,14 @@ A manager has opened the home to the family and has not restricted the device. F
 
 ## Main Flow
 
-1. The product works out the home, the device and the action.
-2. It shows them with Confirm and Cancel.
+1. The product resolves the home and devices and discovers the action and current parameter constraints from the integration.
+2. It shows each action, affected device and effective value with Confirm and Cancel.
 3. The member who asked confirms once.
-4. The product checks the permission and the device again and sends the action once.
-5. It reports what the device says afterwards.
+4. The product rechecks the permission, affected devices, action and constraints and sends each confirmed action at most once.
+5. It reports the outcome for each device.
 
 ## Alternative Flows
 
-- A named actor already has a current advance authorization for this exact action: DomusMind rechecks its limits and records its use.
 - More than one device matches: the product asks which one, or shows the whole group of devices in one confirmation, such as all the living-room lights.
 - The member cancels, or the offer expires: nothing happens.
 
@@ -51,8 +49,10 @@ A manager has opened the home to the family and has not restricted the device. F
 - A child asks for a security device in Chats: the product refuses.
 - Someone else presses Confirm: nothing happens.
 - The device does not answer or does not report the new state: the product says that the result is unknown and does not send the action again.
-- The home cannot be reached: nothing is sent.
+- The home cannot be reached before dispatch: nothing is sent.
+- A requested effect or parameter cannot be verified, or the scope changes before confirmation: the offer is unavailable or invalidated.
+- One device confirms and another has an unknown outcome: both outcomes are shown separately.
 
 ## Postconditions
 
-One authorized request sends at most one action. The home's history shows who asked for it and which approval it used.
+The home's history shows who requested the confirmed actions and their outcomes.

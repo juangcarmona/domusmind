@@ -172,6 +172,20 @@ internal static class ToolSet
                         ToolNames.ReadHome,
                         "Read a sensor, device state or presence of a home the requester may read, with unit, source and the time it was reported."));
                     break;
+                case ToolNames.DiscoverHomeActions when telegram:
+                    tools.Add(AIFunctionFactory.Create(
+                        (string home, string entityId, CancellationToken ct) =>
+                            Telegram(name, new HomeActionDiscoveryToolRequest(home, entityId), ct),
+                        name, "Discover the direct actions and allowed arguments for one exact entity and home from list_home_entities. For climate control, discover each requested device and pass the returned operation key and effective arguments to offer_home_action."));
+                    break;
+                case ToolNames.OfferHomeAction when telegram:
+                    tools.Add(AIFunctionFactory.Create(
+                        (string? verb = null, string? room = null, string? kind = null, string? home = null, string? entityId = null,
+                            HomeActionTargetToolRequest[]? actions = null, CancellationToken ct = default) =>
+                            Telegram(ToolNames.OfferHomeAction, new TelegramHomeActionToolRequest(room, kind, verb, home, entityId, actions), ct),
+                        ToolNames.OfferHomeAction,
+                        "Prepare one confirmation. For discovered actions, provide the exact home and actions array (up to two), with one exact entityId, operation key and arguments object per device; omit verb, room, kind and entityId at the top level. Only set useMaximumIfLower when the user explicitly accepts the lower device maximum. Otherwise use the legacy verb and target. This never sends an action."));
+                    break;
                 case ToolNames.OfferHomeAction:
                     tools.Add(AIFunctionFactory.Create(
                         async (
@@ -181,8 +195,7 @@ internal static class ToolSet
                             [Description("Exact home name. Preserve any home the member specified.")] string? home = null,
                             [Description("Exact entity ID discovered by list_home_entities, if known.")] string? entityId = null,
                             CancellationToken cancellationToken = default) =>
-                            telegram ? await Telegram(ToolNames.OfferHomeAction, new HomeActionToolRequest(room, kind, verb, home, entityId), cancellationToken)
-                            : OfferText(Live(await core.OfferHomeActionAsync(claim.WorkToken, new(room, kind, verb, home, entityId), cancellationToken), state)),
+                            OfferText(Live(await core.OfferHomeActionAsync(claim.WorkToken, new(room, kind, verb, home, entityId), cancellationToken), state)),
                         ToolNames.OfferHomeAction,
                         "Prepare an action on a device for the requester to confirm in Chats. It sends nothing: the member must confirm it themselves."));
                     break;

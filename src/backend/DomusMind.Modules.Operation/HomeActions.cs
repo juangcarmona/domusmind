@@ -115,16 +115,24 @@ internal sealed partial class HomeActions(
     {
         await using var db = contextFactory();
         var record = await FindAsync(db, asker, code, ct);
-        return record is not null && await StillAllowedAsync(asker, record, ct);
+        if (record is null) return false;
+        return record.Batch is null ? await StillAllowedAsync(asker, record, ct)
+            : await BatchConnectionAsync(asker, record, ReadBatch(record), ct) is not null;
     }
 
-    public async Task<HomeConfirmAnswer> ConfirmAsync(HomeAsker asker, string code, CancellationToken cancellationToken)
+    public Task<HomeConfirmAnswer> ConfirmAsync(HomeAsker asker, string code, CancellationToken cancellationToken) =>
+        ConfirmWithAuthorityAsync(asker, code, _ => Task.FromResult(true), cancellationToken);
+
+    public async Task<HomeConfirmAnswer> ConfirmWithAuthorityAsync(HomeAsker asker, string code,
+        Func<CancellationToken, Task<bool>> current, CancellationToken cancellationToken)
     {
         await using var db = contextFactory();
         var record = await FindAsync(db, asker, code, cancellationToken);
         if (record is null) return new(HomeConfirmStatus.NoSuchOffer);
         if (record.State != HomeActionRecord.Offered) return Used(record);
         if (record.ExpiresAt <= time.GetUtcNow()) return new(HomeConfirmStatus.NoSuchOffer);
+        if (record.Batch is not null)
+            return await ConfirmBatchAsync(db, asker, record, current, cancellationToken);
         var verb = Enum.Parse<HomeActionVerb>(record.Verb);
 
         // Authority is decided again now, not when the action was shown. A change in between stops the action for good.
@@ -148,7 +156,7 @@ internal sealed partial class HomeActions(
         var expected = ExpectedState(verb);
 
         // Authority again after the claim: a revocation that landed while this confirmation was running still wins.
-        if (!await StillAllowedAsync(asker, record, CancellationToken.None))
+        if (!await StillAllowedAsync(asker, record, CancellationToken.None) || !await current(CancellationToken.None))
             return await Finish(db, record, HomeActionRecord.NotSent, null, HomeConfirmStatus.NotSent);
 
         var sentAt = time.GetUtcNow();
