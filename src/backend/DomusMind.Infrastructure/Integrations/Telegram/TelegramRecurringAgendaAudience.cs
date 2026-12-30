@@ -40,7 +40,7 @@ internal sealed class TelegramRecurringAgendaAudience(TelegramSharedAgenda agend
             || await agenda.GrantAsync(pairing.Id, ct) is not { } grant
             || await reads.AuthorizeAsync(grant.Id, null, ct) is not { } authorized
             || authorized.Pairing.FamilyId != household || authorized.Pairing.Id != pairing.Id
-            || !authorized.Scope.AllSharedResources || !TelegramSharedAgenda.IsHouseholdReadScope(authorized.Scope.Capabilities))
+            || !TelegramSharedAgenda.IsHouseholdReadScope(authorized.Scope.Capabilities))
             return null;
 
         var ids = JsonSerializer.Deserialize<Guid[]>(authorized.Pairing.AttestedBindingIdsJson) ?? [];

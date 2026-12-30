@@ -7,9 +7,6 @@ namespace DomusMind.Infrastructure.Integrations.Herd;
 internal sealed class HerdFamilyTlsHandler(SocketsHttpHandler transport, X509Certificate2 root, X509Certificate2 leaf)
     : DelegatingHandler(transport)
 {
-    internal static HttpMessageHandler Create(HerdFamilySynthesisOptions options) =>
-        Create(options.TrustCertificateFile, options.ClientCertificateFile, options.ClientPrivateKeyFile);
-
     internal static HttpMessageHandler Create(string trustCertificateFile, string clientCertificateFile, string clientPrivateKeyFile)
     {
         EnsurePrivateFile(trustCertificateFile);

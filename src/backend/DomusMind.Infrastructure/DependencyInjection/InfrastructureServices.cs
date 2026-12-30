@@ -64,7 +64,6 @@ public static class InfrastructureServices
             dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
 
         services.AddYakerIntegration(configuration);
-        services.AddHerdFamilySynthesis(configuration);
         services.AddHerdDocumentAnswers(configuration);
         if (!configuration.GetValue<bool>("Telegram:NativePlanningEnabled"))
             services.AddHerdFamilyIntent(configuration);

@@ -6,10 +6,10 @@ using Npgsql;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
-internal sealed class TelegramLegacyAgendaFence(DomusMindDbContext db, TelegramStreamStore streams, TimeProvider clock)
+internal sealed class TelegramAgendaSettingsFence(DomusMindDbContext db, TelegramStreamStore streams, TimeProvider clock)
     : ITelegramAgendaSettingsFence
 {
-    public async Task<ITelegramAgendaSettingsTransaction> BeginAsync(TelegramPairingRecord pairing, Guid? legacyJobId,
+    public async Task<ITelegramAgendaSettingsTransaction> BeginAsync(TelegramPairingRecord pairing,
         IReadOnlyList<Guid> managerIds, Guid[] bindingIds, CancellationToken ct)
     {
         var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -29,11 +29,11 @@ internal sealed class TelegramLegacyAgendaFence(DomusMindDbContext db, TelegramS
             await db.Database.ExecuteSqlInterpolatedAsync(
                 $"""
                 SELECT id FROM telegram_publication_jobs WHERE family_id = {pairing.FamilyId}
-                AND (id = {legacyJobId ?? Guid.Empty} OR (pairing_id = {pairing.Id} AND is_shared_agenda_schedule))
+                AND pairing_id = {pairing.Id}
                 ORDER BY id FOR UPDATE
                 """, ct);
             await db.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT id FROM telegram_read_grants WHERE pairing_id = {pairing.Id} AND expires_at_utc IS NULL AND revoked_at_utc IS NULL FOR SHARE", ct);
+                $"SELECT id FROM telegram_read_grants WHERE pairing_id = {pairing.Id} AND revoked_at_utc IS NULL FOR SHARE", ct);
             await db.Database.ExecuteSqlInterpolatedAsync(
                 $"SELECT id FROM family.families WHERE id = {pairing.FamilyId} FOR SHARE", ct);
             await db.Database.ExecuteSqlInterpolatedAsync(

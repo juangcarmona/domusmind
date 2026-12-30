@@ -26,21 +26,13 @@ public sealed class TelegramIntegrationsControllerTests
     [InlineData("GET", "/setup")]
     [InlineData("POST", "/pairing")]
     [InlineData("DELETE", "/pairing")]
-    [InlineData("PUT", "/shopping-action")]
     [InlineData("PUT", "/document-answers")]
     [InlineData("PUT", "/audience")]
     [InlineData("POST", "/identity/challenge")]
     [InlineData("POST", "/identity/confirm")]
     [InlineData("DELETE", "/identity")]
-    [InlineData("GET", "/jobs")]
-    [InlineData("POST", "/jobs")]
-    [InlineData("PUT", "/jobs/11111111-1111-1111-1111-111111111111")]
-    [InlineData("POST", "/jobs/11111111-1111-1111-1111-111111111111/enable")]
-    [InlineData("POST", "/jobs/11111111-1111-1111-1111-111111111111/pause")]
-    [InlineData("DELETE", "/jobs/11111111-1111-1111-1111-111111111111")]
-    [InlineData("GET", "/read-grant")]
-    [InlineData("POST", "/read-grant")]
-    [InlineData("DELETE", "/read-grant")]
+    [InlineData("GET", "/shared-agenda")]
+    [InlineData("PUT", "/shared-agenda")]
     public async Task ManagementRequiresAnAuthenticatedApplicationUser(string method, string suffix)
     {
         await using var host = await TestHost.Start();
@@ -101,48 +93,6 @@ public sealed class TelegramIntegrationsControllerTests
     }
 
     [Fact]
-    public async Task ReadGrantUsesAuthenticatedActorAndCannotAcceptClientAssertedHouseholdAuthority()
-    {
-        await using var host = await TestHost.Start(); var user = Guid.NewGuid();
-        host.Client.DefaultRequestHeaders.Add("X-Telegram-Test-User", user.ToString());
-        using var response = await host.Client.PostAsJsonAsync(host.Path + "/read-grant", new
-        {
-            capabilities = new[] { "Agenda" }, allSharedResources = true, resourceIds = Array.Empty<Guid>(),
-            readTimeZone = "Europe/Madrid", expiryDays = 1, allowInference = false,
-            disclosureRevision = "synthetic-disclosure", acknowledgeExternalProcessing = true,
-            userId = Guid.NewGuid(), familyId = Guid.NewGuid(), isManager = true,
-        });
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var command = Assert.IsType<CreateTelegramReadGrantCommand>(host.Dispatcher.Last);
-        Assert.Equal(user, command.UserId); Assert.Equal(host.FamilyId, command.FamilyId);
-        Assert.Equal("Europe/Madrid", command.Request.ReadTimeZone); Assert.False(command.Request.AllowInference);
-        Assert.True(command.Request.AcknowledgeExternalProcessing);
-    }
-
-    [Fact]
-    public async Task ShoppingConsentRequiresExplicitDecisionAndUsesAuthenticatedHousehold()
-    {
-        await using var host = await TestHost.Start();
-        var user = Guid.NewGuid();
-        var pairing = Guid.NewGuid();
-        host.Client.DefaultRequestHeaders.Add("X-Telegram-Test-User", user.ToString());
-        using var malformed = await host.Client.PutAsJsonAsync(host.Path + "/shopping-action",
-            new { pairingId = pairing, pairingGeneration = 3, expectedRevision = 8 });
-        Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
-        Assert.Equal(0, host.Dispatcher.Calls);
-        using var response = await host.Client.PutAsJsonAsync(host.Path + "/shopping-action", new
-        {
-            pairingId = pairing, pairingGeneration = 3, expectedRevision = 8, enabled = true,
-            userId = Guid.NewGuid(), familyId = Guid.NewGuid(), isManager = true,
-        });
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var command = Assert.IsType<SetTelegramShoppingConsentCommand>(host.Dispatcher.Last);
-        Assert.Equal(user, command.UserId);
-        Assert.Equal(host.FamilyId, command.FamilyId);
-        Assert.Equal(new TelegramShoppingConsentRequest(pairing, 3, 8, true), command.Request);
-    }
-
-    [Fact]
     public async Task DocumentAnswerConsentRequiresAnExplicitDecisionFromTheAuthenticatedActor()
     {
         await using var host = await TestHost.Start();
@@ -166,17 +116,17 @@ public sealed class TelegramIntegrationsControllerTests
     }
 
     [Fact]
-    public async Task PublicationEnableUsesAuthenticatedActorAndCannotAcceptClientAssertedAuthority()
+    public async Task DailySummaryUsesAuthenticatedActorAndCannotAcceptClientAssertedAuthority()
     {
-        await using var host = await TestHost.Start(); var user = Guid.NewGuid(); var job = Guid.NewGuid();
+        await using var host = await TestHost.Start(); var user = Guid.NewGuid(); var pairing = Guid.NewGuid();
         host.Client.DefaultRequestHeaders.Add("X-Telegram-Test-User", user.ToString());
-        using var response = await host.Client.PostAsJsonAsync(host.Path + $"/jobs/{job}/enable", new
-        { expectedRevision = 7, disclosureRevision = "synthetic", acknowledgeExternalProcessing = true,
-            userId = Guid.NewGuid(), familyId = Guid.NewGuid(), isManager = true });
+        using var response = await host.Client.PutAsJsonAsync(host.Path + "/shared-agenda", new
+        { pairingId = pairing, pairingGeneration = 3, expectedGrantRevision = 5, expectedJobRevision = 7, disclosureRevision = "synthetic",
+            publish = true, atLocal = "09:00", userId = Guid.NewGuid(), familyId = Guid.NewGuid(), isManager = true });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var command = Assert.IsType<EnableTelegramPublicationCommand>(host.Dispatcher.Last);
-        Assert.Equal(user, command.UserId); Assert.Equal(host.FamilyId, command.FamilyId); Assert.Equal(job, command.JobId);
-        Assert.Equal(7, command.Request.ExpectedRevision);
+        var command = Assert.IsType<SaveTelegramSharedAgendaCommand>(host.Dispatcher.Last);
+        Assert.Equal(user, command.UserId); Assert.Equal(host.FamilyId, command.FamilyId);
+        Assert.Equal(new SaveTelegramSharedAgendaRequest(pairing, 3, 5, 7, "synthetic", true, "09:00"), command.Request);
     }
 
     private sealed class TestHost(WebApplication app, HttpClient client, RecordingDispatcher dispatcher) : IAsyncDisposable

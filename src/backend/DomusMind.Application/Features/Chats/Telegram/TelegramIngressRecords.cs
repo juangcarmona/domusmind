@@ -14,7 +14,7 @@ public sealed class TelegramStreamRecord
     public string? Fault { get; set; }
 }
 
-// Grant creation/revocation and disclosures are exposed by the authorized-answer slice (#397).
+/// <summary>The decision of a manager that lets the bot read what the household shares. It lasts until it is withdrawn.</summary>
 public sealed class TelegramReadGrantRecord
 {
     public Guid Id { get; set; }
@@ -24,13 +24,10 @@ public sealed class TelegramReadGrantRecord
     public long PairingGeneration { get; set; }
     public long Revision { get; set; } = 1;
     public string CapabilitiesJson { get; set; } = "[]";
-    public string ResourceIdsJson { get; set; } = "[]";
     public string ReadTimeZone { get; set; } = "";
     public bool AllowInference { get; set; }
-    public string? DisclosedHerdRevision { get; set; }
     public string DisclosedRouteRevision { get; set; } = "";
     public DateTime CreatedAtUtc { get; set; }
-    public DateTime? ExpiresAtUtc { get; set; }
     public DateTime? RevokedAtUtc { get; set; }
 }
 
@@ -69,9 +66,6 @@ public sealed class TelegramExecutionRecord
     public DateTime BodyExpiresAtUtc { get; set; }
     public byte[]? InputCiphertext { get; set; }
     public byte[]? ResultCiphertext { get; set; }
-    public string? SpecialistSource { get; set; }
-    public Guid? SpecialistExecutionId { get; set; }
-    public string? SpecialistModel { get; set; }
     public Guid? ClaimId { get; set; }
     public DateTime? ClaimExpiresAtUtc { get; set; }
     public long Revision { get; set; } = 1;

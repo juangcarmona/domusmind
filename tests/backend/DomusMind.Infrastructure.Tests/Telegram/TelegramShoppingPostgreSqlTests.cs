@@ -284,14 +284,9 @@ public sealed class TelegramShoppingPostgreSqlTests
     {
         await using var scenario = await ShoppingScenario.CreateAsync();
         var f = scenario.Answers.Fixture;
-        await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
-        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-        var grant = await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId, new(["Agenda"],
-            true, [], "Europe/Madrid", 1, false, settings.Disclosures.Revision, true)));
-        var job = await f.Send(new CreateTelegramPublicationCommand(f.FamilyId, f.ManagerId,
-            new("Agenda familiar", grant.Id, true, [], "Europe/Madrid", "09:00", "22:00", "08:00")));
-        await f.Send(new EnableTelegramPublicationCommand(f.FamilyId, f.ManagerId, job.Id,
-            new(1, settings.Disclosures.Revision, true)));
+        await f.WithdrawReadingAsync();
+        var grant = await f.AllowReadingAsync();
+        var job = await f.SummaryAsync();
         await using (var db = f.Open())
         {
             await db.Set<TelegramPublicationJobRecord>().Where(x => x.Id == job.Id)
@@ -362,9 +357,7 @@ public sealed class TelegramShoppingPostgreSqlTests
                 var member = await f.Bind(f.MemberId, TelegramDatabaseFixture.HumanId + 1);
                 Assert.Equal("Verified", (await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId,
                     [manager, member]))).State);
-                var read = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-                await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId, new(readCapabilities ?? ["Lists"],
-                    true, [], "Europe/Madrid", 1, inference, read.Disclosures.Revision, true)));
+                await f.AllowReadingAsync(inference, readCapabilities ?? ["Lists"]);
                 var scenario = new ShoppingScenario(h);
                 if (enableRuntime && enableLegacyApproval) await scenario.SetConsent(true);
                 return scenario;

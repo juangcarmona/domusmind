@@ -66,15 +66,14 @@ public sealed class TelegramReceiverRecovery(DomusMindDbContext db, TelegramStre
                     x => x.DocumentAnswerConsentGeneration == old ? pairing.Generation : x.DocumentAnswerConsentGeneration), ct);
         var now = clock.GetUtcNow().UtcDateTime;
         await db.Set<TelegramReadGrantRecord>().Where(x => x.PairingId == pairing.Id && x.FamilyId == pairing.FamilyId
-                && x.PairingGeneration == old && x.RevokedAtUtc == null
-                && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now))
+                && x.PairingGeneration == old && x.RevokedAtUtc == null)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.PairingGeneration, pairing.Generation), ct);
         await db.Set<TelegramPublicationJobRecord>().Where(x => x.PairingId == pairing.Id && x.FamilyId == pairing.FamilyId
                 && x.State == "Paused" && x.Reason == "audience_unverified" && x.PairingGeneration == old
                 && x.EnabledAtUtc != null && x.AuthorizedByUserId != null && x.RevokedAtUtc == null
                 && db.Set<TelegramReadGrantRecord>().Any(g => g.Id == x.GrantId && g.PairingId == pairing.Id
                     && g.PairingGeneration == pairing.Generation && g.Revision == x.GrantRevision
-                    && g.RevokedAtUtc == null && (g.ExpiresAtUtc == null || g.ExpiresAtUtc > now)))
+                    && g.RevokedAtUtc == null))
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "Enabled").SetProperty(x => x.Reason, (string?)null)
                 .SetProperty(x => x.PairingGeneration, pairing.Generation)
                 .SetProperty(x => x.Revision, x => x.Revision + 1)

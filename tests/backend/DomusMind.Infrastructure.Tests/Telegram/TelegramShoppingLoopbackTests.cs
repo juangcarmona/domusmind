@@ -53,9 +53,7 @@ public sealed class TelegramShoppingLoopbackTests
             var scenario = new TelegramShoppingPostgreSqlTests.ShoppingScenario(h);
             await TelegramFamilyActionsPostgreSqlTests.SetConsent(fixture, true);
             var selected = await scenario.AddList("Compra semanal", "shopping");
-            var read = await fixture.Query(new GetTelegramReadSettingsQuery(fixture.FamilyId, fixture.ManagerId));
-            await fixture.Send(new CreateTelegramReadGrantCommand(fixture.FamilyId, fixture.ManagerId, new(["Lists"],
-                true, [], "Europe/Madrid", 1, true, read.Disclosures.Revision, true)));
+            await fixture.AllowReadingAsync(inference: true);
 
             model.OfferShopping(fixture, "add", "Compra semanal", [new { name = "leche" }]);
             var proposal = await SubmitAsync("@fixture_bot añade leche a la compra", 101);

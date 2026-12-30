@@ -89,7 +89,6 @@ public sealed partial class TelegramConversationTools
         var policy = !TelegramShoppingAuthority.ConsentIsCurrent(access.Pairing, familyAction: true);
         if (intent is TelegramFamilyIntent.AddShoppingProducts or TelegramFamilyIntent.PurchaseShoppingProducts)
         {
-            if (!access.Scope.AllSharedResources) return null;
             policy = !TelegramShoppingAuthority.CanChangeShoppingProducts(access.Pairing);
         }
         if (policy && access.RequesterUserId != access.Pairing.ManagerUserId) return null;

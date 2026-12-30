@@ -423,20 +423,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("source_sent_at_utc");
 
-                    b.Property<Guid?>("SpecialistExecutionId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("specialist_execution_id");
-
-                    b.Property<string>("SpecialistModel")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("specialist_model");
-
-                    b.Property<string>("SpecialistSource")
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)")
-                        .HasColumnName("specialist_source");
-
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(24)
@@ -717,10 +703,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("grant_revision");
 
-                    b.Property<bool>("IsSharedAgendaSchedule")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_shared_agenda_schedule");
-
                     b.Property<Guid?>("LastExecutionId")
                         .HasColumnType("uuid")
                         .HasColumnName("last_execution_id");
@@ -766,11 +748,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("reason");
 
-                    b.Property<string>("ResourceIdsJson")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("resource_ids_json");
-
                     b.Property<long>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint")
@@ -795,8 +772,7 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PairingId")
-                        .IsUnique()
-                        .HasFilter("is_shared_agenda_schedule");
+                        .IsUnique();
 
                     b.HasIndex("State", "FamilyId");
 
@@ -826,20 +802,11 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<string>("DisclosedHerdRevision")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)")
-                        .HasColumnName("disclosed_herd_revision");
-
                     b.Property<string>("DisclosedRouteRevision")
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
                         .HasColumnName("disclosed_route_revision");
-
-                    b.Property<DateTime?>("ExpiresAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expires_at_utc");
 
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
@@ -859,11 +826,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("read_time_zone");
 
-                    b.Property<string>("ResourceIdsJson")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("resource_ids_json");
-
                     b.Property<long>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint")
@@ -875,13 +837,9 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex(new[] { "PairingId" }, "IX_telegram_read_grants_pairing_id")
+                    b.HasIndex("PairingId")
                         .IsUnique()
-                        .HasFilter("revoked_at_utc IS NULL AND expires_at_utc IS NOT NULL");
-
-                    b.HasIndex(new[] { "PairingId" }, "IX_telegram_read_grants_shared_agenda")
-                        .IsUnique()
-                        .HasFilter("revoked_at_utc IS NULL AND expires_at_utc IS NULL");
+                        .HasFilter("revoked_at_utc IS NULL");
 
                     b.ToTable("telegram_read_grants", (string)null);
                 });

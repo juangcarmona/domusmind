@@ -61,7 +61,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
 
         model.Script = async (_, _) =>
         {
-            await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
+            await f.WithdrawReadingAsync();
             return null;
         };
         var accepted = await h.Mention("@fixture_bot Synthetic request", 411);

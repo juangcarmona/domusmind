@@ -65,23 +65,20 @@ internal sealed partial class TelegramShoppingActions
     private async Task<TelegramProducedAnswer?> OfferShoppingAsync(IDbContextTransaction tx, TelegramExecutionRecord execution,
         AuthorizedTelegramShopping current, ShoppingBatch batch, Guid? listId, TelegramShoppingProposal? previous, CancellationToken ct)
     {
-        IReadOnlyCollection<Guid>? allowedIds = null;
+        var mayPreview = true;
         if (batch.ConversationGrantId is { } grantId)
         {
             if (readAuthority is null || await readAuthority.AuthorizeAsync(grantId, execution.BindingId, ct) is not
                 { Grant.AllowInference: true } access || !access.Scope.Allows("Lists")) return null;
-            if (!access.Scope.AllSharedResources) allowedIds = access.Scope.ResourceIds;
         }
         else if (!TelegramShoppingAuthority.CanChangeShoppingProducts(current.Pairing))
         {
             // Before expansion, the existing Lists read grant determines what a preview can disclose.
-            var grantScopes = await ShoppingPreviewScopesAsync(execution, ct);
-            if (!grantScopes.Any(scope => scope.AllSharedResources))
-                allowedIds = grantScopes.SelectMany(scope => scope.ResourceIds).Distinct().ToArray();
+            if ((await ShoppingPreviewScopesAsync(execution, ct)).Length == 0) mayPreview = false;
         }
 
         var available = await FindShoppingAsync(execution.FamilyId, ct, name: listId is null ? batch.RequestedList : null,
-            allowed: allowedIds, only: listId, take: ShoppingChoiceLimit + 1);
+            allowed: mayPreview ? null : [], only: listId, take: ShoppingChoiceLimit + 1);
         if (available.Count == 0)
             return FamilyReply("No encuentro esa lista de compra entre las listas compartidas disponibles. Indica su nombre o pide crear una.")
                 with { Owl = listId is not null && batch.Owl is { } hint ? hint with { Outcome = "target_unavailable" } : null };
@@ -190,7 +187,7 @@ internal sealed partial class TelegramShoppingActions
         var now = clock.GetUtcNow().UtcDateTime;
         var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking().Where(grant =>
             grant.PairingId == execution.PairingId && grant.FamilyId == execution.FamilyId && grant.PairingGeneration == execution.PairingGeneration
-            && grant.RevokedAtUtc == null && (grant.ExpiresAtUtc == null || grant.ExpiresAtUtc > now)).ToListAsync(ct);
+            && grant.RevokedAtUtc == null).ToListAsync(ct);
         var scopes = new List<TelegramReadScope>();
         foreach (var grant in grants)
         {
@@ -202,8 +199,6 @@ internal sealed partial class TelegramShoppingActions
         }
         return scopes.ToArray();
     }
-
-    private static bool Covers(TelegramReadScope scope, Guid listId) => scope.AllSharedResources || scope.ResourceIds.Contains(listId);
 
     private static ShoppingTarget Target(ShoppingListItemSnapshot item) => new(item.Id, item.Name, item.Quantity, item.Note, item.Order);
     private static bool SameTarget(ShoppingListItemSnapshot item, ShoppingTarget target) => item.Id == target.Id

@@ -130,10 +130,9 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddScoped<TelegramAudienceContext>();
         services.AddScoped<TelegramDailyAgendaProducer>();
         services.AddTelegramGroupAssistance();
-        services.AddScoped<ICommandHandler<AllowTelegramAssistant.Command, TelegramMutationResult>, AllowTelegramAssistant.Handler>();
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
         services.AddScoped<TelegramStreamStore>();
-        services.AddScoped<ITelegramAgendaSettingsFence, TelegramLegacyAgendaFence>();
+        services.AddScoped<ITelegramAgendaSettingsFence, TelegramAgendaSettingsFence>();
         services.AddScoped<TelegramReceiverRecovery>();
         services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new TelegramOptions
             { RecoverVerifiedAudienceAfterRestart = recoverAfterRestart }));

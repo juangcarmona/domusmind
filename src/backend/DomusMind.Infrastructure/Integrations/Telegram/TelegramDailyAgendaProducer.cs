@@ -13,7 +13,7 @@ public sealed class TelegramDailyAgendaProducer(TelegramAudienceContext context,
         var projection = await context.ReadAsync(authorization, new("Agenda", date, date, false, false, null), ct);
         var label = "Trabajo: " + job.Name + " · DomusMind · Agenda diaria";
         var link = links.InboxCaptureUrl is { } url ? new Uri(new Uri(url), ".").AbsoluteUri : null;
-        var text = job.IsSharedAgendaSchedule ? TelegramAnswerText.RenderAgendaDay(projection) : TelegramAnswerText.Render(projection);
+        var text = TelegramAnswerText.RenderAgendaDay(projection);
         return new(TelegramAnswerText.Parts(label, text, link), "DailyAgenda");
     }
 }

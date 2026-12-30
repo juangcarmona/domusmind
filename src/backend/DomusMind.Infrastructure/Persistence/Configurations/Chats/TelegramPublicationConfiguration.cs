@@ -13,12 +13,10 @@ public sealed class TelegramPublicationJobConfiguration : IEntityTypeConfigurati
         b.Property(x => x.FamilyId).HasColumnName("family_id");
         b.Property(x => x.PairingId).HasColumnName("pairing_id");
         b.Property(x => x.GrantId).HasColumnName("grant_id");
-        b.Property(x => x.IsSharedAgendaSchedule).HasColumnName("is_shared_agenda_schedule");
         b.Property(x => x.CreatedByUserId).HasColumnName("created_by_user_id");
         b.Property(x => x.AuthorizedByUserId).HasColumnName("authorized_by_user_id");
         b.Property(x => x.Name).HasColumnName("name").HasMaxLength(80);
         b.Property(x => x.Producer).HasColumnName("producer").HasMaxLength(40);
-        b.Property(x => x.ResourceIdsJson).HasColumnName("resource_ids_json");
         b.Property(x => x.TimeZoneId).HasColumnName("time_zone_id").HasMaxLength(128);
         b.Property(x => x.AtLocal).HasColumnName("at_local");
         b.Property(x => x.QuietStart).HasColumnName("quiet_start");
@@ -38,7 +36,7 @@ public sealed class TelegramPublicationJobConfiguration : IEntityTypeConfigurati
         b.Property(x => x.ActiveExecutionId).HasColumnName("active_execution_id");
         b.Property(x => x.LastExecutionId).HasColumnName("last_execution_id");
         b.HasIndex(x => new { x.State, x.FamilyId });
-        b.HasIndex(x => x.PairingId).IsUnique().HasFilter("is_shared_agenda_schedule");
+        b.HasIndex(x => x.PairingId).IsUnique();
         // Scoped references are validated by commands/policies; revoked control retention is independent.
     }
 }

@@ -20,9 +20,10 @@ public sealed class TelegramTemporalQualificationTests
             seed.Set<HouseholdTask>().Add(HouseholdTask.Create(TaskId.New(), FamilyId.From(f.FamilyId), TaskTitle.Create("UNDATED-TASK-SENTINEL"),
                 null, TaskSchedule.NoSchedule(), HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime)); await seed.SaveChangesAsync();
         }
-        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
+        await using var db = f.Open();
+        var grant = await db.Set<TelegramReadGrantRecord>().AsNoTracking().SingleAsync();
         await using var scope = f.Services.CreateAsyncScope();
-        var access = await scope.ServiceProvider.GetRequiredService<TelegramReadAuthority>().AuthorizeAsync(settings.Grant!.Id, null, default);
+        var access = await scope.ServiceProvider.GetRequiredService<TelegramReadAuthority>().AuthorizeAsync(grant.Id, null, default);
         Assert.NotNull(access); var context = scope.ServiceProvider.GetRequiredService<TelegramAudienceContext>();
         var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(f.Clock.Now, access.Scope.TimeZone).DateTime);
         var today = await context.ReadAsync(access, new TelegramQuestion("Tasks", day, day, false, false, null, HasExplicitPeriod: true), default);

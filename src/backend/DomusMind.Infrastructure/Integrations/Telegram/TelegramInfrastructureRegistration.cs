@@ -13,7 +13,6 @@ public static class TelegramInfrastructureRegistration
 {
     public static IEndpointRouteBuilder MapTelegramEndpoints(this IEndpointRouteBuilder routes)
     {
-        AllowTelegramAssistant.MapEndpoint(routes);
         TelegramGroupAssistance.MapEndpoints(routes);
         return routes;
     }
@@ -38,7 +37,6 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<IPublicationChannel, TelegramAgendaAssignmentChannel>();
         services.AddScoped<TelegramAssignmentConversation>();
         services.AddTelegramGroupAssistance();
-        services.AddScoped<ICommandHandler<AllowTelegramAssistant.Command, TelegramMutationResult>, AllowTelegramAssistant.Handler>();
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
         services.AddScoped<ITelegramBotApi>(p => p.GetRequiredService<TelegramBotApi>());
         services.AddSingleton<TelegramProcessIdentity>();
@@ -49,7 +47,7 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<ITelegramPublicLinks, TelegramPublicLinks>();
         services.AddSingleton<ITelegramSetupHints, TelegramSetupHints>();
         services.AddScoped<TelegramStreamStore>();
-        services.AddScoped<ITelegramAgendaSettingsFence, TelegramLegacyAgendaFence>();
+        services.AddScoped<ITelegramAgendaSettingsFence, TelegramAgendaSettingsFence>();
         services.AddScoped<TelegramReceiverRecovery>();
         services.AddScoped<ITelegramStreamEvidence>(p => p.GetRequiredService<TelegramStreamStore>());
         services.AddScoped<TelegramConversationMemory>();

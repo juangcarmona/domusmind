@@ -59,12 +59,8 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
 
         var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking()
             .Where(x => x.PairingId == pairing.Id && x.FamilyId == pairing.FamilyId && x.RevokedAtUtc == null
-                && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now) && x.PairingGeneration == pairing.Generation).ToListAsync(ct);
-        var candidates = command is { } direct
-            ? grants.OrderByDescending(grant => TelegramReadScope.Parse(grant)?.Allows(TelegramDirectCommands.Capability(direct)) == true)
-                .ThenBy(grant => grant.ExpiresAtUtc.HasValue)
-            : grants.OrderByDescending(grant => grant.AllowInference).ThenBy(grant => grant.ExpiresAtUtc.HasValue);
-        foreach (var grant in candidates)
+                && x.PairingGeneration == pairing.Generation).ToListAsync(ct);
+        foreach (var grant in grants)
         {
             var authorized = await authority.AuthorizeAsync(grant.Id, binding.Id, ct);
             if (authorized is null || authorized.Pairing.Generation != pairing.Generation
@@ -94,7 +90,6 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             && (execution.IsDocumentSearch
                 ? documents is not null && execution.JobId is null && execution.GrantId == Guid.Empty
                 : await db.Set<TelegramReadGrantRecord>().AnyAsync(x => x.Id == execution.GrantId
-                && x.RevokedAtUtc == null && x.Revision == execution.GrantRevision
-                && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now), ct));
+                && x.RevokedAtUtc == null && x.Revision == execution.GrantRevision, ct));
     }
 }

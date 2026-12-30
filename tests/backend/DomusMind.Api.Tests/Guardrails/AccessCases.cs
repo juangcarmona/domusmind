@@ -246,9 +246,6 @@ internal sealed class AccessCases(Household home, Household neighbours)
             yield return Call($"POST {Members}/{action}", client => client.PostAsync($"{person}/{action}", null));
         yield return Call("PUT /api/families/{familyId:guid}/telegram/assistance", client =>
             client.PutAsJsonAsync($"/api/families/{home.Id}/telegram/assistance", new SetTelegramAssistanceRequest(Guid.NewGuid(), 1, "synthetic", true)));
-        yield return Call("PUT /api/families/{familyId:guid}/telegram/shared-agenda/assistant", client =>
-            client.PutAsJsonAsync($"/api/families/{home.Id}/telegram/shared-agenda/assistant",
-                new AllowTelegramAssistantRequest(Guid.NewGuid(), 1, "synthetic", true)));
         yield return Call("PUT /api/families/{familyId:guid}/settings", client =>
             client.PutAsJsonAsync($"/api/families/{home.Id}/settings", new UpdateFamilySettingsRequest("Other", "en", null, null)));
     }

@@ -142,14 +142,12 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
             {
                 if (readAuthority is null || await readAuthority.AuthorizeAsync(grantId, execution.BindingId, ct) is not
                     { Grant.AllowInference: true } granted || granted.Pairing.Id != execution.PairingId
-                    || !granted.Scope.Allows(proposed.Agenda is null ? "Lists" : "Agenda")
-                    || proposed.Batch is not null && !Covers(granted.Scope, proposal.ListId)) return Reply(InvalidProposal);
+                    || !granted.Scope.Allows(proposed.Agenda is null ? "Lists" : "Agenda")) return Reply(InvalidProposal);
             }
             if (proposed.ApprovesPolicy)
             {
                 if (!current.ActorIsManager) return Reply(InvalidProposal);
-                if (proposed.Batch is not null && !(await ShoppingPreviewScopesAsync(execution, ct))
-                    .Any(scope => Covers(scope, proposal.ListId))) return null;
+                if (proposed.Batch is not null && (await ShoppingPreviewScopesAsync(execution, ct)).Length == 0) return null;
                 await commands.Dispatch(new SetTelegramShoppingConsentCommand(execution.FamilyId, current.Binding.UserId,
                     new(execution.PairingId, execution.PairingGeneration, execution.GrantRevision, true,
                         FamilyActions: true, DisclosureRevision: proposed.DisclosureRevision
@@ -258,8 +256,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
             || x.DisplayName is not null && x.DisplayName != name)) return false;
         if (evidence.Any(x => x.RequiresListsRead))
         {
-            var scopes = await ShoppingPreviewScopesAsync(execution, ct, verifyAuthority: true);
-            if (evidence.Any(x => x.RequiresListsRead && !scopes.Any(scope => Covers(scope, x.ListId)))) return false;
+            if ((await ShoppingPreviewScopesAsync(execution, ct, verifyAuthority: true)).Length == 0) return false;
         }
         foreach (var item in evidence.Where(x => x.ItemIds is { Count: > 0 }))
         {
