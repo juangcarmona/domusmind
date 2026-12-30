@@ -20,6 +20,34 @@ These flows are built. A change of owner of the receiver, a webhook or consumer 
 5. Before marking verified, the application combines that attestation with fresh `getChat`, `getChatMemberCount`, membership verification of each numeric bound identity and the bot, and continuous membership-event evidence. The expected total is exactly the attested humans plus the one bot. Administrators are not a roster. Missing/contradictory/unsupported checks leave `Paused` and show only a redacted reason to the manager.
 6. The manager makes one decision for the group after reviewing group visibility, provider route/disclosures, retention and Telegram deletion instructions. Pairing enables neither reads implicitly nor any job. Personal binding revocation or loss of household access invalidates the pairing's evidence and queued authority immediately.
 
+## Dedicated private topics
+
+[ADR-0031](../09-architecture-decisions/ADR-0031-connect-personal-google-accounts.md)
+describes the private channel for [personal Gmail review](../../product/model/requirements/functional/fr-personal-gmail-review.md).
+The Telegram adapter reads `has_topics_enabled` from the configured bot. Its private-topic
+parser requires an original human text message in a one-to-one bot chat, the same numeric
+chat and sender identity, and a positive thread identifier. The private sender includes
+the thread and the original message in the request, protects the content, and checks
+the acknowledged chat and thread. The receiver currently leaves private-topic intake
+disabled.
+
+The remaining binding and delivery flow is:
+
+1. Verify the signed-in adult and their selected, confirmed personal agent. Prove control
+   of the one-to-one Telegram chat and record the bot, chat, thread, sender, adult member,
+   DomusMind account and agent. Use the thread returned for the verified destination.
+2. Use the existing fenced receiver. Match the current binding before accepting a
+   message and submit the same local-only personal work used by web Chats. Deduplicate
+   by the bot and update identifier before advancing the receiver cursor. Unbound
+   chats and topics have no personal tool access.
+3. Recheck the binding and adult/agent authority on the work lease, before Gmail
+   reads return, and immediately before claiming delivery. Use the captured chat,
+   thread and message identifiers for the reply. A revoked binding invalidates
+   queued delivery. An uncertain Telegram acknowledgement consumes that send claim.
+4. Qualify topic creation, text ingress and same-topic delivery with the selected bot.
+   Exercise revocation, attempts from another account, and a missing thread with
+   synthetic content before opening access to Gmail.
+
 ## Poll, reject, checkpoint
 
 1. `TelegramIngressWorker` obtains the sole database lease for the numeric bot, with a fencing epoch. It verifies there is no configured webhook; it reports a conflict rather than silently deleting a webhook or using `drop_pending_updates`. An HTTP 409 competing-consumer response pauses ingestion and disclosure, not a retry race against another consumer.
