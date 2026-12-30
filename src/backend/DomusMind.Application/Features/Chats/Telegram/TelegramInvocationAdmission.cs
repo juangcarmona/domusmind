@@ -38,14 +38,9 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
                     row => row.Id, part => part.ExecutionId, (row, part) => new { row, part.KeyboardExpiresAtUtc })
                 .SingleOrDefaultAsync(ct);
             if (addressed is null) return null;
-            if (message.CallbackOrigin == Guid.Empty)
+            if (message.CallbackOrigin is not null && (message.CallbackOrigin == Guid.Empty || message.Text == TelegramFamilyInteraction.ConfirmAgendaAssignment))
             {
-                if (addressed.row.IsShoppingAction || addressed.KeyboardExpiresAtUtc is not { } expiry || expiry <= now) return null;
-                execution.FamilyPromptId = addressed.row.Id;
-            }
-            else if (message.CallbackOrigin is not null && message.Text == TelegramFamilyInteraction.ConfirmAgendaAssignment)
-            {
-                if (addressed.row.IsShoppingAction || addressed.KeyboardExpiresAtUtc is not { } expiry || expiry <= now) return null;
+                if (addressed.row.IsShoppingAction || addressed.KeyboardExpiresAtUtc.GetValueOrDefault() <= now) return null;
                 execution.FamilyPromptId = addressed.row.Id;
             }
             else if (message.CallbackOrigin is not null && command is null)

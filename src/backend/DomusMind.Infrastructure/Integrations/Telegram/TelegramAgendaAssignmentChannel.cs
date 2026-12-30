@@ -17,7 +17,7 @@ internal sealed class TelegramAgendaAssignmentChannel(TelegramRecurringAgendaAud
             return new(DeliveryOutcome.Failed, "agenda_unavailable");
 
         var body = agenda.Body + (text.Length == 0 ? "" : "\n\n" + text);
-        var parts = TelegramAnswerText.Parts(target.AgentName, body, requireComplete: true);
+        var parts = TelegramAssignmentText.CompleteParts(target.AgentName, body);
         if (parts.Count == 0) return new(DeliveryOutcome.Failed, "agenda_too_large");
 
         var sent = 0;

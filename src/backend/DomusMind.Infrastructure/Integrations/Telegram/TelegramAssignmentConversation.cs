@@ -57,7 +57,7 @@ public sealed class TelegramAssignmentConversation(IRecurringAgendaAssignments a
         var body = $"Encargo de Agenda\n{schedule} · {review.TimeZone}\nPróximas fechas: {next}\nGrupo: {review.Conversation}\n"
             + $"Destinatarios: {string.Join(", ", review.Recipients)}\nFuente: Agenda compartida y disponibilidad autorizada por persona.\n\n"
             + review.Prompt + "\n\nConfirma una vez para activar las publicaciones.";
-        var parts = TelegramAnswerText.Parts(agent, body, requireComplete: true);
+        var parts = TelegramAssignmentText.CompleteParts(agent, body);
         if (parts.Count != 1) return null;
 
         return new(parts, "Owl", OfferExpiresAtUtc: clock.GetUtcNow().UtcDateTime.AddMinutes(15),

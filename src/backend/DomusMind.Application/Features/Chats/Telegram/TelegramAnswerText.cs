@@ -82,36 +82,23 @@ public static class TelegramAnswerText
         return result.ToString();
     }
 
-    public static string RenderAgendaDay(TelegramReadProjection projection, bool byPerson = false)
+    public static string RenderAgendaDay(TelegramReadProjection projection)
     {
         var day = projection.From.ToString("dddd d 'de' MMMM 'de' yyyy", CultureInfo.GetCultureInfo("es"));
         var result = new StringBuilder($"Agenda · {day} · {projection.TimeZone}\n");
         if (projection.Rows.Count == 0 && !projection.Truncated)
             result.AppendLine("No hay entradas compartidas para este día.");
 
-        if (byPerson)
-        {
-            foreach (var group in projection.Rows.GroupBy(row => row.PersonName)
-                .OrderBy(group => group.Key, StringComparer.CurrentCultureIgnoreCase))
-                Append(group.Key is { } name ? SingleLine(name) : "Agenda común", group.OrderBy(row => row.Time), When);
-        }
-        else
-        {
-            Append("Todo el día", projection.Rows.Where(row => row.Time is null && AllDay(row)), _ => "");
-            Append("En curso", projection.Rows.Where(row => row.Time is not null && row.Date < projection.From),
-                row => $"Desde {row.Date:yyyy-MM-dd} {row.Time:HH:mm} · ");
-            Append("Por hora", projection.Rows.Where(row => row.Time is not null && row.Date >= projection.From)
-                .OrderBy(row => row.Time), row => row.EndTime is { } end ? $"{row.Time:HH:mm}–{end:HH:mm} · " : $"{row.Time:HH:mm} · ");
-            Append("Sin hora", projection.Rows.Where(row => row.Time is null && !AllDay(row)), _ => "");
-        }
+        Append("Todo el día", projection.Rows.Where(row => row.Time is null && AllDay(row)), _ => "");
+        Append("En curso", projection.Rows.Where(row => row.Time is not null && row.Date < projection.From),
+            row => $"Desde {row.Date:yyyy-MM-dd} {row.Time:HH:mm} · ");
+        Append("Por hora", projection.Rows.Where(row => row.Time is not null && row.Date >= projection.From)
+            .OrderBy(row => row.Time), row => row.EndTime is { } end ? $"{row.Time:HH:mm}–{end:HH:mm} · " : $"{row.Time:HH:mm} · ");
+        Append("Sin hora", projection.Rows.Where(row => row.Time is null && !AllDay(row)), _ => "");
 
         if (projection.Truncated)
             result.AppendLine("Vista parcial: abre la Agenda de DomusMind para consultar el día completo.");
         return result.Append(projection.Coverage).ToString();
-
-        string When(TelegramReadRow row) => row.Time is not { } start ? AllDay(row) ? "Todo el día · " : "Sin hora · "
-            : row.Date < projection.From ? $"Desde {row.Date:yyyy-MM-dd} {start:HH:mm} · "
-            : row.EndTime is { } end ? $"{start:HH:mm}–{end:HH:mm} · " : $"{start:HH:mm} · ";
 
         static bool AllDay(TelegramReadRow row) => row.Kind is "Plan" or TelegramReadRow.CalendarKind;
 
@@ -140,7 +127,7 @@ public static class TelegramAnswerText
     }
 
     public static IReadOnlyList<string> Parts(string attribution, string body, string? appReadUrl = null,
-        string readLabel = "Consulta DomusMind", bool requireComplete = false)
+        string readLabel = "Consulta DomusMind")
     {
         attribution = SingleLine(attribution);
         if (attribution.Length > 512) throw new TelegramOperationException("attribution_invalid");
@@ -150,14 +137,14 @@ public static class TelegramAnswerText
         while (elements.MoveNext())
         {
             var element = elements.GetTextElement();
-            if (element.Length > maximum) return requireComplete ? [] : [attribution + "\nLa respuesta necesita una consulta más breve." + readHint];
+            if (element.Length > maximum) return [attribution + "\nLa respuesta necesita una consulta más breve." + readHint];
             if (current.Length + element.Length > maximum)
             {
                 var text = current.ToString(); var cut = WordBoundary(text);
                 chunks.Add(text[..cut]); current.Clear().Append(text[cut..]);
             }
             current.Append(element);
-            if (chunks.Count >= 4) return requireComplete ? [] : [attribution + "\nLa respuesta es demasiado extensa. Acota la consulta." + readHint];
+            if (chunks.Count >= 4) return [attribution + "\nLa respuesta es demasiado extensa. Acota la consulta." + readHint];
         }
         if (current.Length > 0) chunks.Add(current.ToString());
         if (chunks.Count == 0) chunks.Add("No hay información autorizada para responder.");

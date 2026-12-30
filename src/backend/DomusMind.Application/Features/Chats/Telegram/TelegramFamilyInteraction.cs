@@ -36,10 +36,7 @@ public static class TelegramFamilyInteraction
             && data[3..19].All(char.IsAsciiHexDigit) && data[^1] is 'y' or 'x')
             return new(id, chatId, actor, messageId, Guid.Empty, data[3..]);
 
-        if (data.Length != 36 || (data[..3] is not ("fa:" or "rd:" or "ra:"))
-            || !Guid.TryParseExact(data.AsSpan(3, 32), "N", out var origin))
-            return invalid;
-
+        if (data.Length != 36 || !Guid.TryParseExact(data.AsSpan(3, 32), "N", out var origin)) return invalid;
         var choice = (data[..3], data[35..]) switch
         {
             ("ra:", "y") => ConfirmAgendaAssignment,
