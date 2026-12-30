@@ -23,13 +23,13 @@ public sealed class TelegramAudienceContext(IHouseholdReader household, IRespons
         var scope = authorization.Scope; var capability = question.Capability;
         if (capability is null || !scope.Allows(capability) || question.To < question.From
             || question.To.DayNumber - question.From.DayNumber > 30) throw new TelegramOperationException("read_scope_denied");
-        var directHouseholdRead = !question.NeedsInference && scope.AllSharedResources
+        var householdRead = scope.AllSharedResources
             && authorization.Grant.ExpiresAtUtc is null
             && TelegramSharedAgenda.IsHouseholdReadScope(TelegramReadScope.Parse(authorization.Grant)?.Capabilities ?? []);
-        var householdDay = directHouseholdRead && capability == "Agenda" && question.From == question.To;
+        var householdDay = householdRead && capability == "Agenda" && question.From == question.To;
         // Full household reads can use more of the existing four-part delivery budget.
         // Narrow grants and any model context keep the smaller bound.
-        var limit = householdDay || directHouseholdRead && capability is ("Lists" or "Assets")
+        var limit = !question.NeedsInference && (householdDay || householdRead && capability is ("Lists" or "Assets"))
             ? HouseholdDirectLimit : ScopedReadLimit;
         var family = FamilyId.From(authorization.Pairing.FamilyId); var rows = new List<TelegramReadRow>();
         var all = scope.AllSharedResources; var sourceTruncated = false;

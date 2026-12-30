@@ -127,7 +127,7 @@ public sealed class TelegramAnswerReliabilityTests
         Assert.Equal(1, model.Calls);
         Assert.DoesNotContain("/inbox", text);
         await using var db = f.Open();
-        Assert.Equal(0, await db.CalendarEvents.CountAsync(plan => plan.Title.Value == "Synthetic created plan"));
+        Assert.Equal(0, (await db.CalendarEvents.ToListAsync()).Count(plan => plan.Title.Value == "Synthetic created plan"));
         Assert.Empty(await db.EventLog.ToListAsync());
     }
 }

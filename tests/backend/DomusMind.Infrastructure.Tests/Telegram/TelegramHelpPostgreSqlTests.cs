@@ -81,7 +81,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
         var sent = Assert.Single(harness.Fixture.Messages.Sent);
         Assert.Equal(20, sent.Reply);
-        Assert.Contains("@fixture_bot ¿Qué toca hoy?", sent.Text);
+        Assert.Contains("/today", sent.Text);
         Assert.Contains("@fixture_bot ¿Qué falta por comprar?", sent.Text);
         Assert.Contains("@fixture_bot ¿Qué tenemos en el inventario?", sent.Text);
         Assert.Contains("@fixture_bot ¿Qué dice el menú?", sent.Text);

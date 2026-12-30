@@ -34,8 +34,10 @@ internal static class TelegramPdfCaption
             && !filename.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
             return default;
         var title = FilenameTitle(filename) ?? (m.Forwarded || captionMention ? null : SafeTitle(caption)) ?? "Documento PDF";
-        // A missing title or mention entity on an intended private save must never turn it into a family upload.
-        var pdf = allowAutomaticIntake && string.IsNullOrWhiteSpace(caption)
+        // Forwarded captions are data. A local command with missing Telegram mention metadata
+        // cannot fall through to automatic sharing.
+        var unverifiedCommand = caption.AsSpan().TrimStart().StartsWith("@" + bot.Username, StringComparison.OrdinalIgnoreCase);
+        var pdf = allowAutomaticIntake && (m.Forwarded || !captionMention && !unverifiedCommand)
             ? Pdf(title, shared: true, search: true) : null;
         var help = captionMention
             ? new TelegramOriginalText(m.ChatId, m.SenderId, m.MessageId, m.SentAtUtc, "", null, true,
