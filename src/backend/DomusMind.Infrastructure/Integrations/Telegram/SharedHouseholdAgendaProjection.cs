@@ -77,7 +77,7 @@ internal static class SharedHouseholdAgendaProjection
         return stopped.Select(id => names[id]).Order(StringComparer.Ordinal).ToArray();
     }
 
-    private static TelegramReadRow CalendarRow(ExternalCalendarEntryRecord entry, string owner, bool details, TimeZoneInfo zone)
+    internal static TelegramReadRow CalendarRow(ExternalCalendarEntryRecord entry, string owner, bool details, TimeZoneInfo zone)
     {
         var title = details && entry.Title != ExternalCalendarEntryRecord.BusyTitle ? entry.Title : "Ocupado";
         if (entry.IsAllDay)
