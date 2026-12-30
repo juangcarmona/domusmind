@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations;
 
 [DbContext(typeof(KnowledgeDbContext))]
-[Migration("20261229232000_ScopeAgentMemoryToHouseholds")]
+[Migration("20261230163100_ScopeAgentMemoryToHouseholds")]
 internal sealed class ScopeAgentMemoryToHouseholds : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.Sql("""

@@ -14,7 +14,7 @@ public sealed class HouseholdMemoryMigrationTests(TestServer server)
     {
         var connection = await server.CreateDatabaseAsync("memory_migration");
         await using var db = new KnowledgeDbContext(KnowledgePersistence.Options(connection));
-        await db.GetService<IMigrator>().MigrateAsync("20261227003000_AddIndexEmbeddingProfile");
+        await db.GetService<IMigrator>().MigrateAsync("20261230093815_RememberPrivateHomeReferences");
 
         var id = Guid.NewGuid();
         await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -34,7 +34,7 @@ public sealed class HouseholdMemoryMigrationTests(TestServer server)
         (await reader.ListAsync(actor, null, CancellationToken.None)).Should().BeEmpty();
         (await reader.ReadAsync(actor, id, CancellationToken.None)).Failure.Should().Be(Failure.NotFound);
 
-        var downgrade = () => db.GetService<IMigrator>().MigrateAsync("20261227003000_AddIndexEmbeddingProfile");
+        var downgrade = () => db.GetService<IMigrator>().MigrateAsync("20261230093815_RememberPrivateHomeReferences");
         await downgrade.Should().ThrowAsync<NotSupportedException>();
         (await db.MemoryEntries.AsNoTracking().SingleAsync()).LegacyUnscoped.Should().BeTrue();
     }
