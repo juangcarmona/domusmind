@@ -78,7 +78,7 @@ Tasks own a structured execution lifecycle. Areas own accountability. Lists own 
 
 <!-- pdac:cite id="CON-PRODUCT-SEPARATE-AXES" digest="sha256:f0adb53673dfbfd7051791182578f9ee2f44e0a37b7699c16258854579342a13" -->
 
-<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874" -->
+<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:2015362ad94c475610325e274559cae42a373f28c1165969a7d599896a319e07" -->
 
 <!-- pdac:cite id="BR-WEB-SETTINGS-STAYS-CONFIGURATION" digest="sha256:359161ae6d2ae57e66e5f0e4d264593cac97a51760fdf377c0018076b62037f7" -->
 
@@ -146,7 +146,7 @@ Switching to a member scope is triggered by clicking a member identity (avatar o
 
 <!-- pdac:cite id="UC-AGENDA-VIEW-HOUSEHOLD-AGENDA" digest="sha256:48ba472a1b3007a05e546fc9409b20a6f48bc4c9da1ef0b62c69ccb243751f82" -->
 
-<!-- pdac:cite id="UC-AGENDA-VIEW-MEMBER-AGENDA" digest="sha256:05e717460ce487da57b73fa705883e3046a9fa84a8490f2e2a25a327e9c4403b" -->
+<!-- pdac:cite id="UC-AGENDA-VIEW-MEMBER-AGENDA" digest="sha256:984efc4f0800ef9ef9c21e8614f8619b4be4bf894ddedfdd2da956cbd60bb627" -->
 
 <!-- pdac:cite id="BR-AGENDA-SCOPE-SWITCH-KEEPS-CONTEXT" digest="sha256:f68c9943d8de6de62b06d780fbc59c1fae84a59edcf711676048ed6961acc740" -->
 
@@ -289,7 +289,7 @@ Projected list items:
 - in Household + Day: appear in the shared household row, not in individual member rows
 - in Member scope: appear in the non-timed section alongside tasks and routines
 
-<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874" -->
+<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:2015362ad94c475610325e274559cae42a373f28c1165969a7d599896a319e07" -->
 
 <!-- pdac:cite id="BR-LISTS-AGENDA-PROJECTION" digest="sha256:c60ba31adcbc7f86578a7252565b861dfa4ee7947ba018a1f9b9a40f82306967" -->
 
@@ -723,9 +723,9 @@ Each connection row shows: provider label, account email, included calendar coun
 
 <!-- pdac:cite id="FR-CALENDAR-SHOW-CONNECTION-STATUS" digest="sha256:fd1c7f73d3248c6b8f4aebb2c7298138d025fdd2c8d4b6bc01114b0dddbfcab5" -->
 
-<!-- pdac:cite id="FR-CALENDAR-SYNC-ALL-MY-CALENDARS" digest="sha256:00d6307f6e04781deae485202279fadb2c0840b08267d96f71e1d8c40f3fc62b" -->
+<!-- pdac:cite id="FR-CALENDAR-SYNC-ALL-MY-CALENDARS" digest="sha256:144e8f15472f519f80b1cc0ec94cbffd0a30cbfecc70506027dc5c2d3b208c64" -->
 
-<!-- pdac:cite id="UC-CALENDAR-CONNECT-OUTLOOK" digest="sha256:f82e7624c6382d686e783e5ffb4f1e2a8c8931433974ed956ce2b2112df1d16f" -->
+<!-- pdac:cite id="UC-CALENDAR-CONNECT-OUTLOOK" digest="sha256:cbcecc48209ed6e78e1220347a72e5b163158f016d775df9e27bd0d6071bd121" -->
 
 <!-- pdac:cite id="UC-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR" digest="sha256:a0babda5944e4b90fa9162e4aff282d0fe7e800540aa5ffcdc8094730680831d" -->
 

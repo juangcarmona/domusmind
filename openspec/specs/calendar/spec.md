@@ -24,7 +24,7 @@ The household-facing term is **Plan**; `Event` is a domain-code synonym for the 
 
 Imported external calendar data is read-only integration state. It must never be treated as native household planning state.
 
-<!-- pdac:cite id="BC-CALENDAR" digest="sha256:a365941e30ed9ca7e5a897db9bfbf057484fb0f87caa0c7a2dc4fdb1275c771f" -->
+<!-- pdac:cite id="BC-CALENDAR" digest="sha256:283eda1802d647a654aa32336b7acad606ba5a94348bacee13854d3b0b3e48bb" -->
 
 <!-- pdac:cite id="TERM-PLAN" digest="sha256:a1ff0f3de21aac20325b367ed1898b3eb3688f97d6c3e0b60b798c724025b07b" -->
 
@@ -42,7 +42,7 @@ Imported external calendar data is read-only integration state. It must never be
 
 An authorized household member can create a family timeline note with a date and note text. A note is a standalone Calendar record and appears in the household timeline on its date without changing a Plan or another area record.
 
-<!-- pdac:cite id="BC-CALENDAR" digest="sha256:a365941e30ed9ca7e5a897db9bfbf057484fb0f87caa0c7a2dc4fdb1275c771f" -->
+<!-- pdac:cite id="BC-CALENDAR" digest="sha256:283eda1802d647a654aa32336b7acad606ba5a94348bacee13854d3b0b3e48bb" -->
 
 #### Scenario: Member records a dated family note
 
@@ -59,7 +59,7 @@ A household SHALL be able to schedule a Plan with a title and a start date as th
 
 Optional inputs include an end after the start, household member participants (of any role), reminders, an optional description and colour, and an Area reference for context. A new Plan starts scheduled and belongs to exactly one household.
 
-<!-- pdac:cite id="FR-CALENDAR-SCHEDULE-PLAN" digest="sha256:f2557cbb2ec76cc2fadd3c2137e6d1b15012191700d1ac948bbbe229cc9eff0d" -->
+<!-- pdac:cite id="FR-CALENDAR-SCHEDULE-PLAN" digest="sha256:a6dd65e5c529e0188fa8192a295597ce003d7238b27a5430d4751fdbbc618e41" -->
 
 <!-- pdac:cite id="UC-CALENDAR-SCHEDULE-PLAN" digest="sha256:49424b92fd90f39819f0a4cb4637214cb34741972c3990484a2ee8bede16ba17" -->
 
@@ -125,7 +125,7 @@ A household SHALL be able to update the schedule of a scheduled Plan.
 
 Rescheduling updates the start and optionally the end. A Plan's identity, participants, and reminders remain unchanged. A cancelled Plan cannot be changed.
 
-<!-- pdac:cite id="FR-CALENDAR-RESCHEDULE-PLAN" digest="sha256:db27dffdf3ee5cabd9ee52732f4ee2dc35d0c3d0c9a72a1e60b45f5d8d0b0273" -->
+<!-- pdac:cite id="FR-CALENDAR-RESCHEDULE-PLAN" digest="sha256:b18ae7b58c14ec1aaef8b9ac808537fb6e28695e0b2448b834b2c5f74d18e5ed" -->
 
 <!-- pdac:cite id="UC-CALENDAR-RESCHEDULE-PLAN" digest="sha256:777bf61d1c1cbaddb516b1ecd3d74db18e6f6b028017803cc4c25753624b1918" -->
 
@@ -167,7 +167,7 @@ A household SHALL be able to cancel a scheduled Plan.
 
 Cancellation preserves the Plan in history but removes it from active planning. Once cancelled, a Plan cannot be changed: it cannot be rescheduled or cancelled again; participants cannot be added or removed; reminders cannot be added or removed; and title, description, or colour cannot be edited.
 
-<!-- pdac:cite id="FR-CALENDAR-CANCEL-PLAN" digest="sha256:cd9a03cb4d3a8afbcd563933d38bc12872e068f64c285075d6ec74815390c556" -->
+<!-- pdac:cite id="FR-CALENDAR-CANCEL-PLAN" digest="sha256:be1a28b52c9c35a75cc92bf37c867625573d7f6e8e27885289fbfde820e90e20" -->
 
 <!-- pdac:cite id="UC-CALENDAR-CANCEL-PLAN" digest="sha256:8a289622c9baf49e172796a21809e638e83d1772fb8bdd0090d2005dc33aca4c" -->
 
@@ -206,7 +206,7 @@ Cancellation preserves the Plan in history but removes it from active planning. 
 
 A household member SHOULD be able to change a scheduled Plan's title, description, and colour without changing its identity or schedule. A cancelled Plan cannot be edited.
 
-<!-- pdac:cite id="FR-CALENDAR-EDIT-PLAN-DETAILS" digest="sha256:3b9fe3aa0bb923aa8851e4b4cb9e65376851f80795ed115398df321ffe6c6a27" -->
+<!-- pdac:cite id="FR-CALENDAR-EDIT-PLAN-DETAILS" digest="sha256:79294d27d4ef3ed671022c38aa8da69e015ae748e1fbaf4e10f7552960e3a254" -->
 
 <!-- pdac:cite id="UC-CALENDAR-EDIT-PLAN-DETAILS" digest="sha256:720ea4a65f794b9cc1b7700c96547f7ad8c88dbfa9dd90c61caa668b1fd619c4" -->
 
@@ -235,7 +235,7 @@ A household SHALL be able to add and remove participants from an event.
 
 Each participant must be a household member and may appear only once on a Plan. Participants cannot be added to or removed from a cancelled Plan.
 
-<!-- pdac:cite id="FR-CALENDAR-MANAGE-PLAN-PARTICIPANTS" digest="sha256:06d2a69221acac03db6597a15b0f4ba21cb139ad62d928323ac0795bb4135abc" -->
+<!-- pdac:cite id="FR-CALENDAR-MANAGE-PLAN-PARTICIPANTS" digest="sha256:3686bc1700e62a6e65e586b4e68f2b12b74b583fa0cf87ffa64baef414fa15a7" -->
 
 <!-- pdac:cite id="UC-CALENDAR-MANAGE-PLAN-PARTICIPANTS" digest="sha256:c43784ff07de595c417768030d8d857dbaff95ca32aa2125626048e27d082e22" -->
 
@@ -305,7 +305,7 @@ A household SHALL be able to add and remove time-based reminders on a scheduled 
 
 Reminders are defined as offsets relative to the event's start time (e.g. 30 minutes before, 24 hours before). Each offset must be unique per event. Calendar defines reminder schedules; notification delivery belongs to infrastructure.
 
-<!-- pdac:cite id="FR-CALENDAR-MANAGE-PLAN-REMINDERS" digest="sha256:dd871667f046f59446c323e0f1512944b5680459a6f38a1be9b479425a1ea568" -->
+<!-- pdac:cite id="FR-CALENDAR-MANAGE-PLAN-REMINDERS" digest="sha256:c481f625ef86504a6e8227fa0f684b7473cea47971ebf601e43bf89bc96fe90a" -->
 
 <!-- pdac:cite id="UC-CALENDAR-MANAGE-PLAN-REMINDERS" digest="sha256:a18c706609245afb9e80b31a9d7a4784cab0a0490daa724bdd4c9185328335b9" -->
 
@@ -367,21 +367,21 @@ Only the household member linked to the signed-in account SHALL start authorizat
 
 Connecting establishes a delegated external calendar connection. Connection requires a successful delegated authorization including `Calendars.Read` and `offline_access` scopes. A member may not have two active connections to the same Outlook account. Connecting does not create native Event aggregates. The initial data import occurs through a subsequent sync operation. On connection creation, default sync settings are applied: a sync horizon of now − 1 day to now + 90 days forward, scheduled refresh enabled with a default interval of 60 minutes.
 
-<!-- pdac:cite id="FR-CALENDAR-CONNECT-OUTLOOK" digest="sha256:6dd4f7c12cd5cfdd562f72a4822c9dbe4460ba97eaeafab2beb8824d9d71ca37" -->
+<!-- pdac:cite id="FR-CALENDAR-CONNECT-OUTLOOK" digest="sha256:78abbbbf9c17d7b96d7c1d1fc47a7119ac65a120646aa0e079791c1285689ca2" -->
 
-<!-- pdac:cite id="UC-CALENDAR-CONNECT-OUTLOOK" digest="sha256:f82e7624c6382d686e783e5ffb4f1e2a8c8931433974ed956ce2b2112df1d16f" -->
+<!-- pdac:cite id="UC-CALENDAR-CONNECT-OUTLOOK" digest="sha256:cbcecc48209ed6e78e1220347a72e5b163158f016d775df9e27bd0d6071bd121" -->
 
-<!-- pdac:cite id="JRN-CALENDAR-BRING-OUTLOOK-INTO-AGENDA" digest="sha256:1d019646645fc9bb9285fef03baf726155e9eb2e07d35333fbaf574b47148ef5" -->
+<!-- pdac:cite id="JRN-CALENDAR-BRING-OUTLOOK-INTO-AGENDA" digest="sha256:2067d99f3549eccc7f26b236c1ef823e1b843339bd52fc540abd05d8a1c80b32" -->
 
 <!-- pdac:cite id="ACT-MICROSOFT-OUTLOOK" digest="sha256:a274a18ef29171d475391275699318abf8c93ee7fa3daf494741dbe1fce6af66" -->
 
 <!-- pdac:cite id="BR-CALENDAR-OUTLOOK-REQUIRED-ACCESS" digest="sha256:556b0ae693f9cb4396113be0e3c161fd22a811c5d94db7d976635570241ad1f1" -->
 
-<!-- pdac:cite id="BR-CALENDAR-ONE-CONNECTION-PER-ACCOUNT" digest="sha256:7ebb4f852677a608d2037cf65b1910e49d3a2e4ee13cb70e59a83cf525777e94" -->
+<!-- pdac:cite id="BR-CALENDAR-ONE-CONNECTION-PER-ACCOUNT" digest="sha256:4dfdeffc30e954fa02dfc8afeed341366c3ea7f009ace66b1a1a4a4d023786a1" -->
 
 <!-- pdac:cite id="BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS" digest="sha256:852e4e3aa073d3d0c1f941000663496a61aa13a88af4b840e03c44fe241bb1fc" -->
 
-<!-- pdac:cite id="BR-CALENDAR-DEFAULT-REFRESH-HOURLY" digest="sha256:c575f89178139004976122190d8a13c8136f3992a7a9190d2fd419859c41f54a" -->
+<!-- pdac:cite id="BR-CALENDAR-DEFAULT-REFRESH-HOURLY" digest="sha256:1a2ef7dcd7e4e61cfb39b265ef286f123b780d7341ab8ceb3745c24f30868b64" -->
 
 <!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-NEVER-BECOME-PLANS" digest="sha256:f538589cc3d3dd54bfc8539b59e38f13f87b49547cf25e651e8ce2906810583e" -->
 
@@ -391,7 +391,7 @@ Connecting establishes a delegated external calendar connection. Connection requ
 
 <!-- pdac:cite id="SB-CALENDAR-CONNECT-OUTLOOK" digest="sha256:ccc495aab7a5f152ae5cd027a6c82491bfe64c0d8ad8e0938ffd10aff893d732" -->
 
-<!-- pdac:cite id="SB-CALENDAR-CONNECT-DUPLICATE-ACCOUNT" digest="sha256:f3900665713dc2f78171d2306284576fe3fdc4e676b9757e73af1b3bd2ee2949" -->
+<!-- pdac:cite id="SB-CALENDAR-CONNECT-DUPLICATE-ACCOUNT" digest="sha256:6d060b5f4f430efa9138f96fa818d9efb17ef4bf419f3d082dcd2a9d0fb1391f" -->
 
 <!-- pdac:cite id="SB-CALENDAR-CONNECT-MISSING-ACCESS" digest="sha256:736cc5226870fe1cda9a6cc175028c4642e3be9205a3e9a6da387857b4f20a3b" -->
 
@@ -421,7 +421,7 @@ Connecting establishes a delegated external calendar connection. Connection requ
 ### Requirement: External Calendar Connection Health
 
 <!-- pdac:cite id="FR-CALENDAR-SHOW-CONNECTION-STATUS" digest="sha256:fd1c7f73d3248c6b8f4aebb2c7298138d025fdd2c8d4b6bc01114b0dddbfcab5" -->
-<!-- pdac:cite id="LC-EXTERNAL-CALENDAR-CONNECTION" digest="sha256:04f6d9502ca9d27cab5239ef3a179979ad42aa0a2b4cf67d11d87916f80ce7ec" -->
+<!-- pdac:cite id="LC-EXTERNAL-CALENDAR-CONNECTION" digest="sha256:44f552b7714e4a1c00e4eb5885af3c51b1fb9c87e81688712946e7d9525243ca" -->
 <!-- pdac:cite id="SB-CALENDAR-FULL-RELOAD-STAYS-SYNCING" digest="sha256:5c47b53b4138ee73b15324084013653997f70ab972d86903c35951afd4bb76e6" -->
 
 A member SHALL see each connection's product status, each selected calendar's default family sharing detail, and its last error when present. The status catalog is Pending initial sync, Healthy, Syncing, Partial failure, Failed, Authorization expired and Disconnected. Failed and Authorization expired SHALL carry the failure reason. A full reload SHALL run within Syncing; Needs attention and Rehydrating are not separate product states (CHG-STATE-MODEL-COMPLETION).
@@ -567,7 +567,7 @@ Synchronization imports new, updated, and deleted occurrences from each selected
 
 <!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY" digest="sha256:d130b6af857c8505fbba73b93c59e9059fe9c40f96f0f4ec3c5cab572f654f20" -->
 
-<!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-SYNC" digest="sha256:0e5da4d3e6581d5bf94cb0170f4300c4b79ec1f611944fd9055a4a3088e3a72e" -->
+<!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-SYNC" digest="sha256:a3d9b8e095f0b364908432a848de286a36b92d06f1188d33d37aa353fcb9cfb4" -->
 
 <!-- pdac:cite id="SB-CALENDAR-MANUAL-SYNC" digest="sha256:d2bb53909bbecb5dff7cfdc073dbd4f73fda69653322c0044b6785aadd914c3e" -->
 
@@ -618,13 +618,13 @@ The system SHALL automatically refresh stale external calendar connections in th
 
 The default refresh interval is 60 minutes. Catch-up triggers also fire on user login and when Agenda is opened in Member scope with a stale connection. A connection is never synced concurrently with itself. A batch failure for one connection must not prevent other connections from refreshing. Background refresh must not create native Event aggregates.
 
-<!-- pdac:cite id="FR-CALENDAR-BACKGROUND-REFRESH" digest="sha256:370d3be76355ceae3e9b2a35f5bdd2482fb036b6fcf012e11c401b4684e55acc" -->
+<!-- pdac:cite id="FR-CALENDAR-BACKGROUND-REFRESH" digest="sha256:b8399ce355cdf36b34841c90006f14256b697b86c564903fca74b1503428a27e" -->
 
-<!-- pdac:cite id="UC-CALENDAR-REFRESH-EXTERNAL-CALENDARS" digest="sha256:3e4dc7edcf6b4b08e8baa562cf32b64550329556140a280919d04499ac1d44a6" -->
+<!-- pdac:cite id="UC-CALENDAR-REFRESH-EXTERNAL-CALENDARS" digest="sha256:dc2dec865dd54db65c10e3c2826c8f4e9bef08c7d722102d2c1869db0af6bab3" -->
 
 <!-- pdac:cite id="ACT-CALENDAR-SYNC-SCHEDULER" digest="sha256:93756f5008efb26952e8def217428fcc7601ce2adecce3b0dddf877757493a33" -->
 
-<!-- pdac:cite id="BR-CALENDAR-DEFAULT-REFRESH-HOURLY" digest="sha256:c575f89178139004976122190d8a13c8136f3992a7a9190d2fd419859c41f54a" -->
+<!-- pdac:cite id="BR-CALENDAR-DEFAULT-REFRESH-HOURLY" digest="sha256:1a2ef7dcd7e4e61cfb39b265ef286f123b780d7341ab8ceb3745c24f30868b64" -->
 
 <!-- pdac:cite id="BR-CALENDAR-NO-CONCURRENT-SYNC" digest="sha256:cb91537c8a00c86ee5a8efeb0ae78ae4d5c94f112a9f7445c4792e78295b0d78" -->
 
@@ -632,7 +632,7 @@ The default refresh interval is 60 minutes. Catch-up triggers also fire on user 
 
 <!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-NEVER-BECOME-PLANS" digest="sha256:f538589cc3d3dd54bfc8539b59e38f13f87b49547cf25e651e8ce2906810583e" -->
 
-<!-- pdac:cite id="SB-CALENDAR-REFRESH-STALE" digest="sha256:2cf9fb91fc8460221c43e1f02ce2454e619ae4a3416dbbab49cc6165f12b4e8a" -->
+<!-- pdac:cite id="SB-CALENDAR-REFRESH-STALE" digest="sha256:46171b20fabd3f4f4b12f2934f65ed47059901685df09ed93784e5283ac35dcd" -->
 
 <!-- pdac:cite id="SB-CALENDAR-REFRESH-SKIP-FRESH" digest="sha256:eb3552e4ea5c9042198cf32f5b7e9890e59edbc52a77a94050bb16d18a703eac" -->
 
@@ -690,7 +690,7 @@ Projected entries follow this priority order within a day: overdue → tasks due
 
 <!-- pdac:cite id="TERM-AGENDA" digest="sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976" -->
 
-<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874" -->
+<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:2015362ad94c475610325e274559cae42a373f28c1165969a7d599896a319e07" -->
 
 <!-- pdac:cite id="BR-AGENDA-ENTRY-PRIORITY-ORDER" digest="sha256:01ee179e2c1be8bd924a388eda85bc3ef705c8cad586dd06e93d1858a2e25090" -->
 
@@ -750,7 +750,7 @@ The projection includes Plans the member participates in and household Plans wit
 
 <!-- pdac:cite id="FR-AGENDA-MEMBER-AGENDA" digest="sha256:e38a286704259f281f9568b19b7e821dee83a4e2912049819d4fe9fc1fa1baac" -->
 
-<!-- pdac:cite id="UC-AGENDA-VIEW-MEMBER-AGENDA" digest="sha256:05e717460ce487da57b73fa705883e3046a9fa84a8490f2e2a25a327e9c4403b" -->
+<!-- pdac:cite id="UC-AGENDA-VIEW-MEMBER-AGENDA" digest="sha256:984efc4f0800ef9ef9c21e8614f8619b4be4bf894ddedfdd2da956cbd60bb627" -->
 
 <!-- pdac:cite id="TERM-AGENDA-SCOPE" digest="sha256:ceeec597aea248359259463b13030ebd9226083ab75cbc8db1103b1d119e77b7" -->
 
@@ -758,7 +758,7 @@ The projection includes Plans the member participates in and household Plans wit
 
 <!-- pdac:cite id="BR-AGENDA-MEMBER-SCOPE-PLANS" digest="sha256:fb1cc45142f9871212ec0c144e92003d0cdeeb427ce92397612c38ca1f2a175a" -->
 
-<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874" -->
+<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:2015362ad94c475610325e274559cae42a373f28c1165969a7d599896a319e07" -->
 
 <!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY" digest="sha256:f5ff9e1bf15f609303b4f41707eb08eae2c98e859ccff3d7a30f470c7562f4ef" -->
 
@@ -832,9 +832,9 @@ Household members with access to the household timeline can create and manage pr
 
 An active subscription provides a read-only ICS feed of DomusMind Plans within its scope. The feed includes Plan title and timing only. Imported Outlook entries, descriptions, locations and participants are excluded. External clients cannot change DomusMind Plans.
 
-<!-- pdac:cite id="FR-CALENDAR-SERVE-SUBSCRIPTION-FEED" digest="sha256:bc9e6ff594f9ef7ba062d7e02e5f50b42b20f7407ef9c9bbf0c5b1a6b011a454" -->
+<!-- pdac:cite id="FR-CALENDAR-SERVE-SUBSCRIPTION-FEED" digest="sha256:31fec4683506c48e449bfcfa68a3a9200aa532a78026cf3b5e4bf0bce6d878cb" -->
 
-<!-- pdac:cite id="BR-CALENDAR-SUBSCRIPTION-ACCESS" digest="sha256:f7db6fc0557ada6415b104ae666d440ece7d3752dab4dcbcfff063274ce987d5" -->
+<!-- pdac:cite id="BR-CALENDAR-SUBSCRIPTION-ACCESS" digest="sha256:88354afae1087ec2658ae95baf3e350869c90fb49f4c09bbba5b3ac1b6d69ded" -->
 
 #### Scenario: External client reads an active feed
 
@@ -863,7 +863,7 @@ An active subscription provides a read-only ICS feed of DomusMind Plans within i
 
 1. **Phase 1 sync: pull only** — External calendar synchronization is pull-based only. Webhook subscriptions are explicitly out of scope for Phase 1.
 
-<!-- pdac:cite id="CON-CALENDAR-OUTLOOK-PULL-ONLY" digest="sha256:c575d9e19b4520f13a09facea0c1196b6a42ec1f4554865cdb470485d46eb4b0" -->
+<!-- pdac:cite id="CON-CALENDAR-OUTLOOK-PULL-ONLY" digest="sha256:40409af1356ed5c373b88263278b045e34cb851f417140d60eeaa5f221cc9fea" -->
 
 1. **`pausedUntil` for connections** — No equivalent time-bounded pause exists in the Calendar external connection model (unlike Routine Pause in Tasks). Connections are either active or disconnected.
 
