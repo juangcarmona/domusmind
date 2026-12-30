@@ -1,3 +1,4 @@
+using DomusMind.Modules.Calendar.Integrations.Google;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Calendar.Integrations;
 using DomusMind.Application.Abstractions.Messaging;
@@ -46,6 +47,8 @@ internal static class GetExternalCalendarConnectionDetail
         private readonly IExternalCalendarAuthService _authService;
         private readonly IExternalCalendarProviderClient _providerClient;
         private readonly ILogger<Handler> _logger;
+        private readonly GoogleCalendarAuthService? _googleAuth;
+        private readonly GoogleCalendarSnapshotClient? _googleClient;
 
         public Handler(
             CalendarDbContext dbContext,
@@ -53,7 +56,8 @@ internal static class GetExternalCalendarConnectionDetail
             IHouseholdReader household,
             IExternalCalendarAuthService authService,
             IExternalCalendarProviderClient providerClient,
-            ILogger<Handler> logger)
+            ILogger<Handler> logger,
+            GoogleCalendarAuthService? googleAuth = null, GoogleCalendarSnapshotClient? googleClient = null)
         {
             _dbContext = dbContext;
             _authorizationService = authorizationService;
@@ -61,6 +65,8 @@ internal static class GetExternalCalendarConnectionDetail
             _authService = authService;
             _providerClient = providerClient;
             _logger = logger;
+            _googleAuth = googleAuth;
+            _googleClient = googleClient;
         }
 
         public async Task<ExternalCalendarConnectionDetailResponse> Handle(
@@ -95,12 +101,17 @@ internal static class GetExternalCalendarConnectionDetail
 
             // Attempt to refresh available calendars list
             IReadOnlyCollection<AvailableExternalCalendarResponse> availableCalendars = [];
-            var accessToken = await _authService.GetAccessTokenAsync(connection.Id.Value, cancellationToken);
+            var google = connection.Provider == ExternalCalendarProvider.Google;
+            IExternalCalendarAuthService? auth = google ? _googleAuth : _authService;
+            var accessToken = auth is null ? null : await auth.GetAccessTokenAsync(connection.Id.Value, cancellationToken);
             if (accessToken is not null)
             {
                 try
                 {
-                    var providerCalendars = await _providerClient.GetCalendarsAsync(accessToken, cancellationToken);
+                    var providerCalendars = google
+                        ? await (_googleClient ?? throw new InvalidOperationException("Google Calendar is not configured."))
+                            .GetCalendarsAsync(accessToken, cancellationToken)
+                        : await _providerClient.GetCalendarsAsync(accessToken, cancellationToken);
                     var selectedIds = connection.Feeds.Where(f => f.IsSelected).Select(f => f.ProviderCalendarId).ToHashSet();
                     availableCalendars = providerCalendars.Select(c => new AvailableExternalCalendarResponse(
                         c.CalendarId, c.CalendarName, c.IsDefault, selectedIds.Contains(c.CalendarId))).ToList();

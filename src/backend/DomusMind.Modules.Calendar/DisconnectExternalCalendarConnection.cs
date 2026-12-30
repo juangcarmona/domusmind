@@ -1,3 +1,4 @@
+using DomusMind.Modules.Calendar.Integrations.Google;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Calendar.Integrations;
 using DomusMind.Application.Abstractions.Messaging;
@@ -50,6 +51,7 @@ internal static class DisconnectExternalCalendarConnection
         private readonly IHouseholdReader _household;
         private readonly IExternalCalendarAuthService _authService;
         private readonly ILogger<Handler> _logger;
+        private readonly GoogleCalendarAuthService? _googleAuth;
 
         public Handler(
             CalendarDbContext dbContext,
@@ -57,7 +59,8 @@ internal static class DisconnectExternalCalendarConnection
             IFamilyAuthorizationService authorizationService,
             IHouseholdReader household,
             IExternalCalendarAuthService authService,
-            ILogger<Handler> logger)
+            ILogger<Handler> logger,
+            GoogleCalendarAuthService? googleAuth = null)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
@@ -65,6 +68,7 @@ internal static class DisconnectExternalCalendarConnection
             _household = household;
             _authService = authService;
             _logger = logger;
+            _googleAuth = googleAuth;
         }
 
         public async Task<bool> Handle(
@@ -111,7 +115,10 @@ internal static class DisconnectExternalCalendarConnection
             // Revoke stored auth material
             try
             {
-                await _authService.RevokeAsync(command.ConnectionId, cancellationToken);
+                IExternalCalendarAuthService? auth = connection.Provider == ExternalCalendarProvider.Google
+                    ? _googleAuth : _authService;
+                if (auth is not null)
+                    await auth.RevokeAsync(command.ConnectionId, cancellationToken);
             }
             catch (Exception)
             {
