@@ -1,14 +1,15 @@
 using System.Globalization;
+using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Modules.Operation.Contracts;
 
-namespace DomusMind.Application.Features.Chats.Telegram;
+namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 /// <summary>
 /// Answers a Telegram home request through the Operation port. The caller is the verified, bound member of the paired group
 /// (actor, audience and grant were checked by <see cref="TelegramReadAuthority"/> first); the module checks the household,
 /// the home and the entity again. No model runs and nothing is written (UC-ASK-ABOUT-THE-HOME).
 /// </summary>
-public sealed class TelegramHomeAnswers(IHomeConversations homes, IHomeActions? actions = null)
+internal sealed class TelegramHomeAnswers(IHomeConversations homes, IHomeActions? actions = null) : ITelegramHomeAnswers
 {
     public async Task<(string Text, IReadOnlyList<HomeReadRevision>? Disclosure)> AnswerAsync(AuthorizedTelegramRead authorization, TelegramHomeRequest request, CancellationToken ct, string language = "en")
     {
@@ -19,6 +20,8 @@ public sealed class TelegramHomeAnswers(IHomeConversations homes, IHomeActions? 
             case TelegramHomeRequest.Read read:
                 var answer = await homes.ReadAsync(asker, new HomeReadQuestion(read.Room, read.Kind, read.Home), ct);
                 return (language == "es" ? RenderSpanish(answer, read) : Render(answer, read), answer.Disclosure);
+            case TelegramHomeRequest.Temperature temperature:
+                return await AnswerTemperatureAsync(asker, temperature, language, ct);
             case TelegramHomeRequest.Act act when actions is not null:
                 return (RenderOffer(await actions.OfferAsync(asker, new HomeActionRequest(act.Room, act.Kind, act.Verb, act.Home), ct)), null);
             case TelegramHomeRequest.Decide decide when actions is not null:
@@ -26,6 +29,29 @@ public sealed class TelegramHomeAnswers(IHomeConversations homes, IHomeActions? 
             default:
                 return ("I could not understand that home request.", null);
         }
+    }
+
+    private async Task<(string Text, IReadOnlyList<HomeReadRevision>? Disclosure)> AnswerTemperatureAsync(
+        HomeAsker asker, TelegramHomeRequest.Temperature request, string language, CancellationToken ct)
+    {
+        var spanish = language == "es";
+        var text = new List<string>();
+        var disclosure = new HashSet<HomeReadRevision>();
+        foreach (var room in request.Rooms)
+        {
+            var reading = new TelegramHomeRequest.Read(room, "temperature", request.Home);
+            var answer = await homes.ReadAsync(asker, new HomeReadQuestion(reading.Room, reading.Kind, reading.Home), ct);
+            var rendered = spanish ? RenderSpanish(answer, reading) : Render(answer, reading);
+            text.Add(answer.Outcome == HomeReadOutcome.Available ? rendered : $"{Title(room)}. {rendered}");
+            if (answer.Disclosure is { } proof) disclosure.UnionWith(proof);
+        }
+
+        if (request.NeedsRoomNames)
+            text.Add(spanish ? "Indica qué habitaciones quieres consultar por su nombre." : "Name the rooms you want to check.");
+        if (text.Count == 0)
+            text.Add(spanish ? "Indica la vivienda y la habitación de las que quieres saber la temperatura."
+                : "Name the home and room where you want to check the temperature.");
+        return (string.Join("\n\n", text), disclosure.Count == 0 ? null : [.. disclosure]);
     }
 
     internal static string RenderOffer(HomeOfferAnswer answer) => answer.Status switch

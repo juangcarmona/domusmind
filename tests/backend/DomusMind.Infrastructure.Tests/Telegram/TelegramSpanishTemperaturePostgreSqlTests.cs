@@ -62,6 +62,42 @@ public sealed class TelegramSpanishTemperaturePostgreSqlTests
         Assert.Equal(0, f.Assistant.Calls);
     }
 
+    [TelegramPostgreSqlFact]
+    public async Task A_named_home_from_another_household_cannot_supply_a_temperature()
+    {
+        var (f, h) = await StartAsync();
+        await using var disposable = f;
+        await AddSpanishHomeAsync(f, Guid.NewGuid());
+
+        var text = await AskAsync(f, h, "@fixture_bot qué temperatura hace en el salón de Casa Sierra", 233);
+
+        Assert.Contains("no está disponible", text);
+        Assert.DoesNotContain("19 °C", text);
+        Assert.DoesNotContain("sensor.salon", text);
+        Assert.Equal(0, f.Home!.Reads);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_room_restriction_after_production_withholds_the_prepared_multi_room_answer()
+    {
+        var (f, h) = await StartAsync();
+        await using var disposable = f;
+        await AddSpanishHomeAsync(f);
+        var id = await h.Mention("@fixture_bot qué temperatura hace en el salón y en la habitación azul de Casa Sierra", 234);
+        Assert.True(await h.Produce(id));
+        Assert.Equal(2, f.Home!.Reads);
+
+        await using (var db = f.OpenOperation())
+        {
+            var home = await db.HomeAssistantConnections.Include(x => x.Entities).SingleAsync(x => x.Name == "Casa Sierra");
+            home.RestrictEntity("sensor.habitacion_azul", true);
+            await db.SaveChangesAsync();
+        }
+        await h.Deliver(id);
+
+        Assert.Empty(f.Messages.Sent);
+    }
+
     private static async Task AddSpanishHomeAsync(TelegramDatabaseFixture f, Guid? family = null)
     {
         var now = f.Clock.GetUtcNow();

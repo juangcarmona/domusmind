@@ -1,0 +1,7 @@
+citations:
+  - id: FR-HOME-READINGS
+    digest: sha256:419c7752d5fd89715b2e8d2da6303040fe977962bf2c97edb866ea2f24ce7e21
+  - id: UC-ASK-ABOUT-THE-HOME
+    digest: sha256:28bd4c5ef7012ce4833478d8f3b6b8d114f0565b010dae01cafd03a54ae2fb0e
+  - id: BR-HOME-ACCESS
+    digest: sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513

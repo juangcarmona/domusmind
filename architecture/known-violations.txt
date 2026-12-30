@@ -264,7 +264,6 @@ unmoved-source | Features/Chats/Telegram/TelegramFamilyInteraction.cs | #474 | m
 unmoved-source | Features/Chats/Telegram/TelegramGroupDocumentAnswers.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramHelp.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramHerdSpecialist.cs | #474 | moves out of DomusMind.Application (ADR-0023)
-unmoved-source | Features/Chats/Telegram/TelegramHomeAnswers.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramHomeInterpreter.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramHomeRequest.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramIdentityObservationPolicy.cs | #474 | moves out of DomusMind.Application (ADR-0023)

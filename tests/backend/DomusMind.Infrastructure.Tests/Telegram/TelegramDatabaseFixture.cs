@@ -177,6 +177,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddSingleton<IHomeReadingAdapter>(Home);
         services.AddDbContext<OperationDbContext>(options => OperationPersistence.Configure(options, _connection));
         services.AddHomeConversations();
+        services.AddScoped<ITelegramHomeAnswers, TelegramHomeAnswers>();
         await using var db = new OperationDbContext(OperationPersistence.Options(_connection));
         await db.Database.MigrateAsync();
     }

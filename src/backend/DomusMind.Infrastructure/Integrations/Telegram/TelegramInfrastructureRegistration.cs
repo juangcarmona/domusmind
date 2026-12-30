@@ -43,6 +43,7 @@ public static class TelegramInfrastructureRegistration
         if (config.GetValue<bool>("Telegram:ShoppingConfirmationEnabled"))
             services.AddScoped<ITelegramShoppingActions, TelegramShoppingActions>();
         services.AddScoped<TelegramExecutionFinalizer>();
+        services.AddScoped<ITelegramHomeAnswers, TelegramHomeAnswers>();
         services.AddScoped<TelegramAnswerExecution>();
         if (config.GetValue<bool>("Telegram:DocumentGroupSearchEnabled"))
             services.AddScoped<TelegramGroupDocumentAnswers>();
