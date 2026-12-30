@@ -47,6 +47,8 @@ The onboarding journey needs an empty database, so it is the first project of
 OIDC provider, are in `tests/backend/DomusMind.Api.Tests/Family/Behaviours`.
 `calendar.e2e.ts` covers Plans, dated notes, private calendar links and the Agenda. Their rules, and Outlook with a simulated account, are in
 `tests/backend/DomusMind.Api.Tests/Calendar/Behaviours`.
+`agenda.e2e.ts` covers the Agenda in each scope and mode, on a desktop and on a phone. `web-app.e2e.ts` covers the shell and Settings, and
+`calendar-connections.e2e.ts` the Outlook connections in Settings, with their calls simulated.
 
 The browser scenario completes onboarding and desktop navigation, exercises
 Plan creation and editing at 390px phone width, then covers dated Agenda
