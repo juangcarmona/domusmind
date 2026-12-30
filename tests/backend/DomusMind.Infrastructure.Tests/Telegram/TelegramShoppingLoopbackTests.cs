@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
@@ -20,12 +19,15 @@ public sealed class TelegramShoppingLoopbackTests
     [TelegramPostgreSqlFact]
     public async Task OriginalReceiverAndBotWirePersistAndReadOneUncheckedItemAfterLostReceipt()
     {
+        var model = new TelegramFixtureConversation();
         await using var mock = new ShoppingBotLoopback();
         await using var fixture = await TelegramDatabaseFixture.CreateAsync(mock.Bot, services =>
         {
             services.AddSingleton<ITelegramBotApi>(mock.Bot);
             services.AddSingleton<ITelegramMessages>(mock.Bot);
             TelegramShoppingPostgreSqlTests.RegisterShopping(services);
+            services.AddScoped<TelegramFamilyActionPlanning>();
+            model.Register(services);
         });
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var ct = limit.Token;
@@ -49,23 +51,38 @@ public sealed class TelegramShoppingLoopbackTests
             var stream = await db.Set<TelegramStreamRecord>().AsNoTracking().SingleAsync(ct);
             var h = new TelegramAnswerHarness(fixture, stream);
             var scenario = new TelegramShoppingPostgreSqlTests.ShoppingScenario(h);
-            await scenario.SetConsent(true);
+            await TelegramFamilyActionsPostgreSqlTests.SetConsent(fixture, true);
             var selected = await scenario.AddList("Compra semanal", "shopping");
             var read = await fixture.Query(new GetTelegramReadSettingsQuery(fixture.FamilyId, fixture.ManagerId));
             await fixture.Send(new CreateTelegramReadGrantCommand(fixture.FamilyId, fixture.ManagerId, new(["Lists"],
-                true, [], "Europe/Madrid", 1, false, read.Disclosures.Revision, true)));
+                true, [], "Europe/Madrid", 1, true, read.Disclosures.Revision, true)));
 
+            model.OfferShopping(fixture, "add", "Compra semanal", [new { name = "leche" }]);
             var proposal = await SubmitAsync("@fixture_bot añade leche a la compra", 101);
             Assert.True(await h.Produce(proposal));
             await h.Deliver(proposal);
             var offer = Assert.Single(mock.Sends);
             Assert.Equal(TelegramDatabaseFixture.ChatId.ToString(), offer.GetProperty("chat_id").GetString());
             Assert.Equal(20, offer.GetProperty("reply_parameters").GetProperty("message_id").GetInt64());
-            var code = Regex.Match(offer.GetProperty("text").GetString()!, @"confirma compra ([A-F0-9]{16})").Groups[1].Value;
-            Assert.NotEmpty(code);
+            var data = offer.GetProperty("reply_markup").GetProperty("inline_keyboard")[0][0].GetProperty("callback_data").GetString();
+            Assert.NotNull(data);
             Assert.Empty(await scenario.Items(selected));
 
-            var confirmation = await SubmitAsync($"@fixture_bot confirma compra {code}", 102);
+            var confirmation = await SendUpdateAsync(JsonSerializer.SerializeToElement(new
+            {
+                update_id = 102,
+                callback_query = new
+                {
+                    id = "synthetic-confirmation", data,
+                    from = new { id = TelegramDatabaseFixture.HumanId, is_bot = false },
+                    message = new
+                    {
+                        message_id = 7001, date = fixture.Clock.Now.ToUnixTimeSeconds(),
+                        chat = new { id = TelegramDatabaseFixture.ChatId, type = "supergroup" },
+                        from = new { id = TelegramDatabaseFixture.BotId, is_bot = true },
+                    },
+                },
+            }), 102);
             Assert.True(await h.Produce(confirmation));
             mock.LoseNextSend = true;
             await h.Deliver(confirmation);
@@ -76,15 +93,18 @@ public sealed class TelegramShoppingLoopbackTests
             Assert.Equal("leche", item.Name.Value);
             Assert.False(item.Checked);
 
-            var readId = await SubmitAsync("@fixture_bot ¿Qué falta por comprar?", 103);
+            model.UseTool(fixture, DomusMind.Agents.Contracts.ToolNames.ReadShopping, new { });
+            var readId = await SubmitAsync("@fixture_bot Synthetic read", 103);
             Assert.True(await h.Produce(readId));
             await h.Deliver(readId);
             Assert.Contains("leche", mock.Sends.Last().GetProperty("text").GetString());
             Assert.Equal(0, fixture.Assistant.Calls);
 
-            async Task<Guid> SubmitAsync(string text, int id)
+            Task<Guid> SubmitAsync(string text, int id) => SendUpdateAsync(scenario.Update(text, id), id);
+
+            async Task<Guid> SendUpdateAsync(JsonElement update, int id)
             {
-                await mock.Push([scenario.Update(text, id)], ct);
+                await mock.Push([update], ct);
                 await mock.ExpectOffset(id + 1, ct);
                 return (await db.Set<TelegramExecutionRecord>().AsNoTracking().SingleAsync(x => x.UpdateId == id, ct)).Id;
             }
@@ -152,6 +172,7 @@ public sealed class TelegramShoppingLoopbackTests
                     "getWebhookInfo" => new { url = "" },
                     "getUpdates" => await PollAsync(input.GetProperty("offset").GetInt64(), ct),
                     "sendMessage" => Send(input),
+                    "answerCallbackQuery" => true,
                     _ => throw new InvalidOperationException($"Unexpected synthetic Bot API method {method}"),
                 };
                 context.Response.StatusCode = result is null ? 503 : 200;

@@ -3,7 +3,6 @@ using DomusMind.Modules.Lists;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using static DomusMind.Application.Features.Chats.Telegram.TelegramFamilyIntent;
 using static DomusMind.Infrastructure.Tests.Telegram.TelegramFamilyActionsPostgreSqlTests;
 using static DomusMind.Infrastructure.Tests.Telegram.TelegramShoppingPostgreSqlTests;
 
@@ -12,135 +11,111 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 public sealed partial class TelegramOwlContextPostgreSqlTests
 {
     [TelegramPostgreSqlFact]
-    public async Task Transcript_keeps_two_topics_after_both_kinds_of_acknowledgement_loss()
+    public async Task Explicit_targets_keep_two_lists_separate_after_a_lost_commit_acknowledgement()
     {
-        var herd = new RecordedOwl();
-        var wire = new LoseFirstOwlAcknowledgement(herd);
+        var model = new TelegramFixtureConversation();
         var fault = new LoseCommittedShoppingAcknowledgement();
-        await using var scenario = await TelegramOwlTranscript.OpenAsync(wire, fault);
-        var result = await TelegramOwlTranscript.CompleteAsync(scenario, waitBeforeConfirmation: true, fault);
-        Assert.NotEqual(result.NavidadListId, result.WeeklyListId);
-        Assert.Equal(2, herd.Attempts.Count(a => a == wire.RetriedReceiptId));
-        Assert.Contains(herd.Turns, turn => turn.Text.Contains("hoy", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(herd.Turns, turn => turn.Reply is not null && turn.Text.Contains("huevos", StringComparison.OrdinalIgnoreCase));
+        await using var scenario = await OpenConversationAsync(model, fault);
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        var weekly = await scenario.AddList("Weekly", "shopping");
+        var party = await scenario.AddList("Party", "shopping");
+
+        model.OfferShopping(f, "add", "Weekly", [new { name = "Milk" }]);
+        await Reply(h, "@fixture_bot Synthetic request", 440);
+        var repeated = Press(f, 442, "Añadir productos");
+        fault.Arm();
+        Assert.Contains("Añadidos", await ButtonReply(h, 441, "Añadir productos"));
+        Assert.True(fault.FaultOccurred);
+        await h.Process([repeated]);
+
+        model.OfferShopping(f, "add", "Party", [new { name = "Eggs" }]);
+        await Reply(h, "@fixture_bot Synthetic followup", 443);
+        await ButtonReply(h, 444, "Añadir productos");
+        Assert.Equal("Milk", Assert.Single(await scenario.Items(weekly)).Name.Value);
+        Assert.Equal("Eggs", Assert.Single(await scenario.Items(party)).Name.Value);
+        await using var db = f.Open();
+        Assert.Empty(await db.Set<TelegramOwlReceipt>().ToListAsync());
     }
 
     [TelegramPostgreSqlFact]
-    public async Task Revalidated_restart_preserves_focus_but_rejects_old_buttons_and_archived_targets()
+    public async Task Revalidated_restart_rejects_old_buttons_and_archived_targets()
     {
-        var owl = new RecordedOwl();
-        await using var scenario = await TelegramOwlTranscript.OpenAsync(owl);
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenConversationAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
-        await Reply(h, "@fixture_bot Crea una lista de la compra para Navidad", 450);
-        await ButtonReply(h, 451, "Crear lista");
-        await Reply(h, "@fixture_bot Añade 2 litros de leche", 452);
-        var old = Press(f, 453, "Activar y añadir");
+        var list = await scenario.AddList("Navidad", "shopping");
+        model.OfferShopping(f, "add", "Navidad", [new { name = "Milk" }]);
+        await Reply(h, "@fixture_bot Synthetic request", 452);
+        var old = Press(f, 453, "Añadir productos");
         f.Clock.Now = f.Clock.Now.AddSeconds(61);
-        await using var scope = f.Services.CreateAsyncScope();
-        var stream = scope.ServiceProvider.GetRequiredService<TelegramStreamStore>();
-        var next = (await stream.AcquireAsync(TelegramDatabaseFixture.BotId, f.Process.Id, default))!;
-        f.Stream.Snapshot = new(true, next.Epoch);
-        var successor = new TelegramAnswerHarness(f, next);
-        await successor.Process([]);
-        await scope.ServiceProvider.GetRequiredService<TelegramReceiverRecovery>()
-            .RevalidateAsync(TelegramDatabaseFixture.BotId, next.OwnerId, next.Epoch, default);
+        var successor = await RecoverAsync(h);
         await successor.Process([old]);
         await using var db = f.Open();
         Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId == 453));
-        var list = Assert.Single(await db.Lists.AsNoTracking().ToListAsync());
-        Assert.Empty(await scenario.Items(list.Id.Value));
-        Assert.Contains("Navidad", await Reply(successor, "@fixture_bot Añade 2 litros de leche", 454));
+        Assert.Empty(await scenario.Items(list));
+        Assert.Contains("Navidad", await Reply(successor, "@fixture_bot Synthetic followup", 454));
         await ButtonReply(successor, 455, "Cancelar");
-        Assert.Empty(await scenario.Items(list.Id.Value));
-        await f.Send(new ArchiveList.Command(list.Id.Value, f.ManagerId));
-        Assert.Contains("No encuentro esa lista", await Reply(successor, "@fixture_bot Volvamos a Navidad", 456));
-        Assert.Empty(await scenario.Items(list.Id.Value));
-        Assert.Equal(2, (await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync()).FamilyActionDisclosureRevision);
-        Assert.Single(owl.Turns.Select(t => t.Actor).Distinct());
+        Assert.Empty(await scenario.Items(list));
+        await f.Send(new ArchiveList.Command(list, f.ManagerId));
+        Assert.Contains("No encuentro esa lista", await Reply(successor, "@fixture_bot Synthetic lookup", 456));
+        Assert.Empty(await scenario.Items(list));
     }
 
     [TelegramPostgreSqlFact]
-    public async Task Expired_ack_gap_blocks_previous_implicit_focus_but_accepts_explicit_destination()
+    public async Task Expired_offer_does_not_mutate_either_list_and_a_fresh_explicit_target_works()
     {
-        var owl = new RecordedOwl();
-        await using var scenario = await TelegramOwlTranscript.OpenAsync(owl);
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenConversationAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
-        await Reply(h, "@fixture_bot Crea una lista de la compra llamada Compra semanal", 460);
-        await ButtonReply(h, 461, "Crear lista");
-        await Reply(h, "@fixture_bot Crea una lista para Navidad", 462);
-        await ButtonReply(h, 463, "Crear lista");
-
-        owl.RejectName = "Navidad";
+        var weekly = await scenario.AddList("Weekly", "shopping");
+        var party = await scenario.AddList("Party", "shopping");
+        model.OfferShopping(f, "add", "Weekly", [new { name = "Milk" }]);
+        await Reply(h, "@fixture_bot Synthetic request", 460);
+        var expired = Press(f, 464, "Añadir productos");
         await using var renewal = f.Services.CreateAsyncScope();
-        Assert.False(await renewal.ServiceProvider.GetRequiredService<TelegramOwlReceipts>().ReconcileAsync(null, default));
         var store = renewal.ServiceProvider.GetRequiredService<TelegramStreamStore>();
         for (var tick = 0; tick < 22; tick++)
         {
             f.Clock.Now = f.Clock.Now.AddSeconds(30);
             Assert.Equal(1, await store.RenewAsync(TelegramDatabaseFixture.BotId, h.Lease.OwnerId, h.Lease.Epoch, default));
         }
-
-        Assert.Contains("Indica el nombre de la lista", await Reply(h, "@fixture_bot Añade 2 litros de leche", 464));
+        await h.Process([expired]);
         await using var db = f.Open();
-        var committed = await db.Lists.AsNoTracking().ToListAsync();
-        Assert.Equal(2, committed.Count);
-        foreach (var list in committed) Assert.Empty(await scenario.Items(list.Id.Value));
-        Assert.True(await db.Set<TelegramOwlReceipt>().AnyAsync(r => r.ResourceName == "Navidad" && r.Closed
-            && r.AcknowledgedAtUtc == null && r.Outcome == "applied"));
-        Assert.Equal(2, owl.Attempts.Count);
-        Assert.Contains("Navidad", await Reply(h, "@fixture_bot Añade 2 litros de leche a la lista Navidad", 465));
-        owl.RejectName = null;
-        await ButtonReply(h, 466, "Activar y añadir");
-        var nav = Assert.Single(committed, list => list.Name.Value == "Navidad");
-        var weekly = Assert.Single(committed, list => list.Name.Value == "Compra semanal");
-        Assert.Single(await scenario.Items(nav.Id.Value));
-        Assert.Empty(await scenario.Items(weekly.Id.Value));
+        Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId == 464));
+        Assert.Empty(await scenario.Items(weekly));
+        Assert.Empty(await scenario.Items(party));
+
+        model.OfferShopping(f, "add", "Party", [new { name = "Milk" }]);
+        await Reply(h, "@fixture_bot Synthetic request", 465);
+        await ButtonReply(h, 466, "Añadir productos");
+        Assert.Single(await scenario.Items(party));
+        Assert.Empty(await scenario.Items(weekly));
     }
 
     [TelegramPostgreSqlFact]
-    public async Task Six_remembered_topics_show_only_current_choices_and_a_later_archive_withholds_markup()
+    public async Task Duplicate_title_choices_exclude_archived_lists_and_later_archive_withholds_markup()
     {
-        var owl = new RecordedOwl();
-        await using var scenario = await TelegramOwlTranscript.OpenAsync(owl);
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenConversationAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
-        await using var db = f.Open();
-        var binding = await db.Set<TelegramIdentityBindingRecord>().AsNoTracking()
-            .SingleAsync(b => b.TelegramUserId == TelegramDatabaseFixture.HumanId);
-        var pairing = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync();
-        var now = f.Clock.Now.UtcDateTime;
-        var topics = new List<TelegramOwlTarget>();
-        for (var index = 0; index < 6; index++)
-        {
-            var name = $"Compra {index + 1}";
-            var listId = await scenario.AddList(name, "shopping");
-            var result = new TelegramExecutionRecord
-            {
-                Id = Guid.NewGuid(), PairingId = pairing.Id, FamilyId = pairing.FamilyId, BindingId = binding.Id,
-                BindingRevision = binding.Revision, PairingGeneration = pairing.Generation, BotId = pairing.BotId,
-                ChatId = pairing.ChatId, UpdateId = 500 + index, StreamEpoch = h.Lease.Epoch, State = "Confirmed",
-                ReceivedAtUtc = now, SourceSentAtUtc = now, BodyExpiresAtUtc = now.AddHours(24),
-            };
-            db.Add(result);
-            db.Add(new TelegramOwlReceipt
-            {
-                ExecutionId = result.Id, TurnId = Guid.NewGuid(), Outcome = "applied", ResourceId = listId,
-                ResourceName = name, Closed = true, AcknowledgedAtUtc = now, ExpiresAtUtc = now.AddMinutes(10),
-            });
-            topics.Add(new(Guid.NewGuid(), listId, name));
-            if (index >= 2) await f.Send(new ArchiveList.Command(listId, f.ManagerId));
-        }
-        await db.SaveChangesAsync();
-        owl.Choices = topics.ToArray();
-
-        await Reply(h, "@fixture_bot Añade pan", 530);
+        var current = await scenario.AddList("Compra", "shopping");
+        await scenario.AddList("COMPRA", "shopping");
+        for (var index = 0; index < 4; index++)
+            await f.Send(new ArchiveList.Command(await scenario.AddList("comPrA", "shopping"), f.ManagerId));
+        model.OfferShopping(f, "add", "compra", [new { name = "Pan" }]);
+        await Reply(h, "@fixture_bot Synthetic request", 530);
         var labels = f.Messages.Keyboards.Last().Buttons.Select(b => b.Text).ToArray();
-        Assert.Equal(["1. Compra 1", "2. Compra 2", "Cancelar"], labels);
-        var next = await h.Mention("@fixture_bot Añade pan", 531);
+        Assert.Equal(3, labels.Length);
+        Assert.Contains(labels, label => label.EndsWith(". Compra", StringComparison.Ordinal));
+        Assert.Contains(labels, label => label.EndsWith(". COMPRA", StringComparison.Ordinal));
+
+        var next = await h.Mention("@fixture_bot Synthetic request", 531);
         Assert.True(await h.Produce(next));
-        await f.Send(new ArchiveList.Command(topics[1].ResourceId, f.ManagerId));
+        await f.Send(new ArchiveList.Command(current, f.ManagerId));
         var sent = f.Messages.Sent.Count;
         await h.Deliver(next);
         Assert.Equal(sent, f.Messages.Sent.Count);
@@ -148,92 +123,50 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task First_explicit_resume_bootstraps_a_web_created_list_and_asks_on_case_collision()
+    public async Task A_web_created_list_can_be_read_and_a_case_collision_requires_a_button_choice()
     {
-        var owl = new RecordedOwl();
-        await using var scenario = await TelegramOwlTranscript.OpenAsync(owl);
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenConversationAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
         var first = await f.Send(new CreateList.Command(f.FamilyId, "Navidad", "shopping", null, null, f.ManagerId));
-        await using var db = f.Open();
-        Assert.Empty(await db.Set<TelegramOwlReceipt>().ToListAsync());
-        Assert.Contains("Seguimos con «Navidad»", await Reply(h, "@fixture_bot Volvamos a navidad", 550));
-        Assert.Single(await db.Lists.ToListAsync());
-        Assert.Empty(await scenario.Items(first.ListId));
-
+        Assert.Contains("Navidad", await Reply(h, "/lists@fixture_bot", 550));
         var duplicate = await f.Send(new CreateList.Command(f.FamilyId, "NAVIDAD", "shopping", null, null, f.ManagerId));
-        var ambiguous = await Reply(h, "@fixture_bot Volvamos a Navidad", 551);
-        Assert.Contains("varias listas", ambiguous);
-        Assert.Equal(3, f.Messages.Keyboards.Last().Buttons.Count);
+        model.OfferShopping(f, "add", "navidad", [new { name = "Pan" }]);
+        Assert.Contains("¿En qué lista", await Reply(h, "@fixture_bot Synthetic request", 551));
         var chooseUpper = Assert.Single(f.Messages.Keyboards.Last().Buttons, item => item.Text.EndsWith(". NAVIDAD"));
-        Assert.Contains("Seguimos con «NAVIDAD»", await ButtonReply(h, 552, chooseUpper.Text));
-        Assert.EndsWith($"/lists/{duplicate.ListId:D}", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
-        Assert.Empty(await db.Set<TelegramShoppingProposal>().Where(x => x.ShoppingResult != null).ToListAsync());
-        Assert.Equal(2, await db.Lists.CountAsync());
-        Assert.Equal(2, await db.Set<TelegramOwlReceipt>().CountAsync(r => r.Outcome == "read"));
-        Assert.Equal(2, (await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync()).FamilyActionDisclosureRevision);
+        Assert.Contains("NAVIDAD", await ButtonReply(h, 552, chooseUpper.Text));
+        Assert.Empty(await scenario.Items(first.ListId));
+        Assert.Empty(await scenario.Items(duplicate.ListId));
+        await ButtonReply(h, 553, "Añadir productos");
+        Assert.Empty(await scenario.Items(first.ListId));
+        Assert.Equal("Pan", Assert.Single(await scenario.Items(duplicate.ListId)).Name.Value);
     }
 
-    private sealed class RecordedOwl : ITelegramOwlCoordinator
+    private static async Task<ShoppingScenario> OpenConversationAsync(TelegramFixtureConversation model,
+        Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? fault = null)
     {
-        private readonly Dictionary<Guid, TelegramOwlTarget> _focus = [];
-        private readonly Dictionary<(Guid Actor, string Name), TelegramOwlTarget> _topics = [];
-        private readonly Dictionary<Guid, TelegramOwlTarget> _receipts = [];
-        private readonly HashSet<Guid> _acknowledged = [];
-        private readonly HashSet<Guid> _choiceTurns = [];
-        public List<Guid> Attempts { get; } = [];
-        public string? RejectName { get; set; }
-        public TelegramOwlTarget[] Choices { get; set; } = [];
-        public List<(Guid Actor, string Text, Guid? Reply)> Turns { get; } = [];
-
-        public Task<TelegramOwlTurn?> TurnAsync(TelegramOwlSubject subject, Guid turnId, string text, DateOnly? date,
-            IReadOnlyList<string> allowedIntents, Guid? replyToReceiptId, TelegramOwlChoice? choice, CancellationToken ct)
+        var scenario = await ShoppingScenario.CreateAsync(fault, configure: services =>
         {
-            Turns.Add((subject.ActorId, text, replyToReceiptId));
-            var named = text.Contains("Navidad", StringComparison.OrdinalIgnoreCase) ? "Navidad"
-                : text.Contains("semanal", StringComparison.OrdinalIgnoreCase) ? "Compra semanal" : null;
-            if (Choices.Length > 0 && named is null)
-            {
-                _choiceTurns.Add(turnId);
-                return Task.FromResult<TelegramOwlTurn?>(new(turnId, "clarify", null, null, Choices, "choose_topic"));
-            }
-            var target = named is not null ? null : replyToReceiptId is { } reply
-                ? _receipts.GetValueOrDefault(reply) : _focus.GetValueOrDefault(subject.ActorId);
-            if (text.StartsWith("Volvamos", StringComparison.OrdinalIgnoreCase))
-                return Task.FromResult<TelegramOwlTurn?>(new(turnId, "resumed",
-                    target is null ? new ResumeShopping("Synthetic shared list") : null,
-                    target, [], null));
-            TelegramFamilyIntent intent = text switch
-            {
-                _ when text.Contains("hoy") => new ReadAgenda(date!.Value, false),
-                _ when text.Contains("ensayo") => new CreateSelfAgendaEvent("Ensayo", date!.Value.AddDays(1), new(20, 0)),
-                _ when text.StartsWith("Crea") => new CreateShoppingList(named!),
-                _ when text.StartsWith("Marca") => new PurchaseShoppingProducts(named, ["leche"]),
-                _ when text.Contains("comprar") => new ReadPendingShopping(named),
-                _ when text.Contains("leche") => new AddShoppingProducts(named, [new("leche", "2 litros")]),
-                _ when text.Contains("turrón") => new AddShoppingProducts(named, [new("turrón")]),
-                _ when text.Contains("huevos") => new AddShoppingProducts(named, [new("huevos", "6")]),
-                _ => new AddShoppingProducts(named, [new("pan")]),
-            };
-            Assert.Contains(intent.Kind, allowedIntents);
-            return Task.FromResult<TelegramOwlTurn?>(new(turnId, "proposed", intent, target, [], null));
-        }
+            model.Register(services);
+            services.AddScoped<TelegramFamilyActionPlanning>();
+        }, inference: true, readCapabilities: ["Agenda", "Lists"]);
+        await EnableAgendaActionsAsync(scenario.Answers.Fixture);
+        return scenario;
+    }
 
-        public Task<bool> AcknowledgeAsync(TelegramOwlSubject subject, Guid turnId, Guid receiptId, string outcome,
-            Guid? resourceId, string? resourceName, CancellationToken ct)
-        {
-            Attempts.Add(receiptId);
-            if (_choiceTurns.Contains(turnId) || resourceName is not null && resourceName == RejectName)
-                return Task.FromResult(false);
-            if (_acknowledged.Add(receiptId) && resourceId is { } id && resourceName is not null && outcome is "applied" or "read")
-            {
-                var old = _topics.GetValueOrDefault((subject.ActorId, resourceName));
-                var target = new TelegramOwlTarget(old?.TopicId ?? Guid.NewGuid(), id, resourceName);
-                _topics[(subject.ActorId, resourceName)] = target;
-                _focus[subject.ActorId] = target;
-                _receipts[receiptId] = target;
-            }
-            return Task.FromResult(true);
-        }
+    private static async Task<TelegramAnswerHarness> RecoverAsync(TelegramAnswerHarness previous)
+    {
+        var f = previous.Fixture;
+        await using var scope = f.Services.CreateAsyncScope();
+        var stream = scope.ServiceProvider.GetRequiredService<TelegramStreamStore>();
+        var next = (await stream.AcquireAsync(TelegramDatabaseFixture.BotId, f.Process.Id, default))!;
+        Assert.True(next.Epoch > previous.Lease.Epoch);
+        f.Stream.Snapshot = new(true, next.Epoch);
+        var successor = new TelegramAnswerHarness(f, next);
+        await successor.Process([]);
+        await scope.ServiceProvider.GetRequiredService<TelegramReceiverRecovery>()
+            .RevalidateAsync(TelegramDatabaseFixture.BotId, next.OwnerId, next.Epoch, default);
+        return successor;
     }
 }
