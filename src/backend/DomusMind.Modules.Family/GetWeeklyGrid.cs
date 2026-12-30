@@ -122,8 +122,10 @@ internal static class GetWeeklyGrid
             var coordinators = family.Members.Where(m => !m.Role.Equals(MemberRole.Pet)).ToList();
             var rowIds = coordinators.Select(m => m.Id.Value).ToHashSet();
             var memberIds = family.Members.Select(m => m.Id.Value).ToList();
-            var externalEntries = await _externalEntries.GetEntriesAsync(memberIds, weekStart, weekEnd, cancellationToken);
+            // One more day on each side, because an instant can fall on another day in the household's time zone.
+            var externalEntries = await _externalEntries.GetEntriesAsync(memberIds, weekStart.AddDays(-1), weekEnd.AddDays(1), cancellationToken);
             var externalEntriesByMember = externalEntries
+                .Select(e => (e.MemberId, Entry: e, Times: ExternalEntryTimes.For(e.StartsAtUtc, e.EndsAtUtc, e.IsAllDay, family.TimeZoneId)))
                 .GroupBy(e => e.MemberId)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
@@ -272,31 +274,18 @@ internal static class GetWeeklyGrid
                                 .ToList();
 
                             var memberExternalEvents = memberExternalEntries
-                                .Where(entry =>
+                                .Where(e => e.Times.Covers(day))
+                                .OrderBy(e => e.Entry.StartsAtUtc)
+                                .Select(e =>
                                 {
-                                    var startDate = DateOnly.FromDateTime(entry.StartsAtUtc);
-                                    var endDate = DateOnly.FromDateTime(entry.EndsAtUtc ?? entry.StartsAtUtc);
-                                    return startDate <= day && endDate >= day;
-                                })
-                                .OrderBy(entry => entry.StartsAtUtc)
-                                .Select(entry =>
-                                {
-                                    var date = day.ToString("yyyy-MM-dd");
-                                    var time = entry.IsAllDay ? null : entry.StartsAtUtc.ToString("HH:mm");
-                                    var endDate = entry.EndsAtUtc.HasValue
-                                        ? DateOnly.FromDateTime(entry.EndsAtUtc.Value).ToString("yyyy-MM-dd")
-                                        : null;
-                                    var endTime = entry.IsAllDay || !entry.EndsAtUtc.HasValue
-                                        ? null
-                                        : entry.EndsAtUtc.Value.ToString("HH:mm");
-
+                                    var (_, entry, times) = e;
                                     return new WeeklyGridEventItem(
                                         entry.Id,
                                         entry.Title,
-                                        date,
-                                        time,
-                                        endDate,
-                                        endTime,
+                                        day.ToString("yyyy-MM-dd"),
+                                        times.Time?.ToString("HH:mm"),
+                                        times.EndDate?.ToString("yyyy-MM-dd"),
+                                        times.EndTime?.ToString("HH:mm"),
                                         entry.Status,
                                         "#64748B",
                                         [],
