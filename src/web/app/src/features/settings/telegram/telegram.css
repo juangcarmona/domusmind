@@ -9,6 +9,7 @@
 .telegram-controls { border: 0; padding: 0; min-width: 0; }
 .telegram-steps { padding-left: var(--lh-space-6); margin: 0; }
 .telegram-steps > li { padding: var(--lh-space-4) 0; border-bottom: 1px solid var(--lh-border); }
+.telegram-steps > li:last-child { border-bottom: 0; padding-bottom: 0; }
 .telegram-form { display: grid; gap: var(--lh-space-3); margin-block: var(--lh-space-4); }
 .telegram-settings fieldset { min-width: 0; border-color: var(--lh-border); }
 .telegram-settings input, .telegram-settings select { width: 100%; box-sizing: border-box; background: var(--lh-surface); color: var(--lh-text); border: 1px solid var(--lh-border-strong); border-radius: var(--lh-radius-control); padding: var(--lh-space-2); }
