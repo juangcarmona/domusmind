@@ -124,3 +124,69 @@ test("Family settings holds what affects everyone, and only the operator finds A
   await page.goto("/administration");
   await expect(page).toHaveURL(/\/agenda/);
 });
+
+test("Gmail connects a second mailbox through consent and disconnects it independently", async ({ page }) => {
+  await openHousehold(page);
+  const primary = { connectionId: randomUUID(), address: "primary@example.test" };
+  const secondary = { connectionId: randomUUID(), address: "secondary@example.test" };
+  const callback = "/settings/oauth/gmail/callback";
+  let mailboxes = [primary];
+  let completions = 0;
+  await page.route("**/api/personal/gmail/connections**", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.pathname.endsWith("/auth-url")) {
+      expect(url.searchParams.get("redirectUri")).toBe(url.origin + callback);
+      await route.fulfill({ json: { authorizationUrl: url.origin + callback + "?code=fixture-code&state=fixture-state" } });
+    } else if (request.method() === "POST") {
+      expect(request.postDataJSON()).toEqual({
+        authorizationCode: "fixture-code", state: "fixture-state", redirectUri: url.origin + callback,
+      });
+      completions++;
+      mailboxes = [...mailboxes, secondary];
+      await route.fulfill({ json: secondary });
+    } else if (request.method() === "DELETE") {
+      expect(url.pathname.endsWith("/" + secondary.connectionId)).toBe(true);
+      mailboxes = [primary];
+      await route.fulfill({ status: 204 });
+    } else {
+      await route.fulfill({ json: mailboxes });
+    }
+  });
+
+  await page.goto("/settings");
+  await expect(page.getByText(primary.address, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Connect an account" }).click();
+  await expect(page.getByText(secondary.address, { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(callback + "$"));
+  expect(completions).toBe(1);
+
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByText(secondary.address, { exact: true }).locator("..").getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.getByText(secondary.address, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(primary.address, { exact: true })).toBeVisible();
+});
+
+test("a private Mail chat opens Gmail sources and keeps other URLs inert", async ({ page }) => {
+  await openHousehold(page);
+  const agentId = randomUUID();
+  const url = "https://mail.google.com/mail/u/0/#all/insurance";
+  await page.route(`**/api/agents/personal/${agentId}/chat`, route => route.fulfill({
+    json: {
+      agentId, revision: randomUUID(), name: "Mail test", purpose: "Review Gmail", tools: ["search_gmail"],
+      state: "running", canConfirm: false, canSend: true, canSetAvailability: true, disclosedToManagers: false,
+      turns: [{
+        id: randomUUID(), question: "Did Gema reply?", status: "completed",
+        answer: `She replied. [Open the Gmail thread](${url}). [Other source](https://elsewhere.example.test/).`,
+      }],
+    },
+  }));
+
+  await page.goto(`/chats/personal/${agentId}`);
+  const answer = page.getByRole("log");
+  const source = answer.getByRole("link", { name: "Open the Gmail thread" });
+  await expect(source).toHaveAttribute("href", url);
+  await expect(source).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(answer.getByText("Other source")).toBeVisible();
+  await expect(answer.getByRole("link", { name: "Other source" })).toHaveCount(0);
+});
