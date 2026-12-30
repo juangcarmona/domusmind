@@ -2,16 +2,14 @@ using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
-public sealed class TelegramPairingInvalidator(DomusMindDbContext db, IOptions<TelegramOptions>? options = null) : ITelegramPairingInvalidator
+public sealed class TelegramPairingInvalidator(DomusMindDbContext db) : ITelegramPairingInvalidator
 {
     public async Task PauseAsync(Guid pairingId, string reason, CancellationToken ct)
     {
-        if (options?.Value.RecoverVerifiedAudienceAfterRestart == true
-            && reason is "transport_unavailable" or "stream_unverified")
+        if (reason is "transport_unavailable" or "stream_unverified")
         {
             await db.Set<TelegramPairingRecord>().Where(x => x.Id == pairingId && x.State == "Verified"
                     && x.AttestedAtUtc != null)

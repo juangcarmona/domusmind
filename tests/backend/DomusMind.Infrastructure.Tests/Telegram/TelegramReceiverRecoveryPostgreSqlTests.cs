@@ -98,9 +98,9 @@ public sealed class TelegramReceiverRecoveryPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task ConflictsDisabledRecoveryAndFutureEvidenceRemainBlocked()
+    public async Task ConflictsAndFutureEvidenceRemainBlocked()
     {
-        foreach (var mode in new[] { "fault", "disabled", "future" })
+        foreach (var mode in new[] { "fault", "future" })
         {
             await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
             await TelegramAnswerHarness.CreateAsync(f);
@@ -116,10 +116,9 @@ public sealed class TelegramReceiverRecoveryPostgreSqlTests
                 await clockSkew.Set<TelegramStreamRecord>().ExecuteUpdateAsync(s =>
                     s.SetProperty(x => x.LastPollAtUtc, f.Clock.Now.UtcDateTime.AddMinutes(10)));
             }
-            f.Clock.Now = f.Clock.Now.AddSeconds(mode == "stale" ? 121 : 61);
+            f.Clock.Now = f.Clock.Now.AddSeconds(61);
             await using var db = f.Open();
-            var store = new TelegramStreamStore(db, f.Clock, Options.Create(new TelegramOptions
-                { RecoverVerifiedAudienceAfterRestart = mode != "disabled" }));
+            var store = new TelegramStreamStore(db, f.Clock);
             Assert.NotNull(await store.AcquireAsync(TelegramDatabaseFixture.BotId, Guid.NewGuid(), default));
             db.ChangeTracker.Clear();
             Assert.Equal("Paused", (await db.Set<TelegramPairingRecord>().SingleAsync()).State);
@@ -165,7 +164,7 @@ public sealed class TelegramReceiverRecoveryPostgreSqlTests
     public async Task HostedWorkerDrainsFullBatchBeforeRestoringAudienceAfterRestart()
     {
         var updates = new RecoveryPolling();
-        await using var f = await TelegramDatabaseFixture.CreateAsync(updates, recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(updates);
         var harness = await TelegramAnswerHarness.CreateAsync(f);
         await harness.Mention("@fixture_bot ¿Qué toca hoy?");
         using var old = new TelegramIngressWorker(f.Services.GetRequiredService<IServiceScopeFactory>(), f.Clock,
@@ -215,8 +214,7 @@ public sealed class TelegramReceiverRecoveryPostgreSqlTests
     private static async Task<TelegramStreamRecord?> Acquire(TelegramDatabaseFixture f, Guid owner)
     {
         await using var db = f.Open();
-        return await new TelegramStreamStore(db, f.Clock, Options.Create(new TelegramOptions
-            { RecoverVerifiedAudienceAfterRestart = true })).AcquireAsync(TelegramDatabaseFixture.BotId, owner, default);
+        return await new TelegramStreamStore(db, f.Clock).AcquireAsync(TelegramDatabaseFixture.BotId, owner, default);
     }
 
     private static async Task PollAndRecover(TelegramDatabaseFixture f, TelegramStreamRecord lease)

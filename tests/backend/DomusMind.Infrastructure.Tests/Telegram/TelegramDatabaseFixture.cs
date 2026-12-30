@@ -76,7 +76,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     }
 
     public static async Task<TelegramDatabaseFixture> CreateAsync(ITelegramUpdates? workerUpdates = null,
-        Action<IServiceCollection>? configure = null, bool recoverAfterRestart = false, Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor = null, bool withHomes = false)
+        Action<IServiceCollection>? configure = null, Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor = null, bool withHomes = false)
     {
         var fixture = new TelegramDatabaseFixture(
             await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!), interceptor);
@@ -134,8 +134,6 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddScoped<TelegramStreamStore>();
         services.AddScoped<ITelegramAgendaSettingsFence, TelegramAgendaSettingsFence>();
         services.AddScoped<TelegramReceiverRecovery>();
-        services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new TelegramOptions
-            { RecoverVerifiedAudienceAfterRestart = recoverAfterRestart }));
         services.AddScoped<TelegramUpdateProcessor>();
         services.AddScoped<TelegramExecutionFinalizer>();
         services.AddScoped<TelegramConversationTools>();

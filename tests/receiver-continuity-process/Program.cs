@@ -40,7 +40,7 @@ var owner = Guid.Parse(args[1]);
 var connectionString = Environment.GetEnvironmentVariable("RECEIVER_PROBE_DB") ?? throw new InvalidOperationException("Missing isolated DB.");
 var options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(connectionString).Options;
 await using var db = new DomusMindDbContext(options);
-var store = new TelegramStreamStore(db, clock, Options.Create(new TelegramOptions { RecoverVerifiedAudienceAfterRestart = true }));
+var store = new TelegramStreamStore(db, clock);
 if (args[0] == "acquire")
 {
     var lease = await store.AcquireAsync(TelegramDatabaseFixture.BotId, owner, default);

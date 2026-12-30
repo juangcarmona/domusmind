@@ -2,11 +2,10 @@ using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
-public sealed class TelegramStreamStore(DomusMindDbContext db, TimeProvider clock, IOptions<TelegramOptions>? options = null) : ITelegramStreamEvidence
+public sealed class TelegramStreamStore(DomusMindDbContext db, TimeProvider clock) : ITelegramStreamEvidence
 {
     public async Task<TelegramStreamEvidence> ReadAsync(long botId, CancellationToken ct)
     {
@@ -29,7 +28,7 @@ public sealed class TelegramStreamStore(DomusMindDbContext db, TimeProvider cloc
         if (stream.OwnerId != owner || stream.LeaseExpiresAtUtc <= now)
         {
             var previousEpoch = stream.Epoch;
-            var recover = options?.Value.RecoverVerifiedAudienceAfterRestart == true && stream.Epoch > 0
+            var recover = stream.Epoch > 0
                 && stream.NextOffset >= 0 && (stream.LastPollAtUtc is null || stream.LastPollAtUtc <= now)
                 && (stream.IsContinuous && stream.Fault is null
                     || stream.Fault == "receiver_restarted" || stream.Fault == "receiver_unavailable"
@@ -87,8 +86,7 @@ public sealed class TelegramStreamStore(DomusMindDbContext db, TimeProvider cloc
         var stream = await LockAsync(botId, ct);
         if (stream.OwnerId != owner || stream.Epoch != epoch) return;
         stream.IsContinuous = false; stream.Fault = reason;
-        if (options?.Value.RecoverVerifiedAudienceAfterRestart == true
-            && reason is "receiver_unavailable" or "receiver_lease_lost")
+        if (reason is "receiver_unavailable" or "receiver_lease_lost")
             await db.Set<TelegramPairingRecord>().Where(x => x.BotId == botId && x.State == "Verified"
                     && x.AttestedAtUtc != null && x.EvidenceEpoch == epoch)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "RecoveryPending")
