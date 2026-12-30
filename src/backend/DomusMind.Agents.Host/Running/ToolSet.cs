@@ -230,13 +230,16 @@ internal static class ToolSet
         {
             var body = p.Text.Length <= MaxPassageText ? p.Text : p.Text[..MaxPassageText] + "...";
             var citation = p.DocumentTitle is { } title
-                ? $"{title.ReplaceLineEndings(" ")}, {p.Place}"
+                ? $"{EscapeLinkTitle(title)}, {p.Place}"
                 : $"{p.SourceId} {p.Version}, {p.Place}";
             text.AppendLine(p.DocumentUrl is { } url ? $"- [{citation}]({url}) {body}" : $"- [{citation}] {body}");
         }
 
         return text.ToString().TrimEnd();
     }
+
+    private static string EscapeLinkTitle(string title) =>
+        title.ReplaceLineEndings(" ").Replace(@"\", @"\\").Replace("[", @"\[").Replace("]", @"\]");
 
     private static string AgendaText(ToolCall<AgendaReadToolResponse> call)
     {
