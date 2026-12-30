@@ -2,18 +2,18 @@ using DomusMind.Modules.Platform.Contracts;
 
 namespace DomusMind.Modules.Platform.Triggers;
 
-/// <summary>
-/// The default sink: it sends one publication to every registered <see cref="IPublicationChannel"/>. Channels are idempotent on the
-/// delivery key, so sending again after a partial failure writes nothing twice. The result is the worst outcome: uncertain if any
-/// channel is uncertain, otherwise failed if any failed. With no channel nothing is sent and the occurrence says so. A channel is
-/// added by registering it; none widens the audience.
+/// <summary>Dispatches to the approved destination. Private publications retain the existing fan-out.
+/// A family group must resolve to one channel, so a registration error cannot send twice.
 /// </summary>
 internal sealed class ChannelPublicationSink(IEnumerable<IPublicationChannel> channels) : IPublicationSink
 {
     public async Task<DeliveryReport> SendAsync(Guid householdId, string deliveryKey, string text, PublicationAudience audience, CancellationToken cancellationToken)
     {
+        var selected = ChannelsFor(audience);
+        if (IsAmbiguous(audience, selected)) return new DeliveryReport(DeliveryOutcome.Failed, "ambiguous_channel");
+
         var reports = new List<DeliveryReport>();
-        foreach (var channel in channels)
+        foreach (var channel in selected)
         {
             try
             {
@@ -34,10 +34,19 @@ internal sealed class ChannelPublicationSink(IEnumerable<IPublicationChannel> ch
 
     public async Task<DeliveryCheck> CheckAsync(Guid householdId, string deliveryKey, PublicationAudience audience, CancellationToken cancellationToken)
     {
+        var selected = ChannelsFor(audience);
+        if (IsAmbiguous(audience, selected)) return DeliveryCheck.Unknown;
+
         var answers = new List<DeliveryCheck>();
-        foreach (var channel in channels) answers.Add(await channel.CheckAsync(householdId, deliveryKey, audience, cancellationToken));
+        foreach (var channel in selected) answers.Add(await channel.CheckAsync(householdId, deliveryKey, audience, cancellationToken));
         if (answers.Count == 0) return DeliveryCheck.NotDelivered;
         if (answers.Contains(DeliveryCheck.Unknown)) return DeliveryCheck.Unknown;
         return answers.All(a => a == DeliveryCheck.Delivered) ? DeliveryCheck.Delivered : DeliveryCheck.NotDelivered;
     }
+
+    private IPublicationChannel[] ChannelsFor(PublicationAudience audience) =>
+        channels.Where(channel => channel.Destination == audience.Destination).ToArray();
+
+    private static bool IsAmbiguous(PublicationAudience audience, IPublicationChannel[] selected) =>
+        audience.Destination != PublicationDestination.Private && selected.Length > 1;
 }

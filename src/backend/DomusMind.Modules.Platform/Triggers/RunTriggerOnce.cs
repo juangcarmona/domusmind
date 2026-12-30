@@ -37,7 +37,7 @@ internal static class RunTriggerOnce
             await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
             {
                 var trigger = await TriggerStore.LockTriggerAsync(db, new TriggerId(command.Id), cancellationToken);
-                if (trigger is null || trigger.HouseholdId != caller.HouseholdId || trigger.IsRemoved) return CallResult<StartedOccurrence>.Failed(CallStatus.NotFound);
+                if (trigger is null || trigger.Job == TriggerJobs.RecurringAgenda || trigger.HouseholdId != caller.HouseholdId || trigger.IsRemoved) return CallResult<StartedOccurrence>.Failed(CallStatus.NotFound);
                 if (await TriggerStore.HasActiveAsync(db, trigger.Id, cancellationToken)) return CallResult<StartedOccurrence>.Failed(CallStatus.Conflict);
 
                 var now = clock.GetUtcNow();

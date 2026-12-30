@@ -40,7 +40,7 @@ internal static class RetryOccurrence
             await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
             {
                 var trigger = await TriggerStore.LockTriggerAsync(db, original.TriggerId, cancellationToken);
-                if (trigger is null || trigger.IsRemoved) return CallResult<StartedOccurrence>.Failed(CallStatus.NotFound);
+                if (trigger is null || trigger.Job == TriggerJobs.RecurringAgenda || trigger.IsRemoved) return CallResult<StartedOccurrence>.Failed(CallStatus.NotFound);
                 if (await db.TriggerOccurrences.AsNoTracking().SingleOrDefaultAsync(o => o.TriggerId == trigger.Id && o.Key == key, cancellationToken) is { } existing)
                     return CallResult<StartedOccurrence>.Ok(new StartedOccurrence(existing.Id.Value));
                 var current = await db.TriggerOccurrences.AsNoTracking().SingleAsync(o => o.Id == original.Id, cancellationToken);

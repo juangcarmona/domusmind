@@ -31,8 +31,11 @@ internal static class ApplicationLauncher
             // A cleanup-only reservation prevents a later start even if the original claim never reached Root.
             journal.Reserve(new string('0', 64), m.Generation);
             if (journal.ReadIntent()?.Generation != m.Generation) return;
+            var refused = ApplicationRecords.Intent(config, m.ExecutionId) is null;
+            if (refused && !ApplicationRecords.RefusedBeforeEffect(journal))
+                journal.Append(m.Generation, ExecutionStage.Refused, DateTimeOffset.UtcNow, processStopped: true);
             var receipt = await ApplicationRecords.RecoverAsync(config, m.ExecutionId, ct);
-            await Reply(channel, m with { Kind = "recovered", ProcessStopped = true, State = "Unknown", Body = receipt is null
+            await Reply(channel, m with { Kind = "recovered", ProcessStopped = true, State = refused ? "Refused" : "Unknown", Body = receipt is null
                 ? null : JsonSerializer.Serialize(receipt, RepositoryApplicationJson.Default.RepositoryApplicationReceipt) }, ct);
             return;
         }
@@ -75,8 +78,12 @@ internal static class ApplicationLauncher
             if (!Guid.TryParseExact(Path.GetFileName(directory), "N", out var id)) return true;
             if (id == except) continue;
             var intent = ApplicationRecords.Intent(config, id);
-            // A reservation with missing intent cannot prove which target it may have touched.
-            if (intent is null) return true;
+            if (intent is null)
+            {
+                using var journal = ExecutionJournal.Open(root, id);
+                if (ApplicationRecords.RefusedBeforeEffect(journal)) continue;
+                return true;
+            }
             if (intent.Target.TargetId == target.TargetId && intent.Target.Revision == target.Revision
                 && ApplicationRecords.Receipt(config, id) is not { Outcome: "applied" or "refused", OperationFinished: true }) return true;
         }

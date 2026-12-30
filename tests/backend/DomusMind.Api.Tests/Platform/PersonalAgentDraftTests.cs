@@ -25,6 +25,64 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
     private const string Route = "/api/agents/personal-drafts";
 
     [Fact]
+    public async Task An_owner_can_keep_the_type_name_and_set_independent_instructions_for_two_agents()
+    {
+        await using var host = await StartAsync(new Roster());
+        var owner = AgentApiHost.Brian;
+        using var first = await SendAsync(host, HttpMethod.Post, Route, owner,
+            new { agentType = "elephant", purpose = "Help me manage the Agenda." });
+        first.StatusCode.Should().Be(HttpStatusCode.Created);
+        using var second = await SendAsync(host, HttpMethod.Post, Route, owner,
+            new { agentType = "elephant", name = "Morning briefing", purpose = "Describe what each person has today." });
+        second.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var catalog = await ListAsync(host, owner);
+        catalog.Types!.Single(type => type.Id == "elephant").Tools.Should().Equal(ToolNames.ReadAgenda);
+        var definitions = catalog.Drafts;
+        definitions.Should().Contain(draft => draft.Name == "Elephant" && draft.Purpose == "Help me manage the Agenda.");
+        definitions.Should().Contain(draft => draft.Name == "Morning briefing" && draft.Purpose == "Describe what each person has today.");
+        definitions.Select(draft => draft.Id).Distinct().Should().HaveCount(2);
+        (await ListAsync(host, AgentApiHost.Alice)).Drafts.Should().BeEmpty();
+
+        var coordination = definitions.Single(draft => draft.Name == "Elephant");
+        using var edit = await SendAsync(host, HttpMethod.Put, $"{Route}/{coordination.Id}", owner,
+            new { agentType = "elephant", purpose = "Help me check my schedule.", revision = coordination.Revision });
+        edit.EnsureSuccessStatusCode();
+        var revised = (await ListAsync(host, owner)).Drafts;
+        revised.Single(draft => draft.Id == coordination.Id).Purpose.Should().Be("Help me check my schedule.");
+        revised.Single(draft => draft.Name == "Morning briefing").Purpose.Should().Be("Describe what each person has today.");
+
+        using var unsupported = await SendAsync(host, HttpMethod.Post, Route, owner,
+            new { agentType = "unavailable-type", name = "Unknown", purpose = "Synthetic request." });
+        unsupported.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task A_typed_agenda_agent_claims_only_its_tool_and_losing_owner_access_revokes_it()
+    {
+        var roster = new Roster();
+        await using var host = await StartAsync(roster);
+        using var response = await SendAsync(host, HttpMethod.Post, Route, AgentApiHost.Brian,
+            new { agentType = "elephant", purpose = "Read my Agenda." });
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var draft = (await response.Content.ReadFromJsonAsync<PersonalAgentDraftView>())!;
+        var work = await EnqueuePersonalAsync(host, draft, active: true);
+
+        var claim = await host.ClaimAsync();
+        claim!.Item.Id.Should().Be(work.Value);
+        claim.AllowedTools.Should().Equal(ToolNames.ReadAgenda);
+
+        await using var scope = host.Services.CreateAsyncScope();
+        var authority = scope.ServiceProvider.GetRequiredService<IAgentAuthority>();
+        var subject = new WorkTokenSubject(work.Value, claim.Item.Generation);
+        var live = await authority.DeriveAsync(subject, CancellationToken.None);
+        live.Principal!.Tools.Should().Equal(ToolNames.ReadAgenda);
+
+        roster.BrianLinked = false;
+        (await authority.DeriveAsync(subject, CancellationToken.None)).Refusal.Should().Be(AgentRefusal.Forbidden);
+    }
+
+    [Fact]
     public async Task Browser_mutation_requires_the_same_origin_antiforgery_token()
     {
         await using var host = await StartAsync(new Roster(), bff: true);

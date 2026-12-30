@@ -5,11 +5,12 @@ using DomusMind.Node.Execution;
 using DomusMind.Node.Identity;
 using DomusMind.Node.Policy;
 using DomusMind.Node.Protocol;
+using Microsoft.Extensions.Logging;
 
 namespace DomusMind.Node.Polling;
 
 [SupportedOSPlatform("linux")]
-internal sealed class RepositoryAttempt(NodeConfig config, ExecutionCoreClient core, TimeProvider clock)
+internal sealed class RepositoryAttempt(NodeConfig config, ExecutionCoreClient core, TimeProvider clock, ILogger logger)
 {
     internal async Task RunAsync(RepositoryPreparationOffer preparation, CancellationToken ct)
     {
@@ -79,6 +80,7 @@ internal sealed class RepositoryAttempt(NodeConfig config, ExecutionCoreClient c
                     case "finished":
                     case "refused":
                         if (message.ProcessStopped != true) throw new IOException("Preparation stop is unconfirmed.");
+                        ExecutionFailure.Record(logger, offer.ExecutionId, message);
                         pulsing.Cancel(); if (pulse is not null) await pulse;
                         await launcher.DisposeAsync(); launcher = null;
                         using (var finish = CancellationTokenSource.CreateLinkedTokenSource(ct))
@@ -88,7 +90,7 @@ internal sealed class RepositoryAttempt(NodeConfig config, ExecutionCoreClient c
                             var attached = captured is { } data && (await core.RepositoryArtifactAsync(offer.ExecutionId,
                                 new(offer.Generation, data.Hash, data.Artifact), finish.Token)).ReceiptAttached;
                             var stage = message.State switch { "Succeeded" when attached && Allowed() => ExecutionStage.Succeeded,
-                                "Failed" => ExecutionStage.Failed, "Cancelled" => ExecutionStage.Cancelled, _ => ExecutionStage.Unknown };
+                                "Failed" or "Refused" => ExecutionStage.Failed, "Cancelled" => ExecutionStage.Cancelled, _ => ExecutionStage.Unknown };
                             await progress.AppendAsync(stage, true, finish.Token);
                             if (stage == ExecutionStage.Succeeded && captured is { } retained)
                                 await RepositoryArtifacts.AcknowledgeAsync(config, offer.ExecutionId, offer.Generation, retained.Hash, finish.Token);

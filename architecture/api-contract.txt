@@ -272,6 +272,12 @@ POST /api/agent/work/{id}/telegram-tools -> 409:
 POST /api/agent/work/{id}/telegram-tools -> 429:
 GET /api/agents -> 200: FamilyAgentModel[]
 GET /api/agents -> 403: ProblemDetails
+POST /api/agents/assignments/preview body application/json: RecurringAssignmentPreviewRequest
+POST /api/agents/assignments/preview -> 200: RecurringAssignmentPreview
+POST /api/agents/assignments/preview -> 400:
+POST /api/agents/assignments/preview -> 403:
+POST /api/agents/assignments/preview -> 404:
+POST /api/agents/assignments/preview -> 409:
 GET /api/agents/personal-drafts -> 200: PersonalAgentDraftList
 GET /api/agents/personal-drafts -> 503:
 POST /api/agents/personal-drafts body application/json: SavePersonalAgentDraft
@@ -322,6 +328,12 @@ POST /api/agents/personal/{id}/confirmation -> 204:
 POST /api/agents/personal/{id}/confirmation -> 403: ProblemDetails
 POST /api/agents/personal/{id}/confirmation -> 404: ProblemDetails
 POST /api/agents/personal/{id}/confirmation -> 503:
+PUT /api/agents/{id}/name path id: string
+PUT /api/agents/{id}/name body application/json: RenameFamilyAgent
+PUT /api/agents/{id}/name -> 204:
+PUT /api/agents/{id}/name -> 400:
+PUT /api/agents/{id}/name -> 403:
+PUT /api/agents/{id}/name -> 404:
 POST /api/auth/change-password body application/json: ChangePasswordRequest
 POST /api/auth/change-password body text/json: ChangePasswordRequest
 POST /api/auth/change-password body application/*+json: ChangePasswordRequest
@@ -772,6 +784,17 @@ PUT /api/families/{familyId}/settings/time-zone body application/json: ConfirmFa
 PUT /api/families/{familyId}/settings/time-zone -> 200:
 GET /api/families/{familyId}/telegram path familyId: string(uuid)
 GET /api/families/{familyId}/telegram -> 200: TelegramIntegrationStatus
+GET /api/families/{familyId}/telegram/assistance path familyId: string(uuid)
+GET /api/families/{familyId}/telegram/assistance -> 200: TelegramAssistance
+GET /api/families/{familyId}/telegram/assistance -> 401:
+GET /api/families/{familyId}/telegram/assistance -> 403:
+PUT /api/families/{familyId}/telegram/assistance path familyId: string(uuid)
+PUT /api/families/{familyId}/telegram/assistance body application/json: SetTelegramAssistanceRequest
+PUT /api/families/{familyId}/telegram/assistance -> 200: TelegramMutationResult
+PUT /api/families/{familyId}/telegram/assistance -> 401:
+PUT /api/families/{familyId}/telegram/assistance -> 403:
+PUT /api/families/{familyId}/telegram/assistance -> 409:
+PUT /api/families/{familyId}/telegram/assistance -> 503:
 PUT /api/families/{familyId}/telegram/audience path familyId: string(uuid)
 PUT /api/families/{familyId}/telegram/audience body application/json: AttestTelegramAudienceRequest
 PUT /api/families/{familyId}/telegram/audience body text/json: AttestTelegramAudienceRequest
@@ -2040,7 +2063,9 @@ ExternalCalendarSelectionRequest.colorHex?: string
 ExternalCalendarSelectionRequest.isSelected: boolean
 FailWorkRequest.code?: string
 FailWorkRequest.retryable: boolean
+FamilyAgentModel.canRename: boolean
 FamilyAgentModel.delegates?: string[]
+FamilyAgentModel.displayName?: string
 FamilyAgentModel.enabled: boolean
 FamilyAgentModel.id?: string
 FamilyAgentModel.tools?: string[]
@@ -2546,9 +2571,12 @@ PersonalAgentChatView.portrait?: string
 PersonalAgentChatView.purpose?: string
 PersonalAgentChatView.revision: string(uuid)
 PersonalAgentChatView.state?: string
+PersonalAgentChatView.tools?: string[]
 PersonalAgentChatView.turns?: PersonalAgentTurn[]
 PersonalAgentDraftList.child: boolean
 PersonalAgentDraftList.drafts?: PersonalAgentDraftView[]
+PersonalAgentDraftList.types?: PersonalAgentTypeView[]
+PersonalAgentDraftView.agentType?: string
 PersonalAgentDraftView.canEdit: boolean
 PersonalAgentDraftView.confirmed: boolean
 PersonalAgentDraftView.id: string(uuid)
@@ -2562,6 +2590,10 @@ PersonalAgentTurn.answer?: string
 PersonalAgentTurn.id: string(uuid)
 PersonalAgentTurn.question?: string
 PersonalAgentTurn.status?: string
+PersonalAgentTypeView.id?: string
+PersonalAgentTypeView.instructions?: string
+PersonalAgentTypeView.name?: string
+PersonalAgentTypeView.tools?: string[]
 PlanReminder.atItsOwnTime: boolean
 PlanReminder.minutesBefore: integer(int32)
 PreviewOccurrence.dueAt?: string(date-time)
@@ -2603,6 +2635,27 @@ RecordMemoryRequest.body?: string
 RecordMemoryRequest.expiresAt: string(date-time)
 RecordMemoryRequest.source: MemorySourceRef
 RecordMemoryRequest.type?: string
+RecurringAssignmentPreview.agent?: string
+RecurringAssignmentPreview.agentName?: string
+RecurringAssignmentPreview.conversation?: string
+RecurringAssignmentPreview.destination?: string
+RecurringAssignmentPreview.next?: RecurringAssignmentSlot[]
+RecurringAssignmentPreview.prompt?: string
+RecurringAssignmentPreview.recipients?: string[]
+RecurringAssignmentPreview.schedule?: RecurringScheduleRule[]
+RecurringAssignmentPreview.sources?: string[]
+RecurringAssignmentPreview.timeZoneId?: string
+RecurringAssignmentPreviewRequest.agent?: string
+RecurringAssignmentPreviewRequest.destination?: string
+RecurringAssignmentPreviewRequest.prompt?: string
+RecurringAssignmentPreviewRequest.schedule?: RecurringScheduleRule[]
+RecurringAssignmentPreviewRequest.sources?: string[]
+RecurringAssignmentPreviewRequest.timeZoneId?: string
+RecurringAssignmentSlot.dueAt?: string(date-time)
+RecurringAssignmentSlot.localDate: string(date)
+RecurringAssignmentSlot.skipped?: string
+RecurringScheduleRule.atLocal?: string
+RecurringScheduleRule.days?: DayOfWeek[]
 RefreshDocumentIndexRequest.fileRevision: integer(int32)
 RefreshTokenRequest.refreshToken?: string
 RefreshTokenResponse.accessToken?: string
@@ -2637,6 +2690,7 @@ RemoveReminderResponse.calendarEventId: string(uuid)
 RemoveReminderResponse.minutesBefore: integer(int32)
 RemoveSecondaryOwnerResponse.memberId: string(uuid)
 RemoveSecondaryOwnerResponse.responsibilityDomainId: string(uuid)
+RenameFamilyAgent.displayName?: string
 RenameListRequest.name?: string
 RenameListResponse.listId: string(uuid)
 RenameListResponse.name?: string
@@ -2846,6 +2900,7 @@ RoutineListItem.targetMemberIds?: string(uuid)[]
 RoutineListItem.time?: string(time)
 RoutineListResponse.routines?: RoutineListItem[]
 SavePersonalAgentDraft.acknowledgedChildDisclosure: boolean
+SavePersonalAgentDraft.agentType?: string
 SavePersonalAgentDraft.name?: string
 SavePersonalAgentDraft.portrait?: string
 SavePersonalAgentDraft.purpose?: string
@@ -2929,6 +2984,10 @@ SetItemTemporalResponse.reminder?: string(date-time)
 SetItemTemporalResponse.repeat?: string
 SetItemTemporalResponse.updatedAtUtc: string(date-time)
 SetReminderRequest.atItsOwnTime: boolean
+SetTelegramAssistanceRequest.allow: boolean
+SetTelegramAssistanceRequest.disclosureRevision?: string
+SetTelegramAssistanceRequest.pairingGeneration: integer(int64)
+SetTelegramAssistanceRequest.pairingId: string(uuid)
 SetupStatusResponse.isInitialized: boolean
 ShoppingPendingToolItem.list?: string
 ShoppingPendingToolItem.name?: string
@@ -3002,6 +3061,11 @@ SyncMemberExternalCalendarConnectionsResponse.skippedConnectionCount: integer(in
 SyncMemberExternalCalendarConnectionsResponse.status?: string
 TaskDetails.areaId?: string(uuid)
 TaskDetails.description?: string
+TelegramAssistance.allowed: boolean
+TelegramAssistance.disclosureRevision?: string
+TelegramAssistance.models?: TelegramProviderDisclosure[]
+TelegramAssistance.reason?: string
+TelegramAssistance.timeZone?: string
 TelegramBindingModel.id: string(uuid)
 TelegramBindingModel.isOwn: boolean
 TelegramBindingModel.personId: string(uuid)
@@ -3105,16 +3169,12 @@ TelegramReadGrantModel.resourceIds?: string(uuid)[]
 TelegramReadSettings.canManage: boolean
 TelegramReadSettings.disclosures: TelegramReadDisclosures
 TelegramReadSettings.grant: TelegramReadGrantModel
-TelegramResourceOption.capabilities?: string[]
-TelegramResourceOption.id: string(uuid)
-TelegramResourceOption.label?: string
 TelegramSetupInfo.botAdministrator?: boolean
 TelegramSetupInfo.botUsername?: string
 TelegramSetupInfo.problem?: string
 TelegramSetupInfo.receiverConnected: boolean
-TelegramSetupInfo.resources?: TelegramResourceOption[]
-TelegramSetupInfo.resourcesTruncated: boolean
 TelegramSetupInfo.suggestedChatId?: string
+TelegramSetupInfo.suggestedChatTitle?: string
 TelegramSharedAgendaSettings.assistantAllowed: boolean
 TelegramSharedAgendaSettings.atLocal?: string
 TelegramSharedAgendaSettings.consentCurrent: boolean

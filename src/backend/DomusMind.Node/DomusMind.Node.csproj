@@ -16,6 +16,7 @@
     <ProjectReference Include="..\DomusMind.Node.Protocol\DomusMind.Node.Protocol.csproj" />
     <ProjectReference Include="..\DomusMind.Node.Execution\DomusMind.Node.Execution.csproj" />
     <InternalsVisibleTo Include="DomusMind.Node.Tests" />
+    <InternalsVisibleTo Include="DomusMind.Api.Tests" />
   </ItemGroup>
 
 </Project>

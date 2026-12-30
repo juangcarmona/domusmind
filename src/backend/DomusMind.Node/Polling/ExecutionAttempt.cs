@@ -5,13 +5,14 @@ using DomusMind.Node.Execution;
 using DomusMind.Node.Identity;
 using DomusMind.Node.Policy;
 using DomusMind.Node.Protocol;
+using Microsoft.Extensions.Logging;
 using DomusMind.Node.Readers;
 
 namespace DomusMind.Node.Polling;
 
 /// <summary>One claimed execution, with original local facts and no relaunch path.</summary>
 [SupportedOSPlatform("linux")]
-internal sealed class ExecutionAttempt(NodeConfig config, ExecutionCoreClient core, ReadingRunner readers, TimeProvider clock)
+internal sealed class ExecutionAttempt(NodeConfig config, ExecutionCoreClient core, ReadingRunner readers, TimeProvider clock, ILogger logger)
 {
     internal async Task RunAsync(NodeExecutionOffer offer, CancellationToken ct)
     {
@@ -135,9 +136,10 @@ internal sealed class ExecutionAttempt(NodeConfig config, ExecutionCoreClient co
     {
         using var bound = CancellationTokenSource.CreateLinkedTokenSource(ct);
         bound.CancelAfter(TimeSpan.FromSeconds(5));
+        ExecutionFailure.Record(logger, offer.ExecutionId, message);
         var stage = message.State switch
         {
-            "Succeeded" => ExecutionStage.Succeeded, "Failed" => ExecutionStage.Failed, "Refused" => ExecutionStage.Refused,
+            "Succeeded" => ExecutionStage.Succeeded, "Failed" => ExecutionStage.Failed, "Refused" => ExecutionStage.Failed,
             "Cancelled" => ExecutionStage.Cancelled, _ => ExecutionStage.Unknown
         };
         if (stage == ExecutionStage.Succeeded)

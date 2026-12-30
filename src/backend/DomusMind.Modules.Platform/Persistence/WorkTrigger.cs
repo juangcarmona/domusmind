@@ -26,6 +26,10 @@ internal sealed class WorkTrigger
     public string SourceModule { get; set; } = string.Empty;
     public string SourceRecordId { get; set; } = string.Empty;
     public TimeOnly AtLocal { get; set; }
+
+    /// <summary>One optional local time per weekday, Sunday first. Null preserves a daily trigger.</summary>
+    public TimeOnly?[]? WeeklyAtLocal { get; set; }
+    public string? Assignment { get; set; }
     public string TimeZoneId { get; set; } = string.Empty;
     public string State { get; set; } = TriggerStates.Disabled;
     public long Revision { get; set; }
@@ -137,6 +141,7 @@ internal static class TriggerStates
 internal static class TriggerJobs
 {
     public const string SourceChangeSummary = "source-change-summary";
+    public const string RecurringAgenda = "recurring-agenda";
     public const string AgendaSource = "agenda";
 
     public static bool IsSupported(string job, string sourceModule) =>

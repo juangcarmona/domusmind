@@ -69,7 +69,8 @@ internal sealed class ApplicationAttempt(NodeConfig config, ExecutionCoreClient 
                 }
                 var attached = receipt is not null && (await core.ApplicationReceiptAsync(offer.ExecutionId, new(offer.Generation, receipt), receiving.Token)).ReceiptAttached;
                 var stage = message.State == "Succeeded" && receipt?.Outcome == "applied" && attached && Allowed() && !authorityLost
-                    ? ExecutionStage.Succeeded : receipt?.Outcome == "refused" ? ExecutionStage.Failed : ExecutionStage.Unknown;
+                    ? ExecutionStage.Succeeded : message.State == "Refused" && receipt is null ? ExecutionStage.Failed
+                    : receipt?.Outcome == "refused" ? ExecutionStage.Failed : ExecutionStage.Unknown;
                 await progress.AppendAsync(stage, true, receiving.Token); completed = true; return;
             }
         }

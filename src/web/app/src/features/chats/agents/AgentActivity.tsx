@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import type { AgentRequest } from "./agentRequestsApi";
 
-export function AgentActivity({ request }: { request: AgentRequest }) {
+export function AgentActivity({ request, agentName }: { request: AgentRequest; agentName?: (id: string) => string }) {
   const { t } = useTranslation("agents");
-  const name = (id: string) => t(`catalog.${id}.name`, { defaultValue: id });
+  const name = agentName ?? ((id: string) => t(`catalog.${id}.name`, { defaultValue: id }));
 
   return <details className="chat-activity" open={request.contributions.length > 0 && !request.answer || undefined}>
     <summary>{t("activity")}</summary>

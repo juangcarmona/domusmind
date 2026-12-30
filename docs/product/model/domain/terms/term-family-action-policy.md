@@ -15,7 +15,7 @@ A household manager's recorded consent that linked members may decide named kind
 
 ## Distinguish From
 
-- Consent to read or publish household information in the group. That consent does not allow changes.
+- Consent to publish the daily summary, which is decided apart.
 - The member's own permission. The policy never lets a member do something they cannot do in DomusMind.
 
 ## Usage

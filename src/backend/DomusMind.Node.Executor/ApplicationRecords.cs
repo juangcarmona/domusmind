@@ -10,6 +10,9 @@ namespace DomusMind.Node.Executor;
 [SupportedOSPlatform("linux")]
 internal static class ApplicationRecords
 {
+    internal static bool RefusedBeforeEffect(ExecutionJournal journal) =>
+        journal.ReadReceipts().LastOrDefault() is { Stage: ExecutionStage.Refused, ProcessStopped: true };
+
     internal static string JournalRoot(LauncherConfiguration c) => Path.Combine(c.StateDirectory, "application-journal");
     internal static string DirectoryPath(LauncherConfiguration c, Guid id) => Path.Combine(c.StateDirectory, "applications", id.ToString("N"));
     internal static int Retained(LauncherConfiguration c)

@@ -21,7 +21,7 @@ internal sealed class RepositoryPoller(NodeConfig config, ExecutionCoreClient co
         var failures = 0;
         while (!ct.IsCancellationRequested)
         {
-            try { await OwnedAsync(ct); }
+            try { await OwnedAsync(ct, () => failures = 0); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
             catch (Exception ex) when (ex is IOException or HttpRequestException or JsonException or UnauthorizedAccessException
                 or OperationCanceledException or System.Net.Sockets.SocketException or InvalidOperationException)
@@ -36,7 +36,7 @@ internal sealed class RepositoryPoller(NodeConfig config, ExecutionCoreClient co
         }
     }
 
-    private async Task OwnedAsync(CancellationToken ct)
+    private async Task OwnedAsync(CancellationToken ct, Action successfulCycle)
     {
         ExecutionDirectory.EnsurePrivate(root);
         var lockPath = Path.Combine(root, "repository-poller.lock");
@@ -76,8 +76,9 @@ internal sealed class RepositoryPoller(NodeConfig config, ExecutionCoreClient co
             {
                 var delivery = await core.ClaimRepositoryAsync(ct);
                 if (delivery.ProtocolVersion != 1) throw new IOException("Preparation protocol differs.");
-                if (delivery.Offer is { } offer) await new RepositoryAttempt(config, core, clock).RunAsync(offer, ct);
+                if (delivery.Offer is { } offer) await new RepositoryAttempt(config, core, clock, logger).RunAsync(offer, ct);
             }
+            successfulCycle();
             await Task.Delay(TimeSpan.FromSeconds(3), clock, ct);
         }
     }

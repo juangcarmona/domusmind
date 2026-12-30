@@ -18,7 +18,7 @@ internal static class ApplicationSession
             if (journal.ReadIntent()?.Generation == start.Generation)
             {
                 var previous = await ApplicationRecords.RecoverAsync(config, start.ExecutionId, ct);
-                await Finished(channel, start, previous, ct);
+                await Finished(channel, start, previous, ct, ApplicationRecords.RefusedBeforeEffect(journal));
             }
             return;
         }
@@ -63,8 +63,11 @@ internal static class ApplicationSession
             using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(3));
             try
             {
+                var refused = ApplicationRecords.Intent(config, start.ExecutionId) is null;
+                if (refused && !ApplicationRecords.RefusedBeforeEffect(journal))
+                    journal.Append(start.Generation, ExecutionStage.Refused, DateTimeOffset.UtcNow, processStopped: true);
                 receipt = await ApplicationRecords.RecoverAsync(config, start.ExecutionId, cleanup.Token);
-                await Finished(channel, start, receipt, cleanup.Token);
+                await Finished(channel, start, receipt, cleanup.Token, refused);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or OperationCanceledException
                 or System.Net.Sockets.SocketException or ObjectDisposedException) { }
@@ -76,8 +79,8 @@ internal static class ApplicationSession
         }
     }
 
-    private static Task Finished(ExecutionChannel channel, LocalExecutionMessage start, RepositoryApplicationReceipt? receipt, CancellationToken ct) =>
+    private static Task Finished(ExecutionChannel channel, LocalExecutionMessage start, RepositoryApplicationReceipt? receipt, CancellationToken ct, bool refused = false) =>
         ApplicationLauncher.Reply(channel, new(1, "finished", start.ExecutionId, start.Generation, RepositoryApplicationProtocol.Profile,
             Body: receipt is null ? null : JsonSerializer.Serialize(receipt, RepositoryApplicationJson.Default.RepositoryApplicationReceipt),
-            ProcessStopped: true, State: receipt?.Outcome switch { "applied" => "Succeeded", "refused" => "Refused", _ => "Unknown" }), ct);
+            ProcessStopped: true, State: receipt?.Outcome switch { "applied" => "Succeeded", "refused" => "Refused", _ => refused ? "Refused" : "Unknown" }), ct);
 }

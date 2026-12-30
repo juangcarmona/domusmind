@@ -53,6 +53,7 @@ POST /api/agent/work/{id:guid}/telegram-tools | agent | ADR-0022
 GET /api/agent/work/{id:guid}/skills/auto-activation | agent | ADR-0022
 POST /api/agent/work/{id:guid}/skills/{skill}/proposals | agent | ADR-0022
 GET /api/agents | unreviewed | #574
+POST /api/agents/assignments/preview | manager | BR-RECURRING-AGENT-ASSIGNMENT
 GET /api/agents/personal-drafts | unreviewed | #574
 POST /api/agents/personal-drafts | unreviewed | #574
 DELETE /api/agents/personal-drafts/{id:guid} | unreviewed | #574
@@ -62,6 +63,7 @@ PUT /api/agents/personal/{id:guid}/availability | unreviewed | #574
 GET /api/agents/personal/{id:guid}/chat | unreviewed | #574
 POST /api/agents/personal/{id:guid}/chat | unreviewed | #574
 POST /api/agents/personal/{id:guid}/confirmation | unreviewed | #574
+PUT /api/agents/{id}/name | manager | BR-NAMED-AGENT-INSTANCES
 POST /api/auth/change-password | unreviewed | #574
 GET /api/auth/health | public | #574, open today; review pending
 POST /api/auth/login | public | #574, open today; review pending
@@ -162,6 +164,8 @@ POST /api/families/{familyId:guid}/onboarding | unreviewed | #574
 PUT /api/families/{familyId:guid}/settings | manager | BR-FAMILY-MANAGERS-ADMINISTER
 PUT /api/families/{familyId:guid}/settings/time-zone | unreviewed | #574
 GET /api/families/{familyId:guid}/telegram | unreviewed | #574
+GET /api/families/{familyId:guid}/telegram/assistance | member | BR-TELEGRAM-JOB-POLICY
+PUT /api/families/{familyId:guid}/telegram/assistance | manager | BR-TELEGRAM-JOB-POLICY
 PUT /api/families/{familyId:guid}/telegram/audience | unreviewed | #574
 PUT /api/families/{familyId:guid}/telegram/document-answers | unreviewed | #574
 DELETE /api/families/{familyId:guid}/telegram/identity | unreviewed | #574

@@ -25,7 +25,7 @@ internal static class ListTriggers
         {
             if (await callers.ResolveAsync(cancellationToken) is not { } caller) return CallResult<IReadOnlyList<TriggerView>>.Failed(CallStatus.Forbidden);
             var triggers = await db.WorkTriggers.AsNoTracking()
-                .Where(t => t.HouseholdId == caller.HouseholdId && t.State != TriggerStates.Removed)
+                .Where(t => t.HouseholdId == caller.HouseholdId && t.State != TriggerStates.Removed && t.Job != TriggerJobs.RecurringAgenda)
                 .OrderBy(t => t.CreatedAt).ToListAsync(cancellationToken);
             var now = clock.GetUtcNow();
             return CallResult<IReadOnlyList<TriggerView>>.Ok([.. triggers.Select(t => TriggerView.From(t, now))]);
