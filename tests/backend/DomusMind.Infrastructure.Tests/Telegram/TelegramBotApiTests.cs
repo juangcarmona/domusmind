@@ -121,9 +121,11 @@ public sealed class TelegramBotApiTests
     [InlineData(8, "supergroup", "Uncertain")]
     public async Task Private_reply_is_bound_to_the_acknowledged_chat_and_thread(int replyThread, string replyType, string expected)
     {
-        await using var send = new WireFixture($$"""
-            {"ok":true,"result":{"message_id":45,"message_thread_id":{{replyThread}},"chat":{"id":15,"type":"{{replyType}}"}}}
-            """);
+        await using var send = new WireFixture(System.Text.Json.JsonSerializer.Serialize(new
+        {
+            ok = true,
+            result = new { message_id = 45, message_thread_id = replyThread, chat = new { id = 15, type = replyType } },
+        }));
         var result = await send.Client.SendPrivateTopicAsync(15, 8, 20, "Synthetic answer", default);
         Assert.Equal(expected, result.Outcome);
         Assert.Equal(1, send.Handler.Calls);
