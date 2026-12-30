@@ -22,7 +22,7 @@ Each concept below applies to all six bounded contexts (Family, Responsibilities
 - State changes go through methods on the root. The root checks invariants and records domain events with `RaiseDomainEvent`. Value-object factories such as `FamilyName.Create` reject invalid values.
 - **One command modifies one aggregate.** A command handler loads or creates one aggregate, calls it, and commits. Work that spans aggregates is separate commands. A handler may also write infrastructure records in the same commit, for example `CreateFamily` granting the creator family access. `RequestShoppingList` is a known exception: it creates a `SharedList` (Lists) and updates the `MealPlan` in the same command.
 - Aggregates in other contexts refer to people and households by identifier only and never by object reference, so the Family context remains the only owner of household structure.
-<!-- pdac:cite id="BR-FAMILY-OWNS-HOUSEHOLD-STRUCTURE" digest="sha256:063379cd34cc983d03c1d12919164e3908c4584dffa4afc08907b0f5449dbac5" -->
+<!-- pdac:cite id="BR-FAMILY-OWNS-HOUSEHOLD-STRUCTURE" digest="sha256:0bead891867d1046432ceaf4bc7fc6fa237109c390e9a22b066109c009e5bab9" -->
 - The domain project references no other project and no framework package.
 
 ### Evidence
@@ -255,7 +255,7 @@ Standard ASP.NET Core configuration with sections `Authentication`, `Bff`, `Conn
 OAuth state is a cryptographically random opaque value. The API persists its hash with the initiating user, family, member, exact redirect URI, encrypted PKCE verifier and ten-minute expiry. It atomically consumes this record before exchanging the authorization code, so a callback cannot be replayed or moved to another signed-in user/member. PKCE uses S256. Serialized MSAL cache data and cached access tokens use versioned AES-GCM envelopes with the configured 256-bit key. The OAuth verifier uses the same authenticated encryption while pending.
 
 Only the delegated `Calendars.Read` Graph permission is accepted; write or other Graph scopes are rejected.
-<!-- pdac:cite id="CON-CALENDAR-OUTLOOK-PULL-ONLY" digest="sha256:c575d9e19b4520f13a09facea0c1196b6a42ec1f4554865cdb470485d46eb4b0" -->
+<!-- pdac:cite id="CON-CALENDAR-OUTLOOK-PULL-ONLY" digest="sha256:40409af1356ed5c373b88263278b045e34cb851f417140d60eeaa5f221cc9fea" -->
 
 Inbox interpretation and explicit Chats requests use one household provider route with one to three ordered hosted or local targets. Target configuration is stored by household; saved credentials are encrypted with an ASP.NET Core Data Protection protector and are never returned by the route query. Only household managers can replace the route. Retryable provider availability or capability failures advance to the next target, and the route reports the target that handled a request and whether fallback occurred. Ordinary Chat messages are not sent to a provider. In the Compose deployment, a separate persistent volume retains the Data Protection key ring so protected credentials remain readable after container restarts. <!-- pdac:cite id="FR-ASSISTANT-CONFIGURE-PROVIDERS" digest="sha256:cbc68a46b1c8cdec569c82e15ae1ae4de01a615795e09a8f543c24e2ad215d99" -->
 
@@ -263,7 +263,7 @@ Chat assistant messages persist provider name, hosting and fallback status. An I
 
 Calendar subscription URLs are 256-bit random bearer secrets. Persistence contains only a SHA-256 verifier; the URL is returned only on creation, the feed route is public by design, and success responses disable HTTP caching. The route template prevents request telemetry from needing a raw token value. The Calendar aggregate records successful access time and count alongside its append-only domain events.
 <!-- pdac:cite id="QR-CALENDAR-SUBSCRIPTION-SECURITY" digest="sha256:e7404164d86baa68d2cc524cdb77da384d83aa22a4449f5cf94b4bf8caa02147" -->
-<!-- pdac:cite id="BR-CALENDAR-SUBSCRIPTION-ACCESS" digest="sha256:f7db6fc0557ada6415b104ae666d440ece7d3752dab4dcbcfff063274ce987d5" -->
+<!-- pdac:cite id="BR-CALENDAR-SUBSCRIPTION-ACCESS" digest="sha256:88354afae1087ec2658ae95baf3e350869c90fb49f4c09bbba5b3ac1b6d69ded" -->
 
 The first migration under this policy clears legacy token-cache and access-token values that were previously stored without authenticated encryption. It retains calendar connections, feeds and imported entries. Members must authorize the same Microsoft account again; the connect handler replaces tokens on the existing connection. Changing the key later makes current caches unreadable and requires the same reconnect.
 

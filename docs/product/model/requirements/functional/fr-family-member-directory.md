@@ -7,9 +7,8 @@ derived-from:
   - UC-FAMILY-VIEW-MEMBER-DIRECTORY
   - BR-FAMILY-DIRECTORY-ORDER
 verification:
-  - scenario: "A household member opens the directory and sees adults, then children, then pets, managers first in each group and then by name"
-  - scenario: "A non-manager viewing the directory is not offered to grant access to anyone"
-  - scenario: "A manager viewing the directory is offered to grant access only to people without an account who are not pets"
+  - scenario-ref: "SB-FAMILY-DIRECTORY-ORDER"
+  - scenario-ref: "SB-FAMILY-DIRECTORY-ACTIONS"
 uses-terms:
   - TERM-MEMBER-DIRECTORY
   - TERM-MEMBER-ACCESS

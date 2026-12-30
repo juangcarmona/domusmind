@@ -16,4 +16,4 @@ Behaviour lives in the product model, and end-to-end tests cite it. The specs th
 
 Until October 2026 the documentation was hand-written under numbered folders (`docs/00_product` to `docs/09_roadmap`). It was recovered into the product model, arc42 and ADRs, then retired; commit `623ce92` is the last one that contains all of it. The model's `provenance` fields and some OpenSpec notes still name those original paths.
 
-The specs of Lists, Tasks, Areas and Meals were retired on 29 December 2026. The last commit that contains each one is `d66701ea` for Lists, `ddd5a556` for Tasks, `e46d335b` for Areas and `6a76d977` for Meals. The `provenance` fields and the notes of the model still name it as the source from which they were recovered.
+The specs of Lists, Tasks, Areas and Meals were retired on 29 December 2026, and the ones of Family, Auth and Calendar a day later. The last commit that contains each one is `d66701ea` for Lists, `ddd5a556` for Tasks, `e46d335b` for Areas, `6a76d977` for Meals, `205b5023` for Family and Auth, and `095da9e1` for Calendar. The `provenance` fields and the notes of the model still name it as the source from which they were recovered.

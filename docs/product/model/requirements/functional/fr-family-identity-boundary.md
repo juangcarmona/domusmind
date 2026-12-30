@@ -6,8 +6,8 @@ status: active
 derived-from:
   - BR-FAMILY-OWNS-HOUSEHOLD-STRUCTURE
 verification:
-  - scenario: "Assigning a task, owning an area or joining a plan leaves the person's household details unchanged"
-  - scenario: "Planning, tasks, areas and lists offer no way to add, change or remove people, pets or relationships"
+  - scenario-ref: "SB-FAMILY-WORK-KEEPS-PEOPLE"
+  - scenario: "Planning, tasks, areas and lists offer no way to add, change or remove people or pets"
 uses-terms:
   - TERM-HOUSEHOLD
   - TERM-MEMBER
@@ -19,7 +19,7 @@ provenance:
 
 ## Requirement
 
-The product MUST make Household and Members the only place where people, pets and relationships are created, changed or removed; every other area MUST refer to them by identity only (observed: openspec/specs/family/spec.md, Identity Boundary Enforcement).
+The product MUST make Household and Members the only place where people and pets are created, changed or removed; every other area MUST refer to them by identity only (observed: openspec/specs/family/spec.md, Identity Boundary Enforcement).
 
 ## Rationale
 

@@ -24,7 +24,7 @@ Other areas refer to people and households by identity only, so identities must 
 
 ## Examples
 
-- Adding a second entry with the same identity as an existing person is rejected (observed: scenario "Member addition fails with a duplicate MemberId").
+- Two people have the same name: each one has a different identity, which DomusMind gives them.
 - Adding a person to an unknown household is rejected (observed: scenario "Member addition fails if the household does not exist").
 
 ## Exceptions

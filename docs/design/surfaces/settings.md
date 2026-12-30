@@ -172,7 +172,7 @@ Show the failure reason with Failed or Authorization expired. Keep a full reload
 within Syncing; Needs attention and Rehydrating are not independent product states.
 
 <!-- pdac:cite id="FR-CALENDAR-SHOW-CONNECTION-STATUS" digest="sha256:fd1c7f73d3248c6b8f4aebb2c7298138d025fdd2c8d4b6bc01114b0dddbfcab5" -->
-<!-- pdac:cite id="LC-EXTERNAL-CALENDAR-CONNECTION" digest="sha256:04f6d9502ca9d27cab5239ef3a179979ad42aa0a2b4cf67d11d87916f80ce7ec" -->
+<!-- pdac:cite id="LC-EXTERNAL-CALENDAR-CONNECTION" digest="sha256:44f552b7714e4a1c00e4eb5885af3c51b1fb9c87e81688712946e7d9525243ca" -->
 
 The row should stay dense and readable.
 It is not a large settings card.

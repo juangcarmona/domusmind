@@ -1,6 +1,8 @@
 # Every refusal that AccessCases tests with a real request (#574). Format: VERB /route: caller
 # scripts/check-guardrail-lists.mjs refuses to remove one while its endpoint exists.
 
+DELETE /api/calendar/subscriptions/{subscriptionId:guid}: another adult
+DELETE /api/calendar/subscriptions/{subscriptionId:guid}: another household
 DELETE /api/events/{id:guid}/participants/{memberId:guid}: a child, on a parent's Plan
 DELETE /api/events/{id:guid}/participants/{memberId:guid}: another household
 DELETE /api/events/{id:guid}/reminders/{minutesBefore:int}: a child, on a parent's Plan

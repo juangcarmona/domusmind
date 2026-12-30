@@ -123,3 +123,34 @@ test("the name and the first day of the week that a manager sets are for everyon
     await context.close();
   }
 });
+
+test("the icon that a manager picks is shown to everyone, until the initials come back", async ({ page, browser }) => {
+  const home = await openHousehold(page);
+  const marta = await person(home, `Marta ${randomUUID().slice(0, 8)}`);
+  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const other = await context.newPage();
+  await signInAs(other, home, marta);
+  const tabIcon = (on: Page) => on.locator('link[rel="icon"]');
+  await page.goto("/settings?tab=household");
+  await expect(page.locator(".family-mark-initials").first()).toBeVisible();
+
+  await page.getByLabel("Family icon").setInputFiles({ name: "icon.png", mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGPwMOj5DwADzAIE00AHpgAAAABJRU5ErkJggg==", "base64") });
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByText("Settings saved.")).toBeVisible();
+  await expect(page.locator("img.family-mark").first()).toBeVisible();
+  const icon = (await page.locator("img.family-mark").first().getAttribute("src"))!;
+
+  await other.goto("/settings?tab=household");
+  await expect(other.locator("img.family-mark").first()).toHaveAttribute("src", icon);
+  await expect(tabIcon(other)).toHaveAttribute("href", icon);
+  await expect(other.getByLabel("Family icon")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Use initials" }).click();
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.locator("img.family-mark")).toHaveCount(0);
+  await other.reload();
+  await expect(other.locator(".family-mark-initials").first()).toBeVisible();
+  await expect(tabIcon(other)).not.toHaveAttribute("href", icon);
+  await context.close();
+});

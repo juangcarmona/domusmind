@@ -114,7 +114,7 @@ public sealed class CalendarMigrationPostgreSqlTests
             await module.Database.MigrateAsync();
             foreach (var table in Tables)
                 (await CountAsync(connectionString, $"SELECT count(*) FROM calendar.{table}")).Should().Be(1, table);
-            (await CountAsync(connectionString, "SELECT count(*) FROM calendar.\"__EFMigrationsHistory\"")).Should().Be(3);
+            (await CountAsync(connectionString, "SELECT count(*) FROM calendar.\"__EFMigrationsHistory\"")).Should().Be(4);
             (await CountAsync(connectionString, "SELECT count(*) FROM calendar.external_calendar_feeds WHERE default_sharing_label IS NULL")).Should().Be(1);
             (await CountAsync(connectionString, "SELECT count(*) FROM calendar.external_calendar_entries WHERE sharing_override_mode IS NULL AND sharing_override_label IS NULL")).Should().Be(1);
             (await CountAsync(connectionString, "SELECT count(*) FROM calendar.external_calendar_entries WHERE provider_sensitivity IS NULL")).Should().Be(1);

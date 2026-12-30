@@ -68,6 +68,9 @@ export interface FamilyTimelineEventItem {
   status: string;
   color: string;
   areaId: string | null;
+  description?: string | null;
+  /** False for a child, on a Plan that they did not create for themselves. */
+  canChange?: boolean;
   participantMemberIds: string[];
   participants: ParticipantProjection[];
   date?: string;
@@ -94,7 +97,8 @@ export interface RescheduleEventRequest {
   endDate?: string;
   endTime?: string;
   title?: string;
-  description?: string | null;
+  /** Left out, the Plan keeps its description. An empty text removes it. */
+  description?: string;
   color?: string;
 }
 

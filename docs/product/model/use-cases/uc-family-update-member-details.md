@@ -11,6 +11,7 @@ governed-by:
   - BR-FAMILY-BIRTH-DATE-IN-PAST
   - BR-FAMILY-PERSON-NEEDS-NAME-AND-ROLE
   - BR-FAMILY-MANAGER-MUST-BE-ADULT
+  - BR-FAMILY-KEEPS-A-MANAGER
 uses-terms:
   - TERM-MEMBER
   - TERM-MANAGER
@@ -49,6 +50,7 @@ The person being edited exists in the household and the actor is signed in to it
 
 - The actor is not a manager and changes another person's details or profile: rejected (decided: Q-0023; inferred from BR-FAMILY-MANAGERS-ADMINISTER).
 - The actor is not a manager and changes their own role: rejected (decided: Q-0023).
+- The only manager with active access gives up the role: rejected.
 - The birth date is in the future: rejected with a validation error.
 
 ## Postconditions

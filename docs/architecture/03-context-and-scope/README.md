@@ -25,8 +25,8 @@ shown only to make that separation explicit.
 
 The two human partners and Outlook are the product's actors:
 
-<!-- pdac:cite id="ACT-HOUSEHOLD-MEMBER" digest="sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445" -->
-<!-- pdac:cite id="ACT-HOUSEHOLD-MANAGER" digest="sha256:9e4e0dad11e4c8cb94efdebca7ef64b3dd6c21db313e05dbadaaf7f3807075fd" -->
+<!-- pdac:cite id="ACT-HOUSEHOLD-MEMBER" digest="sha256:a6b0bcf2d9cd68b28c38b891eaef6de48318e15e1752dd8b28e59f0e28969eab" -->
+<!-- pdac:cite id="ACT-HOUSEHOLD-MANAGER" digest="sha256:2b12345d06148d65a44319b22a1b34f2986212208aec7da8ab001286a5e50e4f" -->
 <!-- pdac:cite id="ACT-MICROSOFT-OUTLOOK" digest="sha256:a274a18ef29171d475391275699318abf8c93ee7fa3daf494741dbe1fce6af66" -->
 
 The product model also names a calendar sync scheduler actor. Architecturally it is

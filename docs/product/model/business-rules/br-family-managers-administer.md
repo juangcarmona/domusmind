@@ -18,8 +18,8 @@ provenance:
 
 Only a manager may:
 
-- add people and pets, remove them, and manage relationships between people (decided: Q-0024);
-- change the household settings: name, primary language, first day of week and date format (decided: Q-0025);
+- add people and pets, and remove them (decided: Q-0024). How a person leaves is not defined yet (#664);
+- change the household settings: name, icon, primary language, first day of week and date format (decided: Q-0025);
 - change another person's core details (name, role, birth date), and change any person's role (observed: openspec/specs/family/spec.md, Member Core Details Update; decided: Q-0023);
 - invite another person, replace or revoke a pending invitation link, and disable or re-enable another person's application access.
 

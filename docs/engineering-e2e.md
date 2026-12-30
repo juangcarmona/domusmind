@@ -22,7 +22,7 @@ The [complete Structured Behaviour assessment](engineering-e2e-assessment.md) re
 
 | Journey | Product source | Browser evidence |
 | --- | --- | --- |
-| First-run setup, household creation, adding the manager and a member, then reaching today's household Agenda | [Start a household and reach a working Agenda](product/model/journeys/jrn-product-onboard-household.md); [Household Creation](../openspec/specs/family/spec.md#requirement-household-creation); [Agenda Default Entry State](../openspec/specs/web-app/spec.md#requirement-agenda-default-entry-state) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
+| First-run setup, household creation, adding the manager and a member, then reaching today's household Agenda | [Start a household and reach a working Agenda](product/model/journeys/jrn-product-onboard-household.md); [Create a household](product/model/use-cases/uc-family-create-household.md); [Agenda Default Entry State](../openspec/specs/web-app/spec.md#requirement-agenda-default-entry-state) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Navigate from Agenda to Lists with the shared shell retained | [App Shell and Navigation](../openspec/specs/web-app/spec.md#requirement-app-shell-and-navigation), scenario “User navigates from Agenda to Lists” | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Create and update a household Plan on a phone and verify its Agenda projection | [What matters today?](product/model/journeys/jrn-product-what-matters-today.md); [Agenda](../openspec/specs/web-app/spec.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Assign a recipe to a meal slot, request the shared shopping list, and verify its ingredients and Agenda projection | [Plan the week](product/model/journeys/jrn-meals-plan-the-week.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
@@ -45,6 +45,8 @@ The onboarding journey needs an empty database, so it is the first project of
 `meals.e2e.ts` covers Meals and Recipes, with their rules in `tests/backend/DomusMind.Api.Tests/MealPlanning/Behaviours`.
 `people.e2e.ts` covers the household and its people. Their rules, and the invitations and sessions of an installation behind an
 OIDC provider, are in `tests/backend/DomusMind.Api.Tests/Family/Behaviours`.
+`calendar.e2e.ts` covers Plans, dated notes, private calendar links and the Agenda. Their rules, and Outlook with a simulated account, are in
+`tests/backend/DomusMind.Api.Tests/Calendar/Behaviours`.
 
 The browser scenario completes onboarding and desktop navigation, exercises
 Plan creation and editing at 390px phone width, then covers dated Agenda

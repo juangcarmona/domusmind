@@ -10,10 +10,10 @@ derived-from:
   - BR-OIDC-IDENTITY-BOUND-TO-ACCESS
   - CON-PRODUCTION-OIDC-SIGN-IN
 verification:
-  - scenario: An unauthorized visitor cannot complete first-run setup
-  - scenario: The designated first administrator claims access with the configured provider and a matching verified email
-  - scenario: A provider account without a valid invitation or existing binding receives no household access
-  - scenario: A person with disabled access cannot use an existing or new DomusMind session
+  - scenario-ref: SB-ACCESS-SETUP-OPERATOR-ONLY
+  - scenario-ref: SB-ACCESS-FIRST-ADMINISTRATOR
+  - scenario-ref: SB-ACCESS-UNKNOWN-ACCOUNT-DENIED
+  - scenario-ref: SB-FAMILY-MANAGER-DISABLES-ACCESS
 uses-terms:
   - TERM-MEMBER-ACCESS
 ---

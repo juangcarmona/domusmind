@@ -7,7 +7,6 @@ defined-in: BC-CALENDAR
 synonyms:
   - Synchronization
   - Sync now
-  - Catch-up sync
   - Background refresh
   - Rehydration
 uses-terms:
@@ -25,7 +24,7 @@ provenance:
 
 Pulling new, updated and deleted occurrences from each selected feed of a connection, within the sync horizon. It is incremental when valid sync state exists and otherwise a fresh bounded load of the horizon (observed: calendar spec, External Calendar Synchronization).
 
-A sync happens for one of three reasons: **manual** (the person asks), **catch-up** (at sign-in, or when the person opens their Member-scope Agenda, and a connection is stale) and **scheduled** (the background refresh, hourly by default) (observed: calendar spec, Background Feed Refresh; contract-model-catalog, Reason). A bounded privacy-metadata recovery load can also run when eligible stored entries lack provider privacy metadata, including when ordinary sync is otherwise fresh. **Rehydration** is the fresh reload that follows a horizon change or invalid sync state (observed: calendar spec). It runs within the connection's Syncing state and does not create a separate Rehydrating product state (CHG-STATE-MODEL-COMPLETION).
+A sync happens for one of two reasons: **manual** (the person asks) and **scheduled** (the background refresh, hourly by default) (observed: calendar spec, Background Feed Refresh; contract-model-catalog, Reason). A bounded privacy-metadata recovery load can also run when eligible stored entries lack provider privacy metadata, including when ordinary sync is otherwise fresh. **Rehydration** is the fresh reload that follows a horizon change or invalid sync state (observed: calendar spec). It runs within the connection's Syncing state and does not create a separate Rehydrating product state (CHG-STATE-MODEL-COMPLETION).
 
 ## Distinguish From
 

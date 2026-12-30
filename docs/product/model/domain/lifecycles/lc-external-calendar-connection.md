@@ -85,6 +85,19 @@ transitions:
       - BR-CALENDAR-OUTLOOK-REQUIRED-ACCESS
     realized-by:
       - UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+  - id: REAUTHORIZE
+    title: Connect an expired account again
+    from:
+      - AUTH-EXPIRED
+    to: PENDING-INITIAL-SYNC
+    trigger: The owner authorizes the same provider account again
+    initiated-by:
+      - ACT-HOUSEHOLD-MEMBER
+    governed-by:
+      - BR-CALENDAR-ONE-CONNECTION-PER-ACCOUNT
+      - BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+    realized-by:
+      - UC-CALENDAR-CONNECT-OUTLOOK
   - id: DISCONNECT
     title: Disconnect an external account
     from:
@@ -123,8 +136,8 @@ New connections await an initial sync. Healthy records a successful sync; Syncin
 
 ## Transition Semantics
 
-A manual or scheduled request starts synchronization. Completion records success, partial failure or failure. The domain also records expired authorization as a distinct outcome. Connected, SyncCompleted, SyncFailed and Disconnected events provide evidence for these changes. Configuration changes selected feeds and the horizon without adding another lifecycle state.
+A manual or scheduled request starts synchronization. Completion records success, partial failure or failure. The domain also records expired authorization as a distinct outcome. When the owner authorizes the same account again, the connection keeps its choices and waits for a sync. Connected, SyncCompleted, SyncFailed and Disconnected events provide evidence for these changes. Configuration changes selected feeds and the horizon without adding another lifecycle state.
 
 ## Boundaries
 
-The owner retired Needs attention and Rehydrating as independent product states, superseding that part of Q-0049 (CHG-STATE-MODEL-COMPLETION). The existing domain enum still contains those names; this Product Change does not migrate runtime contracts. The current sync handler records AuthExpired and then its outer exception handler can record Failed; that implementation discrepancy remains an engineering follow-up. This lifecycle expresses the accepted distinction and does not claim that the discrepancy is fixed. Creation establishes the initial state and is not represented as a transition from an imaginary state.
+The owner retired Needs attention and Rehydrating as independent product states, superseding that part of Q-0049 (CHG-STATE-MODEL-COMPLETION). The existing domain enum still contains those names; this Product Change does not migrate runtime contracts. This lifecycle expresses the accepted distinction and does not claim that the discrepancy is fixed. Creation establishes the initial state and is not represented as a transition from an imaginary state.

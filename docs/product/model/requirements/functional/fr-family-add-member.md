@@ -11,10 +11,9 @@ derived-from:
   - BR-FAMILY-MANAGER-MUST-BE-ADULT
 verification:
   - scenario-ref: "SB-FAMILY-MEMBER-ADDED"
-  - scenario-ref: "SB-FAMILY-DUPLICATE-MEMBER-REJECTED"
   - scenario-ref: "SB-FAMILY-INVALID-ROLE-REJECTED"
   - scenario-ref: "SB-FAMILY-MEMBER-UNKNOWN-HOUSEHOLD-REJECTED"
-  - scenario: "A person who is not a manager tries to add a person and is rejected"
+  - scenario-ref: "SB-FAMILY-NON-MANAGER-ADD-REJECTED"
 uses-terms:
   - TERM-MEMBER
   - TERM-MEMBER-ROLE
@@ -26,7 +25,7 @@ provenance:
 
 ## Requirement
 
-The product MUST let a manager add a person to an existing household with a name and one role: Adult, Child or Pet, optionally with a birth date and notes, and, for an adult, the manager designation (decided: Q-0021, Q-0022, Q-0024). Each person MUST get an identity unique in the household that other areas can refer to. The product MUST reject an unknown role, a duplicate identity, an unknown household (observed: openspec/specs/family/spec.md, Member Addition), and a request from a person who is not a manager (decided: Q-0024).
+The product MUST let a manager add a person to an existing household with a name and one role: Adult, Child or Pet, optionally with a birth date, and, for an adult, the manager designation (decided: Q-0021, Q-0022, Q-0024). Each person MUST get an identity unique in the household that other areas can refer to. The product MUST reject an unknown role, an unknown household (observed: openspec/specs/family/spec.md, Member Addition), and a request from a person who is not a manager (decided: Q-0024).
 
 There is no Caregiver role (decided: Q-0021).
 

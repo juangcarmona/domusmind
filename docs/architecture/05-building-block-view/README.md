@@ -106,9 +106,9 @@ DomusMind publishes private Notices into the Chats module. The legacy list and m
 
 The product responsibility of each module is owned by its bounded-context artifact; the table above only states how the code realizes it.
 
-<!-- pdac:cite id="BC-FAMILY" digest="sha256:1b48c9a4b2eba0dfb34314f7afbe1b5801e4f8c41e0ab5a586a9e7da57f7ee4f" -->
+<!-- pdac:cite id="BC-FAMILY" digest="sha256:f47f348c87f368e4a3d46c89283bd61b72a986caf2e7fa91b11552280c6a7adb" -->
 <!-- pdac:cite id="BC-RESPONSIBILITIES" digest="sha256:c960605b0a6dcebd6e95fd0cfb817d1e21b0348d2ef69ecee3c3b24e4536c6d7" -->
-<!-- pdac:cite id="BC-CALENDAR" digest="sha256:a365941e30ed9ca7e5a897db9bfbf057484fb0f87caa0c7a2dc4fdb1275c771f" -->
+<!-- pdac:cite id="BC-CALENDAR" digest="sha256:283eda1802d647a654aa32336b7acad606ba5a94348bacee13854d3b0b3e48bb" -->
 <!-- pdac:cite id="BC-TASKS" digest="sha256:30abcef1a1eaa3f38dfcb0ada4d54bb3a4f83b4b9c50f1ae3d68b0faa4f835d3" -->
 <!-- pdac:cite id="BC-LISTS" digest="sha256:bd0f492e6188f760d1ffe0a07797473807864bda3812a8208e1945b1b14a88ec" -->
 <!-- pdac:cite id="BC-MEAL-PLANNING" digest="sha256:bb3de4faf9d7ae3434d0db4180f005236ef81bc3ab84875aaa364e97ac3e66bd" -->
