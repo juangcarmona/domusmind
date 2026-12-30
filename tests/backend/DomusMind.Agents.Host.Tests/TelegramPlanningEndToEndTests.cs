@@ -87,6 +87,14 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                     request.GetProperty("temperature").GetDouble().Should().Be(0);
                     if (liveModel) return ForwardAsync(request, modelName, cancellationToken);
                     var current = data.RootElement.GetProperty("text").GetString();
+                    if (request.TryGetProperty("response_format", out _))
+                    {
+                        var openOffers = data.RootElement.GetProperty("openOffers");
+                        if (current == "@fixture_bot apúntalo") openOffers.EnumerateArray().Should().BeEmpty();
+                        var source = current == "@fixture_bot apúntalo" ? "group"
+                            : current == "@fixture_bot no, a las 22:00" ? "exchange" : "current";
+                        return Task.FromResult(ScriptedModel.Text(modelName, JsonSerializer.Serialize(new { source })));
+                    }
                     var history = data.RootElement.GetProperty("recentExchange").EnumerateArray().ToArray();
                     var outputsNow = messages.Where(message => message.GetProperty("role").GetString() == "tool").ToArray();
                     if (current == original || current == secondRequest)
@@ -112,15 +120,13 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                     if (current == "@fixture_bot no, a las 22:00")
                         history.Should().Contain(turn => turn.GetProperty("OfferState").GetString() == "open"
                             && turn.GetProperty("Answer").GetString()!.Contains("21:30"));
-                    if (current == "@fixture_bot apúntalo" && outputsNow.Length == 0)
+                    if (current == "@fixture_bot apúntalo")
                     {
-                        content.Should().NotContain("GROUP-CONTEXT-SENTINEL");
                         data.RootElement.GetProperty("groupMessagesSinceExchange").GetBoolean().Should().BeTrue();
                         history.Should().Contain(turn => turn.GetProperty("OfferState").GetString() == "confirmed");
-                        return Task.FromResult(ScriptedModel.ToolCalls(modelName, [(TelegramToolNames.ReadRecentMessages, """{"reference":"plan","limit":100}""")]));
+                        data.RootElement.GetProperty("recentGroupMessages").GetRawText()
+                            .Should().Contain("GROUP-CONTEXT-SENTINEL").And.NotContain("OLDEST-MESSAGE-SENTINEL");
                     }
-                    if (current == "@fixture_bot apúntalo")
-                        outputsNow[0].GetProperty("content").ToString().Should().Contain("GROUP-CONTEXT-SENTINEL").And.NotContain("OLDEST-MESSAGE-SENTINEL");
                     if (current == "@fixture_bot ¿qué hora es?")
                         return Task.FromResult(ScriptedModel.Text(modelName, "Son las 18:00."));
                     var next = JsonSerializer.Serialize(new
@@ -131,7 +137,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                         replacesPendingPlan = current == "@fixture_bot no, a las 22:00"
                             ? history.Last().GetProperty("PendingPlanReference").GetGuid() : (Guid?)null,
                     });
-                    return Task.FromResult(outputsNow.Length == 0 || current == "@fixture_bot apúntalo" && outputsNow.Length == 1
+                    return Task.FromResult(outputsNow.Length == 0
                         ? ScriptedModel.ToolCalls(modelName, [(TelegramToolNames.OfferPlan, next)])
                         : ScriptedModel.Text(modelName, "Propuesta lista."));
                 }
