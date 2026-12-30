@@ -122,6 +122,27 @@ public sealed class OperatorSuricataTests(AgentApiDatabase database) : IClassFix
         lateRead.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
+    [Theory]
+    [InlineData("/api/agent/operation/nodes/{node}/changes/proposals", HttpStatusCode.Forbidden)]
+    [InlineData("/api/agent/operation/nodes/{node}/changes", HttpStatusCode.Forbidden)]
+    [InlineData("/api/operation/nodes/{node}/changes/confirmations", HttpStatusCode.Unauthorized)]
+    public async Task Readonly_work_cannot_propose_request_or_confirm_a_machine_change(string path, HttpStatusCode expected)
+    {
+        await using var host = await StartAsync();
+        await AskAsync(host);
+        var claim = (await host.ClaimAsync())!;
+        using var response = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+            path.Replace("{node}", Node.ToString()), claim.WorkToken, new {
+                capabilityId = "restart-service", arguments = new { unit = "outside-policy.service" },
+                confirmationId = Guid.NewGuid(), changeText = "Restart a service."
+            }));
+        response.StatusCode.Should().Be(expected);
+        using var scope = host.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
+        (await db.Requests.CountAsync()).Should().Be(0);
+        (await db.Confirmations.CountAsync()).Should().Be(0);
+    }
+
     [Fact]
     public async Task Revocation_blocks_tool_calls_and_late_successful_completion()
     {
