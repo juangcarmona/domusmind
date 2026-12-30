@@ -56,6 +56,11 @@ internal sealed class AccessCases(Household home, Household neighbours)
         // BR-CALENDAR-SUBSCRIPTION-ACCESS
         RevokesSubscription("another adult", home.Manager),
         RevokesSubscription("another household", neighbours.Manager),
+        // BR-NAMED-AGENT-INSTANCES
+        new("PUT /api/agents/{id}/name", "a child", async () =>
+            Unrefused(await home.Child.Client.PutAsJsonAsync("/api/agents/owl/name", new { displayName = "Unpermitted" }))),
+        new("PUT /api/agents/{id}/name", "another adult", async () =>
+            Unrefused(await home.Adult.Client.PutAsJsonAsync("/api/agents/owl/name", new { displayName = "Unpermitted" }))),
         // BR-FAMILY-MANAGERS-ADMINISTER
         .. Administration("an adult who is no manager", home.Adult),
         .. Administration("a child", home.Child),

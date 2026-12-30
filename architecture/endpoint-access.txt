@@ -62,6 +62,7 @@ PUT /api/agents/personal/{id:guid}/availability | unreviewed | #574
 GET /api/agents/personal/{id:guid}/chat | unreviewed | #574
 POST /api/agents/personal/{id:guid}/chat | unreviewed | #574
 POST /api/agents/personal/{id:guid}/confirmation | unreviewed | #574
+PUT /api/agents/{id}/name | manager | BR-NAMED-AGENT-INSTANCES
 POST /api/auth/change-password | unreviewed | #574
 GET /api/auth/health | public | #574, open today; review pending
 POST /api/auth/login | public | #574, open today; review pending

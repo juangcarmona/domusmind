@@ -144,6 +144,9 @@ public static class PlatformModule
     public static Task<IReadOnlyList<FamilyAgentModel>?> GetFamilyAgentsAsync(IQueryDispatcher queries, CancellationToken cancellationToken) =>
         queries.Dispatch(new GetFamilyAgentsQuery(), cancellationToken);
 
+    public static async Task<IResult> RenameFamilyAgentAsync(ICommandDispatcher commands, string id, RenameFamilyAgent input, CancellationToken ct) =>
+        (await commands.Dispatch(new FamilyAgentNames.Rename(id, input.DisplayName), ct)).ToHttp(_ => Results.NoContent());
+
     private static void MapTriggerEndpoints(IEndpointRouteBuilder routes)
     {
         var group = routes.MapTriggerRoutes();
@@ -207,6 +210,9 @@ public static class PlatformModule
         services.AddScoped<IQueryHandler<ReadAgentShopping.Query, ShoppingReadToolResponse?>, ReadAgentShopping.Handler>();
         services.AddScoped<IQueryHandler<ReadAgentAgenda.Query, AgendaReadToolResponse?>, ReadAgentAgenda.Handler>();
         services.AddScoped<IQueryHandler<GetFamilyAgentsQuery, IReadOnlyList<FamilyAgentModel>?>, GetFamilyAgents>();
+        services.AddScoped<FamilyAgentNames>();
+        services.AddScoped<IFamilyAgentNames>(sp => sp.GetRequiredService<FamilyAgentNames>());
+        services.AddScoped<ICommandHandler<FamilyAgentNames.Rename, CallResult<bool>>, FamilyAgentNames.Handler>();
         PersonalAgentDrafts.AddHandlers(services);
         PersonalAgentChats.AddHandlers(services);
         services.AddAuthorizationBuilder().AddPolicy("PlatformOperator", policy =>

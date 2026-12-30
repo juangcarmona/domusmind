@@ -322,6 +322,14 @@ POST /api/agents/personal/{id}/confirmation -> 204:
 POST /api/agents/personal/{id}/confirmation -> 403: ProblemDetails
 POST /api/agents/personal/{id}/confirmation -> 404: ProblemDetails
 POST /api/agents/personal/{id}/confirmation -> 503:
+PUT /api/agents/{id}/name path id: string
+PUT /api/agents/{id}/name body application/json: RenameFamilyAgent
+PUT /api/agents/{id}/name body text/json: RenameFamilyAgent
+PUT /api/agents/{id}/name body application/*+json: RenameFamilyAgent
+PUT /api/agents/{id}/name -> 204:
+PUT /api/agents/{id}/name -> 400: ProblemDetails
+PUT /api/agents/{id}/name -> 403: ProblemDetails
+PUT /api/agents/{id}/name -> 404: ProblemDetails
 POST /api/auth/change-password body application/json: ChangePasswordRequest
 POST /api/auth/change-password body text/json: ChangePasswordRequest
 POST /api/auth/change-password body application/*+json: ChangePasswordRequest
@@ -2040,7 +2048,9 @@ ExternalCalendarSelectionRequest.colorHex?: string
 ExternalCalendarSelectionRequest.isSelected: boolean
 FailWorkRequest.code?: string
 FailWorkRequest.retryable: boolean
+FamilyAgentModel.canRename: boolean
 FamilyAgentModel.delegates?: string[]
+FamilyAgentModel.displayName?: string
 FamilyAgentModel.enabled: boolean
 FamilyAgentModel.id?: string
 FamilyAgentModel.tools?: string[]
@@ -2644,6 +2654,7 @@ RemoveReminderResponse.calendarEventId: string(uuid)
 RemoveReminderResponse.minutesBefore: integer(int32)
 RemoveSecondaryOwnerResponse.memberId: string(uuid)
 RemoveSecondaryOwnerResponse.responsibilityDomainId: string(uuid)
+RenameFamilyAgent.displayName?: string
 RenameListRequest.name?: string
 RenameListResponse.listId: string(uuid)
 RenameListResponse.name?: string

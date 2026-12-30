@@ -40,6 +40,48 @@ public sealed class AgentRequestEndpointTests(AgentApiDatabase database) : IClas
     }
 
     [Fact]
+    public async Task Only_a_linked_manager_can_name_the_existing_family_agent_without_changing_its_identity()
+    {
+        await using var host = await AgentApiHost.StartAsync(database,
+            configureServices: services => services.AddControllers().AddApplicationPart(typeof(FamilyAgentsController).Assembly),
+            configureApp: app =>
+            {
+                app.MapControllers();
+                return Task.CompletedTask;
+            });
+        const string url = "/api/agents/owl/name";
+        var update = new { displayName = "Jeffrey" };
+
+        using var member = await host.Client.SendAsync(host.AsMember(HttpMethod.Put, url, AgentApiHost.Brian, update));
+        member.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        using var otherHousehold = await host.Client.SendAsync(host.AsMember(HttpMethod.Put, url, AgentApiHost.Carol, update));
+        otherHousehold.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        using var invalid = await host.Client.SendAsync(host.AsMember(HttpMethod.Put, url, AgentApiHost.Alice,
+            new { displayName = new string('a', 81) }));
+        invalid.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        using var manager = await host.Client.SendAsync(host.AsMember(HttpMethod.Put, url, AgentApiHost.Alice, update));
+        manager.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        using var listed = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, "/api/agents", AgentApiHost.Brian));
+        var entries = (await listed.Content.ReadFromJsonAsync<DomusMind.Modules.Platform.Contracts.FamilyAgentModel[]>())!;
+        var coordinating = entries.Single(agent => agent.Id == "owl");
+        coordinating.DisplayName.Should().Be("Jeffrey");
+        coordinating.CanRename.Should().BeFalse();
+        coordinating.Delegates.Should().Contain("beaver");
+
+        using var reset = await host.Client.SendAsync(host.AsMember(HttpMethod.Put, url, AgentApiHost.Alice,
+            new { displayName = " " }));
+        reset.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var renamed = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, "/api/agents", AgentApiHost.Alice));
+        entries = (await renamed.Content.ReadFromJsonAsync<DomusMind.Modules.Platform.Contracts.FamilyAgentModel[]>())!;
+        var original = entries.Single(agent => agent.Id == "owl");
+        original.DisplayName.Should().BeNull();
+        original.CanRename.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task A_signed_in_member_gets_202_with_a_location_and_the_request_is_queued()
     {
         await using var host = await AgentApiHost.StartAsync(database);
