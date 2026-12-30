@@ -25,7 +25,7 @@ public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<Te
             if (id <= 0 || !data.GetProperty("is_bot").GetBoolean()
                 || string.IsNullOrEmpty(username) || !UsernamePattern().IsMatch(username))
                 throw new TelegramTransportUnavailableException();
-            return new TelegramBotIdentity(id, username);
+            return new TelegramBotIdentity(id, username, Flag(data, "has_topics_enabled"));
         });
     }
 

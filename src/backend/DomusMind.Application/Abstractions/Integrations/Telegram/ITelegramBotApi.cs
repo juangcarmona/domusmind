@@ -9,7 +9,7 @@ public interface ITelegramBotApi
     Task<TelegramChatMember> GetMemberAsync(long chatId, long userId, CancellationToken ct);
 }
 
-public sealed record TelegramBotIdentity(long Id, string Username);
+public sealed record TelegramBotIdentity(long Id, string Username, bool HasPrivateTopics = false);
 public sealed record TelegramChatIdentity(long Id, string Type, string Title,
     bool IsPublic, bool IsForum, bool HasLinkedChat, bool HasLocation = false)
 {
