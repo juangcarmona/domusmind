@@ -11,10 +11,10 @@ internal static class PersonalAgentTypes
 
     private static readonly Definition[] Types =
     [
-        new(GmailTools.AgentType, "Mail", "Review the adult owner’s connected Gmail in private.", [GmailTools.Search, GmailTools.Read]),
         new(General, "Assistant", "Help the owner with their request.", []),
         new(AgentCatalogue.Owl, "Owl", "Organize the owner's request and explain the result clearly.", [ToolNames.ReadAgenda]),
         new(AgentCatalogue.Elephant, "Elephant", "Read the Agenda for the owner and report the entries with their times and participants.", [ToolNames.ReadAgenda]),
+        new(GmailTools.AgentType, "Mail", "Review the adult owner’s connected Gmail in private.", [GmailTools.Search, GmailTools.Read]),
     ];
 
     internal static IReadOnlyList<PersonalAgentTypeView> List(bool child) =>
