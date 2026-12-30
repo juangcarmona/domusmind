@@ -1772,6 +1772,7 @@ DeleteRecipeResponse.id: string(uuid)
 DeleteRoutineResponse.routineId: string(uuid)
 DiscoverHomeCatalogueBody.expectedRevision?: integer(int64)
 DocumentContentIndexModel.fileRevision?: integer(int32)
+DocumentContentIndexModel.missingPages?: integer(int32)[]
 DocumentContentIndexModel.retryable: boolean
 DocumentContentIndexModel.state?: string
 DocumentContentPassageModel.documentId: string(uuid)
@@ -2547,6 +2548,8 @@ SearchDocumentContentRequest.mode?: string
 SearchDocumentContentRequest.query?: string
 SearchKnowledgeRequest.limit?: integer(int32)
 SearchKnowledgeRequest.query?: string
+SearchPassage.documentTitle?: string
+SearchPassage.documentUrl?: string
 SearchPassage.owningModule?: string
 SearchPassage.place?: string
 SearchPassage.score: number(double)
