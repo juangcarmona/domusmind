@@ -105,6 +105,14 @@ POST /api/agent/home/setup -> 401:
 POST /api/agent/home/setup -> 403:
 POST /api/agent/home/setup -> 404:
 POST /api/agent/home/setup -> 409:
+POST /api/agent/knowledge/remembered-facts body application/json: RecallRememberedFactsRequest
+POST /api/agent/knowledge/remembered-facts -> 200: RecallRememberedFactsResponse
+POST /api/agent/knowledge/remembered-facts -> 400:
+POST /api/agent/knowledge/remembered-facts -> 401:
+POST /api/agent/knowledge/remembered-facts -> 403:
+POST /api/agent/knowledge/remembered-facts -> 404:
+POST /api/agent/knowledge/remembered-facts -> 409:
+POST /api/agent/knowledge/remembered-facts -> 503:
 POST /api/agent/knowledge/search body application/json: SearchKnowledgeRequest
 POST /api/agent/knowledge/search -> 200: SearchResult
 POST /api/agent/knowledge/search -> 400:
@@ -2383,6 +2391,9 @@ ReadHomeCameraCameraModel.entityId?: string
 ReadHomeCameraCameraModel.home?: string
 ReadHomeCameraCameraModel.room?: string
 ReassignTaskRequest.newAssigneeId: string(uuid)
+RecallRememberedFactsRequest.query?: string
+RecallRememberedFactsResponse.confirmationRequired: boolean
+RecallRememberedFactsResponse.facts?: RememberedFactToolItem[]
 RecordMemoryRequest.audience?: string
 RecordMemoryRequest.body?: string
 RecordMemoryRequest.expiresAt: string(date-time)
@@ -2401,6 +2412,7 @@ RegisterHomeConnectionBody.connectionId: string(uuid)
 RegisterHomeConnectionBody.homeId: string(uuid)
 RegisterHomeConnectionBody.name?: string
 RegisterNodeRegisterRequest.name?: string
+RememberedFactToolItem.statement?: string
 RemoveEventParticipantResponse.calendarEventId: string(uuid)
 RemoveEventParticipantResponse.memberId: string(uuid)
 RemoveRecipeIngredientResponse.ingredientCount: integer(int32)

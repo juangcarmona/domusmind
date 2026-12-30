@@ -199,6 +199,7 @@ public static class PlatformModule
         services.AddScoped<ICommandHandler<SetPersonalAgentAvailability.Command, CallResult<bool>>, SetPersonalAgentAvailability.Handler>();
         services.AddScoped<IWorkLeases, WorkLeases>();
         services.AddScoped<IWorkRequesters, WorkRequesters>();
+        services.AddScoped<IRememberedFactWork, RememberedFactWork>();
         services.AddScoped<IWorkModelCalls, WorkModelCalls>();
         services.AddScoped<IAgentGrants, RequestGrants>();
         services.AddScoped<IAgentAuthority, AgentAuthority>();

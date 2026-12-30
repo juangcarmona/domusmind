@@ -1,4 +1,6 @@
 using DomusMind.Modules.Knowledge.Infrastructure;
+using DomusMind.Modules.Knowledge.RememberedFacts;
+using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
@@ -9,7 +11,7 @@ namespace DomusMind.Knowledge.Tests;
 public sealed class KnowledgeMigrationTests(TestServer server)
 {
     private static readonly string[] Tables =
-        ["handoff_entries", "handoff_receipts", "handoffs", "index_embedding_profile", "memory_entries", "passages", "reconciliation_state", "sources"];
+        ["handoff_entries", "handoff_receipts", "handoffs", "index_embedding_profile", "memory_entries", "passages", "reconciliation_state", "remembered_facts", "sources"];
 
     private async Task<(string Connection, KnowledgeDbContext Db)> MigratedAsync()
     {
@@ -94,6 +96,25 @@ public sealed class KnowledgeMigrationTests(TestServer server)
         await db.Database.MigrateAsync();
         (await Sql.ColumnAsync(connection, "SELECT table_name FROM information_schema.tables WHERE table_schema = 'knowledge' AND table_name <> '__EFMigrationsHistory' ORDER BY table_name"))
             .Should().Equal(Tables);
+    }
+
+    [Fact]
+    public async Task A_fact_that_requires_consent_cannot_be_stored_without_its_approval()
+    {
+        var (_, db) = await MigratedAsync();
+        await using var _ = db;
+        db.Set<RememberedFact>().Add(new()
+        {
+            Id = Guid.NewGuid(), FamilyId = Guid.NewGuid(), SpeakerAccountId = Guid.NewGuid(),
+            SubjectMemberId = Guid.NewGuid(), Audience = "family", Topic = "comida",
+            Statement = "Synthetic precaution", ConfirmedAt = DateTimeOffset.UtcNow, RequiresConsent = true,
+        });
+
+        Func<Task> store = () => db.SaveChangesAsync();
+        var error = await store.Should().ThrowAsync<DbUpdateException>();
+        error.Which.InnerException.Should().BeOfType<PostgresException>().Which.ConstraintName
+            .Should().Be("ck_remembered_fact_consent");
+        (await db.Set<RememberedFact>().AsNoTracking().ToListAsync()).Should().BeEmpty();
     }
 
     [Fact]

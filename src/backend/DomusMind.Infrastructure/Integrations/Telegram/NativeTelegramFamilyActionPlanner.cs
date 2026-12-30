@@ -1,10 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DomusMind.Application.Abstractions.Persistence;
+using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Modules.Platform.Contracts;
 using Microsoft.EntityFrameworkCore;
 
-namespace DomusMind.Application.Features.Chats.Telegram;
+namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 internal sealed class NativeTelegramFamilyActionPlanner(ITelegramPlanningWork work) : ITelegramFamilyActionPlanner
 {
@@ -23,9 +24,13 @@ internal sealed class NativeTelegramFamilyActionPlanner(ITelegramPlanningWork wo
 
         var scope = new TelegramPlanningScope(input.TurnId, input.HouseholdId, input.PairingId);
         var request = new TelegramPlanningInput(scope, input.Text, input.HouseholdDate, input.AllowedIntents, input.HasCurrentShoppingList);
-        var reply = await work.InterpretAsync(request, ct);
+        var reply = await work.InterpretWithFactsAsync(request, ct);
         if (reply is null) return new TelegramFamilyIntent.Unavailable();
-        try { return ReadReply(input, reply); }
+        try
+        {
+            var intent = ReadReply(input, reply.Plan);
+            return intent is TelegramFamilyIntent.CreateSelfAgendaEvent ? intent with { FactEvidence = reply.FactEvidence } : intent;
+        }
         catch (JsonException) { return new TelegramFamilyIntent.Unavailable(); }
     }
 
@@ -49,6 +54,17 @@ internal sealed class NativeTelegramFamilyActionPlanner(ITelegramPlanningWork wo
 internal sealed class TelegramPlanningAuthority(IDomusMindDbContext db, TelegramShoppingAuthority authority, TelegramReadAuthority reads)
     : ITelegramPlanningAuthority
 {
+    public async Task<Guid?> ResolveFactAudienceAsync(TelegramPlanningScope input, CancellationToken ct)
+    {
+        if (input.Purpose != TelegramPlanningPurpose.FamilyAction) return null;
+        var execution = await db.Set<TelegramExecutionRecord>().AsNoTracking().SingleOrDefaultAsync(row =>
+            row.Id == input.ExecutionId && row.PairingId == input.PairingId && row.FamilyId == input.HouseholdId
+            && row.State == "Producing" && row.IsFamilyAction && !row.IsFamilyPolicyRequest, ct);
+        var proof = execution is null ? null : await authority.CurrentAsync(execution, true, ct);
+        return proof is not null && TelegramShoppingAuthority.ConsentIsCurrent(proof.Pairing, familyAction: true)
+            ? proof.Binding.UserId : null;
+    }
+
     public async Task<Guid?> ResolveAsync(TelegramPlanningScope input, CancellationToken ct)
     {
         var execution = await db.Set<TelegramExecutionRecord>().AsNoTracking().SingleOrDefaultAsync(row =>

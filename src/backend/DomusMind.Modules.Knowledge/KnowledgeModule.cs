@@ -1,3 +1,5 @@
+using DomusMind.Modules.Knowledge.RememberedFacts;
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Modules.Knowledge.Contracts;
@@ -59,6 +61,9 @@ public static class KnowledgeModule
         services.AddScoped<IQueryHandler<SearchKnowledge.Query, SearchResult?>, SearchKnowledge.Handler>();
         services.AddScoped<IValidator<SearchKnowledge.Query>, SearchKnowledge.Validator>();
         AddMemory(services);
+        services.AddScoped<RememberedFactReader>();
+        services.AddScoped<IRememberedFactEvidence>(sp => sp.GetRequiredService<RememberedFactReader>());
+        services.AddScoped<IQueryHandler<RecallRememberedFacts.Query, FactLookup?>, RecallRememberedFacts.Handler>();
         return services;
     }
 
@@ -97,6 +102,7 @@ public static class KnowledgeModule
     public static IEndpointRouteBuilder MapKnowledgeEndpoints(this IEndpointRouteBuilder routes)
     {
         SearchKnowledge.MapEndpoint(routes);
+        RecallRememberedFacts.MapEndpoint(routes);
         RecordMemory.MapEndpoint(routes);
         ListMemory.MapEndpoint(routes);
         ReadMemory.MapEndpoint(routes);
