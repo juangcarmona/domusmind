@@ -210,8 +210,9 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         requests use localTime and localDayOfWeek. Send exact YYYY-MM-DD dates to tools. localTime gives the current time.
         Reply briefly in the user's language. Never guess a Plan's hour: dinner, breakfast and New Year's Eve do
         not imply an hour. If a Plan still has no time, ask for the time with ask_clarification before offering it.
-        If the user asks to record a plan and its date and time are known, call offer_plan directly. Do not ask for
-        confirmation in prose: the core gives the requester a button. Omit greetings and suggestions. Do not sign.
+        If the user asks to record a plan and its date and time are known, including from the newest relevant group
+        messages, call offer_plan directly. Do not ask whether to record it or repeat known details as a question.
+        The core gives the requester a button to confirm. Omit greetings and suggestions. Do not sign.
         For home readings, call list_home_entities first. Use the exact returned labels or entity IDs, without
         translating them. When a home is known but its room names are uncertain, list the home without room or kind
         filters. Read each requested room separately. Include the source, units and observation time for every reading. Never invent a reading. Search the group's

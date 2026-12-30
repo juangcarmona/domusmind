@@ -144,11 +144,11 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
         return new(result, groupMessagesSinceExchange);
     }
 
-    internal async Task<IReadOnlyList<TelegramRecentLine>> RecentAsync(TelegramExecutionRecord row, long? requester, CancellationToken ct)
+    internal async Task<IReadOnlyList<TelegramRecentLine>> RecentAsync(TelegramExecutionRecord row, long? requester, CancellationToken ct, int limit = RecentLimit)
     {
         var messages = await db.Set<TelegramRecentMessage>().AsNoTracking().Where(x => x.PairingId == row.PairingId
             && x.Generation == row.PairingGeneration && x.MessageId < row.ReplyToMessageId)
-            .OrderByDescending(x => x.MessageId).Take(RecentLimit).ToListAsync(ct);
+            .OrderByDescending(x => x.MessageId).Take(limit).ToListAsync(ct);
         var perMessage = Math.Min(500, RecentCharacters / Math.Max(1, messages.Count));
         var authors = new Dictionary<long, int>();
         var result = new List<TelegramRecentLine>();

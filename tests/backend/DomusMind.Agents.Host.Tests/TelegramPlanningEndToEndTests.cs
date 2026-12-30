@@ -117,7 +117,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                         content.Should().NotContain("RESERVA-PRIVADA-DEL-GRUPO");
                         data.RootElement.GetProperty("groupMessagesSinceExchange").GetBoolean().Should().BeTrue();
                         history.Should().Contain(turn => turn.GetProperty("OfferState").GetString() == "confirmed");
-                        return Task.FromResult(ScriptedModel.ToolCalls(modelName, [(TelegramToolNames.ReadRecentMessages, """{"reference":"plan"}""")]));
+                        return Task.FromResult(ScriptedModel.ToolCalls(modelName, [(TelegramToolNames.ReadRecentMessages, """{"reference":"plan","limit":100}""")]));
                     }
                     if (current == "@fixture_bot apúntalo")
                         outputsNow[0].GetProperty("content").ToString().Should().Contain("RESERVA-PRIVADA-DEL-GRUPO").And.NotContain("OLDEST-MESSAGE-SENTINEL");
@@ -303,6 +303,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
             (await trip.CountAsync("SELECT count(*) FROM telegram_recent_messages")).Should().Be(100);
             var lookedBack = await ReplyAsync(111, Sender, "@fixture_bot apúntalo");
             lookedBack!.Value.Text.Should().Contain("19:00").And.Contain("Consulté los mensajes recientes.");
+            chat.Buttons.Should().Contain(button => button.CallbackData != null && button.CallbackData.StartsWith("fa:"));
             var otherTopic = await ReplyAsync(112, Sender, "@fixture_bot ¿qué hora es?");
             otherTopic!.Value.Text.Should().NotContain("Almorox");
             chat.Buttons.Should().BeEmpty();
