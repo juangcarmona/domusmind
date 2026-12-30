@@ -50,6 +50,7 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
                 execution.FamilyPromptId = addressed.row.Id;
                 execution.IsShoppingAction = true;
                 execution.IsFamilyAction = true;
+                execution.IsFamilyPolicyRequest = addressed.row.IsFamilyPolicyRequest;
                 execution.GrantId = pairing.Id;
                 execution.GrantRevision = pairing.FamilyActionConsentRevision;
                 return await shoppingAuthority.CurrentAsync(execution, true, ct) is not null ? execution : null;
@@ -60,8 +61,8 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             .Where(x => x.PairingId == pairing.Id && x.FamilyId == pairing.FamilyId && x.RevokedAtUtc == null
                 && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now) && x.PairingGeneration == pairing.Generation).ToListAsync(ct);
         var candidates = command is { } direct
-            ? grants.Where(grant => TelegramReadScope.Parse(grant)?.Allows(TelegramDirectCommands.Capability(direct)) == true)
-                .OrderBy(grant => grant.ExpiresAtUtc.HasValue)
+            ? grants.OrderByDescending(grant => TelegramReadScope.Parse(grant)?.Allows(TelegramDirectCommands.Capability(direct)) == true)
+                .ThenBy(grant => grant.ExpiresAtUtc.HasValue)
             : grants.OrderByDescending(grant => grant.AllowInference).ThenBy(grant => grant.ExpiresAtUtc.HasValue);
         foreach (var grant in candidates)
         {

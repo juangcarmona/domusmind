@@ -103,6 +103,7 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
         {
             row.IsShoppingAction = true;
             row.IsFamilyAction = true;
+            row.IsFamilyPolicyRequest = answer.IsFamilyPolicyOffer;
             row.GrantId = row.PairingId;
             row.GrantRevision = revision;
             if (!await admission.IsCurrentAsync(row, ct)) return false;

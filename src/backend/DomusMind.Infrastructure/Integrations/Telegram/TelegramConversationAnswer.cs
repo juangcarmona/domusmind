@@ -21,6 +21,9 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
             return tools is null ? null : await tools.ConfirmHomeAsync(row, original, ct);
         if (TelegramDirectCommands.Parse(original, access.Pairing.BotUsername) is { } command)
         {
+            if (!access.Scope.Allows(TelegramDirectCommands.Capability(command)))
+                return new([language == "es" ? "Esta consulta no está autorizada para el grupo." :
+                    "This read is outside the group's permitted scope."], "DomusMind");
             var day = DateOnly.FromDateTime(local.DateTime).AddDays(command == TelegramDirectCommand.Tomorrow ? 1 : 0);
             var question = new TelegramQuestion(TelegramDirectCommands.Capability(command), day, day, false, false, null);
             try
@@ -53,7 +56,14 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
                     TelegramToolNames.OfferPlan or TelegramToolNames.OfferShopping or ToolNames.OfferHomeAction);
                 if (offer is not null)
                     return tools is not null && await tools.PrepareAsync(row, offer, ct) is { } prepared
-                        ? prepared.Answer with { FamilyActionRevision = prepared.FamilyActionRevision, FactEvidence = result.FactEvidence }
+                        ? prepared.Answer with
+                        {
+                            FamilyActionRevision = prepared.FamilyActionRevision,
+                            ConversationGrantId = row.GrantId,
+                            FactEvidence = result.FactEvidence,
+                            ToolEvidence = (result.ToolEvidence ?? []).Where(evidence => evidence != offer)
+                                .Concat(prepared.Answer.ToolEvidence ?? []).ToArray(),
+                        }
                         : new(["I couldn’t prepare that action."], "DomusMind");
                 return new(TelegramAnswerText.Parts("Owl", result.Plan, null), "Owl",
                     FactEvidence: result.FactEvidence, ToolEvidence: result.ToolEvidence);

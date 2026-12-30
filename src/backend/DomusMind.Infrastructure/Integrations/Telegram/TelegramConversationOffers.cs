@@ -68,19 +68,24 @@ public sealed partial class TelegramConversationTools
             TelegramToolNames.OfferShopping when access.Scope.Allows("Lists") => ToShoppingIntent(chosen.Data.Deserialize<TelegramShoppingOffer>(Wire)),
             _ => null,
         };
-        if (intent is null || shopping is null || !TelegramShoppingAuthority.ConsentIsCurrent(access.Pairing, familyAction: true)) return null;
-        if (intent is TelegramFamilyIntent.AddShoppingProducts or TelegramFamilyIntent.PurchaseShoppingProducts
-            && (!access.Scope.AllSharedResources || !TelegramShoppingAuthority.CanChangeShoppingProducts(access.Pairing)))
-            return null;
+        if (intent is null || shopping is null) return null;
+        var policy = !TelegramShoppingAuthority.ConsentIsCurrent(access.Pairing, familyAction: true);
+        if (intent is TelegramFamilyIntent.AddShoppingProducts or TelegramFamilyIntent.PurchaseShoppingProducts)
+        {
+            if (!access.Scope.AllSharedResources) return null;
+            policy = !TelegramShoppingAuthority.CanChangeShoppingProducts(access.Pairing);
+        }
+        if (policy && access.RequesterUserId != access.Pairing.ManagerUserId) return null;
         var forOffer = AsDocument(row, access.Pairing.FamilyActionConsentRevision);
         forOffer.GrantId = row.PairingId;
         forOffer.IsDocumentSearch = false;
         forOffer.IsShoppingAction = true;
         forOffer.IsFamilyAction = true;
+        forOffer.IsFamilyPolicyRequest = policy;
         forOffer.ProcessOwnerId = row.ProcessOwnerId;
         forOffer.BodyExpiresAtUtc = row.BodyExpiresAtUtc;
         if (await shopping.OfferAgentAsync(forOffer, intent, ct) is not { } offerAnswer) return null;
-        return new(offerAnswer, forOffer.GrantRevision);
+        return new(offerAnswer with { IsFamilyPolicyOffer = policy }, forOffer.GrantRevision);
     }
 
     internal async Task<TelegramProducedAnswer?> ConfirmHomeAsync(TelegramExecutionRecord row, string decision, CancellationToken ct)

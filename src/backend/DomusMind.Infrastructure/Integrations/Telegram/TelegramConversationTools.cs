@@ -46,7 +46,8 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         if (access.Scope.Allows("Tasks")) available.Add(TelegramToolNames.ReadTasks);
         if (access.Scope.Allows("Areas")) available.Add(TelegramToolNames.ReadAreas);
         if (access.Scope.Allows("Assets")) available.Add(TelegramToolNames.ReadAssets);
-        if (shopping is not null && TelegramShoppingAuthority.ConsentIsCurrent(access.Pairing, familyAction: true))
+        if (shopping is not null && (TelegramShoppingAuthority.ConsentIsCurrent(access.Pairing, familyAction: true)
+            || access.RequesterUserId == access.Pairing.ManagerUserId))
         {
             if (access.Scope.Allows("Agenda")) available.Add(TelegramToolNames.OfferPlan);
             if (access.Scope.Allows("Lists")) available.Add(TelegramToolNames.OfferShopping);
@@ -117,9 +118,9 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
     {
         if (homes is null || input is null || input.RememberedReferenceId is not null || !ValidRoom(input.Room, input.Home, input.Kind)
             || input.EntityId is { Length: > 255 }
-            || input.EntityId is null && (string.IsNullOrWhiteSpace(input.Room) || string.IsNullOrWhiteSpace(input.Kind)))
+            || string.IsNullOrEmpty(input.EntityId) && (string.IsNullOrWhiteSpace(input.Room) || string.IsNullOrWhiteSpace(input.Kind)))
             return null;
-        var result = await homes.ReadAsync(Asker(row, access), new(input.Room, input.Kind, input.Home, input.EntityId), ct);
+        var result = await homes.ReadAsync(Asker(row, access), new(input.Room, input.Kind, input.Home, string.IsNullOrEmpty(input.EntityId) ? null : input.EntityId), ct);
         return Reply(new { outcome = result.Outcome.ToString(), result.Reading, reason = result.Reason?.ToString(), result.Homes },
             "home", result.Disclosure ?? []);
     }
@@ -136,10 +137,10 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
     internal static TelegramToolEvidence SharedEvidence(TelegramQuestion query, TelegramReadProjection answer) =>
         new("shared", JsonSerializer.SerializeToElement(new SharedRead(query, Digest(JsonSerializer.SerializeToUtf8Bytes(answer, Wire))), Wire));
 
-    internal async Task<bool> IsCurrentAsync(TelegramExecutionRecord row, IReadOnlyList<TelegramToolEvidence> evidence, bool direct, CancellationToken ct)
+    internal async Task<bool> IsCurrentAsync(TelegramExecutionRecord row, IReadOnlyList<TelegramToolEvidence> evidence, bool direct, Guid? conversationGrantId, CancellationToken ct)
     {
-        var access = direct ? await authority.AuthorizeAsync(row.GrantId, row.BindingId, ct) : await AccessAsync(row, ct);
-        if (access is null) return false;
+        var access = conversationGrantId is { } grantId ? await authority.AuthorizeAsync(grantId, row.BindingId, ct) : direct ? await authority.AuthorizeAsync(row.GrantId, row.BindingId, ct) : await AccessAsync(row, ct);
+        if (access is null || conversationGrantId.HasValue && !access.Grant.AllowInference) return false;
         foreach (var item in evidence)
         {
             var current = item.Tool switch

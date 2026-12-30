@@ -52,7 +52,9 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             if (result.HomeDisclosure is { } disclosure && !await IsHomeDisclosureCurrentAsync(row, disclosure, ct))
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct, true); return; }
             var text = result.Parts[index];
-            if (result.ToolEvidence is { Count: > 0 } tools && (toolEvidence is null || !await toolEvidence.IsCurrentAsync(row, tools, result.Producer == "DomusMind", ct)))
+            if ((result.ToolEvidence is { Count: > 0 } || result.ConversationGrantId.HasValue)
+                && (toolEvidence is null || !await toolEvidence.IsCurrentAsync(row, result.ToolEvidence ?? [],
+                    result.Producer == "DomusMind", result.ConversationGrantId, ct)))
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct, true); return; }
             if (result.FactEvidence is { Count: > 0 } evidence)
             {

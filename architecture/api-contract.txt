@@ -122,6 +122,7 @@ POST /api/agent/knowledge/remembered-facts -> 401:
 POST /api/agent/knowledge/remembered-facts -> 403:
 POST /api/agent/knowledge/remembered-facts -> 404:
 POST /api/agent/knowledge/remembered-facts -> 409:
+POST /api/agent/knowledge/remembered-facts -> 429:
 POST /api/agent/knowledge/remembered-facts -> 503:
 POST /api/agent/knowledge/search body application/json: SearchKnowledgeRequest
 POST /api/agent/knowledge/search -> 200: SearchResult
