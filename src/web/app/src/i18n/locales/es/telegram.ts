@@ -129,5 +129,7 @@ export default {
     request_failed: "No se pudo completar la solicitud. Actualiza el estado y vuelve a intentarlo.",
     receiver_conflict: "Otro programa está usando este bot. Hay que pararlo o usar un bot nuevo.",
     not_paired: "El grupo ya no está vinculado.",
+    agenda_delivery_in_progress: "Se está enviando un resumen ahora. Prueba de nuevo en un momento.",
+    agenda_occurrence_unknown: "No está claro qué días se han enviado ya, así que todavía no se puede cambiar la zona horaria del resumen.",
   },
 } as const;

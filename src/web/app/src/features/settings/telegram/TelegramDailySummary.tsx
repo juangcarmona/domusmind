@@ -14,7 +14,7 @@ export function TelegramDailySummary({ data, pairing, run }: { data: Snapshot; p
   function save(publish: boolean) {
     void run(() => telegramApi.setDaily(data.familyId, {
       pairingId: pairing.id, pairingGeneration: pairing.generation, expectedGrantRevision: daily.grantRevision, expectedJobRevision: daily.jobRevision,
-      disclosureRevision: assistance.disclosureRevision, expectedTimeZone: zone!, consentToSharedAgenda: false, publish, atLocal: at,
+      disclosureRevision: assistance.disclosureRevision, expectedTimeZone: zone!, publish, atLocal: at,
     }));
   }
 

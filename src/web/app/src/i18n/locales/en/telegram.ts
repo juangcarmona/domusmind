@@ -129,5 +129,7 @@ export default {
     request_failed: "Could not complete the request. Refresh status and try again.",
     receiver_conflict: "Another program is using this bot. Stop it or use a new bot.",
     not_paired: "The group is no longer linked.",
+    agenda_delivery_in_progress: "A summary is being sent now. Try again in a moment.",
+    agenda_occurrence_unknown: "It is not clear which days were already sent, so the time zone of the summary cannot change yet.",
   },
 } as const;
