@@ -33,12 +33,12 @@ internal sealed class TelegramPlanningTurns
     }
 }
 
-internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns turns, ITelegramPlanningAuthority authority,
-    TimeProvider clock, IRememberedFactEvidence? facts = null, ITelegramConversationTools? conversationTools = null) : ITelegramPlanningWork
+internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns turns, TimeProvider clock, ITelegramPlanningAuthority? authority = null,
+    IRememberedFactEvidence? facts = null, ITelegramConversationTools? conversationTools = null) : ITelegramPlanningWork
 {
     internal async Task<AgentDerivation> AuthorizeAsync(WorkItem item, int generation, CancellationToken ct)
     {
-        if (item.DeadlineAt <= clock.GetUtcNow() || turns.Find(item.Payload) is not { } turn
+        if (authority is null || item.DeadlineAt <= clock.GetUtcNow() || turns.Find(item.Payload) is not { } turn
             || turn.ParentId is { } parent && !await AgentAuthority.IsLiveClaimAsync(queue, clock, parent, turn.ParentGeneration, ct)
             || item.Requester != turn.UserId
             || AgentRequestPayload.FamilyIdOf(item.Payload) != turn.Scope.HouseholdId
@@ -59,7 +59,7 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
 
     public async Task<TelegramPlanningReply?> InterpretWithFactsAsync(TelegramPlanningInput input, CancellationToken ct)
     {
-        if (await authority.ResolveAsync(input.Scope, ct) is not { } userId) return null;
+        if (authority is null || await authority.ResolveAsync(input.Scope, ct) is not { } userId) return null;
 
         var reference = Guid.NewGuid();
         var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -104,7 +104,7 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
 
     internal async Task<string[]> FactToolsAsync(string payload, string agent, CancellationToken ct)
     {
-        if (turns.Find(payload) is not { } turn || await authority.ResolveAsync(turn.Scope, ct) != turn.UserId) return [];
+        if (authority is null || turns.Find(payload) is not { } turn || await authority.ResolveAsync(turn.Scope, ct) != turn.UserId) return [];
         var available = conversationTools is not null
             ? await conversationTools.AllowedAsync(turn.Scope, ct) : [];
         var allowed = turn.ParentId is null ? available : available.Where(ToolsFor(agent).Contains).ToArray();
@@ -118,7 +118,7 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
 
     internal async Task<CallResult<TelegramToolResponse>> InvokeAsync(AgentPrincipal agent, TelegramToolCall call, CancellationToken ct)
     {
-        if (conversationTools is null || await AgentAuthority.GetLiveClaimAsync(queue, clock, agent.ItemId, agent.Generation, ct) is not { } item
+        if (authority is null || conversationTools is null || await AgentAuthority.GetLiveClaimAsync(queue, clock, agent.ItemId, agent.Generation, ct) is not { } item
             || turns.Find(item.Payload) is not { } turn)
             return CallResult<TelegramToolResponse>.Failed(CallStatus.Conflict);
         if (Interlocked.Increment(ref turn.Budget.Calls) > 16)
@@ -138,6 +138,7 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
         if (await authority.ResolveAsync(turn.Scope, ct) != turn.UserId
             || await AgentAuthority.GetLiveClaimAsync(queue, clock, agent.ItemId, agent.Generation, ct) is null)
             return CallResult<TelegramToolResponse>.Failed(CallStatus.Conflict);
+        if (result.Output.Length > 24000) return CallResult<TelegramToolResponse>.Failed(CallStatus.Invalid);
         if (result.Evidence is { } evidence) turn.Budget.Evidence.Enqueue(evidence);
         return CallResult<TelegramToolResponse>.Ok(new(result.Output));
     }
@@ -146,7 +147,7 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
         turns.Find(payload) is { } turn ? await FactAudienceAsync(turn, account, ct) : null;
 
     private async Task<RememberedFactAudience?> FactAudienceAsync(TelegramPlanningTurns.Turn turn, Guid account, CancellationToken ct) =>
-        turn.CanRecall && account == turn.UserId && await authority.ResolveFactAudienceAsync(turn.Scope, ct) == account
+        authority is not null && turn.CanRecall && account == turn.UserId && await authority.ResolveFactAudienceAsync(turn.Scope, ct) == account
             ? new(turn.Scope.HouseholdId, null) : null;
 
     internal bool TrySpend(string payload) => turns.Find(payload) is { } turn && Interlocked.Increment(ref turn.Budget.Calls) <= 16;
@@ -186,6 +187,7 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
         if (turns.Find(payload) is not { ParentId: null } turn ||
             !(await DelegatesAsync(payload, ct)).Contains(specialist, StringComparer.Ordinal))
             return CallResult<DelegatedWorkResponse>.Failed(CallStatus.Forbidden);
+        if (!TrySpend(payload)) return CallResult<DelegatedWorkResponse>.Failed(CallStatus.Exhausted);
         var reference = Guid.NewGuid();
         var data = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(turn.Data)!;
         data["text"] = JsonSerializer.SerializeToElement(question);

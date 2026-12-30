@@ -212,6 +212,7 @@ GET /api/agent/work/{id}/delegations/{key} -> 403:
 GET /api/agent/work/{id}/delegations/{key} -> 404:
 GET /api/agent/work/{id}/delegations/{key} -> 409:
 GET /api/agent/work/{id}/delegations/{key} -> 422:
+GET /api/agent/work/{id}/delegations/{key} -> 429:
 POST /api/agent/work/{id}/fail path id: string(uuid)
 POST /api/agent/work/{id}/fail body application/json: FailWorkRequest
 POST /api/agent/work/{id}/fail -> 200:

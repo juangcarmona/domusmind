@@ -26,7 +26,8 @@ internal static class ReadChildResult
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict)
-            .Produces(StatusCodes.Status422UnprocessableEntity);
+            .Produces(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status429TooManyRequests);
 
     internal sealed record Query(AgentPrincipal Principal, string Key) : IQuery<CallResult<ChildResultResponse>>;
 
@@ -39,8 +40,11 @@ internal static class ReadChildResult
                 return CallResult<ChildResultResponse>.Failed(CallStatus.Forbidden);
 
             // The request must still be live when the part is read: a cancelled request shows no part, finished or not.
-            if (await queue.GetAsync(new WorkItemId(principal.RootId), cancellationToken) is not { CancelledAt: null, Status: WorkStatus.Queued or WorkStatus.Claimed })
+            if (await queue.GetAsync(new WorkItemId(principal.RootId), cancellationToken) is not { CancelledAt: null, Status: WorkStatus.Queued or WorkStatus.Claimed } root)
                 return CallResult<ChildResultResponse>.Failed(CallStatus.Conflict);
+
+            if (principal.Kind == TelegramPlanningWork.Kind && (telegram is null || !telegram.TrySpend(root.Payload)))
+                return CallResult<ChildResultResponse>.Failed(CallStatus.Exhausted);
 
             var parts = await queue.ContributionsAsync(principal.RootId, cancellationToken);
             if (parts.FirstOrDefault(p => string.Equals(p.Key, query.Key, StringComparison.Ordinal)) is not { } part)
