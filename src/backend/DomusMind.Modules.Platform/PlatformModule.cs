@@ -93,6 +93,11 @@ public static class PlatformModule
             .ValidateOnStart();
         services.AddHttpClient<GmailOAuthClient>().RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddHttpClient<GmailReadClient>().RemoveAllLoggers()
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddScoped<GmailAgentAccess>();
+        services.AddScoped<IQueryHandler<SearchAgentGmail.Query, CallResult<GmailSearchResponse>>, SearchAgentGmail.Handler>();
+        services.AddScoped<IQueryHandler<ReadAgentGmailThread.Query, CallResult<GmailThreadEvidence>>, ReadAgentGmailThread.Handler>();
         services.AddScoped<GmailMailboxOwnership>();
         services.AddScoped<GmailMailboxConsent>();
         services.AddScoped<ICommandHandler<StartGmailConsent.Command, CallResult<GmailAuthorizationResponse>>, StartGmailConsent.Handler>();
@@ -142,6 +147,8 @@ public static class PlatformModule
         FailWork.MapEndpoint(routes);
         DelegateWork.MapEndpoint(routes);
         ReadChildResult.MapEndpoint(routes);
+        SearchAgentGmail.MapEndpoint(routes);
+        ReadAgentGmailThread.MapEndpoint(routes);
         StartGmailConsent.MapEndpoint(routes);
         ConnectGmailMailbox.MapEndpoint(routes);
         ListGmailMailboxes.MapEndpoint(routes);
