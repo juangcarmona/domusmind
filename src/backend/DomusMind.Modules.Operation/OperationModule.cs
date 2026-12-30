@@ -4,6 +4,7 @@ using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Agents.Contracts;
 using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Node.Protocol;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -55,7 +56,17 @@ public static class OperationModule
         services.TryAddScoped<IOperatorAgentGate, AuthorityOperatorAgentGate>();
         services.AddScoped<OperatorNodeReadAccess>();
         services.AddScoped<IOperatorNodeAccess>(sp => sp.GetRequiredService<OperatorNodeReadAccess>());
+        services.AddScoped<OperatorNodeExecutionAccess>();
+        services.AddScoped<IOperatorNodeExecutionAccess>(sp => sp.GetRequiredService<OperatorNodeExecutionAccess>());
         services.AddScoped<ICommandHandler<ReadOperatorNode.Command, NodeDiagnosisResponse>, ReadOperatorNode.Handler>();
+        services.AddScoped<ICommandHandler<RequestIsolatedDiagnosis.Command, IsolatedNodeDiagnosisResponse>, RequestIsolatedDiagnosis.Handler>();
+        services.AddScoped<ICommandHandler<ReportExecutionAvailability.Command, Done>, ReportExecutionAvailability.Handler>();
+        services.AddScoped<ICommandHandler<ClaimNodeExecution.Command, NodeExecutionDelivery>, ClaimNodeExecution.Handler>();
+        services.AddScoped<ICommandHandler<RenewNodeExecution.Command, NodeExecutionContinuation>, RenewNodeExecution.Handler>();
+        services.AddScoped<ICommandHandler<ReportExecutionEvent.Command, NodeExecutionAcknowledgement>, ReportExecutionEvent.Handler>();
+        services.AddScoped<ICommandHandler<StoreExecutionArtifact.Command, Done>, StoreExecutionArtifact.Handler>();
+        services.AddScoped<ICommandHandler<ConfirmExecutionStopped.Command, Done>, ConfirmExecutionStopped.Handler>();
+        services.AddScoped<IQueryHandler<ReadExecutionRecovery.Query, NodeExecutionRecovery[]>, ReadExecutionRecovery.Handler>();
 
         services.AddScoped<ICommandHandler<RegisterNode.Command, RegisterNode.Response>, RegisterNode.Handler>();
         services.AddScoped<IValidator<RegisterNode.Command>, RegisterNode.Validator>();
@@ -221,6 +232,7 @@ public static class OperationModule
             })
             .WithTags("OperationAgent");
         ReadOperatorNode.MapEndpoint(routes);
+        RequestIsolatedDiagnosis.MapEndpoint(routes);
         ListNodes.MapAgentEndpoint(agentGroup);
         RequestReading.MapAgentEndpoint(agentGroup);
         ProposeChange.MapAgentEndpoint(agentGroup);
@@ -252,6 +264,13 @@ public static class OperationModule
                 .RequireHost($"*:{options.NodeEndpoint.Port}")
                 .WithTags("OperationNode");
             Enrol.MapEndpoint(nodeGroup);
+            ReportExecutionAvailability.MapEndpoint(nodeGroup);
+            ClaimNodeExecution.MapEndpoint(nodeGroup);
+            RenewNodeExecution.MapEndpoint(nodeGroup);
+            ReportExecutionEvent.MapEndpoint(nodeGroup);
+            StoreExecutionArtifact.MapEndpoint(nodeGroup);
+            ConfirmExecutionStopped.MapEndpoint(nodeGroup);
+            ReadExecutionRecovery.MapEndpoints(nodeGroup);
             ClaimRequests.MapEndpoint(nodeGroup);
             ReportResult.MapEndpoint(nodeGroup);
         }

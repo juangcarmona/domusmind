@@ -3,6 +3,8 @@ namespace DomusMind.Modules.Operation;
 /// <summary>Stable refusal codes. They are the only text a refused caller learns; none carries node or family content.</summary>
 internal static class OperationCodes
 {
+    public const string ExecutionNotFound = "execution_not_found";
+    public const string ExecutionLeaseConflict = "execution_lease_conflict";
     public const string NodeNotFound = "node_not_found";
     public const string NodeNameTaken = "node_name_taken";
     public const string NodeDisabled = "node_disabled";
