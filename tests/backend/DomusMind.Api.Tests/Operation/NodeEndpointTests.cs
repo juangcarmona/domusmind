@@ -9,6 +9,7 @@ using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Node.Protocol;
 using DomusMind.Node.Tests.Support;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,27 @@ namespace DomusMind.Api.Tests.Operation;
 /// <summary>ADR-0019 decision 5: node calls arrive over mutual TLS on their own endpoint, are mapped by certificate fingerprint and are refused before any handler.</summary>
 public sealed class NodeEndpointTests
 {
+    [Fact]
+    public async Task Production_origin_boundary_preserves_the_separate_mutual_TLS_node_transport()
+    {
+        await using var host = await NodeEndpointHost.StartAsync(configureApp: app =>
+        {
+            app.Configuration["Bff:Origin"] = "https://household.example.invalid";
+            app.UseMiddleware<DomusMind.Api.Auth.ProductionOriginBoundary>();
+        });
+        var (_, token) = await NodeWithToken(host);
+        using var certificate = host.Ca.IssueClient("node-a");
+        using var client = host.ClientWith(certificate);
+
+        (await client.PostAsync(NodeRoutes.Enrol, Json(EnrolBody(token, "node-a")))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.PostAsync(NodeRoutes.Claim, Json("{}"))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync("/api/operation/nodes")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var household = host.ClientWith(certificate, host.MainBase);
+        household.DefaultRequestHeaders.Host = $"127.0.0.1:{host.NodePort}";
+        (await household.PostAsync(NodeRoutes.Claim, Json("{}"))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await household.GetAsync("/private-origin-proof")).StatusCode.Should().Be(HttpStatusCode.MisdirectedRequest);
+    }
+
     private static StringContent Json(string body) => new(body, Encoding.UTF8, "application/json");
 
     private static async Task<(Guid NodeId, string Token)> NodeWithToken(NodeEndpointHost host, string name = "node-a")
