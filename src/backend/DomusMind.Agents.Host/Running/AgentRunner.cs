@@ -198,7 +198,7 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         Choose the source of a reference before answering:
         - A direct reply or a clear correction to an open offer supplies its own reference.
         - If text asks to record or change something without identifying what, and groupMessagesSinceExchange is true,
-          call read_recent_messages before drawing a conclusion, even if an older exchange mentions a plausible item.
+          call read_recent_messages with the type of missing reference before drawing a conclusion, even if an older exchange mentions a plausible item.
           A confirmed or closed offer is not an open task. Do not answer a new ambiguous request by pointing to its button.
         - If text is self-contained, answer it directly without opening group messages or continuing an unrelated topic.
 

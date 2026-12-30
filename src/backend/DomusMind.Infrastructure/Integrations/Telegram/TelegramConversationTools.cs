@@ -110,9 +110,11 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
             ? Reply("The core will send this single question to the requester.", TelegramToolNames.AskClarification, question)
             : null;
 
+    private sealed record LookBack(string Reference);
+
     private async Task<TelegramToolResult?> ReadRecentAsync(TelegramExecutionRecord row, JsonElement arguments, CancellationToken ct)
     {
-        if (arguments.ValueKind != JsonValueKind.Object || arguments.EnumerateObject().Any()) return null;
+        if (arguments.Deserialize<LookBack>(Wire)?.Reference is not ("plan" or "list" or "other")) return null;
         var requester = await db.Set<TelegramIdentityBindingRecord>().Where(x => x.Id == row.BindingId)
             .Select(x => (long?)x.TelegramUserId).SingleOrDefaultAsync(ct);
         var lines = await memory!.RecentAsync(row, requester, ct);
