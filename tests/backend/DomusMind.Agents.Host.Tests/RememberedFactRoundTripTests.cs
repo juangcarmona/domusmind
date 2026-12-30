@@ -27,7 +27,8 @@ public sealed class RememberedFactRoundTripTests(AgentsDatabase database) : ICla
                     (gen_random_uuid(), @family, @account, gen_random_uuid(), 'family', 'comida', @allergy, now(), @account),
                     (gen_random_uuid(), @family, @account, gen_random_uuid(), 'family', 'deportes', @preference, now(), null),
                     (gen_random_uuid(), @family, gen_random_uuid(), gen_random_uuid(), 'personal', 'deportes', 'Hidden preference', now(), null),
-                    (gen_random_uuid(), gen_random_uuid(), @account, gen_random_uuid(), 'family', 'deportes', 'Other family', now(), null)
+                    (gen_random_uuid(), gen_random_uuid(), @account, gen_random_uuid(), 'family', 'deportes', 'Other family', now(), null),
+                    (gen_random_uuid(), @family, @account, gen_random_uuid(), 'family', 'deportes', 'Old preference', now() - interval '13 months', null)
                 """, sql);
             insert.Parameters.AddWithValue("family", family);
             insert.Parameters.AddWithValue("account", account);
@@ -39,8 +40,10 @@ public sealed class RememberedFactRoundTripTests(AgentsDatabase database) : ICla
         var lunch = await trip.PostAsync("Propón un plan de comida para el sábado.");
         var sports = await trip.PostAsync("Propón un plan de deportes para el sábado.");
         await trip.StartHostAsync();
-        var lunchResult = await trip.WaitForAsync(lunch, result => result.GetProperty("status").GetString() == "completed");
-        var sportsResult = await trip.WaitForAsync(sports, result => result.GetProperty("status").GetString() == "completed");
+        var lunchResult = await trip.WaitForAsync(lunch, result => result.GetProperty("status").GetString() is "completed" or "failed" or "expired");
+        var sportsResult = await trip.WaitForAsync(sports, result => result.GetProperty("status").GetString() is "completed" or "failed" or "expired");
+        lunchResult.GetProperty("status").GetString().Should().Be("completed", lunchResult.ToString());
+        sportsResult.GetProperty("status").GetString().Should().Be("completed", sportsResult.ToString());
         lunchResult.GetProperty("answer").GetString().Should().Contain("anacardo, pistacho, avellana y nuez").And.Contain("adrenalina").And.NotContain("Julia");
         sportsResult.GetProperty("answer").GetString().Should().Contain("Julia").And.NotContain("Juanito");
     }
@@ -53,8 +56,11 @@ public sealed class RememberedFactRoundTripTests(AgentsDatabase database) : ICla
         if (result.ValueKind != JsonValueKind.Undefined)
         {
             var json = JsonSerializer.Deserialize<string>(result.GetProperty("content").GetString()!)!;
-            json.Should().NotContain("Hidden preference").And.NotContain("Other family");
-            var facts = JsonSerializer.Deserialize<JsonElement>(json).GetProperty("facts").EnumerateArray();
+            json.Should().NotContain("Hidden preference").And.NotContain("Other family").And.NotContain("Old preference");
+            var found = JsonSerializer.Deserialize<JsonElement>(json);
+            if (json.Contains("Julia", StringComparison.Ordinal))
+                found.GetProperty("confirmationRequired").GetBoolean().Should().BeTrue();
+            var facts = found.GetProperty("facts").EnumerateArray();
             return ScriptedModel.Text(model, string.Join("\n", facts.Select(fact => fact.GetProperty("statement").GetString())));
         }
 

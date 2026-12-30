@@ -1,5 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using DomusMind.Agents.Contracts;
+using DomusMind.Modules.Removals.Contracts;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.BackgroundJobs.Telegram;
@@ -20,20 +22,41 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
     private const long Group = -100000517;
     private static readonly TelegramBotIdentity Identity = new(Bot, "fixture_bot");
 
-    [Fact]
-    public async Task An_agent_interprets_an_actor_bound_agenda_clarification_and_only_that_actor_can_confirm()
+    [Theory]
+    [InlineData("no-facts")]
+    [InlineData("available")]
+    [InlineData("withdrawn")]
+    public async Task An_agent_interprets_an_actor_bound_agenda_clarification_and_only_that_actor_can_confirm(string facts)
     {
         var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)).ToString("yyyy-MM-dd");
         var chat = new TestTelegram();
+        var title = facts == "no-facts" ? "Ensayo" : "Comida y deportes";
         var model = new ScriptedModel
         {
-            TelegramPlan = request =>
+            ChatScript = (request, _) =>
             {
-                request.TryGetProperty("tools", out _).Should().BeFalse();
-                var text = request.GetProperty("messages").EnumerateArray().Last().GetProperty("content").ToString();
-                return text.Contains("20:00", StringComparison.Ordinal)
-                    ? $$$"""{"status":"proposed","kind":"agenda.create","arguments":{"title":"Ensayo","date":"{{{date}}}","time":"20:00"}}"""
-                    : """{"status":"clarify","reason":"ambiguous_time"}""";
+                var modelName = request.GetProperty("model").GetString()!;
+                var messages = request.GetProperty("messages").EnumerateArray().ToArray();
+                if (request.TryGetProperty("tools", out var tools) && tools.ValueKind == JsonValueKind.Array)
+                {
+                    facts.Should().NotBe("no-facts");
+                    tools.EnumerateArray().Select(tool => tool.GetProperty("function").GetProperty("name").GetString())
+                        .Should().Equal(ToolNames.RecallRememberedFacts);
+                    var recalled = messages.LastOrDefault(message => message.GetProperty("role").GetString() == "tool");
+                    if (recalled.ValueKind == JsonValueKind.Undefined)
+                        return Task.FromResult(ScriptedModel.ToolCalls(modelName, [(ToolNames.RecallRememberedFacts,
+                            """{"query":"comida deportes"}""")]));
+
+                    var body = recalled.GetProperty("content").ToString();
+                    body.Should().Contain("anacardo, pistacho, avellana y nuez").And.Contain("adrenalina")
+                        .And.Contain("Julia").And.NotContain("Hidden preference").And.NotContain("Other family");
+                    return Task.FromResult(ScriptedModel.Text(modelName, "Done."));
+                }
+
+                var text = messages.Last().GetProperty("content").ToString();
+                return Task.FromResult(ScriptedModel.Text(modelName, text.Contains("20:00", StringComparison.Ordinal)
+                    ? $$$"""{"status":"proposed","kind":"agenda.create","arguments":{"title":"{{{title}}}","date":"{{{date}}}","time":"20:00"}}"""
+                    : """{"status":"clarify","reason":"ambiguous_time"}"""));
             },
         };
         await using var trip = await CoordinationTrip.StartAsync(database, model, new()
@@ -60,6 +83,8 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
             new { name = "Fixture", primaryLanguageCode = "es", timeZoneId = "Europe/Madrid" }, ct);
         settings.IsSuccessStatusCode.Should().BeTrue(await settings.Content.ReadAsStringAsync(ct));
         var (person, user) = await MemberAsync(trip.CoreConnection, family, ct);
+        var allergy = Guid.NewGuid();
+        if (facts != "no-facts") await RememberFixtureFactsAsync(trip.CoreConnection, family, user, allergy, ct);
 
         var process = trip.CoreServices.GetRequiredService<TelegramProcessIdentity>();
         long epoch;
@@ -87,14 +112,23 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
         }
 
         await trip.StartHostAsync();
-        var clarification = await ReplyAsync(1, Sender, $"@fixture_bot añade que el {date} tengo ensayo a las 8");
+        var clarification = await ReplyAsync(1, Sender, $"@fixture_bot añade que el {date} tengo {title.ToLowerInvariant()} a las 8");
         clarification!.Value.Text.Should().Contain("08:00").And.Contain("20:00");
         (await ReplyAsync(2, Sender + 1, "20:00", clarification.Value.Id)).Should().BeNull();
         var offer = await ReplyAsync(3, Sender, "20:00", clarification.Value.Id);
-        offer!.Value.Text.Should().Contain("«Ensayo»").And.Contain("20:00");
+        if (facts == "withdrawn")
+        {
+            offer.Should().Be(clarification);
+            (await trip.CountAsync("SELECT count(*) FROM calendar.calendar_events")).Should().Be(0);
+            return;
+        }
+        offer!.Value.Text.Should().Contain($"«{title}»").And.Contain("20:00");
+        if (facts == "available")
+            offer.Value.Text.Should().Contain("anacardo, pistacho, avellana y nuez").And.Contain("adrenalina").And.Contain("Julia")
+                .And.NotContain("Hidden preference").And.NotContain("Other family");
         (await trip.CountAsync("SELECT count(*) FROM calendar.calendar_events")).Should().Be(0);
         (await ReplyAsync(4, Sender + 1, "sí", offer.Value.Id)).Should().BeNull();
-        (await ReplyAsync(5, Sender, "sí", offer.Value.Id))!.Value.Text.Should().Contain("Ensayo");
+        (await ReplyAsync(5, Sender, "sí", offer.Value.Id))!.Value.Text.Should().Contain(title);
         (await ReplyAsync(6, Sender, "sí", offer.Value.Id)).Should().BeNull();
         (await trip.CountAsync("SELECT count(*) FROM calendar.calendar_events")).Should().Be(1);
         (await trip.CountAsync($$"""
@@ -121,9 +155,33 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                     .Where(entry => entry.Id == id).Select(entry => new { entry.State, entry.Reason }).SingleAsync(ct);
                 produced.Should().BeTrue($"update {update} reached {state.State} ({state.Reason})");
             }
+            if (update == 3 && facts == "withdrawn")
+                await services.GetRequiredService<IRemovalLedger>().RecordAsync(
+                    new("knowledge-remembered-fact", allergy.ToString("D"), RemovalReasons.Withdrawn, true), ct);
             await services.GetRequiredService<TelegramResultDelivery>().DeliverAsync(id.Value, ct);
             return chat.Last;
         }
+    }
+
+    private static async Task RememberFixtureFactsAsync(string connection, Guid family, Guid account, Guid allergy, CancellationToken ct)
+    {
+        await using var db = new NpgsqlConnection(connection);
+        await db.OpenAsync(ct);
+        await using var insert = new NpgsqlCommand("""
+            INSERT INTO knowledge.remembered_facts
+                (id, family_id, speaker_account_id, subject_member_id, audience, topic, statement, confirmed_at, approved_by_account_id)
+            VALUES
+                (@allergy, @family, @account, gen_random_uuid(), 'family', 'comida', @precaution, now(), @account),
+                (gen_random_uuid(), @family, @account, gen_random_uuid(), 'family', 'deportes', @preference, now(), null),
+                (gen_random_uuid(), @family, @account, gen_random_uuid(), 'personal', 'deportes', 'Hidden preference', now(), null),
+                (gen_random_uuid(), gen_random_uuid(), @account, gen_random_uuid(), 'family', 'deportes', 'Other family', now(), null)
+            """, db);
+        insert.Parameters.AddWithValue("allergy", allergy);
+        insert.Parameters.AddWithValue("family", family);
+        insert.Parameters.AddWithValue("account", account);
+        insert.Parameters.AddWithValue("precaution", "Juanito tiene alergia al anacardo, pistacho, avellana y nuez. Llevar su adrenalina según el plan familiar.");
+        insert.Parameters.AddWithValue("preference", "A Julia no le gustan los deportes de riesgo. Consulta con Julia antes de proponerlos.");
+        await insert.ExecuteNonQueryAsync(ct);
     }
 
     private static async Task<(Guid Person, Guid User)> MemberAsync(string connection, Guid family, CancellationToken ct)

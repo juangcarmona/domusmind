@@ -9,7 +9,7 @@ namespace DomusMind.Knowledge.Tests;
 public sealed class KnowledgeMigrationTests(TestServer server)
 {
     private static readonly string[] Tables =
-        ["handoff_entries", "handoff_receipts", "handoffs", "index_embedding_profile", "memory_entries", "passages", "reconciliation_state", "sources"];
+        ["handoff_entries", "handoff_receipts", "handoffs", "index_embedding_profile", "memory_entries", "passages", "reconciliation_state", "remembered_facts", "sources"];
 
     private async Task<(string Connection, KnowledgeDbContext Db)> MigratedAsync()
     {
