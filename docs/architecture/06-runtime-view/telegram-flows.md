@@ -41,7 +41,7 @@ Telegram may reset update numbering after a long idle period; do not infer missi
 6. The explicit direct reads are `/today`, `/tomorrow` and `/lists`. They use the same permissions without a model. If the group has no inference consent or the agent or model is unavailable, the bot explains the limitation and offers the permitted direct-read buttons.
 7. The result uses the existing outbox. The receiver rechecks the grant, audience and captured evidence immediately before sending. It discards transient inputs and results under the delivery policy.
 
-Inference consent is part of the household read consent. A manager allows or withdraws it on its own, after seeing the providers. It has no expiry and ends when the consent has to be renewed. The change moves the grant revision, and the daily job follows it because the job never uses a model. Temporary grants of earlier versions keep their own terms.
+One decision of a manager covers reading what the household shares, understanding messages and preparing changes. `TelegramGroupAssistance` writes the read grant and the family action consent together, ends any earlier temporary grant, and keeps the daily job under the new revision. It has no expiry. A change of model, group or manager makes it stale, and the screen asks again.
 
 Under the household consent, `read_agenda` gives the assistant the same rows as the direct day, for up to 31 days: plans, tasks, routines, list items, notes, meals and connected calendars. Connected calendars are busy time with the name of the person. When the requester asks about their own day, the tool returns only their calendars, with the details that they share with the household. The scheduled publication leaves connected calendars out.
 

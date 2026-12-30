@@ -321,15 +321,14 @@ Settings succeeds when:
 
 ## Telegram group configuration
 
-> Quiet hours belong to each publication today. The accepted definition makes them one household setting, and [#462](https://github.com/juangcarmona/domusmind/issues/462) moves them.
+The tab at `/settings?tab=telegram` links one private group and lets the bot help in it. It asks for few decisions, in the words of the family.
 
-The Telegram tab at `/settings?tab=telegram` implements the accepted closed-group channel inside this configuration surface. It does not show message history or edit household coordination data.
+- **Until the group is linked,** it shows three steps and opens only the pending one: the group, the account of each person, and that everyone is there. The bot proposes the group where it was just added, by its name. Its number is a last resort.
+- **After that,** it shows one card for each thing: the group, the help of the bot, the family documents and the daily summary. Each has its state, one sentence and one button. The daily summary appears only when the bot helps.
+- **Before a manager turns on the help,** the card says what everyone in the group will be able to ask, and which model processes it.
+- **When something stops the bot,** the card says what happened and what to do. It never shows identifiers, revisions or internal names.
 
-After private group readiness and individual numeric identity proof, a manager verifies the complete audience. The verified group screen shows one unchecked consent for shared Agenda, lists and shopping, and current asset names and categories. It shows the destination, permits an Agenda publication time in the household zone and keeps publication optional. The same screen can edit or pause that schedule. A linked member can still ask explicit questions while it is paused.
-
-Existing scoped grants and jobs remain available. The manager sees their scope, timezone, next eligible occurrence and latest delivery outcome. Confirmed means accepted by Telegram. An uncertain outcome stays visible without an automatic resend.
-
-The fixed Settings entry point survives normal local login. Other arbitrary or external destinations cannot become login redirects. The Telegram surface uses native labelled controls, semantic Lighthouse roles, keyboard-operable Settings tabs and the same stacked content at phone width.
+Periodic assignments belong to the agents, not here.
 
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:d5ebbfb3e10e57921f8d09f39c4f4b0b21d96f474a687bd83b01aa9ede1544db" -->
 <!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e93ca4a2fdc45adbbad57771c377e908c340bf39d13437b645f0d13c31f8a4be" -->
