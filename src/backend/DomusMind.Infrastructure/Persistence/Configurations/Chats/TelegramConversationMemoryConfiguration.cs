@@ -17,6 +17,7 @@ internal sealed class TelegramRecentMessage
     public long Generation { get; set; }
     public long MessageId { get; set; }
     public long? SenderId { get; set; }
+    public DateTime SentAtUtc { get; set; }
     public string Body { get; set; } = "";
 }
 
@@ -57,6 +58,7 @@ internal sealed class TelegramConversationMemoryConfiguration :
         b.Property(x => x.Generation).HasColumnName("generation");
         b.Property(x => x.MessageId).HasColumnName("message_id");
         b.Property(x => x.SenderId).HasColumnName("sender_id");
+        b.Property(x => x.SentAtUtc).HasColumnName("sent_at_utc");
         b.Property(x => x.Body).HasColumnName("body");
         b.HasOne<TelegramPairingRecord>().WithMany().HasForeignKey(x => x.PairingId).OnDelete(DeleteBehavior.Cascade);
     }

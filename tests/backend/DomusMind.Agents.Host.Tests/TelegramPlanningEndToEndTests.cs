@@ -296,7 +296,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                     update == 10 ? "OLDEST-MESSAGE-SENTINEL" : $"Mensaje ordinario {update}")).ToArray();
                 await store.ProcessAsync(Identity, process.Id, epoch, old, ct);
                 await store.ProcessAsync(Identity, process.Id, epoch,
-                    [Ordinary(110, "RESERVA-PRIVADA-DEL-GRUPO. Mañana a las 19:00, reserva para cenar en Toledo.")], ct);
+                    [Ordinary(110, "RESERVA-PRIVADA-DEL-GRUPO. Quedamos mañana a las 19:00 para cenar todos en Toledo.")], ct);
             }
             (await trip.CountAsync("SELECT count(*) FROM telegram_recent_messages")).Should().Be(100);
             var lookedBack = await ReplyAsync(111, Sender, "@fixture_bot apúntalo");

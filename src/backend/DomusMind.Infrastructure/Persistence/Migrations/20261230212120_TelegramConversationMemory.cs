@@ -65,6 +65,7 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     message_id = table.Column<long>(type: "bigint", nullable: false),
                     generation = table.Column<long>(type: "bigint", nullable: false),
                     sender_id = table.Column<long>(type: "bigint", nullable: true),
+                    sent_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     body = table.Column<string>(type: "text", nullable: false)
                 },
                 constraints: table =>
