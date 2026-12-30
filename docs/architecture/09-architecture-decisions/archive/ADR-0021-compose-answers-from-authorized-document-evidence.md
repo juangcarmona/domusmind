@@ -13,7 +13,7 @@ Archived on 23 December 2026 when the ADRs were renumbered. Not carried over: a 
 
 ## Context
 
-The synthetic pilot already retrieves exact-revision passages from Yaker and builds its own page links. Its web and Telegram surfaces return excerpts. [ADR-0017](ADR-0017-own-documents-and-project-search.md) proposes the custody and search boundaries. The [existing family specialist candidate](../../../integrations/herd-family-specialist-candidate.md) submits an Agenda or Lists projection to Herd. That contract permits selection from original rows and has no operation for document evidence or answer composition. [Herd's contract at d7d06b5](https://github.com/juangcarmona/herd/blob/d7d06b597efe1f84a4ecd29e8131ae819a24b5d5/docs/architecture/06-runtime-view/family-specialist-evidence.md)
+The synthetic pilot already retrieves exact-revision passages from Yaker and builds its own page links. Its web and Telegram surfaces return excerpts. [ADR-0017](ADR-0017-own-documents-and-project-search.md) proposes the custody and search boundaries. The [existing family specialist candidate](https://github.com/juangcarmona/domusmind/blob/313e1b39/docs/integrations/herd-family-specialist-candidate.md) submits an Agenda or Lists projection to Herd. That contract permits selection from original rows and has no operation for document evidence or answer composition. [Herd's contract at d7d06b5](https://github.com/juangcarmona/herd/blob/d7d06b597efe1f84a4ecd29e8131ae819a24b5d5/docs/architecture/06-runtime-view/family-specialist-evidence.md)
 
 ## Decision proposed
 

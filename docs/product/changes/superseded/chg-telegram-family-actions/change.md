@@ -23,7 +23,7 @@ The verified group is the everyday conversational entry. A real bot mention admi
 
 Reuse normal domain commands and keep clarification, confirmation and result in the chat that began the request.
 
-The proposal narrows visible attribution for these write prompts and receipts. Telegram identifies the bot and the reply links back to the requester or the exact proposal. DomusMind keeps producer and execution attribution internally. The review should reconcile this presentation with [FR-TELEGRAM-REPLY](../../../model/requirements/functional/fr-telegram-reply.md), [group result attribution](../../../model/domain/terms/term-telegram-attribution.md) and the [Telegram spec](../../../../../openspec/specs/telegram/spec.md). Read answers, document citations and publications keep their own attribution.
+The proposal narrows visible attribution for these write prompts and receipts. Telegram identifies the bot and the reply links back to the requester or the exact proposal. DomusMind keeps producer and execution attribution internally. The review should reconcile this presentation with [FR-TELEGRAM-REPLY](../../../model/requirements/functional/fr-telegram-reply.md), [group result attribution](../../../model/domain/terms/term-telegram-attribution.md) and the [Telegram spec](https://github.com/juangcarmona/domusmind/blob/313e1b39/openspec/specs/telegram/spec.md). Read answers, document citations and publications keep their own attribution.
 
 ## Affected Product Areas
 
