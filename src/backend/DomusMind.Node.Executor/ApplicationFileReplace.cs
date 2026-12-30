@@ -40,9 +40,9 @@ internal static class ApplicationFileReplace
             {
                 pendingCreated = true;
                 await pending.WriteAsync(bytes, ct);
+                File.SetUnixFileMode(temporary, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
                 pending.Flush(flushToDisk: true);
             }
-            File.SetUnixFileMode(temporary, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
             ExecutionDirectory.Flush(enrolled.StagingDirectory);
             current = Current();
             ct.ThrowIfCancellationRequested();

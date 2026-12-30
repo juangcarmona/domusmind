@@ -109,9 +109,12 @@ public static class NodeHost
             var preparation = config.Execution.RepositoryPolicyPath is not null
                 ? new RepositoryPoller(config, new ExecutionCoreClient(http), clock, logger).RunAsync(stopping.Token)
                 : Task.Delay(Timeout.InfiniteTimeSpan, stopping.Token);
-            await Task.WhenAny(ordinary, isolated, preparation);
+            var application = config.Execution.ApplicationPolicyPath is not null
+                ? new ApplicationPoller(config, new ExecutionCoreClient(http), clock, logger).RunAsync(stopping.Token)
+                : Task.Delay(Timeout.InfiniteTimeSpan, stopping.Token);
+            await Task.WhenAny(ordinary, isolated, preparation, application);
             stopping.Cancel();
-            await Task.WhenAll(ordinary, isolated, preparation);
+            await Task.WhenAll(ordinary, isolated, preparation, application);
         }
         else await poller.RunAsync(cancellationToken);
         return 0;

@@ -15,13 +15,13 @@ internal static class ExecutionProfile
         if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0 || new FileInfo(file).Length > 64)
             throw new IOException("Execution profile requires reconciliation.");
         var profile = File.ReadAllText(file);
-        return profile is NodeExecutionProtocol.Profile or RepositoryPreparationProtocol.Profile ? profile
+        return profile is NodeExecutionProtocol.Profile or RepositoryPreparationProtocol.Profile or RepositoryApplicationProtocol.Profile ? profile
             : throw new IOException("Unknown execution profile.");
     }
 
     internal static void Record(string state, Guid id, string profile)
     {
-        if (id == Guid.Empty || profile is not (NodeExecutionProtocol.Profile or RepositoryPreparationProtocol.Profile))
+        if (id == Guid.Empty || profile is not (NodeExecutionProtocol.Profile or RepositoryPreparationProtocol.Profile or RepositoryApplicationProtocol.Profile))
             throw new IOException("Invalid execution profile.");
         var directory = Path.Combine(state, "execution-profiles");
         ExecutionDirectory.EnsurePrivate(directory);

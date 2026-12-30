@@ -16,7 +16,8 @@ public sealed record NodeConfig(
     NodeExecutionConfiguration? Execution = null);
 
 /// <summary>Optional local execution wiring. Absence preserves the ordinary reading/action node.</summary>
-public sealed record NodeExecutionConfiguration(string PolicyPath, string LauncherSocketPath, uint LauncherUserId = 0, string? RepositoryPolicyPath = null);
+public sealed record NodeExecutionConfiguration(string PolicyPath, string LauncherSocketPath, uint LauncherUserId = 0,
+    string? RepositoryPolicyPath = null, string? ApplicationPolicyPath = null);
 
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
@@ -49,7 +50,8 @@ public static class NodeConfigLoader
         && (config.Execution is null || config.Execution.LauncherUserId != 10000
             && Absolute(config.Execution.PolicyPath) && Absolute(config.Execution.LauncherSocketPath)
             && System.Text.Encoding.UTF8.GetByteCount(config.Execution.LauncherSocketPath) <= 100
-            && (config.Execution.RepositoryPolicyPath is null || Absolute(config.Execution.RepositoryPolicyPath)));
+            && (config.Execution.RepositoryPolicyPath is null || Absolute(config.Execution.RepositoryPolicyPath))
+            && (config.Execution.ApplicationPolicyPath is null || Absolute(config.Execution.ApplicationPolicyPath)));
 
     private static bool Absolute(string? path) => path is { Length: > 0 and <= 240 }
         && Path.IsPathFullyQualified(path) && !path.Any(char.IsControl) && Path.GetFullPath(path) == path;

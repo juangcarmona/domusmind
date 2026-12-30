@@ -17,7 +17,7 @@ public sealed class NodeLauncherConnection : IAsyncDisposable
 
     public static async Task<NodeLauncherConnection> ConnectAsync(NodeExecutionConfiguration config, CancellationToken ct, string profile = NodeExecutionProtocol.Profile)
     {
-        if (profile is not (NodeExecutionProtocol.Profile or RepositoryPreparationProtocol.Profile)) throw new IOException("Unsupported launcher profile.");
+        if (profile is not (NodeExecutionProtocol.Profile or RepositoryPreparationProtocol.Profile or RepositoryApplicationProtocol.Profile)) throw new IOException("Unsupported launcher profile.");
         using var bound = CancellationTokenSource.CreateLinkedTokenSource(ct);
         bound.CancelAfter(TimeSpan.FromSeconds(3));
         var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);

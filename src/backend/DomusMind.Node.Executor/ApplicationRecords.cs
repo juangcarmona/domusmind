@@ -102,11 +102,13 @@ internal static class ApplicationRecords
         var path = Path.Combine(directory, name);
         if (File.Exists(path))
         {
-            if (!RepositoryInstallation.ReadBounded(path, 16384).AsSpan().SequenceEqual(bytes))
+            if (!UnixFileOwnership.IsAdministratorFile(path, UnixPeerIdentity.CurrentUserId, executable: false)
+                || !RepositoryInstallation.ReadBounded(path, 16384).AsSpan().SequenceEqual(bytes))
                 throw new IOException("Immutable application record differs.");
             return;
         }
-        var pending = Path.Combine(directory, "pending-" + Guid.NewGuid().ToString("N"));
+        // A crash cannot accumulate new pending files on repeated recovery. An uncertain prior pending file is retained.
+        var pending = Path.Combine(directory, name + ".pending");
         await using (var file = LauncherStaging.Create(pending)) { await file.WriteAsync(bytes, ct); file.Flush(flushToDisk: true); }
         File.Move(pending, path, overwrite: false); ExecutionDirectory.Flush(directory); ExecutionDirectory.Flush(root);
     }

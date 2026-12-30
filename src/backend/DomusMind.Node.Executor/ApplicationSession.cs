@@ -36,11 +36,11 @@ internal static class ApplicationSession
             var target = ApplicationInstallation.Load(config);
             var artifact = ApplicationLauncher.Prepared(config, binding);
             if (target is null || artifact is null || target.Target.TargetId != binding.TargetId || target.Target.Revision != binding.TargetRevision
-                || target.Target.RuntimeSha256 != binding.RuntimeSha256 || target.Target.CurrentSha256 != binding.BeforeSha256
+                || target.Target.RuntimeSha256 != binding.RuntimeSha256
                 || ApplicationLauncher.Unresolved(config, target.Target, start.ExecutionId)
                 || !await LauncherReadiness.CheckApplicationAsync(config, operation.Token)) return;
             var intent = new RepositoryApplicationIntent(1, start.ExecutionId, start.Generation, start.SpecificationDigest!,
-                binding, target.Target, DateTimeOffset.UtcNow);
+                binding, target.Target with { CurrentSha256 = binding.BeforeSha256 }, DateTimeOffset.UtcNow);
             await ApplicationRecords.IntentAsync(config, intent, operation.Token);
             journal.Append(start.Generation, ExecutionStage.Running, DateTimeOffset.UtcNow);
             await control.SendAsync("running", operation.Token);
