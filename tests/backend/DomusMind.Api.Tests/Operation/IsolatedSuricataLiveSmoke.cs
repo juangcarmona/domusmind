@@ -41,6 +41,7 @@ public sealed class IsolatedSuricataLiveSmoke(AgentApiDatabase database) : IClas
             var pending = await runtime.ReadIsolatedAsync(positiveId, ct);
             pending.Execution!.State.Should().Be("Running");
             pending.Execution.ProcessStopped.Should().BeFalse();
+            await IsolatedRuntimeEnvelope.AssertAsync(pending.Execution.Id);
             var beforeLease = pending.Execution.LeaseUntil;
             var reading = await runtime.QueueOrdinaryReadingAsync(ct);
             ordinaryPoll.TrySetResult();
@@ -75,6 +76,7 @@ public sealed class IsolatedSuricataLiveSmoke(AgentApiDatabase database) : IClas
             cancelled.Status.Should().Be("Cancelled");
             cancelled.Execution!.ProcessStopped.Should().BeTrue();
             cancelled.Execution.Interpretation.Should().BeNull();
+            await IsolatedRuntimeEnvelope.AssertCancelledReceiptAsync(database, cancelledId, ct);
 
             await runtime.WaitForExecutorAsync(ct);
             var interruption = upstream.HoldNext();
@@ -89,6 +91,7 @@ public sealed class IsolatedSuricataLiveSmoke(AgentApiDatabase database) : IClas
             recovered.Status.Should().Be("Unknown");
             recovered.Execution!.ProcessStopped.Should().BeTrue();
             recovered.Execution.Interpretation.Should().BeNull();
+            await IsolatedRuntimeEnvelope.AssertCancelledReceiptAsync(database, interruptedId, ct);
             var after = await SnapshotAsync(name);
             after.Should().Be(before, "recovery cannot start or replace the original container");
             (await NativeLauncherProcess.DockerAsync(["inspect", "--format", "{{.State.Running}}|{{.State.Pid}}", name])).Trim().Should().Be("false|0");
@@ -102,6 +105,7 @@ public sealed class IsolatedSuricataLiveSmoke(AgentApiDatabase database) : IClas
                     tokens = calls.Sum(r => Convert.ToInt32(r["prompt_tokens"]) + Convert.ToInt32(r["completion_tokens"])),
                     nativeNode = true, nodeMutualTls = true, ordinaryReadingResponsive = true, leaseRenewedDuringHeldCall = true,
                     rootCancellationStopped = true, interruptedUnknownStopped = true, containerUnchangedAcrossRestart = true,
+                    inspectedFixedEnvelope = true, cancelledAttemptReceipts = 2,
                     residentAccountsQualified = false, ownerWebLoginQualified = false }, cancellationToken: ct);
             }
         }
