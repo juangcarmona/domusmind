@@ -8,7 +8,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStreamStore streams,
     TelegramInvocationAdmission admission, TelegramIdentityObservationPolicy observations, ITelegramTransientBodies bodies,
     TimeProvider clock, TelegramDocumentImports? imports = null, ITelegramMessages? messages = null,
-    TelegramReceiverRecovery? recovery = null)
+    TelegramReceiverRecovery? recovery = null, ITelegramSetupHints? hints = null)
 {
     public async Task<long> ProcessAsync(TelegramBotIdentity bot, Guid owner, long epoch,
         IReadOnlyList<TelegramIngressUpdate> batch, CancellationToken ct)
@@ -27,6 +27,7 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
             foreach (var item in ordered.Where(x => x.Id >= startingOffset))
             {
                 var changedChat = item.ChangedChat;
+                if (changedChat is { } group) hints?.ObserveGroup(group);
                 if (changedChat is not null)
                     await db.Set<TelegramPairingRecord>().Where(x => x.BotId == bot.Id && x.ChatId == changedChat && x.State != "Revoked")
                         .ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "Paused")

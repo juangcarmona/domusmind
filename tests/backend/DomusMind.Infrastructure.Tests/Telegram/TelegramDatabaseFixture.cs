@@ -54,6 +54,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     public AdjustableTelegramClock Clock { get; } = new();
     public FakeTelegramApi Bot { get; } = new();
     public FakeTelegramStream Stream { get; } = new();
+    public FakeTelegramSetupHints Hints { get; } = new();
     public FakeTelegramUpdates Updates { get; } = new();
     public FakeModelsInUse Models { get; } = new();
     public FakeTelegramMessages Messages { get; } = new();
@@ -152,7 +153,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddSingleton<IModelsInUse>(fixture.Models);
         services.AddSingleton<ITelegramMessages>(fixture.Messages);
         services.AddSingleton<ITelegramPublicLinks>(new FakeTelegramLinks());
-        services.AddSingleton<ITelegramSetupHints>(new FakeTelegramSetupHints());
+        services.AddSingleton<ITelegramSetupHints>(fixture.Hints);
         services.AddSingleton<ITelegramTransientBodies, TelegramTransientBodies>();
         services.AddSingleton<ITelegramBotApi>(fixture.Bot);
         if (workerUpdates is null)
@@ -275,8 +276,10 @@ internal sealed class FakeTelegramApi : ITelegramBotApi
     public AsyncObservationBarrier? Barrier { get; set; }
     public Task<TelegramBotIdentity> GetMeAsync(CancellationToken ct)
     { BeforeCall?.Invoke(); return Task.FromResult(new TelegramBotIdentity(TelegramDatabaseFixture.BotId, "fixture_bot")); }
+    /// <summary>Groups that Telegram no longer knows, or where the bot is not.</summary>
+    public HashSet<long> Unknown { get; } = [];
     public Task<TelegramChatIdentity> GetChatAsync(long chatId, CancellationToken ct)
-        => Task.FromResult(new TelegramChatIdentity(chatId, "supergroup", "Private fixture", IsPublic, false, false));
+        => Unknown.Contains(chatId) ? throw new TelegramTransportUnavailableException() : Task.FromResult(new TelegramChatIdentity(chatId, "supergroup", "Private fixture", IsPublic, false, false));
     public async Task<int> GetMemberCountAsync(long chatId, CancellationToken ct)
     {
         if (DuringCount is not null) await DuringCount();
@@ -305,4 +308,9 @@ internal sealed class AsyncObservationBarrier
 }
 
 internal sealed class FakeTelegramSetupHints : ITelegramSetupHints
-{ public string? SuggestedChatId => TelegramDatabaseFixture.ChatId.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+{
+    public const long Configured = TelegramDatabaseFixture.ChatId;
+    public string? SuggestedChatId => Configured.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public long? RecentGroup { get; private set; }
+    public void ObserveGroup(long chatId) => RecentGroup = chatId;
+}
