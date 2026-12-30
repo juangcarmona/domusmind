@@ -11,9 +11,12 @@ namespace DomusMind.Modules.Operation;
 internal sealed class OperatorNodeExecutionAccess(OperationDbContext db, OperatorNodeReadAccess readings,
     IOptionsMonitor<OperationOptions> options, TimeProvider time) : IOperatorNodeExecutionAccess
 {
+    internal string ModelName => options.CurrentValue.IsolatedDiagnosisModel;
+
     public async Task<bool> CanExecuteAsync(Guid nodeId, CancellationToken ct)
     {
-        if (!options.CurrentValue.IsolatedDiagnosisEnabled || !await readings.CanReadAsync(nodeId, ct)) return false;
+        if (!options.CurrentValue.IsolatedDiagnosisEnabled || string.IsNullOrWhiteSpace(ModelName) || ModelName.Length > 200
+            || ModelName.Any(char.IsControl) || !await readings.CanReadAsync(nodeId, ct)) return false;
         var capability = await db.Capabilities.AsNoTracking().SingleOrDefaultAsync(c => c.Id == NodeExecutionProtocol.Profile, ct);
         var grant = await db.Grants.AsNoTracking().SingleOrDefaultAsync(g => g.NodeId == nodeId && g.CapabilityId == NodeExecutionProtocol.Profile, ct);
         return capability is { Kind: CapabilityKind.Execution } && grant is not null && grant.IsUsableFor(capability);

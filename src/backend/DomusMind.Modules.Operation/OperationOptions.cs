@@ -20,6 +20,7 @@ internal sealed class OperationOptions
 
     public NodeEndpointOptions NodeEndpoint { get; set; } = new();
     public bool IsolatedDiagnosisEnabled { get; set; }
+    public string IsolatedDiagnosisModel { get; set; } = string.Empty;
 
     public static OperationOptions From(IConfiguration configuration) =>
         configuration.GetSection(Section).Get<OperationOptions>() ?? new OperationOptions();

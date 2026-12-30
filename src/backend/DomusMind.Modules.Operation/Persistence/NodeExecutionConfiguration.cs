@@ -18,6 +18,7 @@ internal sealed class NodeExecutionConfiguration : IEntityTypeConfiguration<Node
         b.Property(e => e.ExecutorNodeId).HasColumnName("executor_node_id");
         b.Property(e => e.ProfileId).HasColumnName("profile_id").HasMaxLength(64).IsRequired();
         b.Property(e => e.EngineVersion).HasColumnName("engine_version").HasMaxLength(64).IsRequired();
+        b.Property(e => e.ModelName).HasColumnName("model_name").HasMaxLength(200).IsRequired();
         b.Property(e => e.SpecificationDigest).HasColumnName("specification_digest").HasMaxLength(64).IsRequired();
         b.Property(e => e.Instruction).HasColumnName("instruction").HasMaxLength(4096).IsRequired();
         b.Property(e => e.CreatedAt).HasColumnName("created_at");

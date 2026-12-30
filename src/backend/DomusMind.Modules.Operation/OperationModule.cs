@@ -67,6 +67,7 @@ public static class OperationModule
         services.AddScoped<ICommandHandler<StoreExecutionArtifact.Command, Done>, StoreExecutionArtifact.Handler>();
         services.AddScoped<ICommandHandler<ConfirmExecutionStopped.Command, Done>, ConfirmExecutionStopped.Handler>();
         services.AddScoped<IQueryHandler<ReadExecutionRecovery.Query, NodeExecutionRecovery[]>, ReadExecutionRecovery.Handler>();
+        services.AddScoped<ICommandHandler<CompleteExecutionModel.Command, DomusMind.Modules.ModelGateway.Contracts.WorkChatCompletionResponse>, CompleteExecutionModel.Handler>();
 
         services.AddScoped<ICommandHandler<RegisterNode.Command, RegisterNode.Response>, RegisterNode.Handler>();
         services.AddScoped<IValidator<RegisterNode.Command>, RegisterNode.Validator>();
@@ -271,6 +272,7 @@ public static class OperationModule
             StoreExecutionArtifact.MapEndpoint(nodeGroup);
             ConfirmExecutionStopped.MapEndpoint(nodeGroup);
             ReadExecutionRecovery.MapEndpoints(nodeGroup);
+            CompleteExecutionModel.MapEndpoint(nodeGroup);
             ClaimRequests.MapEndpoint(nodeGroup);
             ReportResult.MapEndpoint(nodeGroup);
         }

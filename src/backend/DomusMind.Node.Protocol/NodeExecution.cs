@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using System.Text.Json.Nodes;
 
 namespace DomusMind.Node.Protocol;
 
@@ -9,6 +10,7 @@ public static class NodeExecutionProtocol
     public const string Profile = "suricata-evidence-v1";
     public const string Engine = "opencode";
     public const string EngineVersion = "2.1.0";
+    public const string ModelAlias = "diagnosis";
     public const string EngineSha256 = "2784487050196257e6dcdb91e57a766c47d0c76a9a9e1523309842a25a083c12";
     public const int MaximumInstructionCharacters = 4096;
     public const int MaximumInterpretationCharacters = 16384;
@@ -16,6 +18,7 @@ public static class NodeExecutionProtocol
     public const int LeaseSeconds = 15;
     public const int ReadinessSeconds = 15;
     public const int MaximumRuntimeSeconds = 60;
+    public const int MaximumCompletionTokens = 2048;
     public const int CpuLimit = 1;
     public const long MemoryLimitBytes = 1073741824;
     public const int ProcessLimit = 128;
@@ -55,6 +58,8 @@ public sealed record NodeExecutionEvent(long Sequence, long Generation, string S
 
 public sealed record NodeExecutionAcknowledgement(long Sequence);
 
+public sealed record NodeExecutionModelRequest(long Generation, JsonObject Request);
+
 /// <summary>A bounded final artifact, separate from progress metadata. Facts retain the ordinary node result contract.</summary>
 public sealed record NodeExecutionArtifact(long Generation, NodeResult[] Evidence, string Interpretation);
 
@@ -70,6 +75,7 @@ public sealed record NodeExecutionArtifact(long Generation, NodeResult[] Evidenc
 [JsonSerializable(typeof(NodeExecutionContinuation))]
 [JsonSerializable(typeof(NodeExecutionEvent))]
 [JsonSerializable(typeof(NodeExecutionAcknowledgement))]
+[JsonSerializable(typeof(NodeExecutionModelRequest))]
 [JsonSerializable(typeof(NodeResult[]))]
 [JsonSerializable(typeof(NodeExecutionArtifact))]
 public sealed partial class NodeExecutionJson : JsonSerializerContext;

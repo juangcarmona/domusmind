@@ -68,10 +68,10 @@ internal static class RequestIsolatedDiagnosis
             {
                 Id = Guid.NewGuid(), RootWorkId = p.RootId, RootGeneration = p.Generation, OwnerId = p.MemberId,
                 TargetNodeId = nodeId, ExecutorNodeId = nodeId, ProfileId = NodeExecutionProtocol.Profile,
-                EngineVersion = NodeExecutionProtocol.EngineVersion, CreatedAt = now, NotAfter = until,
+                EngineVersion = NodeExecutionProtocol.EngineVersion, ModelName = access.ModelName, CreatedAt = now, NotAfter = until,
                 Instruction = live.OperatorQuestion
             };
-            execution.SpecificationDigest = OperationHash.Sha256($"{execution.Id:N}|{p.RootId:N}|{p.Generation}|{p.MemberId:N}|{nodeId:N}|{execution.ProfileId}|{execution.EngineVersion}|{until:O}|{execution.Instruction}");
+            execution.SpecificationDigest = OperationHash.Sha256($"{execution.Id:N}|{p.RootId:N}|{p.Generation}|{p.MemberId:N}|{nodeId:N}|{execution.ProfileId}|{execution.EngineVersion}|{execution.ModelName}|{until:O}|{execution.Instruction}");
             var node = await db.Nodes.AsNoTracking().SingleAsync(n => n.Id == nodeId, ct);
             var busy = await db.Executions.AnyAsync(e => e.ExecutorNodeId == nodeId
                 && (e.State == ExecutionState.Queued || e.State == ExecutionState.Claimed || e.State == ExecutionState.Starting

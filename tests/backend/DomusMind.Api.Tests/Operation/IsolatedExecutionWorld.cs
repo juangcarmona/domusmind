@@ -32,7 +32,11 @@ public sealed partial class IsolatedExecutionTests
         private World(OperationFixture fixture)
         {
             Fixture = fixture;
-            options = new ServiceCollection().Configure<OperationOptions>(o => o.IsolatedDiagnosisEnabled = true).BuildServiceProvider();
+            options = new ServiceCollection().Configure<OperationOptions>(o =>
+            {
+                o.IsolatedDiagnosisEnabled = true;
+                o.IsolatedDiagnosisModel = "model-a";
+            }).BuildServiceProvider();
             Access = new(fixture.Db, new(fixture.Db), options.GetRequiredService<IOptionsMonitor<OperationOptions>>(), fixture.Time);
         }
 

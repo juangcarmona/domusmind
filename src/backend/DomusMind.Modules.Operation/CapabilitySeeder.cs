@@ -26,7 +26,8 @@ internal static class CapabilitySeeder
             + $"|image={NodeExecutionProtocol.RuntimeImage}|network=none|model=core-local|cpu={NodeExecutionProtocol.CpuLimit}"
             + $"|memory={NodeExecutionProtocol.MemoryLimitBytes}|pids={NodeExecutionProtocol.ProcessLimit}"
             + $"|home={NodeExecutionProtocol.HomeLimitBytes}|tmp={NodeExecutionProtocol.TemporaryLimitBytes}"
-            + $"|runtime={NodeExecutionProtocol.MaximumRuntimeSeconds}|lease={NodeExecutionProtocol.LeaseSeconds}|launcher=v1")
+            + $"|runtime={NodeExecutionProtocol.MaximumRuntimeSeconds}|lease={NodeExecutionProtocol.LeaseSeconds}"
+            + $"|model-alias={NodeExecutionProtocol.ModelAlias}|completion={NodeExecutionProtocol.MaximumCompletionTokens}|launcher=v1")
     ];
 
     public static Task SeedAsync(OperationDbContext db, CancellationToken cancellationToken) =>

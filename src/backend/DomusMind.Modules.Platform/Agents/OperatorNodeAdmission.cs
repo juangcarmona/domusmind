@@ -48,6 +48,7 @@ internal sealed class OperatorNodeAdmission(IPlatformOperators operators, IOptio
         if (item.Kind is not (OperatorNodeWork.Kind or IsolatedNodeWork.Kind) || item.Agent != OperatorNodeWork.Agent || item.Id.Value != item.RootId
             || item.Requester != payload?.Owner || payload is null || string.IsNullOrWhiteSpace(payload.Text)
             || isolated && payload.Text.Length > 4096
+            || isolated && item.Routing != WorkRouting.LocalOnly
             || item.CancelledAt is not null || item.LeaseGeneration != generation
             || item.Status is not (WorkStatus.Claimed or WorkStatus.Completed)
             || item.Status == WorkStatus.Claimed && (item.DeadlineAt <= clock.GetUtcNow() || (item.LeaseExpiresAt is not { } lease || lease <= clock.GetUtcNow()))

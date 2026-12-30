@@ -24,6 +24,7 @@ internal sealed class NodeExecution
     public Guid ExecutorNodeId { get; set; }
     public string ProfileId { get; set; } = string.Empty;
     public string EngineVersion { get; set; } = string.Empty;
+    public string ModelName { get; set; } = string.Empty;
     public string SpecificationDigest { get; set; } = string.Empty;
     public string Instruction { get; set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; set; }
