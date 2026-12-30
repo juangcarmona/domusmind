@@ -49,7 +49,11 @@ public static class TelegramMentionFilter
         if (text.Length is < 1 or > 4096 || HasAttachment(m.Message)) return null;
         var nonce = LinkNonce(text, bot.Username);
         var mention = HasBotMention(m.Message, "entities", text, bot);
-        if (nonce is null && !mention)
+        var command = TelegramDirectCommands.Parse(text, bot.Username) is not null &&
+            m.Message.TryGetProperty("entities", out var commands) && commands.ValueKind == JsonValueKind.Array
+            && commands.EnumerateArray().Any(entity => Type(entity) == "bot_command" && Range(entity, text.Length, out var start, out var length)
+                && start == 0 && length == text.Length);
+        if (nonce is null && !mention && !command)
         {
             if (!m.Message.TryGetProperty("reply_to_message", out var reply) || reply.ValueKind != JsonValueKind.Object
                 || !Number(reply, "message_id", out var replyId) || replyId <= 0
@@ -59,7 +63,7 @@ public static class TelegramMentionFilter
         }
         var explicitStart = mention && HasBotMention(m.Message, "entities", text, bot, startsCaption: true);
         var topic = explicitStart && TelegramHelp.IsCommand(text, bot.Username) ? TelegramHelpTopic.Commands : (TelegramHelpTopic?)null;
-        return new(m.ChatId, m.SenderId, m.MessageId, m.SentAtUtc, topic is null ? text : "", nonce, mention, explicitStart, topic);
+        return new(m.ChatId, m.SenderId, m.MessageId, m.SentAtUtc, topic is null ? text : "", nonce, mention || command, explicitStart, topic);
     }
 
     internal static OriginalHumanMessage? OriginalMessage(JsonElement update, bool allowForwardedPdf = false)
@@ -146,4 +150,26 @@ public static class TelegramMentionFilter
     private static bool HasAttachment(JsonElement m) => new[] { "animation", "audio", "document", "photo", "sticker",
         "video", "video_note", "voice", "contact", "location", "venue", "poll", "dice", "game", "paid_media", "story" }
         .Any(key => m.TryGetProperty(key, out _));
+}
+
+
+public enum TelegramDirectCommand { Today, Tomorrow, Lists }
+
+public static class TelegramDirectCommands
+{
+    public static TelegramDirectCommand? Parse(string text, string username)
+    {
+        if (text.EndsWith("@" + username, StringComparison.OrdinalIgnoreCase))
+            text = text[..^(username.Length + 1)];
+        return text switch
+        {
+            "/today" => TelegramDirectCommand.Today,
+            "/tomorrow" => TelegramDirectCommand.Tomorrow,
+            "/lists" => TelegramDirectCommand.Lists,
+            _ => null,
+        };
+    }
+
+    public static string Capability(TelegramDirectCommand command) =>
+        command == TelegramDirectCommand.Lists ? "Lists" : "Agenda";
 }

@@ -6,9 +6,9 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 
 internal static class TelegramPdfCaption
 {
-    internal const string Family = "guarda para la familia:";
-    internal const string Private = "guarda en privado:";
-    internal const string Search = "guarda y permite buscar para la familia:";
+    internal const string Family = "/save_family";
+    internal const string Private = "/save_private";
+    internal const string Search = "/save_search";
 
     internal static (TelegramOriginalPdf? Pdf, TelegramOriginalText? Help) Read(JsonElement update, TelegramBotIdentity bot,
         bool allowAutomaticIntake)
@@ -34,8 +34,10 @@ internal static class TelegramPdfCaption
             && !filename.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
             return default;
         var title = FilenameTitle(filename) ?? (m.Forwarded || captionMention ? null : SafeTitle(caption)) ?? "Documento PDF";
-        // A missing title or mention entity on an intended private save must never turn it into a family upload.
-        var pdf = allowAutomaticIntake && (m.Forwarded || !RequestsPrivateSave(caption, bot.Username))
+        // Forwarded captions are data. A local command with missing Telegram mention metadata
+        // cannot fall through to automatic sharing.
+        var unverifiedCommand = caption.AsSpan().TrimStart().StartsWith("@" + bot.Username, StringComparison.OrdinalIgnoreCase);
+        var pdf = allowAutomaticIntake && (m.Forwarded || !captionMention && !unverifiedCommand)
             ? Pdf(title, shared: true, search: true) : null;
         var help = captionMention
             ? new TelegramOriginalText(m.ChatId, m.SenderId, m.MessageId, m.SentAtUtc, "", null, true,
@@ -59,7 +61,7 @@ internal static class TelegramPdfCaption
         var suffix = caption.AsSpan(mention.Length).TrimStart();
         foreach (var (prefix, shared, search) in Captions)
         {
-            if (!suffix.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+            if (suffix.Length <= prefix.Length || !suffix.StartsWith(prefix, StringComparison.Ordinal) || suffix[prefix.Length] != ' ') continue;
             return SafeTitle(suffix[prefix.Length..].ToString()) is { } title ? (title, shared, search) : null;
         }
         return null;
@@ -71,18 +73,6 @@ internal static class TelegramPdfCaption
         name = name[(name.LastIndexOfAny('/', '\\') + 1)..];
         if (name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
         return SafeTitle(name.ToString());
-    }
-
-    private static bool RequestsPrivateSave(string caption, string username)
-    {
-        var text = caption.AsSpan().TrimStart();
-        var mention = "@" + username;
-        if (text.StartsWith(mention, StringComparison.OrdinalIgnoreCase))
-        {
-            text = text[mention.Length..].TrimStart();
-            if (!text.IsEmpty && text[0] is ',' or ':') text = text[1..].TrimStart();
-        }
-        return text.StartsWith("guarda en privado", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string? SafeTitle(string value)

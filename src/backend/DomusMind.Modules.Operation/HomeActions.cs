@@ -111,6 +111,13 @@ internal sealed partial class HomeActions(
         return [.. rows.OrderBy(x => x.CreatedAt).Select(x => new HomeActionOffer(x.Code, x.Description, x.ExpiresAt))];
     }
 
+    public async Task<bool> IsDisclosureCurrentAsync(HomeAsker asker, string code, CancellationToken ct)
+    {
+        await using var db = contextFactory();
+        var record = await FindAsync(db, asker, code, ct);
+        return record is not null && await StillAllowedAsync(asker, record, ct);
+    }
+
     public async Task<HomeConfirmAnswer> ConfirmAsync(HomeAsker asker, string code, CancellationToken cancellationToken)
     {
         await using var db = contextFactory();

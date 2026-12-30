@@ -21,7 +21,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var yaker = new PendingYaker();
         await using var harness = await CreatePendingHarnessAsync(yaker);
 
-        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: MENÚ SINTÉTICO", 60);
+        await harness.ReceiveAsync("@fixture_bot /save_search MENÚ SINTÉTICO", 60);
         await harness.ProcessAsync();
 
         await using (var pendingDb = harness.Fixture.Open())
@@ -74,7 +74,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var yaker = new PendingYaker();
         await using var harness = await CreatePendingHarnessAsync(yaker);
 
-        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: MENÚ SINTÉTICO", 61);
+        await harness.ReceiveAsync("@fixture_bot /save_search MENÚ SINTÉTICO", 61);
         await harness.ProcessAsync();
         Guid document;
         await using (var pendingDb = harness.Fixture.Open())
@@ -109,7 +109,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var yaker = new PendingYaker { FailPublication = true };
         await using var harness = await CreatePendingHarnessAsync(yaker);
 
-        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú enero", 70);
+        await harness.ReceiveAsync("@fixture_bot /save_search Menú enero", 70);
         await harness.ProcessAsync();
         await harness.ProcessAsync();
 
@@ -133,7 +133,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var yaker = new PendingYaker { BeforePublication = interrupted.Cancel };
         await using var harness = await CreatePendingHarnessAsync(yaker);
 
-        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú interrumpido", 72);
+        await harness.ReceiveAsync("@fixture_bot /save_search Menú interrumpido", 72);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => harness.ProcessAsync(interrupted.Token));
         Assert.Empty(harness.Fixture.Messages.Sent);
         await harness.ProcessAsync();
@@ -157,7 +157,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var yaker = new PendingYaker();
         await using var harness = await CreatePendingHarnessAsync(yaker, FakeFiles.MakePdf());
 
-        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Factura escaneada", 71);
+        await harness.ReceiveAsync("@fixture_bot /save_search Factura escaneada", 71);
         await harness.ProcessAsync();
         await harness.ProcessAsync();
 
@@ -180,7 +180,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await using var harness = await CreatePendingHarnessAsync(yaker);
         for (var i = 0; i < 4; i++)
         {
-            await harness.ReceiveAsync($"@fixture_bot guarda y permite buscar para la familia: Menú {i}", 80 + i);
+            await harness.ReceiveAsync($"@fixture_bot /save_search Menú {i}", 80 + i);
             await harness.ProcessAsync();
             harness.Fixture.Clock.Now = harness.Fixture.Clock.Now.AddSeconds(4);
         }
@@ -208,7 +208,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var yaker = new PendingYaker();
         await using var harness = await CreatePendingHarnessAsync(yaker, recoverAfterRestart: true);
         var f = harness.Fixture;
-        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú anterior al reinicio", 90);
+        await harness.ReceiveAsync("@fixture_bot /save_search Menú anterior al reinicio", 90);
         await harness.ProcessAsync();
 
         await using var db = f.Open();
@@ -292,7 +292,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         var yaker = new PendingYaker();
         await using var harness = await CreatePendingHarnessAsync(yaker);
-        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú para retirar", 92);
+        await harness.ReceiveAsync("@fixture_bot /save_search Menú para retirar", 92);
         await harness.ProcessAsync();
         await using var db = harness.Fixture.Open();
         var index = await db.Docs().Set<DocumentContentIndex>().AsNoTracking().SingleAsync();

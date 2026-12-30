@@ -122,6 +122,7 @@ POST /api/agent/knowledge/remembered-facts -> 401:
 POST /api/agent/knowledge/remembered-facts -> 403:
 POST /api/agent/knowledge/remembered-facts -> 404:
 POST /api/agent/knowledge/remembered-facts -> 409:
+POST /api/agent/knowledge/remembered-facts -> 429:
 POST /api/agent/knowledge/remembered-facts -> 503:
 POST /api/agent/knowledge/search body application/json: SearchKnowledgeRequest
 POST /api/agent/knowledge/search -> 200: SearchResult
@@ -211,6 +212,7 @@ GET /api/agent/work/{id}/delegations/{key} -> 403:
 GET /api/agent/work/{id}/delegations/{key} -> 404:
 GET /api/agent/work/{id}/delegations/{key} -> 409:
 GET /api/agent/work/{id}/delegations/{key} -> 422:
+GET /api/agent/work/{id}/delegations/{key} -> 429:
 POST /api/agent/work/{id}/fail path id: string(uuid)
 POST /api/agent/work/{id}/fail body application/json: FailWorkRequest
 POST /api/agent/work/{id}/fail -> 200:
@@ -243,6 +245,15 @@ POST /api/agent/work/{id}/skills/{skill}/proposals -> 400:
 POST /api/agent/work/{id}/skills/{skill}/proposals -> 401:
 POST /api/agent/work/{id}/skills/{skill}/proposals -> 403:
 POST /api/agent/work/{id}/skills/{skill}/proposals -> 409:
+POST /api/agent/work/{id}/telegram-tools path id: string(uuid)
+POST /api/agent/work/{id}/telegram-tools body application/json: TelegramToolCall
+POST /api/agent/work/{id}/telegram-tools -> 200: TelegramToolResponse
+POST /api/agent/work/{id}/telegram-tools -> 400:
+POST /api/agent/work/{id}/telegram-tools -> 401:
+POST /api/agent/work/{id}/telegram-tools -> 403:
+POST /api/agent/work/{id}/telegram-tools -> 404:
+POST /api/agent/work/{id}/telegram-tools -> 409:
+POST /api/agent/work/{id}/telegram-tools -> 429:
 GET /api/agents -> 200: FamilyAgentModel[]
 GET /api/agents -> 403: ProblemDetails
 GET /api/agents/personal-drafts -> 200: PersonalAgentDraftList
@@ -2867,6 +2878,9 @@ TelegramShoppingConsentRequest.expectedRevision: integer(int64)
 TelegramShoppingConsentRequest.familyActions: boolean
 TelegramShoppingConsentRequest.pairingGeneration: integer(int64)
 TelegramShoppingConsentRequest.pairingId: string(uuid)
+TelegramToolCall.arguments: any
+TelegramToolCall.name?: string
+TelegramToolResponse.output?: string
 TemplateSlotRequest.dayOfWeek?: string
 TemplateSlotRequest.freeText?: string
 TemplateSlotRequest.isLocked: boolean

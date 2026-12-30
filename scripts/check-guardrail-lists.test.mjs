@@ -54,3 +54,11 @@ test('moving lines between files in a slice does not grow the slice', () => {
     '3\t0\tAuth/readme.md',
   ].join('\0')), 0);
 });
+
+test('Telegram routing refuses natural-language patterns and accepts exact protocol decoding', async () => {
+  const { telegramLanguageViolations } = await import('./check-telegram-language-boundary.mjs');
+  assert.equal(telegramLanguageViolations('Telegram/Producer.cs', 'Regex.Match(text, "today")').length, 1);
+  assert.equal(telegramLanguageViolations('Telegram/Producer.cs', 'text.Contains("today")').length, 1);
+  assert.deepEqual(telegramLanguageViolations('Telegram/TelegramDirectCommand.cs',
+    'text.EndsWith("@" + username, StringComparison.OrdinalIgnoreCase)'), []);
+});

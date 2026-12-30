@@ -1,3 +1,7 @@
+using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Application.Abstractions.Integrations.Telegram;
+using DomusMind.Modules.Documents.Contracts;
+using DomusMind.Modules.Operation.Contracts;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -158,3 +162,14 @@ public static class TelegramAnswerText
     }
     public static string SingleLine(string value) => new(value.Select(c => char.IsControl(c) ? ' ' : c).ToArray());
 }
+
+
+public sealed record TelegramSpecialistProvenance(string Source, string ExecutionId, string Model);
+
+public sealed record TelegramProducedAnswer(IReadOnlyList<string> Parts, string Producer,
+    Guid? TargetId = null, string? Model = null, bool FallbackOccurred = false, IReadOnlyList<GroupDocumentEvidence>? DocumentEvidence = null,
+    TelegramSpecialistProvenance? Specialist = null,
+    IReadOnlyList<TelegramShoppingEvidence>? ShoppingEvidence = null, DateTime? OfferExpiresAtUtc = null,
+    bool IsFamilyTimePrompt = false, TelegramAgendaActionEvidence? AgendaActionEvidence = null, IReadOnlyList<TelegramInlineButton>? Buttons = null, TelegramOwlCompletion? Owl = null,
+    IReadOnlyList<HomeReadRevision>? HomeDisclosure = null, IReadOnlyList<RememberedFactVersion>? FactEvidence = null,
+    IReadOnlyList<TelegramToolEvidence>? ToolEvidence = null, long? FamilyActionRevision = null, bool IsFamilyPolicyOffer = false, Guid? ConversationGrantId = null);

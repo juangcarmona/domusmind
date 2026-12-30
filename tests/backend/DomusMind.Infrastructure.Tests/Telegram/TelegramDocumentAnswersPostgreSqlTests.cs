@@ -1,3 +1,6 @@
+using System.Text.Json;
+using DomusMind.Agents.Contracts;
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Infrastructure.Tests.Documents;
 using DomusMind.Modules.Documents;
 using DomusMind.Modules.Documents.Contracts;
@@ -112,45 +115,28 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task Telegram_document_answers_use_the_current_pairing_and_cite_only_supported_quotes()
+    public async Task The_typed_document_tool_exposes_only_shared_sources_with_page_links()
     {
         if (!OperatingSystem.IsLinux()) return;
         var index = new GroupAnswerIndex();
-        var herd = new GroupAnswerHerd(input =>
-        {
-            var quote = input.Question.Contains("boda", StringComparison.Ordinal) ? "ceremonia a las 18:00" : "Lunes: lentejas";
-            var excerpt = Assert.Single(input.Evidence);
-            return Task.FromResult<HerdDocumentAnswer?>(ExtractiveAnswer(excerpt.Id, quote));
-        });
-        await using var import = await CreateAnswerHarness(index, herd);
+        var model = new TelegramFixtureConversation();
+        await using var import = await CreateAnswerHarness(index, new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
         var f = import.Fixture;
-        await SetCurrentDocumentAnswerConsent(f, true);
-        var shared = await ImportIndexedDocument(import, 180, "Horario y boda", shared: true);
-        var privateDocument = await ImportIndexedDocument(import, 181, "PRIVADO", shared: false);
+        await EnableDocumentToolAsync(import, model);
+        var shared = await ImportIndexedDocument(import, 180, "Shared schedule", shared: true);
+        var privateDocument = await ImportIndexedDocument(import, 181, "PRIVATE-SENTINEL", shared: false);
         var before = f.Messages.Sent.Count;
 
-        var wedding = await import.Answers.Mention("@fixture_bot ¿A qué hora es la ceremonia de la boda?", 182);
-        Assert.True(await import.Answers.Produce(wedding));
-        await import.Answers.Deliver(wedding);
-        var input = Assert.Single(herd.Inputs);
-        Assert.Equal(HerdDocumentAudienceKind.TelegramGroup, input.AudienceKind);
-        Assert.Equal((await GetIntegration(f)).Pairing!.Id, input.AudienceId);
-        Assert.NotEqual(f.ManagerPersonId, input.AudienceId);
-        Assert.Equal(f.FamilyId, input.HouseholdId);
+        var id = await import.Answers.Mention("@fixture_bot Synthetic request", 182);
+        Assert.True(await import.Answers.Produce(id));
+        await import.Answers.Deliver(id);
         Assert.Equal($"document-{shared:D}", Assert.Single(index.LastScope).SourceKey);
         Assert.DoesNotContain(index.LastScope, pair => pair.SourceKey == $"document-{privateDocument:D}");
-        var weddingReply = Assert.Single(f.Messages.Sent.Skip(before)).Text;
-        Assert.Contains("ceremonia a las 18:00", weddingReply);
-        Assert.Contains($"/documents/{shared:D}?revision=1&page=1", weddingReply);
-        Assert.DoesNotContain("cena", weddingReply);
-        Assert.DoesNotContain("PRIVADO", weddingReply);
-
-        var lunch = await import.Answers.Mention("@fixture_bot ¿Qué dice el horario del comedor del lunes?", 183);
-        Assert.True(await import.Answers.Produce(lunch));
-        await import.Answers.Deliver(lunch);
-        Assert.Contains("Lunes: lentejas", f.Messages.Sent.Last().Text);
-        Assert.DoesNotContain("y pera", f.Messages.Sent.Last().Text);
-        Assert.Equal(0, f.Assistant.Calls);
+        var reply = Assert.Single(f.Messages.Sent.Skip(before)).Text;
+        Assert.Contains("Lunes: lentejas", reply);
+        Assert.Contains($"/documents/{shared:D}?revision=1&page=1", reply);
+        Assert.DoesNotContain("PRIVATE-SENTINEL", reply);
+        Assert.Equal(1, model.Calls);
     }
 
     [TelegramPostgreSqlFact]
@@ -226,62 +212,64 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     public async Task Revoking_an_unquoted_source_during_composition_suppresses_the_whole_reply()
     {
         if (!OperatingSystem.IsLinux()) return;
-        TelegramDatabaseFixture f = null!;
+        var index = new GroupAnswerIndex();
+        var model = new TelegramFixtureConversation();
+        await using var import = await CreateAnswerHarness(index, new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
+        var f = import.Fixture;
         Guid withheld = default;
-        var herd = new GroupAnswerHerd(async input =>
+        await EnableDocumentToolAsync(import, model, async () =>
         {
-            Assert.Equal(2, input.Evidence.Count);
+            Assert.Equal(2, index.LastScope.Count);
             await f.Send(new RevokeDocumentTelegramSearch.Command(f.FamilyId, f.ManagerId, withheld));
-            return ExtractiveAnswer(input.Evidence[0].Id, "Lunes: lentejas");
         });
-        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
-        f = import.Fixture;
-        await SetCurrentDocumentAnswerConsent(f, true);
-        await ImportIndexedDocument(import, 210, "Menu de referencia", shared: true);
-        withheld = await ImportIndexedDocument(import, 211, "Otra referencia", shared: true);
+        await ImportIndexedDocument(import, 210, "Reference menu", shared: true);
+        withheld = await ImportIndexedDocument(import, 211, "Second reference", shared: true);
         var before = f.Messages.Sent.Count;
 
-        var id = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 212);
-        Assert.False(await import.Answers.Produce(id));
+        var id = await import.Answers.Mention("@fixture_bot Synthetic request", 212);
+        Assert.True(await import.Answers.Produce(id));
         await import.Answers.Deliver(id);
         Assert.Equal(before, f.Messages.Sent.Count);
-        Assert.Single(herd.Inputs);
+        Assert.Equal(1, model.Calls);
     }
 
     [TelegramPostgreSqlFact]
     public async Task Deleting_a_document_during_composition_suppresses_the_reply_even_if_its_index_remains()
     {
         if (!OperatingSystem.IsLinux()) return;
-        TelegramDatabaseFixture f = null!;
+        var model = new TelegramFixtureConversation();
+        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(),
+            new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
+        var f = import.Fixture;
         DocumentId deleted = default;
-        var herd = new GroupAnswerHerd(async input =>
+        await EnableDocumentToolAsync(import, model, async () =>
         {
             await using var db = f.Open();
-            Assert.Equal(1, await db.Docs().Set<HouseholdDocument>().Where(document => document.Id == deleted).ExecuteDeleteAsync());
-            return ExtractiveAnswer(Assert.Single(input.Evidence).Id, "Lunes: lentejas");
+            var documents = db.Docs();
+            var document = await documents.Set<HouseholdDocument>().SingleAsync(item => item.Id == deleted);
+            document.Delete(f.Clock.Now.UtcDateTime);
+            await documents.SaveChangesAsync();
+            Assert.True(await documents.Set<DocumentContentIndex>().AnyAsync(item => item.DocumentId == deleted));
         });
-        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
-        f = import.Fixture;
-        await SetCurrentDocumentAnswerConsent(f, true);
-        deleted = new(await ImportIndexedDocument(import, 216, "Menu que se retira", shared: true));
+        deleted = new(await ImportIndexedDocument(import, 216, "Reference to remove", shared: true));
         var before = f.Messages.Sent.Count;
 
-        var id = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 217);
-        Assert.False(await import.Answers.Produce(id));
+        var id = await import.Answers.Mention("@fixture_bot Synthetic request", 217);
+        Assert.True(await import.Answers.Produce(id));
         await import.Answers.Deliver(id);
         Assert.Equal(before, f.Messages.Sent.Count);
-        Assert.Single(herd.Inputs);
+        Assert.Equal(1, model.Calls);
     }
 
     [TelegramPostgreSqlFact]
     public async Task Lost_audience_or_group_scope_at_the_final_send_check_suppresses_document_delivery()
     {
         if (!OperatingSystem.IsLinux()) return;
-        var herd = new GroupAnswerHerd(input => Task.FromResult<HerdDocumentAnswer?>(
-            ExtractiveAnswer(Assert.Single(input.Evidence).Id, "Lunes: lentejas")));
-        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
+        var model = new TelegramFixtureConversation();
+        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(),
+            new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
         var f = import.Fixture;
-        await SetCurrentDocumentAnswerConsent(f, true);
+        await EnableDocumentToolAsync(import, model);
         await ImportIndexedDocument(import, 220, "Menu de referencia", shared: true);
 
         var before = f.Messages.Sent.Count;
@@ -311,7 +299,8 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     }
 
     [SupportedOSPlatform("linux")]
-    private static Task<ImportHarness> CreateAnswerHarness(GroupAnswerIndex index, GroupAnswerHerd herd)
+    private static Task<ImportHarness> CreateAnswerHarness(GroupAnswerIndex index, GroupAnswerHerd herd,
+        TelegramFixtureConversation? model = null)
     {
         var builder = new PdfDocumentBuilder();
         var font = builder.AddStandard14Font(Standard14Font.Helvetica);
@@ -321,6 +310,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             new Dictionary<string, string?> { ["Telegram:DocumentGroupSearchEnabled"] = "true" }).Build();
         return ImportHarness.CreateAsync(builder.Build(), config, services =>
         {
+            model?.Register(services);
             services.AddSingleton<IYakerClient>(index);
             services.AddSingleton<IHerdDocumentAnswersClient>(herd);
             services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
@@ -332,10 +322,32 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         });
     }
 
+    private static async Task EnableDocumentToolAsync(ImportHarness import, TelegramFixtureConversation model, Func<Task>? afterRead = null)
+    {
+        var f = import.Fixture;
+        await SetCurrentDocumentAnswerConsent(f, true);
+        var read = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
+        await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
+            new(["Agenda"], true, [], "Europe/Madrid", 1, true, read.Disclosures.Revision, true)));
+        model.Script = async (input, ct) =>
+        {
+            await using var scope = f.Services.CreateAsyncScope();
+            var tools = scope.ServiceProvider.GetRequiredService<ITelegramConversationTools>();
+            var result = await tools.InvokeAsync(input.Scope, ToolNames.SearchKnowledge,
+                JsonSerializer.SerializeToElement(new { query = "Synthetic indexed schedule" }), ct);
+            Assert.NotNull(result);
+            Assert.NotNull(result.Evidence);
+            using var output = JsonDocument.Parse(result.Output);
+            if (afterRead is not null) await afterRead();
+            return new(string.Join("\n", output.RootElement.GetProperty("parts").EnumerateArray().Select(part => part.GetString())),
+                [], [result.Evidence]);
+        };
+    }
+
     private static async Task<Guid> ImportIndexedDocument(ImportHarness import, long update, string title, bool shared)
     {
-        var caption = shared ? $"@fixture_bot guarda y permite buscar para la familia: {title}"
-            : $"@fixture_bot guarda en privado: {title}";
+        var caption = shared ? $"@fixture_bot /save_search {title}"
+            : $"@fixture_bot /save_private {title}";
         await import.ReceiveAsync(caption, update);
         await import.ProcessAsync();
         var f = import.Fixture;

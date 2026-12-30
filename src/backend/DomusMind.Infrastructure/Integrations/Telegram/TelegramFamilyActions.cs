@@ -17,117 +17,42 @@ internal sealed partial class TelegramShoppingActions
         db.Set<TelegramShoppingProposal>().AnyAsync(row => row.OriginExecutionId == origin && row.IsFamilyAction
             && row.DecisionExecutionId == null && row.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime && row.Ciphertext != null, ct);
 
-    private async Task<TelegramProducedAnswer?> ProduceFamilyActionAsync(TelegramExecutionRecord execution,
-        AuthorizedTelegramShopping proof, string original, CancellationToken ct)
+    public async Task<TelegramProducedAnswer?> OfferAgentAsync(TelegramExecutionRecord execution,
+        TelegramFamilyIntent intent, Guid conversationGrantId, CancellationToken ct)
     {
-        if (familyActions?.Available != true) return null;
-        if (execution.IsFamilyPolicyRequest && !proof.ActorIsManager)
-            return FamilyReply("Para activar estas acciones, una persona gestora del hogar debe escribir al bot en este grupo.");
-        if (execution.IsFamilyPolicyRequest && TelegramFamilyActionPlanning.PolicyDecision(original, proof.Pairing.BotUsername) is { } approval)
-            return await DecideAsync(execution, proof, approval, false, ct);
-        if (owl is not null && execution.FamilyPromptId is { } owlReply && await IsOwlShoppingResultAsync(owlReply, ct))
-            return await ProduceOwlAsync(execution, proof, original.Trim(), execution.SourceSentAtUtc, owlReply, ct);
-        var replyContext = execution.FamilyPromptId is { } origin
-            ? await RecentShoppingListAsync(execution, origin, ct) : null;
-        if (execution.FamilyPromptId is { } promptId && replyContext is null)
-            return await ResolvePromptAsync(execution, proof, original, promptId, ct);
-        if (TelegramFamilyActionPlanning.Decision(original, proof.Pairing.BotUsername) is { } decision)
-            return await DecideAsync(execution, proof, decision.Code, decision.Cancel, ct);
-
-        var question = TelegramQuestion.Parse(original, TimeZoneInfo.Utc, clock.GetUtcNow());
-        var owlShopping = owl is not null && (question.PendingShopping
-            || TelegramFamilyActionPlanning.IsShoppingResume(original, proof.Pairing.BotUsername));
-        if (replyContext is null && !owlShopping && !TelegramFamilyActionPlanning.CanPlan(original, proof.Pairing.BotUsername, question))
-            return null;
-        var text = replyContext is null ? original[(proof.Pairing.BotUsername.Length + 2)..].Trim() : original.Trim();
-        if (text.Length > 420 || text.Any(char.IsControl)) return null;
-        var askedAt = execution.SourceSentAtUtc;
-        if (owl is not null && replyContext is null)
-            return await ProduceOwlAsync(execution, proof, text, askedAt, null, ct);
-        var context = replyContext ?? await RecentShoppingListAsync(execution, null, ct);
-        var intent = await familyActions.PlanAsync(proof, execution.Id, text, askedAt, ct,
-            shoppingOnly: replyContext is not null, hasCurrentShoppingList: context is not null);
-        var current = await authority.CurrentAsync(execution, true, ct);
-        if (current is null || current.Pairing.Revision != proof.Pairing.Revision) return null;
-
+        var proof = await authority.CurrentAsync(execution, true, ct);
+        if (proof is null) return null;
         if (intent is AddShoppingProducts or PurchaseShoppingProducts)
-            return await PlanShoppingAsync(execution, proof, intent, text, context, ct);
-        if (intent is Clarify { Reason: "missing_list" })
-            return await AskForShoppingListAsync(execution, proof, text, ct);
-
-        if (intent is ClarifyTime times && TelegramFamilyActionPlanning.ReplaceAmbiguousHour(text, times.First, times.Second, times.First) is not null)
-        {
-            await using var tx = await db.Database.BeginTransactionAsync(ct);
-            current = await LockAndCheckAsync(execution, proof, ct);
-            if (current is null) return null;
-            var pending = new AgendaTimePrompt(text, askedAt, times.First, times.Second);
-            var (_, expires) = await RecordOfferAsync(tx, execution, current, Guid.Empty, new(Clarification: pending), ct);
-            var first = TelegramFamilyActionPlanning.FormatClock(times.First);
-            var second = TelegramFamilyActionPlanning.FormatClock(times.Second);
-            return FamilyReply($"¿A las {first} o a las {second}? Puedes elegir aquí o responder con la hora.",
-                expires: expires, isTimePrompt: true,
-                buttons: [Option(execution, first, first), Option(execution, second, second), Option(execution, "Cancelar", "x")]);
-        }
+            return await PlanShoppingAsync(execution, proof, intent, conversationGrantId, ct);
 
         var body = intent switch
         {
-            CreateShoppingList { Name: { } title } when ValidName(title.Trim(), ListLimits.NameMaxLength) => new ProposalBody(ListName: title.Trim()),
-            CreateSelfAgendaEvent agenda => new ProposalBody(Agenda: agenda with { Title = agenda.Title.Trim() }),
+            CreateShoppingList { Name: { } title } when ValidName(title.Trim(), ListLimits.NameMaxLength)
+                => new ProposalBody(ListName: title.Trim()),
+            CreateSelfAgendaEvent agenda => new ProposalBody(Agenda: agenda),
             _ => null,
         };
-        if (body is null)
-            return FamilyReply(intent is CreateShoppingList ? "Indica un nombre válido para la lista de compra."
-                : TelegramFamilyActionPlanning.Explain(intent));
+        if (body is null) return null;
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        current = await LockAndCheckAsync(execution, proof, ct);
-        if (current is null) return null;
-        var offered = await OfferFamilyAsync(transaction, execution, current, body, ct);
-        return offered with { FactEvidence = intent.FactEvidence };
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var current = await LockAndCheckAsync(execution, proof, ct);
+        return current is null ? null : await OfferFamilyAsync(tx, execution, current, body with { ConversationGrantId = conversationGrantId }, ct);
     }
 
-    private async Task<TelegramProducedAnswer?> ResolvePromptAsync(TelegramExecutionRecord execution,
-        AuthorizedTelegramShopping proof, string text, Guid promptId, CancellationToken ct)
+    private async Task<TelegramProducedAnswer?> ProduceFamilyActionAsync(TelegramExecutionRecord execution,
+        AuthorizedTelegramShopping proof, string choice, CancellationToken ct)
     {
+        if (execution.FamilyPromptId is not { } origin) return null;
+        if (choice is "accept" or "cancel")
+            return await DecideAsync(execution, proof, null, choice == "cancel", ct, origin);
         var snapshot = await db.Set<TelegramShoppingProposal>().AsNoTracking()
-            .SingleOrDefaultAsync(row => row.OriginExecutionId == promptId, ct);
+            .SingleOrDefaultAsync(row => row.OriginExecutionId == origin, ct);
         if (snapshot is null || !snapshot.BelongsTo(execution, proof.Binding)
             || snapshot.DecisionExecutionId is not null || snapshot.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
             return null;
-        if (ReadOffer(snapshot) is not { } offer) return null;
-        var reply = text.Trim().ToLowerInvariant();
-        if (reply is "cancelar" or "cancela")
-            return await DecideAsync(execution, proof, null, true, ct, promptId);
-        if (offer.Choice is not null)
-            return await ResolveShoppingChoiceAsync(execution, proof, snapshot, offer, reply, ct);
-        if (offer.Clarification is not { } pending)
-            return reply is "sí" or "si"
-                ? await DecideAsync(execution, proof, null, false, ct, promptId)
-                : FamilyReply("¿Lo confirmas o lo cancelo? Responde al mensaje de la propuesta.");
-        if (!TelegramFamilyActionPlanning.TryClockReply(reply, out var selected))
-            return FamilyReply("¿A qué hora? Responde al mensaje de la pregunta con la hora completa.");
-
-        var completed = TelegramFamilyActionPlanning.ReplaceAmbiguousHour(pending.Text, pending.First, pending.Second, selected);
-        if (completed is null)
-            return FamilyReply("Si quieres otra hora, vuelve a enviar la petición completa con la hora.");
-
-        if (pending.UseOwl && owl is not null)
-            return await ProduceOwlAsync(execution, proof, completed, pending.SentAtUtc, null, ct, previousId: snapshot.Id, agendaOnly: true);
-        var intent = await familyActions!.PlanAsync(proof, execution.Id, completed, pending.SentAtUtc, ct, continuing: true);
-        var current = await authority.CurrentAsync(execution, true, ct);
-        if (current is null || current.Pairing.Revision != proof.Pairing.Revision) return null;
-        if (intent is not CreateSelfAgendaEvent agenda || agenda.Time != selected)
-            return FamilyReply(TelegramFamilyActionPlanning.Explain(intent));
-
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        current = await LockAndCheckAsync(execution, proof, ct);
-        if (current is null) return null;
-        var stored = await db.Set<TelegramShoppingProposal>().SingleOrDefaultAsync(row => row.Id == snapshot.Id, ct);
-        if (stored is null || !stored.BelongsTo(execution, current.Binding)) return null;
-        if (stored.DecisionExecutionId is not null || stored.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
-            return FamilyReply("La aclaración ya no está disponible. Si todavía lo necesitas, envía la petición completa.");
-        var offered = await OfferFamilyAsync(tx, execution, current, new(Agenda: agenda with { Title = agenda.Title.Trim() }), ct, stored);
-        return offered with { FactEvidence = intent.FactEvidence };
+        return ReadOffer(snapshot) is { Choice: not null } offer
+            ? await ResolveShoppingChoiceAsync(execution, proof, snapshot, offer, choice, ct)
+            : null;
     }
 
     private async Task<TelegramProducedAnswer> OfferFamilyAsync(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction tx,

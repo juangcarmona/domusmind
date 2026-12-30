@@ -46,8 +46,10 @@ internal sealed class TelegramAnswerHarness(TelegramDatabaseFixture fixture, Tel
     public async Task<Guid> Mention(string text, long id = 100)
     {
         var at = text.IndexOf("@fixture_bot", StringComparison.Ordinal);
-        Assert.True(at >= 0);
-        await Process([TelegramIngressPrivacyTests.Update(text, new[] { new { type = "mention", offset = at, length = 12 } },
+        var entity = text.StartsWith('/') ? new { type = "bot_command", offset = 0, length = text.Length }
+            : new { type = "mention", offset = at, length = 12 };
+        Assert.True(entity.offset >= 0);
+        await Process([TelegramIngressPrivacyTests.Update(text, new[] { entity },
             updateId: id, sent: Fixture.Clock.Now.UtcDateTime)]);
         await using var db = Fixture.Open();
         return (await db.Set<TelegramExecutionRecord>().SingleAsync(x => x.UpdateId == id)).Id;

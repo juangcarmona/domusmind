@@ -21,7 +21,7 @@ public sealed class TelegramHelp(IDomusMindDbContext db, TelegramAccess access, 
         var mention = "@" + username;
         return text.Length > mention.Length && text.StartsWith(mention, StringComparison.OrdinalIgnoreCase)
             && char.IsWhiteSpace(text[mention.Length])
-            && text.AsSpan(mention.Length).Trim().Equals("ayuda", StringComparison.OrdinalIgnoreCase);
+            && text.AsSpan(mention.Length).Trim().Equals("/help", StringComparison.Ordinal);
     }
 
     public async Task<TelegramPairingRecord?> CurrentAsync(TelegramExecutionRecord row, bool checkLiveAudience,
@@ -83,7 +83,8 @@ public sealed class TelegramHelp(IDomusMindDbContext db, TelegramAccess access, 
         var captions = PdfCaptions(bot);
         return string.Join('\n',
             "Menciona al bot en el grupo. Las consultas dependen de lo habilitado y compartido para este grupo.",
-            $"Agenda · {bot} ¿Qué toca hoy?",
+            "Agenda · /today · /tomorrow",
+            "Listas compartidas · /lists",
             $"Compras · {bot} ¿Qué falta por comprar?",
             $"Inventario · {bot} ¿Qué tenemos en el inventario?",
             $"Documentos · {bot} ¿Qué dice el menú?" + (searchEnabled ? "" : " (requiere habilitar la búsqueda en el grupo)."),
