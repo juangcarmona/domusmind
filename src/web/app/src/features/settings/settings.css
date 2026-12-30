@@ -416,3 +416,8 @@
 }
 .btn-danger:hover:not(:disabled) { opacity: 0.85; }
 .btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.household-quiet-hours { display: flex; flex-wrap: wrap; gap: 0.75rem; border: 0; padding: 0; }
+.household-quiet-hours legend { padding: 0; margin-bottom: 0.4rem; }
+.household-quiet-hours .form-control { width: auto; }
+.household-quiet-hours p { flex-basis: 100%; }
