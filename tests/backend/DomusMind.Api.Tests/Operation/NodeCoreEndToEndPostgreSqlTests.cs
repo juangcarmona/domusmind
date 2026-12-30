@@ -8,6 +8,7 @@ using DomusMind.Modules.Operation.Domain;
 using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Node.Actions;
 using DomusMind.Node.Polling;
+using DomusMind.Node.Policy;
 using DomusMind.Node.Protocol;
 using DomusMind.Node.Readers;
 using DomusMind.Node.Reporting;
@@ -42,6 +43,7 @@ public sealed partial class NodeCoreEndToEndPostgreSqlTests
         private readonly IUnitControl? unitControl;
         private readonly string? journal;
         private readonly string unit;
+        private readonly string? policyPath;
         private readonly string name = $"operation_e2e_{Guid.NewGuid():N}";
         private NodeFiles files = null!;
         private System.Security.Cryptography.X509Certificates.X509Certificate2 certificate = null!;
@@ -52,17 +54,18 @@ public sealed partial class NodeCoreEndToEndPostgreSqlTests
         public Guid NodeId { get; private set; }
         public RequestPoller Poller { get; private set; } = null!;
 
-        private World(string admin, IUnitControl? unitControl, string? journal, string unit)
+        private World(string admin, IUnitControl? unitControl, string? journal, string unit, string? policyPath)
         {
             this.admin = admin;
             this.unitControl = unitControl;
             this.journal = journal;
             this.unit = unit;
+            this.policyPath = policyPath;
         }
 
-        public static async Task<World> StartAsync(IUnitControl? unitControl = null, string? journal = null, string unit = Unit)
+        public static async Task<World> StartAsync(IUnitControl? unitControl = null, string? journal = null, string unit = Unit, string? policyPath = null)
         {
-            var world = new World(await PostgreSqlServer.AdminConnectionStringAsync(), unitControl, journal, unit);
+            var world = new World(await PostgreSqlServer.AdminConnectionStringAsync(), unitControl, journal, unit, policyPath);
             await world.ExecuteAsync($"CREATE DATABASE \"{world.name}\"");
             var connection = new NpgsqlConnectionStringBuilder(world.admin) { Database = world.name }.ConnectionString;
             world.Host = await NodeEndpointHost.StartAsync(new AllowGate(), connection);
@@ -78,7 +81,7 @@ public sealed partial class NodeCoreEndToEndPostgreSqlTests
             var controls = unitControl ?? Units;
             IIdempotencyStore idempotency = journal is null ? Store : new FileIdempotencyStore(journal);
             var executor = new RequestExecutor(new ReadingRunner(new FakeProbe(), controls, reporter), new ActionRunner(controls, idempotency, reporter));
-            Poller = new RequestPoller(new CoreClient(files.CreateClient()), () => Samples.State(unit), executor, new NodeMetrics(),
+            Poller = new RequestPoller(new CoreClient(files.CreateClient()), () => policyPath is null ? Samples.State(unit) : PolicyLoader.Load(policyPath), executor, new NodeMetrics(),
                 new Backoff(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(60), () => 1.0), TimeSpan.FromSeconds(30),
                 (_, _) => Task.CompletedTask, () => 42.5, () => { }, NullLogger.Instance);
         }
