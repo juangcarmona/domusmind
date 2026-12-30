@@ -24,17 +24,20 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         IServiceCollection registrations = null!;
         var yaker = new PendingYaker { Ready = true };
+        var model = new TelegramFixtureConversation();
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             { ["Telegram:DocumentGroupSearchEnabled"] = "true" }).Build();
         await using var harness = await ImportHarness.CreateAsync(MenuPdf(), configuration, services =>
         {
             registrations = services;
+            model.Register(services);
             services.AddSingleton<IYakerClient>(yaker);
             services.AddScoped<TelegramGroupDocumentAnswers>();
             services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
         }, approveFamilyKnowledge: true);
         var fixture = harness.Fixture;
+        await EnableDocumentToolAsync(harness, model);
         await harness.ReceiveAsync("@fixture_bot /save_search Menú antes del reinicio", 300);
         await harness.ProcessAsync();
         HouseholdDocument original;
@@ -108,7 +111,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var afterRevocation = await RestartQuestion(services, fixture, replacement.Id, epoch, 304);
         await RestartDeliver(services, afterRevocation);
         var refusal = fixture.Messages.Sent.Last().Text;
-        Assert.Contains("No encontré información suficiente", refusal);
+        Assert.Contains("Shared document results", refusal);
         Assert.DoesNotContain("lentejas", refusal, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain($"/documents/{original.Id.Value:D}", refusal);
     }

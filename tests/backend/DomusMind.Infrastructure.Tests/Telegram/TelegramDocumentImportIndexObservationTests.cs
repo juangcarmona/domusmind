@@ -19,7 +19,9 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     {
         if (!OperatingSystem.IsLinux()) return;
         var yaker = new PendingYaker();
-        await using var harness = await CreatePendingHarnessAsync(yaker);
+        var model = new TelegramFixtureConversation();
+        await using var harness = await CreatePendingHarnessAsync(yaker, model: model);
+        await EnableDocumentToolAsync(harness, model);
 
         await harness.ReceiveAsync("@fixture_bot /save_search MENÚ SINTÉTICO", 60);
         await harness.ProcessAsync();
@@ -52,7 +54,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.True(await group.Produce(execution));
         await group.Deliver(execution);
         var reply = harness.Fixture.Messages.Sent.Last();
-        Assert.Contains("Herd · Documentos", reply.Text);
+        Assert.Contains("Shared document results", reply.Text);
         Assert.Contains("lentejas", reply.Text, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("pág. 1 · versión 1", reply.Text);
         Assert.Contains($"/documents/{index.DocumentId.Value:D}?revision=1&page=1", reply.Text);
@@ -206,7 +208,9 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     {
         if (!OperatingSystem.IsLinux()) return;
         var yaker = new PendingYaker();
-        await using var harness = await CreatePendingHarnessAsync(yaker, recoverAfterRestart: true);
+        var model = new TelegramFixtureConversation();
+        await using var harness = await CreatePendingHarnessAsync(yaker, recoverAfterRestart: true, model: model);
+        await EnableDocumentToolAsync(harness, model, issueReadGrant: false);
         var f = harness.Fixture;
         await harness.ReceiveAsync("@fixture_bot /save_search Menú anterior al reinicio", 90);
         await harness.ProcessAsync();
@@ -216,7 +220,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var pair = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync();
         var read = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
         await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
-            new(["Agenda"], true, [], "Europe/Madrid", 1, false, read.Disclosures.Revision, true)));
+            new(["Agenda"], true, [], "Europe/Madrid", 1, true, read.Disclosures.Revision, true)));
         read = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
         var job = await f.Send(new CreateTelegramPublicationCommand(f.FamilyId, f.ManagerId,
             new("Día del Jersey horrible (sintético)", read.Grant!.Id, true, [], "Europe/Madrid", "09:00", "22:00", "08:00")));
@@ -323,12 +327,13 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
     [System.Runtime.Versioning.SupportedOSPlatform("linux")]
     private static Task<ImportHarness> CreatePendingHarnessAsync(IYakerClient index, byte[]? pdf = null,
-        bool recoverAfterRestart = false)
+        bool recoverAfterRestart = false, TelegramFixtureConversation? model = null)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["Telegram:DocumentGroupSearchEnabled"] = "true" }).Build();
         return ImportHarness.CreateAsync(pdf ?? MenuPdf(), config, services =>
         {
+            model?.Register(services);
             services.AddSingleton(index);
             services.AddScoped<TelegramGroupDocumentAnswers>();
             services.AddScoped<IDocumentTextExtractor, PdfDocumentTextExtractor>();

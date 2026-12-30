@@ -52,7 +52,12 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             if (!await IsCurrentAsync(execution, revisions, ct, composed: true)) return null;
             return Reply(FormatCitations("Shared document results", passages.Select(hit => hit.Passage)), Producer, revisions);
         }
-        catch (DocumentException error) when (error.Status is 413 or 422 or 503) { return null; }
+        catch (DocumentException error) when (error.Status == 503)
+        {
+            return await IsCurrentAsync(execution, [], ct, composed: true)
+                ? Reply("Semantic document search is unavailable.", Producer, []) : null;
+        }
+        catch (DocumentException error) when (error.Status is 413 or 422) { return null; }
     }
 
     private async Task<bool> ConsentIsCurrentAsync(TelegramExecutionRecord execution, CancellationToken ct)
