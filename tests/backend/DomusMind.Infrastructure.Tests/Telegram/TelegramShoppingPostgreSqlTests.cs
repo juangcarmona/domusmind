@@ -61,7 +61,11 @@ public sealed class TelegramShoppingPostgreSqlTests
     public async Task ExactlyOneItemEvenWithOtherPersonDoubleConfirmationAndUncertainReceipt()
     {
         var model = new TelegramFixtureConversation();
-        await using var scenario = await ShoppingScenario.CreateAsync(configure: model.Register, inference: true);
+        await using var scenario = await ShoppingScenario.CreateAsync(configure: services =>
+        {
+            model.Register(services);
+            services.AddScoped<TelegramFamilyActionPlanning>();
+        }, inference: true);
         var h = scenario.Answers;
         var f = h.Fixture;
         await scenario.AddList("Private list", "shopping", privateList: true);
