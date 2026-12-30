@@ -68,9 +68,9 @@ POST /api/auth/logout | public | #574, open today; review pending
 GET /api/auth/me | unreviewed | #574
 POST /api/auth/refresh | public | #574, open today; review pending
 POST /api/auth/register | public | #574, open today; review pending
-GET /api/calendar/subscriptions | unreviewed | #574
-POST /api/calendar/subscriptions | unreviewed | #574
-DELETE /api/calendar/subscriptions/{subscriptionId:guid} | unreviewed | #574
+GET /api/calendar/subscriptions | member | BR-CALENDAR-SUBSCRIPTION-ACCESS
+POST /api/calendar/subscriptions | member | BR-CALENDAR-SUBSCRIPTION-ACCESS
+DELETE /api/calendar/subscriptions/{subscriptionId:guid} | owner | BR-CALENDAR-SUBSCRIPTION-ACCESS
 GET /api/chats | unreviewed | #574
 GET /api/chats/assistant/providers | unreviewed | #574
 PUT /api/chats/assistant/providers | unreviewed | #574
