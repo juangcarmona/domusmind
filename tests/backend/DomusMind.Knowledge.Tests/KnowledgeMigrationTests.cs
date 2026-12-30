@@ -1,4 +1,7 @@
 using DomusMind.Modules.Knowledge.Infrastructure;
+using DomusMind.Modules.Knowledge.RememberedFacts;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
@@ -9,7 +12,7 @@ namespace DomusMind.Knowledge.Tests;
 public sealed class KnowledgeMigrationTests(TestServer server)
 {
     private static readonly string[] Tables =
-        ["handoff_entries", "handoff_receipts", "handoffs", "index_embedding_profile", "memory_entries", "passages", "reconciliation_state", "sources"];
+        ["handoff_entries", "handoff_receipts", "handoffs", "index_embedding_profile", "memory_entries", "passages", "reconciliation_state", "remembered_home_references", "sources"];
 
     private async Task<(string Connection, KnowledgeDbContext Db)> MigratedAsync()
     {
@@ -94,6 +97,24 @@ public sealed class KnowledgeMigrationTests(TestServer server)
         await db.Database.MigrateAsync();
         (await Sql.ColumnAsync(connection, "SELECT table_name FROM information_schema.tables WHERE table_schema = 'knowledge' AND table_name <> '__EFMigrationsHistory' ORDER BY table_name"))
             .Should().Equal(Tables);
+    }
+
+    [Fact]
+    public async Task Downgrade_refuses_to_discard_a_remembered_reference()
+    {
+        var (_, db) = await MigratedAsync();
+        await using var _ = db;
+        var id = Guid.NewGuid();
+        db.Set<RememberedHomeReference>().Add(new()
+        {
+            Id = id, FamilyId = Guid.NewGuid(), AccountId = Guid.NewGuid(), Kind = "boiler",
+            ConnectionId = Guid.NewGuid(), EntityId = "sensor.fixture_boiler", ConfirmedAt = DateTimeOffset.UtcNow,
+        });
+        await db.SaveChangesAsync();
+
+        Func<Task> downgrade = () => db.Database.GetService<IMigrator>().MigrateAsync("20261227003000_AddIndexEmbeddingProfile");
+        await downgrade.Should().ThrowAsync<PostgresException>().WithMessage("*remembered home references exist*");
+        (await db.Set<RememberedHomeReference>().AsNoTracking().SingleAsync()).Id.Should().Be(id);
     }
 
     [Fact]
