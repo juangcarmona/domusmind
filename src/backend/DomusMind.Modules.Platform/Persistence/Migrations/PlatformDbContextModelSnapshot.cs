@@ -103,6 +103,10 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                     b.Property<Guid?>("ActiveRevision")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AgentType")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<bool>("DisclosedChildDraft")
                         .HasColumnType("boolean");
 
@@ -558,6 +562,10 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Assignment")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("assignment");
+
                     b.Property<TimeOnly>("AtLocal")
                         .HasColumnType("time without time zone")
                         .HasColumnName("at_local");
@@ -650,6 +658,10 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.PrimitiveCollection<TimeOnly?[]>("WeeklyAtLocal")
+                        .HasColumnType("time without time zone[]")
+                        .HasColumnName("weekly_at_local");
+
                     b.HasKey("Id");
 
                     b.HasIndex("HouseholdId", "State")
@@ -658,6 +670,8 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                     b.ToTable("work_triggers", "platform", t =>
                         {
                             t.HasCheckConstraint("ck_work_triggers_state", "state IN ('disabled','enabled','paused','removed')");
+
+                            t.HasCheckConstraint("ck_work_triggers_weekly_at_local", "weekly_at_local IS NULL OR (array_ndims(weekly_at_local) = 1 AND array_lower(weekly_at_local, 1) = 1 AND cardinality(weekly_at_local) = 7 AND cardinality(array_remove(weekly_at_local, NULL)) > 0)");
                         });
                 });
 

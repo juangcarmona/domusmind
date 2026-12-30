@@ -1,0 +1,36 @@
+using DomusMind.Domain.Operation;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace DomusMind.Modules.Operation.Persistence;
+
+internal sealed class RepositoryPreparationConfiguration : IEntityTypeConfiguration<RepositoryPreparation>
+{
+    public void Configure(EntityTypeBuilder<RepositoryPreparation> b)
+    {
+        b.ToTable("repository_preparations", OperationDbContext.Schema);
+        b.HasKey(p => p.Id);
+        b.Property(p => p.Id).HasColumnName("id");
+        b.Property(p => p.RootWorkId).HasColumnName("root_work_id");
+        b.Property(p => p.OwnerAccountId).HasColumnName("owner_account_id");
+        b.Property(p => p.NodeId).HasColumnName("node_id");
+        b.Property(p => p.ProfileRevision).HasColumnName("profile_revision");
+        b.Property(p => p.SourceSha256).HasColumnName("source_sha256").HasMaxLength(64).IsRequired();
+        b.Property(p => p.SpecificationDigest).HasColumnName("specification_digest").HasMaxLength(64).IsRequired();
+        b.Property(p => p.PreviewJson).HasColumnName("preview").HasMaxLength(32768).IsRequired();
+        b.Property(p => p.CreatedAt).HasColumnName("created_at");
+        b.Property(p => p.ExpiresAt).HasColumnName("expires_at");
+        b.Property(p => p.ConfirmedAt).HasColumnName("confirmed_at");
+        b.Property(p => p.WorkNotAfter).HasColumnName("work_not_after");
+        b.Property(p => p.ArtifactExecutionId).HasColumnName("artifact_execution_id");
+        b.Property(p => p.ArtifactSha256).HasColumnName("artifact_sha256").HasMaxLength(64);
+        b.Property(p => p.ArtifactJson).HasColumnName("artifact").HasMaxLength(8388608);
+        b.Property(p => p.ArtifactCapturedAt).HasColumnName("artifact_captured_at");
+        b.Property(p => p.Revision).HasColumnName("revision").IsConcurrencyToken();
+        b.Ignore(p => p.DomainEvents);
+        b.Ignore(p => p.AggregateId);
+        b.HasIndex(p => p.RootWorkId).IsUnique();
+        b.HasIndex(p => new { p.OwnerAccountId, p.CreatedAt });
+        b.HasOne<Domain.OperationNode>().WithMany().HasForeignKey(p => p.NodeId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

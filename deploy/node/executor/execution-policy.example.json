@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "enabled": false,
+  "profile": "suricata-evidence-v1",
+  "engineVersion": "2.1.0",
+  "engineSha256": "2784487050196257e6dcdb91e57a766c47d0c76a9a9e1523309842a25a083c12"
+}

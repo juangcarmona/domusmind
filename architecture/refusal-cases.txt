@@ -44,6 +44,7 @@ GET /api/home/classification-offers/{id:guid}: another household
 PATCH /api/families/{familyId:guid}/members/{memberId:guid}/profile: a child
 PATCH /api/families/{familyId:guid}/members/{memberId:guid}/profile: an adult who is no manager
 PATCH /api/families/{familyId:guid}/members/{memberId:guid}/profile: another household
+POST /api/agents/assignments/preview: another adult
 POST /api/events/{id:guid}/cancel: a child, on a parent's Plan
 POST /api/events/{id:guid}/cancel: another household
 POST /api/events/{id:guid}/participants: a child, on a parent's Plan
@@ -90,6 +91,8 @@ POST /api/families/{familyId:guid}/members: an adult who is no manager
 POST /api/families/{familyId:guid}/members: another household
 POST /api/home/classification-offers/{id:guid}/confirm: another adult
 POST /api/home/classification-offers/{id:guid}/confirm: another household
+PUT /api/agents/{id}/name: a child
+PUT /api/agents/{id}/name: another adult
 PUT /api/events/{id:guid}/reminders/{minutesBefore:int}: a child, on a parent's Plan
 PUT /api/events/{id:guid}/reminders/{minutesBefore:int}: another household
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation: a child
@@ -109,6 +112,9 @@ PUT /api/families/{familyId:guid}/members/{memberId:guid}: another household
 PUT /api/families/{familyId:guid}/settings: a child
 PUT /api/families/{familyId:guid}/settings: an adult who is no manager
 PUT /api/families/{familyId:guid}/settings: another household
+PUT /api/families/{familyId:guid}/telegram/assistance: a child
+PUT /api/families/{familyId:guid}/telegram/assistance: an adult who is no manager
+PUT /api/families/{familyId:guid}/telegram/assistance: another household
 PUT /api/families/{familyId:guid}/telegram/shared-agenda/assistant: a child
 PUT /api/families/{familyId:guid}/telegram/shared-agenda/assistant: an adult who is no manager
 PUT /api/families/{familyId:guid}/telegram/shared-agenda/assistant: another household

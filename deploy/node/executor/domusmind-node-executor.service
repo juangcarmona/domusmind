@@ -1,0 +1,46 @@
+# Administrator role for the fixed, separately authorized runtime. The node user has no Docker group or broad sudo rule.
+# This is a disabled-by-default installation template; qualify system-manager behavior before enabling the profile.
+[Unit]
+Description=DomusMind fixed node executor
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStart=/usr/local/libexec/domusmind-node-executor serve /etc/domusmind-executor/launcher.json
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=90
+TimeoutStopSec=30
+StateDirectory=domusmind-executor
+StateDirectoryMode=0700
+RuntimeDirectory=domusmind-executor
+RuntimeDirectoryMode=0755
+ConfigurationDirectory=domusmind-executor
+ConfigurationDirectoryMode=0700
+UMask=0077
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+# An administrator must review and add the one enrolled file's parent before enabling application.
+# ReadWritePaths=/var/lib/domusmind-application-checkout/src
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+IPAddressDeny=any
+
+[Install]
+WantedBy=multi-user.target

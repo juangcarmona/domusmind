@@ -47,11 +47,15 @@ public enum DeliveryCheck
     Unknown,
 }
 
-/// <summary>
-/// Who a publication is for. An operator-only job reaches only the member who created its trigger, so the audience names that
-/// member and the agent that ran the job (BR-TRIGGER-IS-NOT-PUBLICATION). A channel never widens it.
-/// </summary>
-public sealed record PublicationAudience(Guid RecipientUserId, string AgentName);
+public enum PublicationDestination
+{
+    Private,
+    TelegramFamilyGroup,
+}
+
+/// <summary>The recipient and destination approved in the core. For an operator job the recipient is its creator.</summary>
+public sealed record PublicationAudience(Guid RecipientUserId, string AgentName, PublicationDestination Destination = PublicationDestination.Private,
+    string? ScopeVersion = null, DateOnly? AgendaDay = null);
 
 /// <summary>
 /// One place a published draft goes, such as the internal chat. A channel is idempotent on the delivery key, which is stable for
@@ -60,13 +64,15 @@ public sealed record PublicationAudience(Guid RecipientUserId, string AgentName)
 /// </summary>
 public interface IPublicationChannel
 {
+    PublicationDestination Destination => PublicationDestination.Private;
+
     Task<DeliveryReport> SendAsync(Guid householdId, string deliveryKey, string text, PublicationAudience audience, CancellationToken cancellationToken);
 
     Task<DeliveryCheck> CheckAsync(Guid householdId, string deliveryKey, PublicationAudience audience, CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// Where a published draft goes: every registered <see cref="IPublicationChannel"/>. The delivery key is stable for one
+/// Where a published draft goes: the channels that serve its approved destination. The delivery key is stable for one
 /// occurrence, so a sink can recognise a repeat. With no channel registered nothing is sent and the occurrence says so.
 /// </summary>
 public interface IPublicationSink

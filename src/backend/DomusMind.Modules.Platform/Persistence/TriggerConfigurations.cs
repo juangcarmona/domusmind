@@ -7,7 +7,12 @@ internal sealed class WorkTriggerConfiguration : IEntityTypeConfiguration<WorkTr
 {
     public void Configure(EntityTypeBuilder<WorkTrigger> builder)
     {
-        builder.ToTable("work_triggers", t => t.HasCheckConstraint("ck_work_triggers_state", "state IN ('disabled','enabled','paused','removed')"));
+        builder.ToTable("work_triggers", table =>
+        {
+            table.HasCheckConstraint("ck_work_triggers_state", "state IN ('disabled','enabled','paused','removed')");
+            table.HasCheckConstraint("ck_work_triggers_weekly_at_local",
+                "weekly_at_local IS NULL OR (array_ndims(weekly_at_local) = 1 AND array_lower(weekly_at_local, 1) = 1 AND cardinality(weekly_at_local) = 7 AND cardinality(array_remove(weekly_at_local, NULL)) > 0)");
+        });
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id").HasConversion(id => id.Value, v => new TriggerId(v)).ValueGeneratedNever();
         builder.Property(x => x.HouseholdId).HasColumnName("household_id");
@@ -15,6 +20,8 @@ internal sealed class WorkTriggerConfiguration : IEntityTypeConfiguration<WorkTr
         builder.Property(x => x.SourceModule).HasColumnName("source_module").HasMaxLength(64).IsRequired();
         builder.Property(x => x.SourceRecordId).HasColumnName("source_record_id").HasMaxLength(128).IsRequired();
         builder.Property(x => x.AtLocal).HasColumnName("at_local");
+        builder.Property(x => x.WeeklyAtLocal).HasColumnName("weekly_at_local");
+        builder.Property(x => x.Assignment).HasColumnName("assignment").HasColumnType("jsonb");
         builder.Property(x => x.TimeZoneId).HasColumnName("time_zone_id").HasMaxLength(128).IsRequired();
         builder.Property(x => x.State).HasColumnName("state").HasMaxLength(16).IsRequired();
         builder.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken();

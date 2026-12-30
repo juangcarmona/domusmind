@@ -6,4 +6,4 @@ citations:
   - id: UC-STOP-AGENTS
     digest: sha256:cbba32543ff83110de3f8d9d5473cff99c38a5e9b86b706fb05845f343504b6b
   - id: BR-TRIGGER-IS-NOT-PUBLICATION
-    digest: sha256:f03f8cacecdc090221d79681b1438efc61cf2bea3ce3d63ef0bc736801b8f903
+    digest: sha256:14505252785ac02dd35381ac85f65ddcb3dd4cba540a261f4231ce9c9d904891

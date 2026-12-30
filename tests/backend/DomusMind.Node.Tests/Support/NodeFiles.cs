@@ -11,7 +11,7 @@ internal sealed class NodeFiles : IDisposable
     public string ConfigPath => Path.Combine(Directory, "node.json");
     public string MetricsDirectory => Config.MetricsDirectory;
 
-    public NodeFiles(X509Certificate2 anchor, X509Certificate2 client, string coreUrl, string? policyJson = null)
+    public NodeFiles(X509Certificate2 anchor, X509Certificate2 client, string coreUrl, string? policyJson = null, string nodeName = "node-a")
     {
         System.IO.Directory.CreateDirectory(Directory);
         var anchorPath = Path.Combine(Directory, "core-ca.pem");
@@ -22,10 +22,10 @@ internal sealed class NodeFiles : IDisposable
         PemFiles.WriteCertificate(certPath, client);
         PemFiles.WriteKey(keyPath, client);
         File.WriteAllText(policyPath, policyJson ?? """{"version":"1","readings":[{"id":"uptime"}],"actions":[]}""");
-        Config = new NodeConfig("node-a", coreUrl, anchorPath, certPath, keyPath, policyPath,
+        Config = new NodeConfig(nodeName, coreUrl, anchorPath, certPath, keyPath, policyPath,
             Path.Combine(Directory, "state"), Path.Combine(Directory, "metrics"));
         File.WriteAllText(ConfigPath, $$"""
-            {"nodeName":"node-a","coreUrl":"{{coreUrl}}","trustAnchorPath":"{{anchorPath}}","certificatePath":"{{certPath}}",
+            {"nodeName":"{{nodeName}}","coreUrl":"{{coreUrl}}","trustAnchorPath":"{{anchorPath}}","certificatePath":"{{certPath}}",
              "privateKeyPath":"{{keyPath}}","policyPath":"{{policyPath}}","stateDirectory":"{{Config.StateDirectory}}","metricsDirectory":"{{Config.MetricsDirectory}}"}
             """);
     }

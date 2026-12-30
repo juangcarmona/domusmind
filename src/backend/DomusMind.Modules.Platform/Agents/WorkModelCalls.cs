@@ -25,5 +25,6 @@ internal sealed class WorkModelCalls(WorkQueue queue, IAgentAuthority authority)
     private async Task<bool> IsLiveAsync(Guid itemId, int generation, CancellationToken cancellationToken) =>
         (await authority.DeriveAsync(new WorkTokenSubject(itemId, generation), cancellationToken)).Principal is not null
         && await queue.GetAsync(new WorkItemId(itemId), cancellationToken) is { Status: WorkStatus.Claimed } item
+        && item.Kind != RepositoryApplicationWork.Kind
         && (item.Kind != SkillWorkKinds.Decision || SkillWorkPayload.Read(item.Payload).Action != SkillActions.PreviewRollback);
 }

@@ -32,11 +32,11 @@ internal static class ListOccurrences
         public async Task<CallResult<IReadOnlyList<OccurrenceView>>> Handle(Query query, CancellationToken cancellationToken)
         {
             if (await callers.ResolveAsync(cancellationToken) is not { } caller) return CallResult<IReadOnlyList<OccurrenceView>>.Failed(CallStatus.Forbidden);
-            var occurrences = db.TriggerOccurrences.AsNoTracking().Where(o => o.HouseholdId == caller.HouseholdId);
+            var occurrences = db.TriggerOccurrences.AsNoTracking().Where(o => o.HouseholdId == caller.HouseholdId && db.WorkTriggers.Any(t => t.Id == o.TriggerId && t.Job != TriggerJobs.RecurringAgenda));
 
             if (query.TriggerId is { } trigger)
             {
-                if (!await db.WorkTriggers.AnyAsync(t => t.Id == new TriggerId(trigger) && t.HouseholdId == caller.HouseholdId, cancellationToken))
+                if (!await db.WorkTriggers.AnyAsync(t => t.Id == new TriggerId(trigger) && t.HouseholdId == caller.HouseholdId && t.Job != TriggerJobs.RecurringAgenda, cancellationToken))
                     return CallResult<IReadOnlyList<OccurrenceView>>.Failed(CallStatus.NotFound);
                 occurrences = occurrences.Where(o => o.TriggerId == new TriggerId(trigger));
             }

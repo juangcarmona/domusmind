@@ -72,3 +72,8 @@ export async function requestBlob(path: string, options?: RequestInit): Promise<
   const res = await authenticatedFetch(path, options);
   return res.blob();
 }
+
+/** Successful commands such as a pending stop can return 202 without a JSON body. */
+export async function requestEmpty(path: string, options?: RequestInit): Promise<void> {
+  await authenticatedFetch(path, options);
+}

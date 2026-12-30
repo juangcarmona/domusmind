@@ -134,3 +134,48 @@ test("an operator can submit a skill draft or ask the agent for an independently
   await expect(page.getByRole("button", { name: "Write a skill version" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Find previous version" })).toBeHidden();
 });
+
+
+for (const width of [393, 1440]) {
+  test(`a household manager names the coordinating agent at ${width}px and Chats keeps its identity`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 852 });
+    const familyId = "11111111-1111-4111-8111-111111111111";
+    const userId = "22222222-2222-4222-8222-222222222222";
+    let displayName: string | null = null;
+    await page.addInitScript(() => localStorage.setItem("dm_access_token", "family-agent-browser-fixture"));
+    const replies: Record<string, unknown> = {
+      "/api/session/mode": { mode: "local-jwt" },
+      "/api/setup/status": { isInitialized: true },
+      "/api/auth/me": { userId, email: "fixture@example.test" },
+      "/api/families/mine": { familyId, name: "Synthetic household", primaryLanguageCode: "en" },
+      [`/api/families/${familyId}/members`]: [{ memberId: userId, familyId, name: "Manager", isCurrentUser: true, isManager: true, role: "Adult" }],
+      "/api/agents/personal/chat-options": [],
+    };
+    await page.route(url => url.pathname.startsWith("/api/"), async route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/api/agents/owl/name") {
+        expect(route.request().method()).toBe("PUT");
+        expect(route.request().postDataJSON()).toEqual({ displayName: "Jeffrey" });
+        displayName = "Jeffrey";
+        await route.fulfill({ status: 204 });
+        return;
+      }
+      if (path === "/api/platform/operator-notices") {
+        await route.fulfill({ status: 403 });
+        return;
+      }
+      const body = path === "/api/agents"
+        ? [{ id: "owl", tools: ["ask_specialist"], delegates: [], canRename: true, displayName }]
+        : replies[path];
+      await route.fulfill(body === undefined ? { status: 404 } : { json: body });
+    });
+
+    await page.goto("/agents/owl");
+    await page.getByLabel("Agent name").fill("Jeffrey");
+    await page.getByRole("button", { name: "Save name" }).click();
+    await expect(page.getByRole("heading", { name: "Jeffrey" })).toBeVisible();
+    await page.getByRole("link", { name: "Chat with Jeffrey" }).click();
+    await expect(page).toHaveURL(/chats\?agent=owl$/);
+    await expect(page.getByRole("option", { name: "Jeffrey" })).toHaveAttribute("value", "owl");
+  });
+}

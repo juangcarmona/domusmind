@@ -16,11 +16,13 @@ public sealed class ProductionOriginBoundary
     private readonly RequestDelegate _next;
     private readonly Uri _origin;
     private readonly Uri? _privateIssuer;
+    private readonly int _nodePort;
 
     public ProductionOriginBoundary(RequestDelegate next, IConfiguration configuration)
     {
         _next = next;
         _origin = new Uri(configuration["Bff:Origin"]!);
+        _nodePort = configuration.GetValue<int>("Operation:NodeEndpoint:Port");
         if (configuration.GetValue<bool>("Mcp:OAuth:Enabled") &&
             configuration.GetValue<bool>("Mcp:OAuth:HerdOnly") &&
             configuration.GetValue<bool>("Mcp:RequireOAuth") &&
@@ -45,6 +47,16 @@ public sealed class ProductionOriginBoundary
         var delegated = _privateIssuer is not null &&
             string.Equals(context.Request.Host.Value, _privateIssuer.Authority, StringComparison.OrdinalIgnoreCase) &&
             DelegatedPaths.Contains(context.Request.Path.Value?.TrimEnd('/') ?? "");
+        // Kestrel validates the client chain on this listener; the outer Operation boundary binds the node.
+        // A Host header, forwarded port or /node path on the household listener cannot select this transport.
+        if (_nodePort > 0 && context.Connection.LocalPort == _nodePort && context.Request.IsHttps &&
+            context.Connection.ClientCertificate is not null && context.Request.Path.StartsWithSegments("/node"))
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            context.Response.Headers["Referrer-Policy"] = "no-referrer";
+            await _next(context);
+            return;
+        }
         if (!context.Request.IsHttps ||
             (!string.Equals(context.Request.Host.Value, _origin.Authority, StringComparison.OrdinalIgnoreCase) && !delegated))
         {

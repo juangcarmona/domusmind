@@ -15,7 +15,7 @@ internal static class TriggerMutation
     {
         if (await callers.ResolveAsync(cancellationToken) is not { } caller) return CallResult<bool>.Failed(CallStatus.Forbidden);
         var trigger = await db.WorkTriggers.SingleOrDefaultAsync(t => t.Id == new TriggerId(id) && t.HouseholdId == caller.HouseholdId, cancellationToken);
-        if (trigger is null || trigger.IsRemoved) return CallResult<bool>.Failed(CallStatus.NotFound);
+        if (trigger is null || trigger.Job == TriggerJobs.RecurringAgenda || trigger.IsRemoved) return CallResult<bool>.Failed(CallStatus.NotFound);
         if (!change(trigger)) return CallResult<bool>.Failed(CallStatus.Conflict);
         try
         {

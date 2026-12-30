@@ -6,4 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../DomusMind.Domain/DomusMind.Domain.csproj" />
+  </ItemGroup>
 </Project>

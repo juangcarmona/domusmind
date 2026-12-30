@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Operation;
 
@@ -10,7 +12,7 @@ internal static class OperationHttp
     public const string NodeIdItem = "operation.node-id";
     public const string FingerprintItem = "operation.certificate-fingerprint";
 
-    public static async Task<IResult> Run(Func<Task<IResult>> action)
+    public static async Task<IResult> Run(Func<Task<IResult>> action, string? concurrencyCode = null)
     {
         try
         {
@@ -20,17 +22,21 @@ internal static class OperationHttp
         {
             return Results.Json(new { code = exception.Code }, statusCode: StatusOf(exception.Code));
         }
+        catch (DbUpdateConcurrencyException) when (concurrencyCode is not null)
+        {
+            return Results.Json(new { code = concurrencyCode }, statusCode: StatusCodes.Status409Conflict);
+        }
     }
 
     public static int StatusOf(string code) => code switch
     {
-        OperationCodes.NodeNotFound or OperationCodes.HomeNotFound or OperationCodes.HomeEntityNotFound or OperationCodes.GrantNotFound or OperationCodes.RequestNotFound
+        OperationCodes.ApplicationNotFound or OperationCodes.PreparationNotFound or OperationCodes.ExecutionNotFound or OperationCodes.NodeNotFound or OperationCodes.HomeNotFound or OperationCodes.HomeEntityNotFound or OperationCodes.GrantNotFound or OperationCodes.RequestNotFound
             or OperationCodes.UnknownCapability
             or OperationCodes.ConfirmationNotFound => StatusCodes.Status404NotFound,
-        OperationCodes.HomeAlreadyAssigned or OperationCodes.HomeRevisionChanged or OperationCodes.HomeConfigurationMissing
+        OperationCodes.ApplicationChanged or OperationCodes.PreparationChanged or OperationCodes.ExecutionLeaseConflict or OperationCodes.HomeAlreadyAssigned or OperationCodes.HomeRevisionChanged or OperationCodes.HomeConfigurationMissing
             or OperationCodes.HomeConnectionAlreadyRegistered or OperationCodes.NodeNameTaken or OperationCodes.ReviewDoesNotMatchDefinition or OperationCodes.ConfirmationDoesNotMatch
             or OperationCodes.ConfirmationUsed or OperationCodes.ConfirmationNotLive or OperationCodes.DisclosureNotAcknowledged => StatusCodes.Status409Conflict,
-        OperationCodes.EnrolmentTokenInvalid or OperationCodes.NodeDisabled or OperationCodes.NodeNotEnabled
+        OperationCodes.ApplicationForbidden or OperationCodes.PreparationForbidden or OperationCodes.EnrolmentTokenInvalid or OperationCodes.NodeDisabled or OperationCodes.NodeNotEnabled
             or OperationCodes.CertificateBoundToAnotherNode or OperationCodes.GrantNotUsable or OperationCodes.CanOnlyObserve or OperationCodes.NotAManager => StatusCodes.Status403Forbidden,
         OperationCodes.HomeAreaSuggestionsUnavailable => StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status400BadRequest
@@ -47,9 +53,16 @@ internal static class OperationHttp
             : throw new InvalidOperationException("The node route ran without a client certificate.");
 
     /// <summary>Reads a node body with the protocol's source-generated JSON. Unknown members are refused. Returns null on malformed input.</summary>
-    public static async Task<T?> ReadNodeBody<T>(HttpRequest request, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken)
+    public static async Task<T?> ReadNodeBody<T>(HttpRequest request, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken,
+        int? maximumBytes = null)
         where T : class
     {
+        if (maximumBytes is { } maximum)
+        {
+            if (request.ContentLength > maximum) return null;
+            if (request.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+                limit.MaxRequestBodySize = maximum;
+        }
         try
         {
             return await JsonSerializer.DeserializeAsync(request.Body, typeInfo, cancellationToken);

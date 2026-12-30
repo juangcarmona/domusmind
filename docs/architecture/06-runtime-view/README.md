@@ -6,6 +6,8 @@ description: Architecturally significant runtime scenarios of DomusMind and how 
 
 # Runtime View
 
+The [isolated node diagnosis design](isolated-node-diagnosis.md) details the phase 4 execution, cancellation and recovery target; it is not a deployed-runtime claim. The [confirmed repository preparation design](repository-preparation.md) defines phase 5 confirmation, bounded workspace custody and artifact review. The [exact-artifact application design](repository-application.md) defines phase 6's separately confirmed fixed file operation.
+
 ## Development browser session pilot
 
 With `Bff:Enabled` in development, the SPA opens `/api/session/login`; the API host challenges Keycloak through Authorization Code with PKCE. The callback accepts only a configured test subject whose verified email matches an active local `AuthUser`, then issues a Secure, HttpOnly cookie referencing a server-side authentication ticket. The in-memory ticket store revokes that ticket on logout and is limited to one development API process. The SPA calls the same-origin controllers without bearer tokens. Unsafe `/api` requests must carry the CSRF request token and matching Origin; production still uses the local JWT flow described below.
@@ -275,7 +277,9 @@ A trigger decides when one supported job starts ([ADR-0018](../09-architecture-d
 3. `OccurrenceRunner` locks the pending occurrence, re-checks the trigger state and definition revision, the owner's household membership and the grants, reads the source, and checks again. It records `not_allowed`, `source_unavailable` or `nothing_new` (no work, no model), or enqueues one `trigger-run` item (key `trigger-occurrence:<id>`, `local_only`, no requester) in the same transaction.
 4. The agents host claims the item like any other work. `AgentAuthority` derives a principal with no member and no tool, so the host receives no tools. The host completes it with a summary.
 5. `OccurrenceCompletion` reads the item. A completed run keeps the answer as a draft if the grants still stand and, for scheduled and retried runs, moves the last summarised version. A failed, expired or cancelled item is `did_not_run` with the queue's code as cause.
-6. Publishing is a person's request on one occurrence: it needs the publication grant, is claimed with a revision check, sent at most once, and an uncertain result is checked first. The audience of an operator-only job is the member who created the trigger, whoever publishes or owns it now. The sink sends to each channel with the same delivery key. The internal chat channel asks Chats to write the result into that member's Notices thread, which Chats creates the first time (derived identifiers make the key the once-only rule), signed by the agent that ran the job. There is no Telegram channel for operator-only results: private Telegram conversations cannot yet be linked to one person.
+6. Publishing is a person's request on one occurrence: it needs the publication grant, is claimed with a revision check, sent at most once, and an uncertain result is checked first. The audience of an operator-only job is the member who created the trigger, whoever publishes or owns it now. The sink selects channels for the approved destination and sends with the same delivery key. Private publications retain their private channels. The internal chat channel asks Chats to write the result into that member's Notices thread, which Chats creates the first time (derived identifiers make the key the once-only rule), signed by the agent that ran the job. There is no Telegram channel for operator-only results: private Telegram conversations cannot yet be linked to one person.
+
+For recurring assignments the trigger can also store a local time for each selected weekday. A null weekly schedule keeps the existing daily cadence. Preview and scanning use the same local-time calculation, date fence and occurrence key. The scanner can find the last eligible slot across an unscheduled day without replaying older slots. A Telegram family-group destination requires exactly one matching publication channel. If it is unavailable or ambiguously configured, the sink sends nothing. The recurring assignment preview resolves the named Agenda agent, shows the exact prompt and selected weekly times, and reads the verified Telegram group's current recipients. It creates no trigger or work item. The Telegram Agenda flow persists a disabled trigger on proposal and enables it after the requester confirms. The scheduler evaluates the approved audience and local day, then builds a canonical Agenda from current authorized rows. The model may select a fixed joke without seeing those rows. The Telegram channel rechecks the audience and source before delivery. A durable occurrence claim prevents automatic replay after an uncertain send.
 
 ### Failure behaviour
 
@@ -285,7 +289,7 @@ A trigger decides when one supported job starts ([ADR-0018](../09-architecture-d
 - **Grant revoked during the read or the run:** the occurrence is `not_allowed` and no draft is kept.
 - **Uncertain delivery:** checked through the sink before any new send; a claim with no outcome for two minutes becomes uncertain.
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:f03f8cacecdc090221d79681b1438efc61cf2bea3ce3d63ef0bc736801b8f903" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:14505252785ac02dd35381ac85f65ddcb3dd4cba540a261f4231ce9c9d904891" -->
 
 ## Governed skill change (issue #449)
 

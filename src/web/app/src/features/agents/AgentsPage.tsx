@@ -7,7 +7,9 @@ import { AgentSkillProposals } from "./skills/AgentSkillProposals";
 import { AgentPortrait } from "./AgentPortrait";
 import { PersonalAgentDraftsPanel } from "./personal/PersonalAgentDraftsPanel";
 import { personalAgentDraftMessages } from "./personal/personalAgentDraftMessages";
+import { FamilyAgentNameEditor } from "./FamilyAgentNameEditor";
 import "./agents.css";
+import { OperatorSuricataLink } from "./operator/OperatorSuricataLink";
 
 export function AgentsPage() {
   const { t, i18n } = useTranslation("agents");
@@ -25,13 +27,15 @@ export function AgentsPage() {
   }, [attempt]);
 
   const selected = agentId ? roster?.find(agent => agent.id === agentId) : roster?.[0];
-  const name = (id: string) => t(`catalog.${id}.name`, { defaultValue: id });
+  const typeName = (id: string) => t(`catalog.${id}.name`, { defaultValue: id });
+  const name = (id: string) => roster?.find(agent => agent.id === id)?.displayName ?? typeName(id);
 
   return <div className="agents-page page-wrap">
     <header className="agents-page-header">
       <h1 className="page-title">{t("directory")}</h1>
       {agentId === "automations" || agentId === "personal" ? <Link to="/agents">{t("backToAgents")}</Link>
         : <nav className="agents-page-links">
+          <OperatorSuricataLink />
           <Link to="/agents/personal">{personalAgentDraftMessages(i18n.resolvedLanguage).title}</Link>
           <Link to="/agents/automations">{t("automations")}</Link>
         </nav>}
@@ -63,6 +67,9 @@ export function AgentsPage() {
               </div>
             </header>
             <div className="agent-detail-body">
+              {selected.canRename && <FamilyAgentNameEditor key={selected.id} id={selected.id} name={selected.displayName}
+                typeName={typeName(selected.id)} onSaved={displayName =>
+                  setRoster(current => current?.map(agent => agent.id === selected.id ? { ...agent, displayName } : agent))} />}
               <AgentSkillProposals key={selected.id} skill={selected.id} agentName={name(selected.id)} />
               <section>
                 <h3>{t("capabilities")}</h3>
