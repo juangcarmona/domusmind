@@ -83,8 +83,12 @@ export function CalendarFeedSelector({ detail, saving, onSave, onSaveSharing }: 
               </label>
               {detail.feeds.filter((feed) => feed.calendarId === cal.calendarId).map((feed) => (
                 <CalendarSharingEditor
-                  key={`${feed.feedId}:${feed.defaultSharingLabel ?? "full"}`}
-                  initial={{ mode: feed.defaultSharingLabel ? "label" : "full", label: feed.defaultSharingLabel ?? null }}
+                  key={`${feed.feedId}:${feed.defaultSharingLabel ?? "full"}:${feed.shareWithHousehold}`}
+                  initial={{
+                    mode: feed.defaultSharingLabel ? "label" : "full",
+                    label: feed.defaultSharingLabel ?? null,
+                    shareWithHousehold: detail.provider === "google" ? feed.shareWithHousehold === true : undefined,
+                  }}
                   onSave={(choice) => onSaveSharing(feed.feedId, choice)}
                 />
               ))}

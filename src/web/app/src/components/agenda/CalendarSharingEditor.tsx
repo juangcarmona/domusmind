@@ -10,6 +10,8 @@ interface Props {
 
 export function CalendarSharingEditor({ initial, allowInherit = false, onSave }: Props) {
   const { t } = useTranslation("agenda");
+  const { t: tSettings } = useTranslation("settings");
+  const [shareWithHousehold, setShareWithHousehold] = useState(initial.shareWithHousehold);
   const [mode, setMode] = useState(initial.mode);
   const [label, setLabel] = useState(initial.label ?? "");
   const [saving, setSaving] = useState(false);
@@ -19,7 +21,7 @@ export function CalendarSharingEditor({ initial, allowInherit = false, onSave }:
     setSaving(true);
     setError(false);
     try {
-      await onSave({ mode, label: mode === "label" ? label.trim() : null });
+      await onSave({ mode, label: mode === "label" ? label.trim() : null, shareWithHousehold });
     } catch {
       setError(true);
     } finally {
@@ -29,6 +31,13 @@ export function CalendarSharingEditor({ initial, allowInherit = false, onSave }:
 
   return (
     <div className="calendar-sharing-editor">
+      {shareWithHousehold !== undefined && (
+        <label>
+          <input type="checkbox" checked={shareWithHousehold}
+            onChange={(event) => setShareWithHousehold(event.target.checked)} />
+          {tSettings("connectedCalendars.shareWithHousehold")}
+        </label>
+      )}
       <label>
         {t("sharing.detail", "Family visibility")}
         <select value={mode} onChange={(event) => setMode(event.target.value as CalendarSharingChoice["mode"])}>
