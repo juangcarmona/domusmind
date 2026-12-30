@@ -2546,9 +2546,12 @@ PersonalAgentChatView.portrait?: string
 PersonalAgentChatView.purpose?: string
 PersonalAgentChatView.revision: string(uuid)
 PersonalAgentChatView.state?: string
+PersonalAgentChatView.tools?: string[]
 PersonalAgentChatView.turns?: PersonalAgentTurn[]
 PersonalAgentDraftList.child: boolean
 PersonalAgentDraftList.drafts?: PersonalAgentDraftView[]
+PersonalAgentDraftList.types?: PersonalAgentTypeView[]
+PersonalAgentDraftView.agentType?: string
 PersonalAgentDraftView.canEdit: boolean
 PersonalAgentDraftView.confirmed: boolean
 PersonalAgentDraftView.id: string(uuid)
@@ -2562,6 +2565,10 @@ PersonalAgentTurn.answer?: string
 PersonalAgentTurn.id: string(uuid)
 PersonalAgentTurn.question?: string
 PersonalAgentTurn.status?: string
+PersonalAgentTypeView.id?: string
+PersonalAgentTypeView.instructions?: string
+PersonalAgentTypeView.name?: string
+PersonalAgentTypeView.tools?: string[]
 PlanReminder.atItsOwnTime: boolean
 PlanReminder.minutesBefore: integer(int32)
 PreviewOccurrence.dueAt?: string(date-time)
@@ -2846,6 +2853,7 @@ RoutineListItem.targetMemberIds?: string(uuid)[]
 RoutineListItem.time?: string(time)
 RoutineListResponse.routines?: RoutineListItem[]
 SavePersonalAgentDraft.acknowledgedChildDisclosure: boolean
+SavePersonalAgentDraft.agentType?: string
 SavePersonalAgentDraft.name?: string
 SavePersonalAgentDraft.portrait?: string
 SavePersonalAgentDraft.purpose?: string

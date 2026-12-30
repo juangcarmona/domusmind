@@ -103,6 +103,10 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                     b.Property<Guid?>("ActiveRevision")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AgentType")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<bool>("DisclosedChildDraft")
                         .HasColumnType("boolean");
 
