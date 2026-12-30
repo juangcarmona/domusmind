@@ -28,7 +28,7 @@ internal sealed class RunState(CancellationTokenSource run)
 /// token. No tool takes a member, an agent identity or a scope: the core derives them. A refusal of the claim (409, 401 or
 /// 404) cancels the run; any other refusal is a short plain answer to the model.
 /// </summary>
-internal static class ToolSet
+internal static partial class ToolSet
 {
     private const int MaxPassageText = 800;
 
@@ -62,6 +62,11 @@ internal static class ToolSet
                     tools.Add(AIFunctionFactory.Create(async (CancellationToken cancellationToken) =>
                         await ReadNodeAsync(claim, core, options, state, cancellationToken), OperatorNodeWork.ReadTool,
                         "Read memory, load and uptime of the one operator-authorized node; report each source, observation time and missing evidence."));
+                    break;
+                case IsolatedNodeWork.Tool when claim.Item.Kind == IsolatedNodeWork.Kind:
+                    tools.Add(AIFunctionFactory.Create(async (CancellationToken cancellationToken) =>
+                        await IsolatedDiagnosisAsync(claim, core, options, state, cancellationToken), IsolatedNodeWork.Tool,
+                        "Request the one approved isolated diagnosis. Repeated calls read its progress; they never start another engine."));
                     break;
                 case ToolNames.ReadShopping:
                     tools.Add(AIFunctionFactory.Create(
@@ -279,19 +284,6 @@ internal static class ToolSet
             if (part.Status != ContributionStatuses.Pending || DateTimeOffset.UtcNow + options.SpecialistPollInterval >= stopAt)
                 return $"The {part.Agent} part ({part.Part}) is missing: it did not finish. Say in your answer which part is missing and do not present the answer as complete.";
             await Task.Delay(options.SpecialistPollInterval, cancellationToken);
-        }
-    }
-    private static async Task<string> ReadNodeAsync(ClaimWorkResponse claim, CoreClient core, AgentsHostOptions options, RunState state, CancellationToken ct)
-    {
-        var stopAt = claim.Item.DeadlineAt - options.SpecialistWaitReserve;
-        while (true)
-        {
-            var call = Live(await core.ReadNodeAsync(claim.WorkToken, ct), state);
-            if (Refusal(call) is { } refusal) return refusal;
-            var result = call.Value!;
-            if (result.Status != "Pending" || DateTimeOffset.UtcNow + options.SpecialistPollInterval >= stopAt)
-                return JsonSerializer.Serialize(result);
-            await Task.Delay(options.SpecialistPollInterval, ct);
         }
     }
 
