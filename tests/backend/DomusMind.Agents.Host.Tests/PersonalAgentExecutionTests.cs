@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace DomusMind.Agents.Host.Tests;
 
@@ -16,6 +17,58 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
     {
         await using var trip = await CoordinationTrip.StartAsync(agentsDatabase);
         await AssertPersonalReplyAsync(trip, "dev-stub-1", AnsweredByKinds.Stub, TimeSpan.FromSeconds(30));
+    }
+
+    [Fact]
+    public async Task A_typed_private_agent_reads_the_agenda_through_the_core_with_a_scripted_model()
+    {
+        const string day = "2030-01-15";
+        const string completion = "I read the Agenda for that day.";
+        var modelRequests = new System.Collections.Concurrent.ConcurrentQueue<JsonElement>();
+        var model = new ScriptedModel
+        {
+            ChatScript = (request, _) =>
+            {
+                modelRequests.Enqueue(request.Clone());
+                var modelId = request.GetProperty("model").GetString()!;
+                var hasToolResult = request.GetProperty("messages").EnumerateArray()
+                    .Any(message => message.GetProperty("role").GetString() == "tool");
+                return Task.FromResult(hasToolResult ? ScriptedModel.Text(modelId, completion) :
+                    ScriptedModel.ToolCalls(modelId, [(ToolNames.ReadAgenda, JsonSerializer.Serialize(new { day }))]));
+            },
+        };
+
+        await using var trip = await CoordinationTrip.StartAsync(agentsDatabase, model);
+        using var created = await trip.Member.PostAsJsonAsync("/api/agents/personal-drafts",
+            new SavePersonalAgentDraft("Briefing", "Explain the authorized Agenda.", null, AgentType: "elephant"));
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var definition = (await created.Content.ReadFromJsonAsync<PersonalAgentDraftView>())!;
+        var route = $"/api/agents/personal/{definition.Id}";
+        using var confirmed = await trip.Member.PostAsJsonAsync($"{route}/confirmation", new ConfirmPersonalAgent(definition.Revision, true));
+        confirmed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var sent = await trip.Member.PostAsJsonAsync($"{route}/chat",
+            new NewPersonalAgentMessage("Read my Agenda for January 15.", Guid.NewGuid(), definition.Revision));
+        sent.StatusCode.Should().Be(HttpStatusCode.Accepted);
+
+        await trip.StartHostAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        PersonalAgentTurn turn;
+        do
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(100), timeout.Token);
+            var view = (await trip.Member.GetFromJsonAsync<PersonalAgentChatView>($"{route}/chat", timeout.Token))!;
+            turn = view.Turns.Should().ContainSingle().Subject;
+        } while (turn.Status is "queued" or "claimed");
+
+        turn.Status.Should().Be("completed");
+        turn.Answer.Should().Be(completion);
+        var requests = modelRequests.ToArray();
+        requests.Should().HaveCount(2);
+        requests[0].GetProperty("tools").EnumerateArray()
+            .Select(tool => tool.GetProperty("function").GetProperty("name").GetString()).Should().Equal(ToolNames.ReadAgenda);
+        var tool = requests[1].GetProperty("messages").EnumerateArray()
+            .Single(message => message.GetProperty("role").GetString() == "tool");
+        tool.GetProperty("content").ToString().Should().Contain(day);
     }
 
     [RealModelFact]
