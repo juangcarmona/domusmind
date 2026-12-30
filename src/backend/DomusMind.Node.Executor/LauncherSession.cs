@@ -136,7 +136,7 @@ internal static class LauncherSession
             }
             if (!stopped || !reserved || state == "Succeeded" && (!lease.IsLive || reader.IsCompleted || ct.IsCancellationRequested)) state = "Unknown";
             else if (control.StopRequested) state = "Cancelled";
-            if (state != "Succeeded") result = new(false, null, state == "Cancelled" ? "execution_cancelled" : "execution_unknown");
+            if (state != "Succeeded") result = new(false, null, TerminalFailureCode(state, result.FailureCode));
             if (reserved)
             {
                 try { journal.Append(start.Generation, Enum.Parse<ExecutionStage>(state), DateTimeOffset.UtcNow, stopped); }
@@ -156,6 +156,9 @@ internal static class LauncherSession
             await ObserveAsync(reader);
         }
     }
+
+    internal static string TerminalFailureCode(string state, string? original) =>
+        state == "Cancelled" ? "execution_cancelled" : original ?? "execution_unknown";
 
     private static async Task WatchAsync(ExecutionLeaseWindow lease, CancellationTokenSource execution)
     {
