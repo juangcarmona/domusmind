@@ -82,7 +82,9 @@ export function AgendaPage() {
     if (familyId) void dispatch(fetchFamilySharedLists(familyId));
   }, [dispatch, familyId]);
 
-  const [grid, setGrid] = useState<WeeklyGridResponse | null>(null);
+  const privateMemberId = householdMember?.isCurrentUser ? householdMember.memberId : undefined;
+  const [loadedGrid, setGrid] = useState<{ data: WeeklyGridResponse; scope?: string } | null>(null);
+  const grid = loadedGrid && loadedGrid.scope === privateMemberId ? loadedGrid.data : null;
   const [gridLoading, setGridLoading] = useState(false);
   const [gridError, setGridError] = useState<string | null>(null);
 
@@ -128,7 +130,7 @@ export function AgendaPage() {
       try {
         const today = toIsoDate(new Date());
         const [week, late, mealAgendas] = await Promise.all([
-          weekApi.getWeeklyGrid(familyId, weekStart),
+          weekApi.getWeeklyGrid(familyId, weekStart, privateMemberId),
           weekStart <= today && today < addDays(weekStart, 7)
             ? familyApi.getEnrichedTimeline(familyId, { types: "Task", statuses: "Pending", to: addDays(today, -1) })
             : null,
@@ -164,7 +166,7 @@ export function AgendaPage() {
           ...cell,
           meals: mealsByDate.get(cell.date.slice(0, 10)) ?? [],
         }));
-        setGrid(data);
+        setGrid({ data, scope: privateMemberId });
       } catch (err) {
         const apiErr = err as Partial<ApiError>;
         setGridError(apiErr.message ?? t("error"));
@@ -172,7 +174,7 @@ export function AgendaPage() {
         setGridLoading(false);
       }
     },
-    [familyId, mealPlanWeekStarts, t, tMeals],
+    [familyId, privateMemberId, mealPlanWeekStarts, t, tMeals],
   );
 
   useEffect(() => {

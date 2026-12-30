@@ -55,8 +55,10 @@ export const calendarApi = {
   removeReminder: (id: string, minutesBefore: number) =>
     request<unknown>(`/api/events/${id}/reminders/${minutesBefore}`, { method: "DELETE" }),
 
-  getWeeklyGrid: (familyId: string, weekStart?: string) => {
-    const params = weekStart ? `?weekStart=${encodeURIComponent(weekStart)}` : "";
-    return request<WeeklyGridResponse>(`/api/families/${familyId}/weekly-grid${params}`);
+  getWeeklyGrid: (familyId: string, weekStart?: string, personalMemberId?: string) => {
+    const params = new URLSearchParams();
+    if (weekStart) params.set("weekStart", weekStart);
+    if (personalMemberId) params.set("personalMemberId", personalMemberId);
+    return request<WeeklyGridResponse>(`/api/families/${familyId}/weekly-grid${params.size ? `?${params}` : ""}`);
   },
 };

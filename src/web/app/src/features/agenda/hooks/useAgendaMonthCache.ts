@@ -56,7 +56,7 @@ export function useAgendaMonthCache(
 
     missing.forEach((ws) => requested.current.add(ws));
 
-    Promise.all(missing.map((ws) => weekApi.getWeeklyGrid(familyId, ws)))
+    Promise.all(missing.map((ws) => weekApi.getWeeklyGrid(familyId, ws, memberId ?? undefined)))
       .then((grids) => {
         setCache((prev) => {
           const next = { ...prev };
@@ -67,7 +67,7 @@ export function useAgendaMonthCache(
       .catch(() => {
         missing.forEach((ws) => requested.current.delete(ws));
       });
-  }, [active, monthAnchor, familyId, firstDayOfWeek]);
+  }, [active, monthAnchor, familyId, firstDayOfWeek, memberId]);
 
   /** Per-day summary scoped to the given memberId (or household-wide if null). */
   const daySummary = useMemo((): Record<string, DayTypeSummary> => {
