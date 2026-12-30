@@ -251,7 +251,14 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
         Assert.Equal("leche", Assert.Single(items, i => i.Checked).Name.Value, ignoreCase: true);
         Assert.Equal("turrón", Assert.Single(items, i => !i.Checked).Name.Value, ignoreCase: true);
 
-        model?.UseTool(f, DomusMind.Agents.Contracts.ToolNames.ReadShopping, new { });
+        model?.UseTool(f, DomusMind.Agents.Contracts.ToolNames.ReadShopping, new { }, "turrón", result =>
+        {
+            using var projection = System.Text.Json.JsonDocument.Parse(result.Output);
+            var titles = projection.RootElement.GetProperty("rows").EnumerateArray()
+                .Select(row => row.GetProperty("title").GetString()).ToArray();
+            Assert.Contains("turrón", titles);
+            Assert.DoesNotContain("leche", titles);
+        });
         var outstanding = await Reply(h, "@fixture_bot Synthetic shopping read", 310);
         Assert.Contains("turrón", outstanding, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("leche", outstanding, StringComparison.OrdinalIgnoreCase);
