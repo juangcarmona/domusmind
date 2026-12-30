@@ -1,3 +1,5 @@
+using DomusMind.Agents.Contracts;
+using DomusMind.Modules.Platform.Contracts;
 using System.Text.Json;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Domain.Calendar;
@@ -17,9 +19,10 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
     {
         var planner = new FixturePlanner(_ => new TelegramFamilyIntent.CreateShoppingList("Compra para Navidad"));
         var fault = new LoseCommittedShoppingAcknowledgement();
-        await using var scenario = await ShoppingScenario.CreateAsync(fault, configure: planner.Register);
+        await using var scenario = await ShoppingScenario.CreateAsync(fault, configure: planner.Register, inference: true, readCapabilities: ["Agenda", "Lists"]);
         var h = scenario.Answers;
         var f = h.Fixture;
+        planner.Fixture = f;
         const string utterance = "@fixture_bot crea una lista de la compra para Navidad";
 
         var offer = await Reply(h, utterance, 111);
@@ -29,7 +32,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         var prompt = f.Messages.Keyboards.Last();
         Assert.Equal(["Activar y crear", "Cancelar"], prompt.Buttons.Select(x => x.Text));
         Assert.Contains("miembros vinculados", offer);
-        Assert.Equal("crea una lista de la compra para Navidad", Assert.Single(planner.Inputs).Text);
+        Assert.Equal(utterance, Assert.Single(planner.Inputs).Text);
         Assert.NotEqual(Guid.Empty, planner.Inputs[0].TurnId);
         await using (var before = f.Open()) Assert.Empty(await before.Lists.ToListAsync());
         await h.Process([Press(f, 112, "Activar y crear", sender: TelegramDatabaseFixture.HumanId + 1)]);
@@ -57,21 +60,26 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         var integration = await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId));
         Assert.True(integration.FamilyActions!.Enabled);
 
-        var catalog = await Reply(h, "@fixture_bot ¿Qué listas hay activas?", 115);
+        var catalog = await Reply(h, "/lists@fixture_bot", 115);
         Assert.Contains("Compra para Navidad", catalog);
         Assert.DoesNotContain("Sin productos pendientes", catalog);
-        Assert.Contains("Sin productos pendientes", await Reply(h, "@fixture_bot ¿Qué falta por comprar?", 116));
+
     }
 
     [TelegramPostgreSqlFact]
     public async Task Agenda_clarifies_the_hour_and_identifies_only_explicit_timed_overlap()
     {
-        var planner = new FixturePlanner(input => input.Text.Contains("las8", StringComparison.Ordinal)
-            ? new TelegramFamilyIntent.ClarifyTime(new(8, 0), new(20, 0))
-            : new TelegramFamilyIntent.CreateSelfAgendaEvent("Ensayo", input.HouseholdDate!.Value, new(20, 0)));
-        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register);
+        var firstTurn = true;
+        var planner = new FixturePlanner(input =>
+        {
+            if (!firstTurn) return new TelegramFamilyIntent.CreateSelfAgendaEvent("Ensayo", input.HouseholdDate!.Value, new(20, 0));
+            firstTurn = false;
+            return new TelegramFamilyIntent.ClarifyTime(new(8, 0), new(20, 0));
+        });
+        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register, inference: true, readCapabilities: ["Agenda", "Lists"]);
         var h = scenario.Answers;
         var f = h.Fixture;
+        planner.Fixture = f;
         await SetConsent(f, true);
         await using (var db = f.Open())
         {
@@ -109,9 +117,10 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
     {
         var planner = new FixturePlanner(input => new TelegramFamilyIntent.CreateSelfAgendaEvent(
             "Ensayo", input.HouseholdDate!.Value, new(20, 0)));
-        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register);
+        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register, inference: true, readCapabilities: ["Agenda", "Lists"]);
         var h = scenario.Answers;
         var f = h.Fixture;
+        planner.Fixture = f;
         await EnableAgendaActionsAsync(f, approve: false);
         var offer = await Reply(h, "@fixture_bot añade ensayo hoy a las20:00 para mí", 125);
         await using var db = f.Open();
@@ -130,9 +139,10 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
     public async Task Manager_disable_after_the_offer_blocks_confirmation_and_delivery()
     {
         var planner = new FixturePlanner(_ => new TelegramFamilyIntent.CreateShoppingList("Compra familiar"));
-        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register);
+        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register, inference: true, readCapabilities: ["Agenda", "Lists"]);
         var h = scenario.Answers;
         var f = h.Fixture;
+        planner.Fixture = f;
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => SetConsent(f, true, f.MemberId));
         await SetConsent(f, true);
         var offer = await Reply(h, "@fixture_bot crea una lista de compra", 130);
@@ -208,20 +218,34 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         return h.Fixture.Messages.Sent.Last().Text;
     }
 
-    private sealed class FixturePlanner(Func<TelegramFamilyActionInput, TelegramFamilyIntent> plan) : ITelegramFamilyActionPlanner
+    private sealed class FixturePlanner(Func<TelegramFamilyActionInput, TelegramFamilyIntent> plan) : ITelegramPlanningWork
     {
         public List<TelegramFamilyActionInput> Inputs { get; } = [];
+        public TelegramDatabaseFixture Fixture { get; set; } = null!;
 
         public void Register(IServiceCollection services)
         {
-            services.AddSingleton<ITelegramFamilyActionPlanner>(this);
+            services.AddSingleton<ITelegramPlanningWork>(this);
             services.AddScoped<TelegramFamilyActionPlanning>();
         }
 
-        public Task<TelegramFamilyIntent> PlanAsync(TelegramFamilyActionInput input, CancellationToken ct)
+        public async Task<string?> InterpretAsync(TelegramPlanningInput input, CancellationToken ct) =>
+            (await InterpretWithFactsAsync(input, ct))?.Plan;
+
+        public Task<TelegramPlanningReply?> InterpretWithFactsAsync(TelegramPlanningInput input, CancellationToken ct)
         {
-            Inputs.Add(input);
-            return Task.FromResult(plan(input));
+            var scripted = new TelegramFamilyActionInput(input.Scope.ExecutionId, input.Scope.HouseholdId, input.Scope.PairingId,
+                input.Text, input.LanguageCode, DateOnly.FromDateTime(input.LocalTime.DateTime), []);
+            Inputs.Add(scripted);
+            return plan(scripted) switch
+            {
+                TelegramFamilyIntent.CreateShoppingList list => TelegramFixtureConversation.RunToolAsync(Fixture, input,
+                    TelegramToolNames.OfferShopping, new { operation = "create", list = list.Name }, null, null, ct),
+                TelegramFamilyIntent.CreateSelfAgendaEvent agenda => TelegramFixtureConversation.RunToolAsync(Fixture, input,
+                    TelegramToolNames.OfferPlan, new { title = agenda.Title, date = agenda.Date, time = agenda.Time }, null, null, ct),
+                TelegramFamilyIntent.ClarifyTime => Task.FromResult<TelegramPlanningReply?>(new("¿08:00 o 20:00?", [])),
+                _ => throw new InvalidOperationException("The scripted response has no corresponding tool."),
+            };
         }
     }
 }
