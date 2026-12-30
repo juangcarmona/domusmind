@@ -46,12 +46,8 @@ internal static class GetChatMessages
 
             var recent = await db.Messages.AsNoTracking().Where(x => x.ChatThreadId == query.ChatThreadId)
                 .OrderByDescending(x => x.CreatedAtUtc).Take(100).ToListAsync(ct);
-            var names = roster.ToDictionary(x => x.Id, x => x.DisplayName);
-            return recent.OrderBy(x => x.CreatedAtUtc).Select(x => new ChatMessageModel(x.Id.Value,
-                x.ChatThreadId, x.AuthorMemberId, x.AuthorType,
-                x.AuthorType == "Assistant" ? x.AgentName ?? "DomusMind" : names.GetValueOrDefault(x.AuthorMemberId!.Value, "Household member"),
-                x.Text, x.ReplyToMessageId, x.CreatedAtUtc, x.ProviderName, x.ProviderHosting,
-                x.FallbackOccurred)).ToArray();
+            return recent.OrderBy(x => x.CreatedAtUtc)
+                .Select(x => new ChatMessageModel(x.Id.Value, x.ChatThreadId, x.AgentName, x.Text, x.CreatedAtUtc)).ToArray();
         }
     }
 }

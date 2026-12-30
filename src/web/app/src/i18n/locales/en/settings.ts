@@ -1,5 +1,13 @@
 export default {
   profile: { title: "My profile" },
+  models: {
+    title: "Language model",
+    help: "It processes what you ask in Chats and Telegram. It is configured on the server.",
+    local: "local, in your installation",
+    hosted: "external",
+    none: "No model is available. The Agenda and the lists keep working.",
+    failed: "The model in use could not be checked.",
+  },
   familyIcon: {"label": "Family icon", "hint": "Choose a PNG, JPEG or WebP up to 8 MB. It will appear in the header and browser tab.", "reset": "Use initials", "invalid": "Could not read the image. Try another file."},
   "homes": {
     "directory": {

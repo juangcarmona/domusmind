@@ -73,8 +73,6 @@ GET /api/calendar/subscriptions | member | BR-CALENDAR-SUBSCRIPTION-ACCESS
 POST /api/calendar/subscriptions | member | BR-CALENDAR-SUBSCRIPTION-ACCESS
 DELETE /api/calendar/subscriptions/{subscriptionId:guid} | owner | BR-CALENDAR-SUBSCRIPTION-ACCESS
 GET /api/chats | unreviewed | #574
-GET /api/chats/assistant/providers | unreviewed | #574
-PUT /api/chats/assistant/providers | unreviewed | #574
 GET /api/chats/{threadId:guid}/messages | unreviewed | #574
 GET /api/events | unreviewed | #574
 POST /api/events | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
@@ -136,6 +134,7 @@ PUT /api/families/{familyId:guid}/homes/{homeId:guid}/entities/{entityId}/classi
 PUT /api/families/{familyId:guid}/homes/{homeId:guid}/entities/{entityId}/restriction | unreviewed | #574
 POST /api/families/{familyId:guid}/homes/{homeId:guid}/open | unreviewed | #574
 GET /api/families/{familyId:guid}/members | member | BR-FAMILY-MANAGERS-ADMINISTER
+GET /api/families/{familyId:guid}/models | member | BR-HOUSEHOLD-CONTENT-PROCESSING
 POST /api/families/{familyId:guid}/members | manager | BR-FAMILY-MANAGERS-ADMINISTER
 POST /api/families/{familyId:guid}/members/invite | manager | BR-FAMILY-MANAGERS-ADMINISTER
 GET /api/families/{familyId:guid}/members/{memberId:guid} | member | BR-FAMILY-MANAGERS-ADMINISTER

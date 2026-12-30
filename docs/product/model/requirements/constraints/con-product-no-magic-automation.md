@@ -49,5 +49,5 @@ People trust a shared household system when they recognise every item as somethi
 - Tasks are created explicitly and never from plans or meals automatically; imported external calendar entries never become plans; list items never become tasks; routines are shown, not turned into tasks.
 - Shopping lists generated from meal plans happen only when the household asks for them.
 - The owning area keeps its authorization and validation rules, whichever surface the decision came from.
-- Provider routing is ordered, visible and limited to retryable provider failures; no fallback conceals a valid answer or an authorization or validation result.
+- The provider in use is visible, and the product does not replace it by another when it fails.
 - Repeating a message, a button press or a delivery cannot repeat a household change.

@@ -327,6 +327,12 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Batch")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("BatchOutcome")
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("Channel")
                         .IsRequired()
                         .HasMaxLength(20)

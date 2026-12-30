@@ -16,10 +16,11 @@ namespace DomusMind.Api.Tests.Operation;
 public sealed class HomeAssistantAreaTransportTests
 {
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public async Task Uses_the_fixed_registry_commands_over_tls_or_returns_a_redacted_error(bool invalidReply, bool redirect)
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    public async Task Uses_fixed_metadata_commands_over_tls_or_returns_a_redacted_error(bool invalidReply, bool redirect, bool climate)
     {
         const string token = "synthetic-token";
         using var key = RSA.Create(2048);
@@ -32,6 +33,18 @@ public sealed class HomeAssistantAreaTransportTests
         constructor.WebHost.ConfigureKestrel(server => server.Listen(IPAddress.Loopback, 0, listen => listen.UseHttps(certificate)));
         await using var application = constructor.Build();
         application.UseWebSockets();
+        application.MapGet("/api/config", () => Results.NotFound());
+        application.MapGet("/api/states/climate.study", () => Results.Json(new
+        {
+            entity_id = "climate.study", state = "off", last_reported = DateTimeOffset.UtcNow,
+            attributes = new { min_temp = 7, max_temp = 28, supported_features = 1, hvac_modes = new[] { "off", "heat" } },
+        }));
+        application.MapGet("/api/services", () => Results.Text("""
+            [{"domain":"climate","services":{"set_temperature":{
+                "target":{"entity":[{"domain":["climate"],"supported_features":[1]}]},
+                "fields":{"temperature":{"selector":{"number":{"min":0,"max":250}}},
+                          "hvac_mode":{"selector":{"select":{"options":["off","heat","cool"]}}}}}}}]
+            """, "application/json"));
         var seen = new List<string>();
         var redirectTargetReached = false;
         application.MapGet("/wrong", () =>
@@ -53,7 +66,7 @@ public sealed class HomeAssistantAreaTransportTests
             var expectedAuth = auth.GetProperty("type").GetString() == "auth" && auth.GetProperty("access_token").GetString() == token;
             await SendAsync(socket, expectedAuth ? """{"type":"auth_ok"}""" : """{"type":"auth_invalid"}""");
             if (!expectedAuth) return;
-            var replies = new[]
+            var replies = climate ? new[] { """{"unit_system":{"temperature":"°C"},"location_name":"Do not disclose"}""" } : new[]
             {
                 """[{"area_id":"study","name":"Study"}]""",
                 """[{"id":"device","area_id":"study"}]""",
@@ -91,7 +104,16 @@ public sealed class HomeAssistantAreaTransportTests
                 },
             };
             var transport = new HomeAssistantReadTransport(new TestClientFactory(outgoing), Options.Create(options));
-            if (invalidReply || redirect)
+            if (climate)
+            {
+                var result = await transport.DiscoverAsync(id, "climate.study", CancellationToken.None);
+                var action = result.Should().ContainSingle().Which;
+                action.Unit.Should().Be("°C");
+                action.Inputs["temperature"].Maximum.Should().Be(28);
+                action.Inputs["hvac_mode"].Choices.Should().Equal("heat", "off");
+                seen.Should().Equal("get_config");
+            }
+            else if (invalidReply || redirect)
             {
                 var act = () => transport.ListAreaAssignmentsAsync(id, new HashSet<string> { "sensor.temperature" }, includeLabels: false, CancellationToken.None);
                 await act.Should().ThrowAsync<HttpRequestException>().WithMessage("Home Assistant areas could not be read.");

@@ -103,7 +103,7 @@ The core SHALL keep one removal ledger in its own database, apart from the core 
 
 Text extraction SHALL run as background work, one document at a time, with a time limit; a document that exceeds it SHALL fail visibly and SHALL NOT block the next one. Replacing a document version SHALL replace its passages in the transaction that records the version. Household document text and questions about it SHALL use a local model only.
 
-<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->
+<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:732471187fb2691f6b833e9a2c89b3be238bf6cfa134b28c2d3e9337bdf06fa6" -->
 
 #### Scenario: Slow document
 

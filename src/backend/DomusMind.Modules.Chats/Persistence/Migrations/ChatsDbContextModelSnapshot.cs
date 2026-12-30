@@ -30,19 +30,10 @@ namespace DomusMind.Modules.Chats.Persistence.Migrations
                         .HasColumnName("id");
 
                     b.Property<string>("AgentName")
+                        .IsRequired()
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("agent_name");
-
-                    b.Property<Guid?>("AuthorMemberId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("author_member_id");
-
-                    b.Property<string>("AuthorType")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("author_type");
 
                     b.Property<Guid>("ChatThreadId")
                         .HasColumnType("uuid")
@@ -52,27 +43,9 @@ namespace DomusMind.Modules.Chats.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<bool>("FallbackOccurred")
-                        .HasColumnType("boolean")
-                        .HasColumnName("fallback_occurred");
-
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
-
-                    b.Property<string>("ProviderHosting")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("provider_hosting");
-
-                    b.Property<string>("ProviderName")
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)")
-                        .HasColumnName("provider_name");
-
-                    b.Property<Guid?>("ReplyToMessageId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("reply_to_message_id");
 
                     b.Property<string>("Text")
                         .IsRequired()
@@ -83,9 +56,6 @@ namespace DomusMind.Modules.Chats.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("FamilyId");
-
-                    b.HasIndex("ReplyToMessageId")
-                        .IsUnique();
 
                     b.HasIndex("ChatThreadId", "CreatedAtUtc");
 
@@ -127,27 +97,6 @@ namespace DomusMind.Modules.Chats.Persistence.Migrations
                     b.HasIndex("FamilyId", "CreatedAtUtc");
 
                     b.ToTable("chat_threads", "chats");
-                });
-
-            modelBuilder.Entity("DomusMind.Modules.Chats.Persistence.AssistantProviderRouteRecord", b =>
-                {
-                    b.Property<Guid>("FamilyId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("family_id");
-
-                    b.Property<string>("TargetsJson")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("targets_json");
-
-                    b.Property<DateTime>("UpdatedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at_utc");
-
-                    b.HasKey("FamilyId");
-
-                    b.ToTable("assistant_provider_routes", "chats");
                 });
 
             modelBuilder.Entity("DomusMind.Domain.Chats.ChatThread", b =>

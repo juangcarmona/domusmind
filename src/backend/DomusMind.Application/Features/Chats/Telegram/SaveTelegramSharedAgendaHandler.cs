@@ -59,8 +59,8 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
             throw new TelegramOperationException("household_time_zone_changed");
         if (!TimeOnly.TryParseExact(request.AtLocal, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at))
             throw new TelegramOperationException("publication_configuration_invalid");
-        var disclosure = await disclosures.ReadAsync(familyId, ct);
-        if (disclosure.Model.Revision != request.DisclosureRevision || disclosure.Model.InboxCaptureUrl is null)
+        var disclosure = await disclosures.ReadAsync(ct);
+        if (disclosure.Revision != request.DisclosureRevision || disclosure.InboxCaptureUrl is null)
             throw new TelegramOperationException("disclosures_changed");
         if (request.Publish && replacement is null && (await transition.EnabledLegacyAsync(pairing.Id, ct)).Count != 0)
             throw new TelegramOperationException("agenda_publication_already_enabled");
@@ -101,7 +101,7 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
             await RequireLocalRosterAsync(pairing, roster!, ct);
             grant = await agenda.GrantAsync(pairing.Id, ct);
             job = await agenda.JobAsync(pairing.Id, ct);
-            if ((await disclosures.ReadAsync(familyId, ct)).Model.Revision != request.DisclosureRevision)
+            if ((await disclosures.ReadAsync(ct)).Revision != request.DisclosureRevision)
                 throw new TelegramOperationException("disclosures_changed");
 
             if (replacement is not null)
@@ -111,7 +111,7 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
         }
 
         var consentCurrent = grant is not null
-            && TelegramSharedAgenda.ConsentMatches(grant, pairing, timezone, disclosure.Model.Revision);
+            && TelegramSharedAgenda.ConsentMatches(grant, pairing, timezone, disclosure.Revision);
         if (consentCurrent)
         {
             try { await access.RequireManagerAsync(familyId, grant!.AuthorizerUserId, ct); }
@@ -180,7 +180,7 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
             grant.AuthorizerUserId = userId;
             grant.PairingGeneration = pairing.Generation;
             grant.ReadTimeZone = timezone;
-            grant.DisclosedRouteRevision = disclosure.Model.Revision;
+            grant.DisclosedRouteRevision = disclosure.Revision;
             db.Set<TelegramSecurityAuditRecord>().Add(new() { Id = Guid.NewGuid(), PairingId = pairing.Id,
                 GrantId = grant.Id, ActorUserId = userId, Action = "shared_agenda_consented", AtUtc = now });
         }

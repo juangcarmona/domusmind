@@ -18,11 +18,24 @@ public sealed partial class TelegramConversationTools
     private static TelegramToolResult? ShoppingOffer(TelegramShoppingOffer? input) =>
         ToShoppingIntent(input) is not null ? Reply("A shopping change may be offered for confirmation.", TelegramToolNames.OfferShopping, input) : null;
 
-    private static TelegramToolResult? HomeOffer(HomeActionToolRequest? input) =>
-        input is not null && Verb(input.Verb) is not null && ValidRoom(input.Room, input.Home, input.Kind)
-            && input.EntityId is not { Length: > 255 }
-            && (input.EntityId is not null || !string.IsNullOrWhiteSpace(input.Room) && !string.IsNullOrWhiteSpace(input.Kind))
-            ? Reply("An action may be offered for confirmation.", ToolNames.OfferHomeAction, input) : null;
+    private static TelegramToolResult? HomeOffer(TelegramHomeActionToolRequest? input)
+    {
+        if (input is null || !ValidRoom(input.Room, input.Home, input.Kind)) return null;
+        if (input.Actions is { } actions)
+        {
+            if (input.Home is not { Length: > 0 } || input.Verb is not null || input.Room is not null ||
+                input.Kind is not null || input.EntityId is not null || actions.Length is < 1 or > 2 ||
+                actions.Any(action => action?.EntityId is not { Length: > 0 and <= 255 } ||
+                    action.Operation is not { Length: > 0 and <= 100 } ||
+                    action.Arguments.ValueKind != JsonValueKind.Object || action.Arguments.GetRawText().Length > 4096))
+                return null;
+        }
+        else if (Verb(input.Verb) is null || input.EntityId is { Length: > 255 } ||
+            input.EntityId is null && (string.IsNullOrWhiteSpace(input.Room) || string.IsNullOrWhiteSpace(input.Kind)))
+            return null;
+
+        return Reply("An action may be offered for confirmation.", ToolNames.OfferHomeAction, input);
+    }
 
     private static TelegramFamilyIntent? ToShoppingIntent(TelegramShoppingOffer? input)
     {
@@ -47,9 +60,13 @@ public sealed partial class TelegramConversationTools
     {
         if (await AccessAsync(row, ct) is not { } access) return null;
         if (chosen.Tool == ToolNames.OfferHomeAction && homeActions is not null
-            && chosen.Data.Deserialize<HomeActionToolRequest>(Wire) is { } home && Verb(home.Verb) is { } verb)
+            && chosen.Data.Deserialize<TelegramHomeActionToolRequest>(Wire) is { } home && HomeOffer(home) is not null)
         {
-            var answer = await homeActions.OfferAsync(Asker(row, access), new(home.Room, home.Kind, verb, home.Home, home.EntityId), ct);
+            var asker = Asker(row, access);
+            var answer = home.Actions is { } actions
+                ? await homeActions.OfferBatchAsync(asker, new(home.Home!, actions.Select(action =>
+                    new HomeDeviceActionRequest(action.EntityId, action.Operation, action.Arguments, action.UseMaximumIfLower)).ToArray()), ct)
+                : await homeActions.OfferAsync(asker, new(home.Room, home.Kind, Verb(home.Verb)!.Value, home.Home, home.EntityId), ct);
             if (answer.Offer is not { } offer)
                 return new(new([TelegramHomeAnswers.RenderOffer(answer)], "DomusMind"));
             var buttons = new TelegramInlineButton[]
@@ -94,15 +111,16 @@ public sealed partial class TelegramConversationTools
             || decision[^1] is not ('x' or 'y') || await AccessAsync(row, ct) is not { } access) return null;
         var asker = Asker(row, access);
         var result = decision[^1] == 'y'
-            ? await homeActions.ConfirmAsync(asker, decision[..16], ct) : await homeActions.CancelAsync(asker, decision[..16], ct);
+            ? await homeActions.ConfirmWithAuthorityAsync(asker, decision[..16],
+                async token => await AccessAsync(row, token) is { } current && current.RequesterUserId == asker.UserId, ct) : await homeActions.CancelAsync(asker, decision[..16], ct);
         return new([TelegramHomeAnswers.RenderDecision(result with { Description = null })], "DomusMind",
-            ToolEvidence: result.Reported is not null ? [HomeActionEvidence(decision[..16])] : null);
+            ToolEvidence: result.Reported is not null || result.Targets is not null ? [HomeActionEvidence(decision[..16])] : null);
     }
 
     private static TelegramToolEvidence HomeActionEvidence(string code) =>
         new("home-action", JsonSerializer.SerializeToElement(code, Wire));
 
-    private static HomeActionVerb? Verb(string verb) => verb switch
+    private static HomeActionVerb? Verb(string? verb) => verb switch
     {
         "turn_on" => HomeActionVerb.TurnOn,
         "turn_off" => HomeActionVerb.TurnOff,

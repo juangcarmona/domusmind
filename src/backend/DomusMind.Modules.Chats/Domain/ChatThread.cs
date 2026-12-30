@@ -30,7 +30,7 @@ internal sealed class ChatThread : AggregateRoot<ChatThreadId>
 
     /// <summary>
     /// The Notices thread of one member (TERM-NOTICES-THREAD): DomusMind creates it, the member is its only participant, and agents
-    /// write results into it. It is not reachable through <see cref="Create"/>, which still needs two members.
+    /// write results into it.
     /// </summary>
     public static ChatThread CreateNotices(ChatThreadId id, FamilyId familyId, Guid memberId, DateTime createdAtUtc)
     {
@@ -42,25 +42,4 @@ internal sealed class ChatThread : AggregateRoot<ChatThreadId>
     }
 
     public const string NoticesKind = "Notices";
-
-    public static ChatThread Create(ChatThreadId id, FamilyId familyId, string title, string kind,
-        Guid createdByMemberId, IEnumerable<Guid> participantMemberIds, DateTime createdAtUtc)
-    {
-        if (kind is not ("Household" or "Private"))
-            throw new ArgumentException("Chat thread kind must be Household or Private.", nameof(kind));
-        if (string.IsNullOrWhiteSpace(title))
-            throw new ArgumentException("Chat thread title is required.", nameof(title));
-        if (title.Trim().Length > 120)
-            throw new ArgumentException("Chat thread title cannot exceed 120 characters.", nameof(title));
-
-        var participants = participantMemberIds.Where(x => x != Guid.Empty).Distinct().ToArray();
-        if (participants.Length < 2 || !participants.Contains(createdByMemberId))
-            throw new ArgumentException("A conversation requires at least two members, including its creator.", nameof(participantMemberIds));
-
-        var thread = new ChatThread(id, familyId, title.Trim(), kind, createdByMemberId, createdAtUtc);
-        thread._participants.AddRange(participants.Select(ChatThreadParticipant.Create));
-        thread.RaiseDomainEvent(new ChatThreadCreated(Guid.NewGuid(), id.Value, familyId.Value,
-            createdByMemberId, createdAtUtc));
-        return thread;
-    }
 }

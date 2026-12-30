@@ -9,7 +9,7 @@ export interface Integration { enabled: boolean; canManage: boolean; pairing: Pa
 export type Capability = "Agenda" | "Tasks" | "Lists" | "Areas";
 export interface ResourceOption { id: string; label: string; capabilities: Capability[] }
 export interface Setup { botUsername: string | null; suggestedChatId: string | null; receiverConnected: boolean; botAdministrator: boolean | null; problem: string | null; resources: ResourceOption[]; resourcesTruncated: boolean }
-export interface Disclosures { revision: string; explanation: string; providers: { id: string; name: string; hosting: string; model: string }[]; inboxCaptureUrl: string | null; herdDisclosureRevision?: string | null }
+export interface Disclosures { revision: string; explanation: string; providers: { name: string; hosting: string; model: string }[]; inboxCaptureUrl: string | null; herdDisclosureRevision?: string | null }
 export interface ReadGrant { id: string; capabilities: Capability[]; allSharedResources: boolean; resourceIds: string[]; readTimeZone: string; allowInference: boolean; expiresAtUtc: string; isCurrent: boolean; reason: string | null; allowsHerd?: boolean }
 export interface ReadSettings { canManage: boolean; disclosures: Disclosures; grant: ReadGrant | null }
 export interface Scope { allSharedResources: boolean; resourceIds: string[] }

@@ -79,7 +79,7 @@ An invocation's receipt metadata includes the original numeric requester binding
 
 See [runtime flows](../06-runtime-view/telegram-flows.md) for checkpoints and [delivery concepts](../08-crosscutting-concepts/telegram-safety-and-delivery.md) for retention, stale-work fences and exact failure outcomes.
 
-<!-- pdac:cite id="BC-CHATS" digest="sha256:56a79a7a76080762e20f98d9c47790bc67f39b07f176df4bcdadb89f287b0f19" -->
+<!-- pdac:cite id="BC-CHATS" digest="sha256:564bfd39f233292bad9db8bd1dba94e72d78e70beb619624e4aa101f4b120625" -->
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:bc757f6fdf8ffe5ba15a383e654c3740511dd4485b5640fffbf61c9d244fb1e1" -->
 <!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:a75b2ee0864b6cf41458e839aa4792ab3934ef986311effa85c3120727ba2dba" -->

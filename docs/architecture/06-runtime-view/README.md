@@ -62,19 +62,11 @@ The API publishes an empty invalidation notice only after a Lists command has co
 
 ## Private native agent conversations
 
-A linked member submits a private turn to the native agent request endpoint. For a child, each new turn requires acknowledgement of the current disclosure. The Core records the conversation ID, owner, household and disclosed child audience with the root work item. One insert binds the turn to its queued work, and an idempotent retry returns the original conversation. The history endpoints show the owner completed, failed and unfinished turns with their recorded agent activity. A current household manager can read the disclosed conversations of a current linked child. The manager view adds no ability to write or cancel for the child. Adult conversations keep their original audience if the member's role changes. Skill improvement work and legacy shared threads have no native conversation ID. When access is current, the Core may add up to five earlier completed questions from the same owner and conversation as background, each bounded to 800 characters. These requests use local-only routing. Past answers, tool results and retrieved sources are excluded from model context because their underlying read authority may have changed.
+A linked member submits a private turn to the native agent request endpoint. For a child, each new turn requires acknowledgement of the current disclosure. The Core records the conversation ID, owner, household and disclosed child audience with the root work item. One insert binds the turn to its queued work, and an idempotent retry returns the original conversation. The history endpoints show the owner completed, failed and unfinished turns with their recorded agent activity. A current household manager can read the disclosed conversations of a current linked child. The manager view adds no ability to write or cancel for the child. Adult conversations keep their original audience if the member's role changes. Skill improvement work has no native conversation ID. When access is current, the Core may add up to five earlier completed questions from the same owner and conversation as background, each bounded to 800 characters. These requests use local-only routing. Past answers, tool results and retrieved sources are excluded from model context because their underlying read authority may have changed.
 
-<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:41ed2d8b4404d6b6fb176112dc2780c6d7fe38aec6db902ffded845ce899a287" -->
+<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:d1b8097108c247e3eab395e1328fe8778375cc43d4143d5097f80d7a9c428b3b" -->
 <!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:5f53ac6b40fd33f19a6b63a1e27478e5b46756394a408bc00134639afaa6d151" -->
 <!-- pdac:cite id="BR-CHILD-INFORMATION-OPEN-TO-MANAGERS" digest="sha256:f07a39642d85df69b3a432438604076b76af70aebadb995ae95e9601c4ed9e56" -->
-
-## Household conversation and explicit assistant request
-
-The shared web Chats and their `@dm` assistant are retired. Their write routes are gone. The old read routes expose only the requesting member’s Notices. Provider configuration remains available.
-
-<!-- pdac:cite id="FR-CHAT-ASK-ASSISTANT" digest="sha256:efe823ebbcd4108fc6dd783f61f9833c0400645f6736c59e2756a8ffd08b659d" -->
-<!-- pdac:cite id="FR-ASSISTANT-CONFIGURE-PROVIDERS" digest="sha256:cbc68a46b1c8cdec569c82e15ae1ae4de01a615795e09a8f543c24e2ad215d99" -->
-<!-- pdac:cite id="QR-ASSISTANT-PROVIDER-PRIVACY" digest="sha256:53c54e57872a7a64589fc061ad86f73f462ff8e234652657ed0b76d068c86b1d" -->
 
 ### Failure Behavior
 
@@ -261,9 +253,9 @@ For blocked home requests, Gecko can also inspect setup on behalf of an admitted
 
 For a batch setup request, Gecko names the homes in one tool call. Operation retains a time-limited, request-owned proposal from the reviewed Home Assistant area links and the device classes in registry or reviewed catalogue metadata. The tool returns only coverage counts and blockers. The signed-in manager sees the exact entity, room and type of every proposed row in the originating Chats turn. Ambiguous placement, unknown types, restricted and previously classified entities are excluded. The manager confirms all proposed rows once. Operation rechecks work admission, membership, source metadata and connection revisions and commits the per-connection changes and receipt in one transaction. If a requested home is unavailable, the preview explains the blocker and the combined proposal cannot be committed.
 
-<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513" -->
+<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:36d19ef339170ad2f6463deb57f98645c8f3508a26eb5c97eb48d8a069711868" -->
 <!-- pdac:cite id="FR-HOME-READINGS" digest="sha256:419c7752d5fd89715b2e8d2da6303040fe977962bf2c97edb866ea2f24ce7e21" -->
-<!-- pdac:cite id="FR-HOME-ACTIONS" digest="sha256:2e97fbd0a652fefd89ce8d5c7ab9c4de2b7a16e0701912f7a916c932bb83c368" -->
+<!-- pdac:cite id="FR-HOME-ACTIONS" digest="sha256:e51cfc7d9b5d888bebdab8ba9400478c6b3cf8608d75ac9141251a0299c05ffe" -->
 <!-- pdac:cite id="FR-AGENT-COLLABORATION" digest="sha256:614ab0959bba2acf03243318988ae4db8b1b5c08ac9aa2afabc1ae57cd01fc11" -->
 <!-- pdac:cite id="BR-OWL-SPEAKS" digest="sha256:674b5628a71081f219fca83bb4d0601807830696c799ece5c85907d5c2982af8" -->
 

@@ -227,7 +227,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             Assert.Contains("lentejas", reply.Text, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("pág. 1 · versión 1", reply.Text);
             Assert.Contains($"/documents/{imported.Value:D}?revision=1&page=1", reply.Text);
-            Assert.Equal(0, f.Assistant.Calls);
 
             var pending = await h.Mention("@fixture_bot ¿Qué hay para comer en el menú?", 152);
             Assert.True(await h.Produce(pending));

@@ -23,7 +23,7 @@ public sealed class TelegramPublicationPostgreSqlTests
         var sent = Assert.Single(f.Messages.Sent);
         Assert.Null(sent.Reply); Assert.Equal(TelegramDatabaseFixture.ChatId, sent.ChatId);
         Assert.Contains("Trabajo: Agenda familiar", sent.Text); Assert.Contains("Cita compartida", sent.Text);
-        Assert.DoesNotContain("SENTINEL", sent.Text); Assert.Equal(0, f.Assistant.Calls);
+        Assert.DoesNotContain("SENTINEL", sent.Text);
         Assert.Null(await Schedule(f, id));
         await using var db = f.Open(); var row = await db.Set<TelegramExecutionRecord>().SingleAsync();
         Assert.Equal("Confirmed", row.State); Assert.Null(row.BindingId); Assert.Null(row.InputCiphertext); Assert.Null(row.ResultCiphertext);
@@ -36,7 +36,7 @@ public sealed class TelegramPublicationPostgreSqlTests
         f.Sql.Readers.Clear(); var execution = await Schedule(f, id); Assert.NotNull(execution);
         await using var db = f.Open(); var row = await db.Set<TelegramExecutionRecord>().SingleAsync();
         Assert.Equal("Skipped", row.State); Assert.Equal("occurrence_expired", row.Reason);
-        Assert.Null(await Schedule(f, id)); Assert.Empty(f.Messages.Sent); Assert.Equal(0, f.Assistant.Calls);
+        Assert.Null(await Schedule(f, id)); Assert.Empty(f.Messages.Sent);
         Assert.DoesNotContain(f.Sql.Readers, x => x.Contains("calendar_events", StringComparison.OrdinalIgnoreCase));
     }
     [TelegramPostgreSqlFact]
@@ -72,7 +72,7 @@ public sealed class TelegramPublicationPostgreSqlTests
             await h.Deliver(execution); Assert.Equal(attempt + 1, f.Messages.Sent.Count);
             await Tick(f, f.Clock.Now.AddMinutes(1).ToString("O"));
         }
-        Assert.Single(f.Messages.Sent.Select(x => x.Text).Distinct()); Assert.Equal(0, f.Assistant.Calls);
+        Assert.Single(f.Messages.Sent.Select(x => x.Text).Distinct());
     }
     [TelegramPostgreSqlFact]
     public async Task AmbiguousPublicationIsNeverResentAndMetadataExpiryDoesNotResetOccurrenceFence()
@@ -123,7 +123,7 @@ public sealed class TelegramPublicationPostgreSqlTests
         Assert.Equal(3, f.Messages.Sent.Count(x => x.Text == f.Messages.Sent[0].Text));
         await using var check = f.Open(); var result = await check.Set<TelegramExecutionRecord>().SingleAsync();
         Assert.Equal(3, result.RetryCount); Assert.Equal("Failed", result.State); Assert.Equal("partial_failed", result.Reason);
-        Assert.Null(result.ResultCiphertext); Assert.Equal(0, f.Assistant.Calls);
+        Assert.Null(result.ResultCiphertext);
     }
     [TelegramPostgreSqlFact]
     public async Task CurrentJobAuthorityRevocationStopsTheReusableResultBeforeSend()
@@ -140,9 +140,9 @@ public sealed class TelegramPublicationPostgreSqlTests
     public async Task DisclosureChangePausesEnablementBeforeDueAndRestoringTheRouteDoesNotResumeIt()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(); await TelegramAnswerHarness.CreateAsync(f);
-        var id = await Create(f); await Enable(f, id); var original = f.Routes.Targets;
-        f.Routes.Targets = [original[0] with { Model = "changed-synthetic-model" }];
-        Assert.Null(await Schedule(f, id)); f.Routes.Targets = original;
+        var id = await Create(f); await Enable(f, id); var original = f.Models.Models;
+        f.Models.Models = [original[0] with { Model = "changed-synthetic-model" }];
+        Assert.Null(await Schedule(f, id)); f.Models.Models = original;
         await Tick(f, "2026-12-14T08:00:00Z"); Assert.Null(await Schedule(f, id));
         await using var db = f.Open(); var job = await db.Set<TelegramPublicationJobRecord>().SingleAsync();
         Assert.Equal("Paused", job.State); Assert.Equal("disclosures_changed", job.Reason); Assert.Null(job.EnabledRevision);

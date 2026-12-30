@@ -5,7 +5,7 @@ import { updateHouseholdSettings } from "../../../store/householdSlice";
 import { setUiLanguage } from "../../../store/uiSlice";
 
 import { FIRST_DAY_OPTIONS, DATE_FORMAT_OPTIONS } from "../types";
-import { AssistantProvidersSection } from "./AssistantProvidersSection";
+import { ModelsInUseSection } from "./ModelsInUseSection";
 import { FamilyIconField } from "./FamilyIconField";
 import { FamilyStorageSection } from "./FamilyStorageSection";
 
@@ -167,7 +167,7 @@ export function HouseholdSettingsSection() {
         </form>
       </section>
       {canEdit && <FamilyStorageSection familyId={family.familyId} />}
-      <AssistantProvidersSection />
+      <ModelsInUseSection key={family.familyId} familyId={family.familyId} />
     </>
   );
 }

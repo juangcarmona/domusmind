@@ -6,7 +6,7 @@
 
 Issue #451 needs bounded access to multiple Home Assistant installations while preserving the core's sole Telegram receiver. The product model already owns the requested behavior; this change adds contracts and incremental coverage without changing product intent.
 
-<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513" -->
+<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:36d19ef339170ad2f6463deb57f98645c8f3508a26eb5c97eb48d8a069711868" -->
 <!-- pdac:cite id="BR-CONFIGURED-IS-NOT-AUTHORIZED" digest="sha256:41526ec53a90ed9cfe1da24249f24e8c46a793bc39bb07f6113e62a37402c60a" -->
 <!-- pdac:cite id="FR-HOME-READINGS" digest="sha256:419c7752d5fd89715b2e8d2da6303040fe977962bf2c97edb866ea2f24ce7e21" -->
 <!-- pdac:cite id="FR-INTEGRATION-CONNECTIONS" digest="sha256:82fd84a0b97666d7d7915d6053cfaa94238914823a116370dd2ebf67d61a4706" -->

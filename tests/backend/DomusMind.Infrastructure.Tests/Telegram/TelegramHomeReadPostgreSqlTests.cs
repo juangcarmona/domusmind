@@ -18,15 +18,19 @@ public sealed class TelegramHomeReadPostgreSqlTests
 {
     internal static async Task<(TelegramDatabaseFixture Fixture, TelegramAnswerHarness Harness)> StartAsync(
         Guid? openedTo = null, bool open = true, bool security = false,
-        RecordedHomePlanner? planner = null, bool inference = true)
+        RecordedHomePlanner? planner = null, bool inference = true, Action<IServiceCollection>? configure = null, string homeName = "Main house")
     {
         planner ??= new RecordedHomePlanner();
         var f = await TelegramDatabaseFixture.CreateAsync(withHomes: true,
-            configure: services => services.AddSingleton<ITelegramPlanningWork>(planner));
+            configure: services =>
+            {
+                services.AddSingleton<ITelegramPlanningWork>(planner);
+                configure?.Invoke(services);
+            });
         planner.Services = f.Services;
         var h = await TelegramAnswerHarness.CreateAsync(f, inference: inference);
         var now = f.Clock.GetUtcNow();
-        var home = HomeAssistantConnection.Create(Guid.NewGuid(), Guid.NewGuid(), "Main house");
+        var home = HomeAssistantConnection.Create(Guid.NewGuid(), Guid.NewGuid(), homeName);
         home.SetConfigured(true); home.SetEnabled(true);
         foreach (var operation in new[] { "read-state", "call-service" })
         { home.ObserveOperation(operation, "v1", true); home.ReviewOperation(operation, "v1"); }
@@ -115,7 +119,6 @@ public sealed class TelegramHomeReadPostgreSqlTests
         Assert.Contains("Kitchen", text);
         Assert.Contains("sensor.kitchen_temperature", text);
         Assert.Contains("observedAt", text);
-        Assert.Equal(0, f.Assistant.Calls);
         Assert.All(f.Messages.Sent, x => Assert.Equal(TelegramDatabaseFixture.ChatId, x.ChatId));
     }
 

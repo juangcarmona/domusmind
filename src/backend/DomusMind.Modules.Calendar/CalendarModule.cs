@@ -59,7 +59,6 @@ public static class CalendarModule
         services.AddScoped<IPlanReminderReader, PlanReminderReader>();
         services.AddScoped<ICalendarWriter, CalendarWriter>();
         services.AddScoped<ICalendarQueries, CalendarQueries>();
-        services.AddSingleton<ICalendarPlanTimes, CalendarPlanTimes>();
         services.AddScoped<IJobSource, AgendaJobSource>();
         services.AddScoped<ICalendarSubscriptionTokenGenerator, CalendarSubscriptionTokenGenerator>();
 

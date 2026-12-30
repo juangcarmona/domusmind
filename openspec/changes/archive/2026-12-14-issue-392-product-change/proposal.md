@@ -23,8 +23,6 @@ A household manager can pair one private family group whose entire human audienc
 - CON-PRODUCT-PHASED-ROADMAP: record a narrow additive Telegram proposal, not acceptance of all intelligence/integration work or evidence of delivery.
 <!-- pdac:cite id="CON-PRODUCT-PHASED-ROADMAP" digest="sha256:859d7a74c5dcf53c28878909df883dbf033a92d56cf8ebac3b5a6ee0305f4c87" -->
 - BR-INBOX-REVIEW-AND-EXECUTION and BC-INBOX: depended on, unchanged. Telegram directs action requests to existing authenticated capture; no message mirroring, new action type or approval channel.
-- BR-CHAT-ASSISTANT-READ-ONLY: depended on as the preserved web-only interaction, not repurposed as unattended job authority.
-<!-- pdac:cite id="BR-CHAT-ASSISTANT-READ-ONLY" digest="sha256:d8dd787f0b4bb9bbaaac8e897ecd777ad057866d3e8288a1d060bb1c0dc6321f" -->
 - QR-ASSISTANT-PROVIDER-PRIVACY: preserve web provider protection; the new Telegram privacy obligation adds audience intersection, retention and external delivery disclosures.
 <!-- pdac:cite id="QR-ASSISTANT-PROVIDER-PRIVACY" digest="sha256:17c1d2b4e0e56c4edea6f365bf389d232ba0772e52dd327c8b9ae907b7e2d614" -->
 - BR-LISTS-PRIVATE-LIST and the [then-current external calendar owner-scope rule](https://github.com/juangcarmona/domusmind/blob/c7894d548eebd313e579c09cf9e2bcd0f22453fd/docs/product/model/business-rules/br-calendar-external-entries-owner-scope-only.md): unchanged restrictions at the time of this proposal; private information is never made group-shareable merely because an invoker can read it. The calendar rule was subsequently superseded by the shared-family-agenda Product Change.
