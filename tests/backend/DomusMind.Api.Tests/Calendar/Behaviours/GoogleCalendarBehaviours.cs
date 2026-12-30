@@ -59,6 +59,9 @@ public sealed class GoogleCalendarBehaviours(ComposedApp app)
         Assert.Contains(agenda.Items, item => item.Title == "Outlook meeting");
 
         Assert.DoesNotContain(await SharedTitlesAsync(home, date), title => title == "Google appointment");
+        Assert.Equal(3, (await SharedTitlesAsync(home, date, home.Adult, home.Adult.MemberId))
+            .Count(title => title == "Google appointment"));
+        Assert.DoesNotContain("Google appointment", await SharedTitlesAsync(home, date, home.Manager, home.Adult.MemberId));
         await IsAsync(home.Adult.Client.PutAsJsonAsync($"{baseRoute}/{connected.ConnectionId}/feeds/{feed.FeedId}/sharing",
             new CalendarSharingRequest("label", "Personal", true)), HttpStatusCode.NoContent);
         Assert.Contains("Personal", await SharedTitlesAsync(home, date));
@@ -66,10 +69,12 @@ public sealed class GoogleCalendarBehaviours(ComposedApp app)
         Assert.DoesNotContain("Personal", await SharedTitlesAsync(home, date));
     }
 
-    private static async Task<string[]> SharedTitlesAsync(Household home, string date)
+    private static async Task<string[]> SharedTitlesAsync(Household home, string date, Person? person = null, Guid? personalMemberId = null)
     {
-        var grid = await home.Manager.Client.GetFromJsonAsync<WeeklyGridResponse>(
-            $"/api/families/{home.Id}/weekly-grid?weekStart={date}");
+        var path = $"/api/families/{home.Id}/weekly-grid?weekStart={date}";
+        if (personalMemberId.HasValue)
+            path = QueryHelpers.AddQueryString(path, "personalMemberId", personalMemberId.Value.ToString());
+        var grid = await (person ?? home.Manager).Client.GetFromJsonAsync<WeeklyGridResponse>(path);
         return grid!.Members.Single(member => member.MemberId == home.Adult.MemberId).Cells
             .SelectMany(cell => cell.Events).Select(item => item.Title).ToArray();
     }
