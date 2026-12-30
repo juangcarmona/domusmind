@@ -17,7 +17,7 @@ internal static class RecallHomeReference
     internal static void MapEndpoint(IEndpointRouteBuilder routes) =>
         routes.MapGet(Path, async (ClaimsPrincipal user, IAgentAuthority authority, IPrivateAgentRequests requests,
                 IQueryDispatcher dispatcher, CancellationToken ct) =>
-                await HomeReferenceWork.RunAsync(user, authority, requests, RequiredTool,
+                await HomeReferenceWork.RunAsync(AgentWorkAccess.SubjectOf(user), authority, requests, RequiredTool,
                     request => dispatcher.Dispatch(new Query(request), ct), ct))
             .RequireAuthorization(AgentWorkAccess.Policy)
             .WithMetadata(RequiredTool)
