@@ -108,6 +108,24 @@ public sealed class CalendarSharingAuthorizationTests
         (await reader.GetEntriesAsync([member], day, day.AddDays(1), ct)).Should().BeEmpty();
     }
 
+    [Fact]
+    public void GoogleAllDayPresentationUsesTheSourceDateAndExclusiveEnd()
+    {
+        var entry = new ExternalCalendarEntry
+        {
+            Provider = ExternalCalendarProviderNames.Google,
+            IsAllDay = true,
+            OriginalTimezone = "Europe/Madrid",
+            StartsAtUtc = new DateTime(2026, 3, 28, 23, 0, 0, DateTimeKind.Utc),
+            EndsAtUtc = new DateTime(2026, 3, 29, 22, 0, 0, DateTimeKind.Utc),
+        };
+
+        var (start, end) = ExternalCalendarDisclosure.DisplayBounds(entry);
+
+        Assert.Equal(new DateTime(2026, 3, 29, 0, 0, 0, DateTimeKind.Utc), start);
+        Assert.Equal(start, end);
+    }
+
     private static async Task<(CalendarDbContext Db, Guid Family, Guid Member, Guid Connection, Guid Feed, Guid Entry, Guid User)> Seed(
         ExternalCalendarProvider provider = ExternalCalendarProvider.Microsoft)
     {
