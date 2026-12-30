@@ -58,7 +58,8 @@ internal sealed class StubCalendarHouseholdReader : IHouseholdReader
 
     public Task<HouseholdMember?> FindMemberAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<HouseholdMember?> FindMemberAsync(Guid memberId, CancellationToken cancellationToken) => throw new NotSupportedException();
-    public Task<HouseholdMember?> FindMemberByAccountAsync(Guid familyId, Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<HouseholdMember?> FindMemberByAccountAsync(Guid familyId, Guid userId, CancellationToken cancellationToken) =>
+        Task.FromResult<HouseholdMember?>(_everyone ? new(userId, "Marta", "Marta", userId, "Adult", false) : null);
     public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken cancellationToken) => throw new NotSupportedException();
 }

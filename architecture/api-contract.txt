@@ -1922,6 +1922,7 @@ FamilyRecipeItem.tags?: string[]
 FamilyRecipeItem.totalTimeMinutes?: integer(int32)
 FamilyTimelineEventItem.areaId?: string(uuid)
 FamilyTimelineEventItem.calendarEventId: string(uuid)
+FamilyTimelineEventItem.canChange: boolean
 FamilyTimelineEventItem.color?: string
 FamilyTimelineEventItem.date?: string
 FamilyTimelineEventItem.description?: string
