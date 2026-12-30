@@ -138,8 +138,9 @@ internal static class ToolSet
                             [Description("Exact kind, such as temperature, or null when using entityId.")] string? kind = null,
                             [Description("Exact home name. Preserve any home the member specified.")] string? home = null,
                             [Description("Exact entity ID discovered by list_home_entities, if known.")] string? entityId = null,
+                            [Description("ReferenceId from recall_home_reference. Use this alone for a remembered target.")] Guid? rememberedReferenceId = null,
                             CancellationToken cancellationToken = default) =>
-                            HomeText(Live(await core.ReadHomeAsync(claim.WorkToken, new(room, kind, home, entityId), cancellationToken), state)),
+                            HomeText(Live(await core.ReadHomeAsync(claim.WorkToken, new(room, kind, home, entityId, rememberedReferenceId), cancellationToken), state)),
                         ToolNames.ReadHome,
                         "Read a sensor, device state or presence of a home the requester may read, with unit, source and the time it was reported."));
                     break;

@@ -65,7 +65,7 @@ public sealed class RememberedHomeReferenceEndpointTests(AgentApiDatabase databa
 
         var stale = await CallAsync(core, owner.WorkToken, HttpMethod.Get);
         stale.Status.Should().Be("confirmation_required");
-        stale.EntityId.Should().BeNull();
+        stale.ReferenceId.Should().BeNull();
         var renewed = await NewClaimAsync(core, AgentApiHost.Alice, Statement);
         (await CallAsync(core, renewed.WorkToken, HttpMethod.Post)).Status.Should().Be("remembered");
         (await CallAsync(core, renewed.WorkToken, HttpMethod.Get)).Status.Should().Be("found");

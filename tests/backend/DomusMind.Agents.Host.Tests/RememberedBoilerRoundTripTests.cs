@@ -52,21 +52,32 @@ public sealed class RememberedBoilerRoundTripTests(AgentsDatabase database) : IC
         readings.Reads.Should().Be(1);
     }
 
-    [Fact]
-    public async Task Restriction_after_recalling_blocks_the_boiler_state_and_future_recall()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Revocation_after_recalling_blocks_the_boiler_state_and_future_recall(bool restrictDevice)
     {
         CoordinationTrip trip = null!;
         var scripted = new ScriptedModel
         {
             ChatScript = async (body, _) =>
             {
-                if (Results(body) is [var recall] && recall.Contains(Entity, StringComparison.Ordinal))
+                if (Results(body) is [var recall] && JsonSerializer.Deserialize<JsonElement>(recall).GetProperty("status").GetString() == "found")
                 {
-                    await using var scope = trip.CoreServices.CreateAsyncScope();
-                    var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
-                    var home = await db.HomeAssistantConnections.Include(c => c.Entities).SingleAsync(c => c.Name == "Paracuellos");
-                    home.RestrictEntity(Entity, true);
-                    await db.SaveChangesAsync();
+                    if (restrictDevice)
+                    {
+                        await using var scope = trip.CoreServices.CreateAsyncScope();
+                        var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
+                        var home = await db.HomeAssistantConnections.Include(c => c.Entities).SingleAsync(c => c.Name == "Paracuellos");
+                        home.RestrictEntity(Entity, true);
+                        await db.SaveChangesAsync();
+                    }
+                    else
+                    {
+                        var id = JsonSerializer.Deserialize<JsonElement>(recall).GetProperty("referenceId").GetGuid();
+                        using var removed = await trip.Member.DeleteAsync($"{Facts}/{id:D}");
+                        removed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+                    }
                 }
 
                 return Answer(body);
@@ -182,8 +193,7 @@ public sealed class RememberedBoilerRoundTripTests(AgentsDatabase database) : IC
 
         return ScriptedModel.ToolCalls(model, [(ToolNames.ReadHome, JsonSerializer.Serialize(new
         {
-            home = fact.GetProperty("home").GetString(),
-            entityId = fact.GetProperty("entityId").GetString(),
+            rememberedReferenceId = fact.GetProperty("referenceId").GetGuid(),
         }))]);
     }
 }

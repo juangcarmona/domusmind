@@ -63,7 +63,7 @@ flowchart TB
 
 Agents call typed tools through the core. Gecko's private home reference tools derive the family and account from the live Chats request. Only the original member-authored statement can teach the reference. Earlier teaching statements are excluded from model context so the agent must consult the current fact.
 
-A fact holds the account, family, source request, confirmation time and exact catalogue identity. Operation checks the current catalogue and its read policy before returning a target. The regular home-reading tool checks disclosure again around the live read. Undo writes to the removal ledger before clearing the fact. The Chats list and Undo run without a model.
+A fact holds the account, family, source request, confirmation time and exact catalogue identity. The recall tool returns a fact reference. The home-reading tool resolves the exact device from it, then checks the reference and the current home disclosure around the live read. Undo writes to the removal ledger before clearing the fact. The Chats list and Undo run without a model.
 
 ## Built in #448
 

@@ -10,6 +10,7 @@ namespace DomusMind.Modules.Knowledge.RememberedFacts;
 
 internal sealed class HomeReferenceFacts(
     KnowledgeDbContext db, IHomeReferenceTargets homes, IRemovalLedger removals, IKnowledgeReadGate gate, TimeProvider clock)
+    : IRememberedHomeReadTarget
 {
     internal async Task<HomeReferenceToolResponse> RememberAsync(PrivateAgentRequest request, CancellationToken ct)
     {
@@ -53,7 +54,17 @@ internal sealed class HomeReferenceFacts(
             return new("missing");
         return fact.ConfirmedAt <= clock.GetUtcNow().AddYears(-1)
             ? new("confirmation_required")
-            : new("found", target.Home, target.EntityId);
+            : new("found", target.Home, fact.Id);
+    }
+
+    public async Task<HomeReferenceTarget?> ResolveAsync(Guid family, Guid account, Guid reference, CancellationToken ct)
+    {
+        if (!await gate.IsOpenAsync(ct)) return null;
+        var cutoff = clock.GetUtcNow().AddYears(-1);
+        var fact = await For(family, account).SingleOrDefaultAsync(entry => entry.Id == reference && entry.ConfirmedAt > cutoff, ct);
+        if (fact is null || await CurrentAsync(fact, ct) is not { } target || await WasRemovedAsync(fact.Id, ct))
+            return null;
+        return target;
     }
 
     internal async Task<IReadOnlyList<RememberedHomeReferenceView>?> ListAsync(Guid family, Guid account, CancellationToken ct)

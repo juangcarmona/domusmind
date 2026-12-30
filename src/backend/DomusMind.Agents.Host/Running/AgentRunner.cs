@@ -130,8 +130,8 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
                 + "Report the actual tool outcome and never claim an offer has been executed. "
                 + "This tool guidance supersedes any older instructions about handling Home Assistant.";
         if (claim.AllowedTools.Contains(ToolNames.RecallHomeReference))
-            instructions += "\nFor a boiler reading without an explicit home in the current request, first call recall_home_reference. Use the returned home and entityId together in read_home. "
-                + "A missing, conflicting or unconfirmed reference requires clarification when multiple devices match. Never treat the reference as the device state or as permission. "
+            instructions += "\nFor a boiler reading without an explicit home in the current request, first call recall_home_reference. Pass the returned referenceId alone as rememberedReferenceId to read_home. "
+                + "If confirmation is required, ask before using the reference. If no reference is found and multiple devices match, ask which one. Never treat the reference as the device state or as permission. "
                 + "For an explicit instruction to remember which home the boiler refers to, call remember_home_reference. Only report a saved fact on remembered, say whom it is for, and offer Undo in Chats.";
         if (claim.AllowedTools.Contains(ToolNames.InspectHomeSetup))
             instructions += "\nWhen a device is missing from authorized results or a control offer is unavailable and the home is known, use inspect_home_setup before responding. "

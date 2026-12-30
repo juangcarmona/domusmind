@@ -12,6 +12,7 @@ using DomusMind.Modules.Knowledge.Memory;
 using DomusMind.Modules.Knowledge.Removal;
 using DomusMind.Modules.Knowledge.Search;
 using DomusMind.Modules.ModelGateway.Contracts;
+using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -63,6 +64,7 @@ public static class KnowledgeModule
         services.AddScoped<IValidator<SearchKnowledge.Query>, SearchKnowledge.Validator>();
         AddMemory(services);
         services.AddScoped<HomeReferenceFacts>();
+        services.AddScoped<IRememberedHomeReadTarget>(sp => sp.GetRequiredService<HomeReferenceFacts>());
         services.AddSingleton<IPrivateRequestContextFilter, HomeReferenceStatements>();
         services.AddScoped<IQueryHandler<ManageHomeReferences.Recall, HomeReferenceToolResponse>, ManageHomeReferences.Handler>();
         services.AddScoped<ICommandHandler<ManageHomeReferences.Remember, HomeReferenceToolResponse>, ManageHomeReferences.Handler>();
