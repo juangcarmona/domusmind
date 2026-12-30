@@ -55,6 +55,8 @@ internal sealed class ApplicationAttempt(NodeConfig config, ExecutionCoreClient 
                 if (message.ExecutionId != offer.ExecutionId || message.Generation != offer.Generation) throw new IOException("Application identity differs.");
                 if (message.Kind == "running") { await progress.AppendAsync(ExecutionStage.Running, false, receiving.Token); continue; }
                 if (message.Kind != "finished" || message.ProcessStopped != true) throw new IOException("Unsupported application progress.");
+                // Stopping the pulse intentionally cancels its shared signal; capture actual prior loss separately.
+                var authorityLost = authority.IsCancellationRequested;
                 pulsing.Cancel(); if (pulse is not null) await pulse;
                 var receipt = message.Body is null ? null : JsonSerializer.Deserialize(message.Body, RepositoryApplicationJson.Default.RepositoryApplicationReceipt);
                 if (receipt is not null)
@@ -66,7 +68,7 @@ internal sealed class ApplicationAttempt(NodeConfig config, ExecutionCoreClient 
                     await ApplicationReceipts.RetainAsync(config, receipt, receiving.Token);
                 }
                 var attached = receipt is not null && (await core.ApplicationReceiptAsync(offer.ExecutionId, new(offer.Generation, receipt), receiving.Token)).ReceiptAttached;
-                var stage = message.State == "Succeeded" && receipt?.Outcome == "applied" && attached && Allowed() && !authority.IsCancellationRequested
+                var stage = message.State == "Succeeded" && receipt?.Outcome == "applied" && attached && Allowed() && !authorityLost
                     ? ExecutionStage.Succeeded : receipt?.Outcome == "refused" ? ExecutionStage.Failed : ExecutionStage.Unknown;
                 await progress.AppendAsync(stage, true, receiving.Token); completed = true; return;
             }

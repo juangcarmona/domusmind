@@ -60,10 +60,6 @@ internal static class ApplicationSession
         }
         finally
         {
-            reading.Cancel();
-            try { await reader; }
-            catch (Exception ex) when (ex is IOException or OperationCanceledException or JsonException or InvalidOperationException
-                or System.Net.Sockets.SocketException or ObjectDisposedException) { }
             using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(3));
             try
             {
@@ -71,6 +67,11 @@ internal static class ApplicationSession
                 await Finished(channel, start, receipt, cleanup.Token);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or OperationCanceledException
+                or System.Net.Sockets.SocketException or ObjectDisposedException) { }
+            // Cancelling a partial frame deliberately poisons the duplex channel. Deliver the terminal frame first.
+            reading.Cancel();
+            try { await reader; }
+            catch (Exception ex) when (ex is IOException or OperationCanceledException or JsonException or InvalidOperationException
                 or System.Net.Sockets.SocketException or ObjectDisposedException) { }
         }
     }
