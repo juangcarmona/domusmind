@@ -109,12 +109,13 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                         history[0].GetProperty("Request").GetString().Should().Be(secondRequest);
                     }
                     if (current == "@fixture_bot no, a las 22:00")
-                        history.Should().Contain(turn => turn.GetProperty("Proposal").GetBoolean()
+                        history.Should().Contain(turn => turn.GetProperty("OfferState").GetString() == "open"
                             && turn.GetProperty("Answer").GetString()!.Contains("21:30"));
                     if (current == "@fixture_bot apúntalo" && outputsNow.Length == 0)
                     {
                         content.Should().NotContain("RESERVA-PRIVADA-DEL-GRUPO");
                         data.RootElement.GetProperty("groupMessagesSinceExchange").GetBoolean().Should().BeTrue();
+                        history.Should().Contain(turn => turn.GetProperty("OfferState").GetString() == "confirmed");
                         return Task.FromResult(ScriptedModel.ToolCalls(modelName, [(TelegramToolNames.ReadRecentMessages, "{}")]));
                     }
                     if (current == "@fixture_bot apúntalo")
