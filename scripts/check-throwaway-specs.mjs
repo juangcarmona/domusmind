@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A spec is a delivery document: it lives while its issue is open (ADR-0031, #612).
+// A spec is a delivery document: it lives while its issue is open (ADR-0032, #612).
 //   openspec/specs/            no permanent spec may be added or grow
 //   openspec/changes/archive/  a finished change is deleted, not archived
 //   openspec/changes/issue-N-* must be gone in the pull request that closes issue N
