@@ -125,7 +125,7 @@ An authenticated manager SHALL inspect and explicitly enable a job after reviewi
 
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:bc757f6fdf8ffe5ba15a383e654c3740511dd4485b5640fffbf61c9d244fb1e1" -->
 <!-- pdac:cite id="UC-TELEGRAM-CONFIGURE-JOB" digest="sha256:ae7a7a6a0a869c234d6271513061d652bb01584304e5f3867727f864a6a36ef5" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:86bf4f204f82c5a986378c3cd9bb712e85273978619ca7a2434a951e6d72f820" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:690014c78686b72d837eb4bdb6f8d971ce44e0f4af64bc2e367d8a715b6ac6c3" -->
 <!-- pdac-drift ids="BR-QUIET-HOURS, BR-TELEGRAM-JOB-POLICY, FR-TELEGRAM-PUBLICATION" summary="Spec gives each job its own quiet hours; the model has one quiet-hours setting for the household (#462)" -->
 
 #### Scenario: One household consent enables normal group reads
@@ -159,7 +159,7 @@ An authenticated manager SHALL inspect and explicitly enable a job after reviewi
 
 Jobs SHALL use durable household/job/local-occurrence identity and permit at most one active execution per household and job. Quiet-hours occurrences, nonexistent local times and occurrences more than 30 minutes overdue SHALL be skipped. A DST fold SHALL use the first instant and one occurrence identity. Reconfiguration, restart or re-enablement SHALL NOT replay previously handled or stale occurrences. Authority SHALL be checked before production and immediately before every send or retry.
 
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:86bf4f204f82c5a986378c3cd9bb712e85273978619ca7a2434a951e6d72f820" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:690014c78686b72d837eb4bdb6f8d971ce44e0f4af64bc2e367d8a715b6ac6c3" -->
 <!-- pdac:cite id="UC-TELEGRAM-PUBLISH" digest="sha256:aa360614e29c6b9dea2fda727e7c1e84fbe0d1266fa115cd0c40e51d85929936" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:bc757f6fdf8ffe5ba15a383e654c3740511dd4485b5640fffbf61c9d244fb1e1" -->
 <!-- pdac-drift ids="BR-TELEGRAM-JOB-POLICY" summary="Spec only skips occurrences more than 30 minutes overdue; the model also tells the manager responsible for the job that it did not run and lets them retry it once until the end of that day (#442)" -->
