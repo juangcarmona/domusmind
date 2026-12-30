@@ -54,6 +54,8 @@ public static class OperationModule
         services.AddOptions<AuthorizationOptions>().Configure<IOptions<OperationHomeOperatorOptions>>(OperationHomeOperatorPolicy.Configure);
         services.AddSingleton<IStartupFilter, NodeBoundaryStartupFilter>();
         services.TryAddScoped<IOperatorAgentGate, AuthorityOperatorAgentGate>();
+        services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogCommitParticipant, OperationEventCommitParticipant>();
+        services.AddScoped<IConfirmedRepositoryPreparations, ConfirmedRepositoryPreparations>();
         services.AddScoped<OperatorNodeReadAccess>();
         services.AddScoped<IOperatorNodeAccess>(sp => sp.GetRequiredService<OperatorNodeReadAccess>());
         services.AddScoped<OperatorNodeExecutionAccess>();

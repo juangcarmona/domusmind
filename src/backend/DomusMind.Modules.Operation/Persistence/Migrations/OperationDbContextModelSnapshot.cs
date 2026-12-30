@@ -18,10 +18,84 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("operation")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("DomusMind.Domain.Operation.RepositoryPreparation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("NodeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("node_id");
+
+                    b.Property<Guid>("OwnerAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_account_id");
+
+                    b.Property<string>("PreviewJson")
+                        .IsRequired()
+                        .HasMaxLength(32768)
+                        .HasColumnType("character varying(32768)")
+                        .HasColumnName("preview");
+
+                    b.Property<Guid>("ProfileRevision")
+                        .HasColumnType("uuid")
+                        .HasColumnName("profile_revision");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<Guid>("RootWorkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("root_work_id");
+
+                    b.Property<string>("SourceSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("source_sha256");
+
+                    b.Property<string>("SpecificationDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("specification_digest");
+
+                    b.Property<DateTimeOffset?>("WorkNotAfter")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("work_not_after");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NodeId");
+
+                    b.HasIndex("RootWorkId")
+                        .IsUnique();
+
+                    b.HasIndex("OwnerAccountId", "CreatedAt");
+
+                    b.ToTable("repository_preparations", "operation");
+                });
 
             modelBuilder.Entity("DomusMind.Modules.Operation.Domain.Capability", b =>
                 {
@@ -812,6 +886,15 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .HasDatabaseName("ux_nodes_name");
 
                     b.ToTable("nodes", "operation");
+                });
+
+            modelBuilder.Entity("DomusMind.Domain.Operation.RepositoryPreparation", b =>
+                {
+                    b.HasOne("DomusMind.Modules.Operation.Domain.OperationNode", null)
+                        .WithMany()
+                        .HasForeignKey("NodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DomusMind.Modules.Operation.Domain.ChangeConfirmation", b =>

@@ -70,7 +70,7 @@ public sealed partial class OperationMigrationPostgreSqlTests
 
         await using (var db = database.Context()) await db.Database.MigrateAsync();
 
-        (await database.CountAsync(TablesInSchema)).Should().Be(14);
+        (await database.CountAsync(TablesInSchema)).Should().Be(15);
         (await database.CountAsync("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'operation' AND table_name = 'home_classification_proposals'")).Should().Be(1);
         (await database.CountAsync("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'operation' AND table_name = '__EFMigrationsHistory'")).Should().Be(1);
         (await database.CountAsync("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")).Should().Be(0);
