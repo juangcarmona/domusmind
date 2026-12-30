@@ -1,3 +1,5 @@
+using DomusMind.Agents.Contracts;
+using DomusMind.Modules.Knowledge.RememberedFacts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Modules.Knowledge.Contracts;
@@ -10,6 +12,7 @@ using DomusMind.Modules.Knowledge.Memory;
 using DomusMind.Modules.Knowledge.Removal;
 using DomusMind.Modules.Knowledge.Search;
 using DomusMind.Modules.ModelGateway.Contracts;
+using DomusMind.Modules.Platform.Contracts;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
@@ -59,6 +62,12 @@ public static class KnowledgeModule
         services.AddScoped<IQueryHandler<SearchKnowledge.Query, SearchResult?>, SearchKnowledge.Handler>();
         services.AddScoped<IValidator<SearchKnowledge.Query>, SearchKnowledge.Validator>();
         AddMemory(services);
+        services.AddScoped<HomeReferenceFacts>();
+        services.AddSingleton<IPrivateRequestContextFilter, HomeReferenceStatements>();
+        services.AddScoped<IQueryHandler<ManageHomeReferences.Recall, HomeReferenceToolResponse>, ManageHomeReferences.Handler>();
+        services.AddScoped<ICommandHandler<ManageHomeReferences.Remember, HomeReferenceToolResponse>, ManageHomeReferences.Handler>();
+        services.AddScoped<IQueryHandler<ManageHomeReferences.List, IReadOnlyList<RememberedHomeReferenceView>?>, ManageHomeReferences.Handler>();
+        services.AddScoped<ICommandHandler<ManageHomeReferences.Remove, bool>, ManageHomeReferences.Handler>();
         return services;
     }
 
@@ -97,6 +106,7 @@ public static class KnowledgeModule
     public static IEndpointRouteBuilder MapKnowledgeEndpoints(this IEndpointRouteBuilder routes)
     {
         SearchKnowledge.MapEndpoint(routes);
+        ManageHomeReferences.MapEndpoints(routes);
         RecordMemory.MapEndpoint(routes);
         ListMemory.MapEndpoint(routes);
         ReadMemory.MapEndpoint(routes);

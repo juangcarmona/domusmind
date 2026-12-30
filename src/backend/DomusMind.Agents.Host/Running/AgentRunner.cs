@@ -124,10 +124,15 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
                 + "Include every returned entry with its time and people when supplied. Tool availability and scope here supersede older skill text.";
         if (claim.AllowedDelegates?.Contains("gecko", StringComparer.Ordinal) is true)
             instructions += "\nFor Home Assistant questions such as which homes, rooms or devices are available, or device readings, delegate to gecko with ask_specialist and read the returned result. "
+                + "Also delegate an explicit request to remember which home a device refers to. Pass that statement as the member wrote it. "
                 + "For a batch classification request, delegate to Gecko once and include all requested homes together. Preserve the exact home and room the member named. If a device is missing or an offer is unavailable, delegate the setup diagnosis to Gecko before giving up. "
                 + "Keep any review path Gecko returns on its own line. If Gecko is unavailable, use read_home for a known target or prepare a supported action offer. "
                 + "Report the actual tool outcome and never claim an offer has been executed. "
                 + "This tool guidance supersedes any older instructions about handling Home Assistant.";
+        if (claim.AllowedTools.Contains(ToolNames.RecallHomeReference))
+            instructions += "\nFor a boiler reading without an explicit home in the current request, first call recall_home_reference. Use the returned home and entityId together in read_home. "
+                + "A missing, conflicting or unconfirmed reference requires clarification when multiple devices match. Never treat the reference as the device state or as permission. "
+                + "For an explicit instruction to remember which home the boiler refers to, call remember_home_reference. Only report a saved fact on remembered, say whom it is for, and offer Undo in Chats.";
         if (claim.AllowedTools.Contains(ToolNames.InspectHomeSetup))
             instructions += "\nWhen a device is missing from authorized results or a control offer is unavailable and the home is known, use inspect_home_setup before responding. "
                 + "Preserve the requested home, room and verb; use domain climate for a thermostat. Say when a discovered device is unclassified, which configured room is known, and what blocks the requested action. "

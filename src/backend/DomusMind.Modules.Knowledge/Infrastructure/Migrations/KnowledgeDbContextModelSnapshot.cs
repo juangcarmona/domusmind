@@ -20,7 +20,7 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("knowledge")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
@@ -371,9 +371,51 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("index_embedding_profile", "knowledge", t =>
-                        t.HasCheckConstraint("ck_index_embedding_profile_single_row", "id = 1"));
+                        {
+                            t.HasCheckConstraint("ck_index_embedding_profile_single_row", "id = 1");
+                        });
 
-                    b.HasData(new { Id = 1 });
+                    b.HasData(
+                        new
+                        {
+                            Id = 1
+                        });
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Knowledge.RememberedFacts.RememberedHomeReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyId", "AccountId", "Kind")
+                        .IsUnique();
+
+                    b.ToTable("remembered_home_references", "knowledge");
                 });
 
             modelBuilder.Entity("DomusMind.Modules.Knowledge.Domain.HandoffEntry", b =>

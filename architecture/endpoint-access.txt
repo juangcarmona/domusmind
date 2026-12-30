@@ -343,3 +343,7 @@ GET /api/home/classification-offers/{id:guid} | by-rule | BR-HOME-ACCESS
 POST /api/home/classification-offers/{id:guid}/confirm | by-rule | BR-HOME-ACCESS
 POST /api/agent/home/entities | agent | ADR-0022
 POST /api/agent/home/setup | agent | ADR-0022
+GET /api/agent/knowledge/home-reference | agent | ADR-0022
+POST /api/agent/knowledge/home-reference | agent | ADR-0022
+GET /api/knowledge/home-references | member | BR-REMEMBERED-FACTS
+DELETE /api/knowledge/home-references/{id:guid} | member | BR-REMEMBERED-FACTS

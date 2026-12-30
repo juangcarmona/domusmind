@@ -23,7 +23,7 @@ internal static class AgentCatalogue
         new("beaver", [ToolNames.SearchKnowledge], []),
         new(Elephant, [ToolNames.ReadAgenda], []),
         new(Squirrel, [ToolNames.ReadShopping], []),
-        new(Gecko, [ToolNames.ListHomeEntities, ToolNames.ReadHome, ToolNames.OfferHomeAction], []),
+        new(Gecko, [ToolNames.ListHomeEntities, ToolNames.ReadHome, ToolNames.OfferHomeAction, ToolNames.RecallHomeReference, ToolNames.RememberHomeReference], []),
     ];
 
     internal static IReadOnlyList<string> Capabilities(Entry entry) => entry.Name == Gecko

@@ -110,6 +110,12 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
         ToolAsync<HomeEntitiesToolResponse>(
             HttpMethod.Post, "api/agent/home/entities", workToken, JsonContent.Create(input), cancellationToken);
 
+    public Task<ToolCall<HomeReferenceToolResponse>> RecallHomeReferenceAsync(string workToken, CancellationToken cancellationToken) =>
+        ToolAsync<HomeReferenceToolResponse>(HttpMethod.Get, "api/agent/knowledge/home-reference", workToken, null, cancellationToken);
+
+    public Task<ToolCall<HomeReferenceToolResponse>> RememberHomeReferenceAsync(string workToken, CancellationToken cancellationToken) =>
+        ToolAsync<HomeReferenceToolResponse>(HttpMethod.Post, "api/agent/knowledge/home-reference", workToken, null, cancellationToken);
+
     public Task<ToolCall<HomeReadToolResponse>> ReadHomeAsync(string workToken, HomeReadToolRequest input, CancellationToken cancellationToken) =>
         ToolAsync<HomeReadToolResponse>(
             HttpMethod.Post, "api/agent/home/read", workToken, JsonContent.Create(input), cancellationToken);

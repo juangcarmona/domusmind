@@ -1,3 +1,4 @@
+using DomusMind.Modules.Knowledge.RememberedFacts;
 using DomusMind.Modules.Knowledge.Contracts;
 using DomusMind.Modules.Knowledge.Domain;
 using DomusMind.Modules.Knowledge.Infrastructure;
@@ -104,6 +105,13 @@ internal sealed partial class RemovalReconciler(
         // A member-scoped record (restricted, revoked or lifted for one member) closes nothing for anybody else. The owning module
         // enforces it when it answers which versions a caller may read, so it never blocks the source here (ADR-0027 amendment 1).
         if (record.MemberId is not null) return;
+
+        if (record.SourceKind == RememberedHomeReference.RemovalKind)
+        {
+            if (Guid.TryParse(record.SourceId, out var fact))
+                await db.Set<RememberedHomeReference>().Where(entry => entry.Id == fact).ExecuteDeleteAsync(cancellationToken);
+            return;
+        }
 
         if (record.SourceKind == MemoryRemoval.SourceKind)
         {

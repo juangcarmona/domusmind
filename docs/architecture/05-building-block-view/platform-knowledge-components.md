@@ -61,7 +61,9 @@ flowchart TB
 
 ## Agents and knowledge
 
-Agents never read the knowledge schema. In the agents host, Agent Framework's `TextSearchProvider` calls the scoped search, and our own context providers fetch remembered facts, agent memory, handoffs and conversation history from the core API ([agents host components](platform-agents-host-components.md)). The core checks the agent's grant on every call.
+Agents call typed tools through the core. Gecko's private home reference tools derive the family and account from the live Chats request. Only the original member-authored statement can teach the reference. Earlier teaching statements are excluded from model context so the agent must consult the current fact.
+
+A fact holds the account, family, source request, confirmation time and exact catalogue identity. Operation checks the current catalogue and its read policy before returning a target. The regular home-reading tool checks disclosure again around the live read. Undo writes to the removal ledger before clearing the fact. The Chats list and Undo run without a model.
 
 ## Built in #448
 
@@ -77,7 +79,7 @@ Assemblies: `DomusMind.Modules.Knowledge` (+ `.Contracts`) with schema `knowledg
 | Routes | Web: `POST /api/knowledge/search`, `GET /api/knowledge/memory`, `GET`, `DELETE` and `POST .../accept` on `/api/knowledge/memory/{id}`. Agent: `/api/agent/knowledge/search`, `/api/agent/memory`, `/api/agent/handoffs`. One file per use case in `Endpoints/` | `KnowledgeModule.MapKnowledgeEndpoints` |
 | Ledger kinds | A ledger record names `SourceKind` (the owning module's name, for example `documents`) and `SourceId`; it records no content and grants nothing | `IRemovalLedger` |
 
-Not built, with the gaps recorded in [section 11](../11-risks-and-technical-debt/README.md#knowledge-and-memory-slice-issue-448): the production queue adapter and version sources, Open XML and OCR extraction, remembered facts, contacts and connections, and real-model relevance measurement. The Rust engine keeps serving until this module gives the same results ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
+Not built, with the gaps recorded in [section 11](../11-risks-and-technical-debt/README.md#knowledge-and-memory-slice-issue-448): the production queue adapter and version sources, Open XML and OCR extraction, remembered facts beyond private boiler references, contacts and connections, and real-model relevance measurement. The Rust engine keeps serving until this module gives the same results ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
 
 <!-- pdac:cite id="BR-REMOVAL-SURVIVES-RESTORE" digest="sha256:6b1bbf811d41788dbc997df91d551f7ad0bde50a3f63749c190179012b0870ba" -->
 <!-- pdac:cite id="BR-SEARCH-ONLY-WITHIN-SCOPE" digest="sha256:93ba05eda81713cd5c5aa2bad211b980c46a40da38ffe877fbfdbaab03ff7b2d" -->
