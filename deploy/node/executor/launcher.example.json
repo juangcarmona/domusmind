@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "enabled": false,
+  "nodeUserId": 10001,
+  "socketPath": "/run/domusmind-executor/control.sock",
+  "stateDirectory": "/var/lib/domusmind-executor",
+  "engineBinary": "/opt/domusmind-executor/opencode",
+  "workerBinary": "/usr/local/libexec/domusmind-node-executor",
+  "workerSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "capacityReport": "/run/bastion-storage-capacity.json",
+  "storageGuard": "/usr/local/libexec/bastion-storage-guard"
+}
