@@ -113,7 +113,7 @@ public sealed class ExecutionJournal : IDisposable
         return receipts;
     }
 
-    public ExecutionReceipt Append(long generation, ExecutionStage stage, DateTimeOffset observedAt)
+    public ExecutionReceipt Append(long generation, ExecutionStage stage, DateTimeOffset observedAt, bool processStopped = false)
     {
         CheckWritable();
         var intent = ReadIntent() ?? throw new InvalidOperationException("Reserve before recording progress.");
@@ -124,7 +124,7 @@ public sealed class ExecutionJournal : IDisposable
             throw new InvalidOperationException("Execution generation, stage or outbox capacity refuses this receipt.");
         }
 
-        var receipt = new ExecutionReceipt(receipts.Count + 1, generation, stage, observedAt);
+        var receipt = new ExecutionReceipt(receipts.Count + 1, generation, stage, observedAt, processStopped);
         Persist(Path.Combine(_directory, Name(receipt.Sequence)),
             JsonSerializer.SerializeToUtf8Bytes(receipt, ExecutionJournalJson.Default.ExecutionReceipt), atomic: true);
         return receipt;

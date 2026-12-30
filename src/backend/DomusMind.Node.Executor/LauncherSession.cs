@@ -27,6 +27,7 @@ internal static class LauncherSession
         LocalEngineResult result = new(false, null, "execution_unknown");
         var state = "Unknown";
         var stopped = false;
+        var phase = "admission";
         try
         {
             if (!reserved) throw new IOException("Existing intent cannot launch again.");
@@ -37,8 +38,10 @@ internal static class LauncherSession
                 return;
             }
             journal.Append(start.Generation, ExecutionStage.Starting, DateTimeOffset.UtcNow);
+            phase = "inventory";
             if ((await LauncherRuntime.InspectAsync(config, start.ExecutionId, execution.Token)).Exists)
                 throw new IOException("An existing runtime requires reconciliation.");
+            phase = "staging";
             var directory = await LauncherStaging.CreateAsync(config, start, execution.Token);
             var nonce = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
             modelSocket = new LauncherModelSocket(Path.Combine(directory, "model.sock"), nonce);
@@ -52,6 +55,7 @@ internal static class LauncherSession
                 }
                 return await control.ForwardAsync(id, body, token);
             }, execution.Token);
+            phase = "creation";
             var created = await LauncherCommand.RunAsync("/usr/bin/docker",
                 FixedContainerPlan.Create(config, start.ExecutionId, nonce, UnixPeerIdentity.CurrentUserId),
                 config.StateDirectory, TimeSpan.FromSeconds(5), execution.Token);
@@ -59,6 +63,7 @@ internal static class LauncherSession
             execution.Token.ThrowIfCancellationRequested();
             if (!lease.IsLive) throw new OperationCanceledException(execution.Token);
             await control.SendAsync("starting", execution.Token);
+            phase = "engine";
             var guard = LauncherCommand.RunAsync("/usr/bin/systemd-run",
                 FixedContainerPlan.Guard(start.ExecutionId, UnixPeerIdentity.CurrentUserId != 0), config.StateDirectory,
                 TimeSpan.FromSeconds(NodeExecutionProtocol.MaximumRuntimeSeconds + 10), execution.Token);
@@ -85,6 +90,7 @@ internal static class LauncherSession
             or System.ComponentModel.Win32Exception or System.Net.Sockets.SocketException)
         {
             state = "Unknown";
+            Console.Error.WriteLine("executor_unknown execution=" + start.ExecutionId.ToString("N") + " phase=" + phase + " type=" + ex.GetType().Name);
         }
         finally
         {
@@ -102,7 +108,7 @@ internal static class LauncherSession
             if (state != "Succeeded") result = new(false, null, state == "Cancelled" ? "execution_cancelled" : "execution_unknown");
             if (reserved)
             {
-                try { journal.Append(start.Generation, Enum.Parse<ExecutionStage>(state), DateTimeOffset.UtcNow); }
+                try { journal.Append(start.Generation, Enum.Parse<ExecutionStage>(state), DateTimeOffset.UtcNow, stopped); }
                 catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
                 {
                     state = "Unknown";

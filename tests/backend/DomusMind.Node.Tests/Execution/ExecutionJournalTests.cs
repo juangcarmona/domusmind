@@ -15,6 +15,18 @@ public sealed class ExecutionJournalTests : IDisposable
     private string DirectoryPath => Path.Combine(_root, _id.ToString("N"));
 
     [LinuxFact]
+    public void Stop_proof_is_part_of_the_durable_event_identity_even_for_an_unknown_outcome()
+    {
+        using (var journal = ExecutionJournal.Open(_root, _id))
+        {
+            journal.Reserve(Digest, 1);
+            journal.Append(1, ExecutionStage.Unknown, Now, processStopped: true);
+        }
+        using var reopened = ExecutionJournal.Open(_root, _id);
+        reopened.ReadReceipts().Should().ContainSingle().Which.ProcessStopped.Should().BeTrue();
+    }
+
+    [LinuxFact]
     public void Reopening_an_intent_never_grants_another_launch_even_with_a_new_generation_or_specification()
     {
         using (var journal = ExecutionJournal.Open(_root, _id))
