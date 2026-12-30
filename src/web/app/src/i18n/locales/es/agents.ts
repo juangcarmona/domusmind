@@ -269,6 +269,8 @@ export default {
     "read_specialist_result": "Leer la respuesta del especialista",
     "propose_home_classification": "Preparar una clasificación por lotes",
     "inspect_home_setup": "Revisar qué falta para configurar un dispositivo",
+    "recall_home_reference": "Consultar la referencia privada de la caldera",
+    "remember_home_reference": "Recordar a qué caldera se refiere el miembro",
     "list_home_entities": "Listar dispositivos y sensores autorizados por casa",
     "read_home": "Consultar información disponible de la casa",
     "offer_home_action": "Proponer una acción sobre un dispositivo para que la confirmes"
