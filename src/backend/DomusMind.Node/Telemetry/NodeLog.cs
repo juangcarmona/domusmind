@@ -4,7 +4,7 @@ namespace DomusMind.Node.Telemetry;
 
 /// <summary>
 /// Every log line the node writes (section 08: source-generated, unique event IDs, 5300 to 5399 for the node).
-/// Fields are limited to request id, capability id, outcome, reason code and an exception type name. Never a request payload,
+/// Fields are limited to request/execution id, capability id, outcome, reason code and an exception type name. Never a request payload,
 /// policy content, path, unit name or exception message (QR-PLATFORM-TELEMETRY-PRIVACY).
 /// </summary>
 public static partial class NodeLog
@@ -36,4 +36,7 @@ public static partial class NodeLog
     [LoggerMessage(EventId = 5307, EventName = "ExecutionPollFailed", Level = LogLevel.Warning,
         Message = "Execution polling hit {FailureType}; new execution waits for reconciliation")]
     public static partial void ExecutionPollFailed(ILogger logger, string failureType);
+    [LoggerMessage(EventId = 5308, EventName = "ExecutionFailed", Level = LogLevel.Warning,
+        Message = "Execution {ExecutionId} ended without success: {ReasonCode}")]
+    public static partial void ExecutionFailed(ILogger logger, Guid executionId, string reasonCode);
 }

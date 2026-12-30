@@ -65,7 +65,7 @@ internal sealed class ExecutionPoller(NodeConfig config, ExecutionCoreClient cor
             {
                 var delivery = await core.ClaimAsync(ct);
                 if (delivery.ProtocolVersion != NodeExecutionProtocol.Version) throw new IOException("Execution protocol differs.");
-                if (delivery.Offer is { } offer) await new ExecutionAttempt(config, core, readers, clock).RunAsync(offer, ct);
+                if (delivery.Offer is { } offer) await new ExecutionAttempt(config, core, readers, clock, logger).RunAsync(offer, ct);
             }
             successfulCycle();
             await Task.Delay(TimeSpan.FromSeconds(3), clock, ct);

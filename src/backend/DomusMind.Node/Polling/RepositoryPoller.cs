@@ -76,7 +76,7 @@ internal sealed class RepositoryPoller(NodeConfig config, ExecutionCoreClient co
             {
                 var delivery = await core.ClaimRepositoryAsync(ct);
                 if (delivery.ProtocolVersion != 1) throw new IOException("Preparation protocol differs.");
-                if (delivery.Offer is { } offer) await new RepositoryAttempt(config, core, clock).RunAsync(offer, ct);
+                if (delivery.Offer is { } offer) await new RepositoryAttempt(config, core, clock, logger).RunAsync(offer, ct);
             }
             successfulCycle();
             await Task.Delay(TimeSpan.FromSeconds(3), clock, ct);
