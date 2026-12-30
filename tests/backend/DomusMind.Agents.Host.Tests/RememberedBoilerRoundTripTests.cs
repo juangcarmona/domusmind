@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using DomusMind.Agents.Contracts;
 using DomusMind.Modules.Operation;
 using DomusMind.Modules.Operation.Domain;
@@ -20,24 +21,26 @@ public sealed class RememberedBoilerRoundTripTests(AgentsDatabase database) : IC
     private const string Entity = "sensor.boiler_paracuellos";
     private const string Facts = "/api/knowledge/home-references";
 
-    [Fact]
-    public async Task A_new_chat_resolves_the_remembered_boiler_and_reads_its_live_state_until_undone()
+    [Theory]
+    [InlineData("gecko")]
+    [InlineData("owl")]
+    public async Task A_new_chat_resolves_the_remembered_boiler_and_reads_its_live_state_until_undone(string agent)
     {
         var scripted = new ScriptedModel { ChatScript = (body, _) => Task.FromResult(Answer(body)) };
         var readings = new SimulatedHomeAssistant(TimeProvider.System);
         await using var trip = await OpenAsync(scripted, readings);
 
-        var ambiguous = await AskAsync(trip, Ask);
+        var ambiguous = await AskAsync(trip, Ask, agent: agent);
         ambiguous.Answer.Should().Be("¿De qué vivienda?");
         readings.Reads.Should().Be(0);
 
-        var learned = await AskAsync(trip, Teach);
+        var learned = await AskAsync(trip, Teach, agent: agent);
         learned.Answer.Should().Contain("Paracuellos").And.Contain("solo para ti");
         var fact = (await trip.Member.GetFromJsonAsync<JsonElement[]>(Facts))!.Should().ContainSingle().Subject;
         fact.GetProperty("home").GetString().Should().Be("Paracuellos");
 
         readings.Set(Entity, "heating", null, DateTimeOffset.UtcNow.AddMinutes(-1));
-        var answer = await AskAsync(trip, Ask);
+        var answer = await AskAsync(trip, Ask, agent: agent);
         answer.Conversation.Should().NotBe(learned.Conversation);
         answer.Answer.Should().Contain("heating").And.Contain("Paracuellos").And.Contain("Reported");
         readings.Reads.Should().Be(1);
@@ -45,7 +48,7 @@ public sealed class RememberedBoilerRoundTripTests(AgentsDatabase database) : IC
         using var removed = await trip.Member.DeleteAsync(Facts + "/" + fact.GetProperty("id").GetGuid());
         removed.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await trip.Member.GetFromJsonAsync<JsonElement[]>(Facts)).Should().BeEmpty();
-        (await AskAsync(trip, Ask)).Answer.Should().Be("¿De qué vivienda?");
+        (await AskAsync(trip, Ask, learned.Conversation, agent)).Answer.Should().Be("¿De qué vivienda?");
         readings.Reads.Should().Be(1);
     }
 
@@ -113,9 +116,9 @@ public sealed class RememberedBoilerRoundTripTests(AgentsDatabase database) : IC
         }
     }
 
-    private static async Task<(Guid Conversation, string Answer)> AskAsync(CoordinationTrip trip, string text)
+    private static async Task<(Guid Conversation, string Answer)> AskAsync(CoordinationTrip trip, string text, Guid? conversationId = null, string agent = "gecko")
     {
-        using var response = await trip.Member.PostAsJsonAsync("/api/agent-requests", new { agent = "gecko", text });
+        using var response = await trip.Member.PostAsJsonAsync("/api/agent-requests", new { agent, text, conversationId });
         response.StatusCode.Should().Be(HttpStatusCode.Accepted, await response.Content.ReadAsStringAsync());
         var accepted = await response.Content.ReadFromJsonAsync<JsonElement>();
         var outcome = await trip.WaitForAsync(accepted.GetProperty("id").GetGuid(),
@@ -136,7 +139,27 @@ public sealed class RememberedBoilerRoundTripTests(AgentsDatabase database) : IC
             .GetProperty("content").GetString()!;
         var tools = body.GetProperty("tools").EnumerateArray().Select(tool => tool.GetProperty("function").GetProperty("name").GetString());
         var results = Results(body);
-        var teaching = text.Contains(Teach, StringComparison.Ordinal);
+        if (text.StartsWith('{'))
+        {
+            var context = JsonSerializer.Deserialize<JsonElement>(text);
+            if (context.TryGetProperty("earlierQuestions", out var history))
+                history.EnumerateArray().Should().NotContain(question => question.GetString() == Teach);
+            text = context.GetProperty("currentRequest").GetString()!;
+        }
+        if (tools.Contains(ToolNames.AskSpecialist))
+        {
+            if (results.Length == 0)
+                return ScriptedModel.ToolCalls(model, [(ToolNames.AskSpecialist, JsonSerializer.Serialize(new { agent = "gecko", question = text }))]);
+            if (results.Length == 1)
+            {
+                var key = Regex.Match(results[0], @"Key: (d[0-9a-f]{32})").Groups[1].Value;
+                key.Should().NotBeEmpty();
+                return ScriptedModel.ToolCalls(model, [(ToolNames.ReadSpecialistResult, JsonSerializer.Serialize(new { key }))]);
+            }
+            return ScriptedModel.Text(model, results[^1]["Result from gecko (home): ".Length..]);
+        }
+
+        var teaching = text == Teach;
         if (results.Length == 0)
         {
             var tool = teaching ? Remember : Recall;
