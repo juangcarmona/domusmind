@@ -24,6 +24,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
 
     [Theory]
     [InlineData("no-facts")]
+    [InlineData("named-coordinator")]
     [InlineData("available")]
     [InlineData("withdrawn")]
     [InlineData("grant-revoked")]
@@ -49,6 +50,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                 var names = request.GetProperty("tools").EnumerateArray()
                     .Select(tool => tool.GetProperty("function").GetProperty("name").GetString()).ToArray();
                 names.Should().Contain(TelegramToolNames.OfferPlan).And.NotContain(ToolNames.RecallHomeReference);
+                if (facts == "named-coordinator") return Task.FromResult(ScriptedModel.Text(modelName, "Synthetic answer."));
                 var outputs = messages.Where(message => message.GetProperty("role").GetString() == "tool").ToArray();
                 if ((facts is "available" or "withdrawn") && outputs.Length == 0)
                     return Task.FromResult(ScriptedModel.ToolCalls(modelName, [(ToolNames.RecallRememberedFacts,
@@ -84,6 +86,11 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
         using var settings = await trip.Member.PutAsJsonAsync($"/api/families/{family}/settings",
             new { name = "Fixture", primaryLanguageCode = "es", timeZoneId = "Europe/Madrid" }, ct);
         settings.IsSuccessStatusCode.Should().BeTrue(await settings.Content.ReadAsStringAsync(ct));
+        if (facts == "named-coordinator")
+        {
+            using var renamed = await trip.Member.PutAsJsonAsync("/api/agents/owl/name", new { displayName = "Jeffrey" }, ct);
+            renamed.EnsureSuccessStatusCode();
+        }
         var (person, user) = await MemberAsync(trip.CoreConnection, family, ct);
         var allergy = Guid.NewGuid();
         if (facts is "available" or "withdrawn") await RememberFixtureFactsAsync(trip.CoreConnection, family, user, allergy, ct);
@@ -123,6 +130,13 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
 
         await trip.StartHostAsync();
         var offer = await ReplyAsync(1, Sender, original);
+        if (facts == "named-coordinator")
+        {
+            offer!.Value.Text.Should().StartWith("Jeffrey").And.Contain("Synthetic answer.");
+            (await trip.CountAsync("SELECT count(*) FROM platform.work_items WHERE kind = 'telegram-conversation' AND agent = 'owl'"))
+                .Should().Be(1);
+            return;
+        }
         if (facts == "withdrawn")
         {
             offer!.Value.Text.Should().BeEmpty();

@@ -8,7 +8,8 @@ using DomusMind.Modules.Platform.Contracts;
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramConversationAnswer(TelegramAudienceContext context, IHouseholdReader household,
-    TimeProvider clock, ITelegramPublicLinks links, ITelegramPlanningWork? work = null, TelegramConversationTools? tools = null)
+    TimeProvider clock, ITelegramPublicLinks links, ITelegramPlanningWork? work = null, TelegramConversationTools? tools = null,
+    IFamilyAgentNames? names = null)
 {
     internal async Task<TelegramProducedAnswer?> ProduceAsync(TelegramExecutionRecord row, AuthorizedTelegramRead access, string original, CancellationToken ct)
     {
@@ -66,7 +67,8 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
                                 .Concat(prepared.Answer.ToolEvidence ?? []).ToArray(),
                         }
                         : new(["I couldn’t prepare that action."], "DomusMind");
-                return new(TelegramAnswerText.Parts("Owl", result.Plan, null), "Owl",
+                var displayName = names is null ? null : await names.FindAsync(row.FamilyId, "owl", ct);
+                return new(TelegramAnswerText.Parts(displayName ?? "Owl", result.Plan, null), "Owl",
                     FactEvidence: result.FactEvidence, ToolEvidence: result.ToolEvidence);
             }
         }
