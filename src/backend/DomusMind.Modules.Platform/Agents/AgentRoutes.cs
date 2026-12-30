@@ -1,3 +1,4 @@
+using DomusMind.Agents.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;

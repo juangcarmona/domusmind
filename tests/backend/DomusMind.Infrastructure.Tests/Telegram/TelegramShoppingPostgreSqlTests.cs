@@ -1,3 +1,4 @@
+using DomusMind.Agents.Contracts;
 using DomusMind.Infrastructure.Tests.Documents;
 using System.Data.Common;
 using System.Text.Json;
