@@ -57,7 +57,8 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
                 var current = telegram ? claim.Item.Input : hasEarlierQuestions
                     ? JsonSerializer.Serialize(new { currentRequest = text, earlierQuestions = history })
                     : text;
-                response = await agent.RunAsync(current, cancellationToken: run.Token);
+                var options = telegram ? new ChatClientAgentRunOptions(new ChatOptions { Temperature = 0 }) : null;
+                response = await agent.RunAsync(current, options: options, cancellationToken: run.Token);
             }
             catch (OperationCanceledException) when (state.LeaseGone)
             {
