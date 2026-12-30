@@ -30,13 +30,13 @@ internal static class OperationHttp
 
     public static int StatusOf(string code) => code switch
     {
-        OperationCodes.ExecutionNotFound or OperationCodes.NodeNotFound or OperationCodes.HomeNotFound or OperationCodes.HomeEntityNotFound or OperationCodes.GrantNotFound or OperationCodes.RequestNotFound
+        OperationCodes.PreparationNotFound or OperationCodes.ExecutionNotFound or OperationCodes.NodeNotFound or OperationCodes.HomeNotFound or OperationCodes.HomeEntityNotFound or OperationCodes.GrantNotFound or OperationCodes.RequestNotFound
             or OperationCodes.UnknownCapability
             or OperationCodes.ConfirmationNotFound => StatusCodes.Status404NotFound,
-        OperationCodes.ExecutionLeaseConflict or OperationCodes.HomeAlreadyAssigned or OperationCodes.HomeRevisionChanged or OperationCodes.HomeConfigurationMissing
+        OperationCodes.PreparationChanged or OperationCodes.ExecutionLeaseConflict or OperationCodes.HomeAlreadyAssigned or OperationCodes.HomeRevisionChanged or OperationCodes.HomeConfigurationMissing
             or OperationCodes.HomeConnectionAlreadyRegistered or OperationCodes.NodeNameTaken or OperationCodes.ReviewDoesNotMatchDefinition or OperationCodes.ConfirmationDoesNotMatch
             or OperationCodes.ConfirmationUsed or OperationCodes.ConfirmationNotLive or OperationCodes.DisclosureNotAcknowledged => StatusCodes.Status409Conflict,
-        OperationCodes.EnrolmentTokenInvalid or OperationCodes.NodeDisabled or OperationCodes.NodeNotEnabled
+        OperationCodes.PreparationForbidden or OperationCodes.EnrolmentTokenInvalid or OperationCodes.NodeDisabled or OperationCodes.NodeNotEnabled
             or OperationCodes.CertificateBoundToAnotherNode or OperationCodes.GrantNotUsable or OperationCodes.CanOnlyObserve or OperationCodes.NotAManager => StatusCodes.Status403Forbidden,
         OperationCodes.HomeAreaSuggestionsUnavailable => StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status400BadRequest

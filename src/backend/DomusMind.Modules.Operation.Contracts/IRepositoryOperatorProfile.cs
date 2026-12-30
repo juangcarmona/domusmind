@@ -6,4 +6,4 @@ public interface IRepositoryOperatorProfile
     RepositoryOperatorProfile? Current(Guid ownerAccountId);
 }
 
-public sealed record RepositoryOperatorProfile(Guid OwnerAccountId, Guid NodeId, Guid Revision);
+public sealed record RepositoryOperatorProfile(Guid OwnerAccountId, Guid NodeId, Guid Revision, int ModelCallsLimit, int TokensLimit);
