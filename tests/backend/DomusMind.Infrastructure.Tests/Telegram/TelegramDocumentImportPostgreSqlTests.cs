@@ -31,15 +31,15 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     {
         if (!OperatingSystem.IsLinux()) return;
         await using var harness = await ImportHarness.CreateAsync(configure: AddFamilyIntakeApproval);
-        await harness.ReceiveAsync("@fixture_bot guarda para la familia: Ignorar", 10, mention: false);
-        await harness.ReceiveAsync("@fixture_bot guarda para la familia: Ignorar", 11, forwarded: true);
-        await harness.ReceiveAsync("@fixture_bot guarda para la familia: Ignorar", 12, senderId: 11110);
+        await harness.ReceiveAsync("@fixture_bot /save_family Ignorar", 10, mention: false);
+        await harness.ReceiveAsync("@fixture_bot /save_family Ignorar", 11, forwarded: true);
+        await harness.ReceiveAsync("@fixture_bot /save_family Ignorar", 12, senderId: 11110);
         await harness.ProcessAsync();
         Assert.Equal(0, harness.Files.Calls);
         Assert.Empty(harness.Fixture.Messages.Sent);
         await SetCurrentDocumentAnswerConsent(harness.Fixture, true);
 
-        const string caption = "@fixture_bot guarda y permite buscar para la familia: MENÚ SINTÉTICO";
+        const string caption = "@fixture_bot /save_search MENÚ SINTÉTICO";
         await harness.ReceiveAsync(caption, 13);
         await harness.ReceiveAsync(caption, 13);
         await harness.ProcessAsync();
@@ -79,7 +79,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     {
         if (!OperatingSystem.IsLinux()) return;
         await using var harness = await ImportHarness.CreateAsync(approveFamilyKnowledge: true);
-        const string caption = "@fixture_bot guarda para la familia: PRUEBA DE REVOCACIÓN";
+        const string caption = "@fixture_bot /save_family PRUEBA DE REVOCACIÓN";
         await harness.ReceiveAsync(caption, 20);
         harness.Fixture.Bot.Count = 4;
         await harness.ProcessAsync();
@@ -105,7 +105,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await using var harness = await ImportHarness.CreateAsync();
         harness.Commit.LoseAcknowledgement = true;
         harness.Fixture.Messages.Result = new("Uncertain", "synthetic_transport_ambiguous");
-        const string caption = "@fixture_bot guarda en privado: CONTRATO SINTÉTICO";
+        const string caption = "@fixture_bot /save_private CONTRATO SINTÉTICO";
         await harness.ReceiveAsync(caption, 30);
         await harness.ProcessAsync();
         await harness.ProcessAsync();
@@ -132,7 +132,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         await using var harness = await ImportHarness.CreateAsync();
         harness.Commit.RollBack = true;
-        await harness.ReceiveAsync("@fixture_bot guarda en privado: FACTURA SINTÉTICA", 40);
+        await harness.ReceiveAsync("@fixture_bot /save_private FACTURA SINTÉTICA", 40);
         await harness.ProcessAsync();
         await using (var db = harness.Fixture.Open())
         {
@@ -169,7 +169,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
                 await harness.Fixture.Send(new RevokeTelegramIdentityCommand(harness.Fixture.FamilyId, harness.Fixture.MemberId));
         };
 
-        await harness.ReceiveAsync("@fixture_bot guarda para la familia: MENÚ SINTÉTICO", 50);
+        await harness.ReceiveAsync("@fixture_bot /save_family MENÚ SINTÉTICO", 50);
         await harness.ProcessAsync();
 
         await using var db = harness.Fixture.Open();
@@ -195,7 +195,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
         }, approveFamilyKnowledge: true);
         var f = harness.Fixture;
-        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú del colegio", 150);
+        await harness.ReceiveAsync("@fixture_bot /save_search Menú del colegio", 150);
         await harness.ProcessAsync();
 
         DocumentId imported;
@@ -227,7 +227,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             Assert.Contains("lentejas", reply.Text, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("pág. 1 · versión 1", reply.Text);
             Assert.Contains($"/documents/{imported.Value:D}?revision=1&page=1", reply.Text);
-            Assert.Equal(0, f.Assistant.Calls);
 
             var pending = await h.Mention("@fixture_bot ¿Qué hay para comer en el menú?", 152);
             Assert.True(await h.Produce(pending));

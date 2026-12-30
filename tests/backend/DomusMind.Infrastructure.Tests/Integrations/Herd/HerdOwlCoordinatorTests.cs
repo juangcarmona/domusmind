@@ -96,7 +96,7 @@ public sealed class HerdOwlCoordinatorTests
         response["turnId"] = turnId;
         var bootstrap = await Turn("Volvamos a Navidad");
         Assert.Equal("Navidad", Assert.IsType<TelegramFamilyIntent.ResumeShopping>(bootstrap!.Intent).ListName);
-        response["lookupListName"] = "Compra semanal";
+        response["lookupListName"] = new string('x', 201);
         Assert.Null(await Turn("Volvamos a Navidad"));
 
         clock.Now = clock.Now.AddSeconds(65);

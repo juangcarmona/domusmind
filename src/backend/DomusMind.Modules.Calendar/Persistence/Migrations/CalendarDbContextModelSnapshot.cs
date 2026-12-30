@@ -37,6 +37,10 @@ namespace DomusMind.Modules.Calendar.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<Guid?>("CreatedByMemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_member_id");
+
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
@@ -57,6 +61,13 @@ namespace DomusMind.Modules.Calendar.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("title");
+
+                    b.Property<string>("_ownTimeReminders")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasColumnName("own_time_reminders")
+                        .HasDefaultValueSql("'[]'");
 
                     b.Property<string>("_participantIds")
                         .IsRequired()

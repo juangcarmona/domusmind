@@ -164,7 +164,7 @@ export function NavRail({ items }: NavRailProps) {
             <li key={to}>
               <NavLink
                 to={to}
-                end={to === "/" || to === "/agenda"}
+                end={to === "/"}
                 className={({ isActive }) => `nav-rail-item${isActive ? " active" : ""}`}
                 title={collapsed ? tNav(labelKey as never) : undefined}
               >

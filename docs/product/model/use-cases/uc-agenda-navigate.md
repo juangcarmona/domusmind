@@ -40,8 +40,8 @@ The person uses the scope selector, the mode toggle, previous/today/next, taps a
 
 ## Alternative Flows
 
-- 3a. In Month, tapping a day opens Day mode for that date (observed: agenda.md, Month).
-- 3b. On mobile, dates are swiped on the canvas and in Week a date strip switches to Day for the tapped date (observed: agenda.md, Mobile Week).
+- 3a. In Month, choosing a day shows its entries below the month, and the mode stays.
+- 3b. On a phone, a swipe goes to the next or the previous window, and in Week choosing a day of the strip shows its entries.
 - 3c. A link opens a specific scope, mode and date directly, for example one person's week (observed: agenda.md, Entry Points).
 
 ## Failure Conditions

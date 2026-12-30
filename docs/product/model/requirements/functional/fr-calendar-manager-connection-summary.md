@@ -7,8 +7,7 @@ derived-from:
   - "UC-CALENDAR-REVIEW-HOUSEHOLD-CONNECTION-STATUS"
   - "BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS"
 verification:
-  - scenario: "Leo's Outlook authorization has expired; Ana, a household manager, sees Leo's connection status; that connection summary contains no calendar names or entries (decided: Q-0048)."
-  - scenario: "Leo, who is not a manager, asks for Ana's connections and is denied (observed: external-calendar-api.md, 403)."
+  - scenario-ref: "SB-CALENDAR-MANAGER-SEES-STATUS"
 uses-terms:
   - "TERM-EXTERNAL-CALENDAR-CONNECTION"
   - "TERM-MANAGER"

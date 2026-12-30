@@ -28,7 +28,7 @@ Settings is where phase 1 Outlook calendar connections are managed. The [Homes d
 
 - main navigation → `Settings`
 - profile or account menu → `Settings`
-- contextual link from Agenda when calendar connection setup is missing
+- link from the Agenda of a person when their Outlook has to be connected again
 - post-connect or sync-failure recovery link
 
 ---
@@ -76,26 +76,17 @@ Mobile:
 
 ## Information Architecture
 
-Phase 1 Settings should stay narrow.
+The sections are tabs, in this order:
 
-Primary sections:
-
-- `Profile`
+- `My profile`: who the person is, their calendar connections, their private calendar links and their account
 - `Household`
-- `Preferences`
+- `People`
+- `Home connections`
+- `Agent operations`
+- `Telegram`
+- `About`
 
-Phase 1 Outlook connection management lives in `Profile`.
-
-The structure is:
-
-- Profile
-  - identity summary
-  - account details
-  - calendar connections
-- Household
-  - household-level preferences when available
-- Preferences
-  - personal defaults and future settings seams
+Settings repeats no other surface: Areas has its own.
 
 Settings must not become a dumping ground for unrelated product state.
 
@@ -103,7 +94,7 @@ Settings must not become a dumping ground for unrelated product state.
 
 ## Default View
 
-Default Settings entry should open `Profile`.
+Default Settings entry opens `My profile`.
 
 The profile view should show:
 
@@ -172,7 +163,7 @@ Show the failure reason with Failed or Authorization expired. Keep a full reload
 within Syncing; Needs attention and Rehydrating are not independent product states.
 
 <!-- pdac:cite id="FR-CALENDAR-SHOW-CONNECTION-STATUS" digest="sha256:fd1c7f73d3248c6b8f4aebb2c7298138d025fdd2c8d4b6bc01114b0dddbfcab5" -->
-<!-- pdac:cite id="LC-EXTERNAL-CALENDAR-CONNECTION" digest="sha256:04f6d9502ca9d27cab5239ef3a179979ad42aa0a2b4cf67d11d87916f80ce7ec" -->
+<!-- pdac:cite id="LC-EXTERNAL-CALENDAR-CONNECTION" digest="sha256:44f552b7714e4a1c00e4eb5885af3c51b1fb9c87e81688712946e7d9525243ca" -->
 
 The row should stay dense and readable.
 It is not a large settings card.
@@ -338,7 +329,7 @@ After private group readiness and individual numeric identity proof, a manager v
 
 Existing scoped grants and jobs remain available. The manager sees their scope, timezone, next eligible occurrence and latest delivery outcome. Confirmed means accepted by Telegram. An uncertain outcome stays visible without an automatic resend.
 
-The fixed Inbox and Settings entry points survive normal local login. Other arbitrary or external destinations cannot become login redirects. The Telegram surface uses native labelled controls, semantic Lighthouse roles, keyboard-operable Settings tabs and the same stacked content at phone width.
+The fixed Settings entry point survives normal local login. Other arbitrary or external destinations cannot become login redirects. The Telegram surface uses native labelled controls, semantic Lighthouse roles, keyboard-operable Settings tabs and the same stacked content at phone width.
 
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:d5ebbfb3e10e57921f8d09f39c4f4b0b21d96f474a687bd83b01aa9ede1544db" -->
 <!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e93ca4a2fdc45adbbad57771c377e908c340bf39d13437b645f0d13c31f8a4be" -->

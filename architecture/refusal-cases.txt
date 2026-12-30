@@ -1,6 +1,8 @@
 # Every refusal that AccessCases tests with a real request (#574). Format: VERB /route: caller
 # scripts/check-guardrail-lists.mjs refuses to remove one while its endpoint exists.
 
+DELETE /api/calendar/subscriptions/{subscriptionId:guid}: another adult
+DELETE /api/calendar/subscriptions/{subscriptionId:guid}: another household
 DELETE /api/events/{id:guid}/participants/{memberId:guid}: a child, on a parent's Plan
 DELETE /api/events/{id:guid}/participants/{memberId:guid}: another household
 DELETE /api/events/{id:guid}/reminders/{minutesBefore:int}: a child, on a parent's Plan
@@ -88,6 +90,8 @@ POST /api/families/{familyId:guid}/members: an adult who is no manager
 POST /api/families/{familyId:guid}/members: another household
 POST /api/home/classification-offers/{id:guid}/confirm: another adult
 POST /api/home/classification-offers/{id:guid}/confirm: another household
+PUT /api/events/{id:guid}/reminders/{minutesBefore:int}: a child, on a parent's Plan
+PUT /api/events/{id:guid}/reminders/{minutesBefore:int}: another household
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation: a child
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation: an adult who is no manager
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation: another household
@@ -105,3 +109,6 @@ PUT /api/families/{familyId:guid}/members/{memberId:guid}: another household
 PUT /api/families/{familyId:guid}/settings: a child
 PUT /api/families/{familyId:guid}/settings: an adult who is no manager
 PUT /api/families/{familyId:guid}/settings: another household
+PUT /api/families/{familyId:guid}/telegram/shared-agenda/assistant: a child
+PUT /api/families/{familyId:guid}/telegram/shared-agenda/assistant: an adult who is no manager
+PUT /api/families/{familyId:guid}/telegram/shared-agenda/assistant: another household

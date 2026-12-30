@@ -1,3 +1,5 @@
+using DomusMind.Agents.Contracts;
+using System.Text.Json;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Modules.Operation;
@@ -16,18 +18,19 @@ public sealed class TelegramHomeReadPostgreSqlTests
 {
     internal static async Task<(TelegramDatabaseFixture Fixture, TelegramAnswerHarness Harness)> StartAsync(
         Guid? openedTo = null, bool open = true, bool security = false,
-        RecordedHomePlanner? planner = null, bool inference = false)
+        RecordedHomePlanner? planner = null, bool inference = true, Action<IServiceCollection>? configure = null, string homeName = "Main house")
     {
-        var f = await TelegramDatabaseFixture.CreateAsync(withHomes: true, configure: services =>
-        {
-            if (planner is null) return;
-            services.AddNativeTelegramPlanning();
-            services.AddSingleton<ITelegramPlanningWork>(planner);
-        });
-        if (planner is not null) planner.Services = f.Services;
+        planner ??= new RecordedHomePlanner();
+        var f = await TelegramDatabaseFixture.CreateAsync(withHomes: true,
+            configure: services =>
+            {
+                services.AddSingleton<ITelegramPlanningWork>(planner);
+                configure?.Invoke(services);
+            });
+        planner.Services = f.Services;
         var h = await TelegramAnswerHarness.CreateAsync(f, inference: inference);
         var now = f.Clock.GetUtcNow();
-        var home = HomeAssistantConnection.Create(Guid.NewGuid(), Guid.NewGuid(), "Main house");
+        var home = HomeAssistantConnection.Create(Guid.NewGuid(), Guid.NewGuid(), homeName);
         home.SetConfigured(true); home.SetEnabled(true);
         foreach (var operation in new[] { "read-state", "call-service" })
         { home.ObserveOperation(operation, "v1", true); home.ReviewOperation(operation, "v1"); }
@@ -54,69 +57,53 @@ public sealed class TelegramHomeReadPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task A_spanish_paraphrase_uses_a_typed_local_read_and_answers_in_the_household_language()
+    public async Task The_message_and_household_context_are_passed_to_the_scripted_model_without_classification()
     {
         var planner = new RecordedHomePlanner();
-        var (f, h) = await StartAsync(planner: planner, inference: true);
+        var (f, h) = await StartAsync(planner: planner);
         await using var disposable = f;
-
-        const string question = "@fixture_bot ¿Qué dice el termómetro donde preparamos la cena?";
-        var text = await AskAsync(f, h, question, 206);
-
+        const string message = "@fixture_bot  ¿Qué temperatura hace hoy en la cocina?  ";
+        var answer = await AskAsync(f, h, message, 206);
         var input = Assert.Single(planner.Inputs);
+        Assert.Equal(message, input.Text);
         Assert.Equal(f.FamilyId, input.Scope.HouseholdId);
-        Assert.Equal(TelegramPlanningPurpose.HomeRead, input.Scope.Purpose);
         Assert.Equal("es", input.LanguageCode);
-        Assert.Equal("home.read", Assert.Single(input.AllowedIntents));
-        Assert.Equal(question, input.Text);
-        Assert.Contains("Kitchen · temperatura: 21 °C", text);
-        Assert.Contains("Fuente: sensor.kitchen_temperature", text);
-        Assert.Contains("hace 42 minutos", text);
-        Assert.Equal(0, f.Assistant.Calls);
-
-        var agenda = await AskAsync(f, h, "@fixture_bot ¿Qué planes tengo hoy?", 207);
-        Assert.Contains("Cita compartida", agenda);
-        Assert.Single(planner.Inputs);
+        Assert.Equal("Europe/Madrid", input.TimeZone);
+        Assert.Contains("sensor.kitchen_temperature", answer);
     }
 
     [TelegramPostgreSqlFact]
-    public async Task Without_inference_consent_or_with_an_unexpected_model_action_nothing_reaches_the_home()
+    public async Task Without_inference_consent_free_text_has_direct_read_buttons_and_calls_no_model()
     {
-        const string question = "@fixture_bot ¿Qué dice el termómetro donde preparamos la cena?";
-        var forbidden = new RecordedHomePlanner();
-        var (direct, directHarness) = await StartAsync(planner: forbidden);
-        await using var directFixture = direct;
-        await AskAsync(direct, directHarness, question, 208);
-        Assert.Empty(forbidden.Inputs);
-        Assert.Equal(0, direct.Home!.Reads);
-
-        var invalid = new RecordedHomePlanner
-        {
-            Reply = """
-                {"status":"proposed","kind":"home.read","arguments":{"room":"Kitchen","kind":"temperature","home":null,"action":"turn_on"}}
-                """,
-        };
-        var (on, inferenceHarness) = await StartAsync(planner: invalid, inference: true);
-        await using var inferenceFixture = on;
-        await AskAsync(on, inferenceHarness, question, 209);
-        Assert.Single(invalid.Inputs);
-        Assert.Equal(0, on.Home!.Reads);
+        var planner = new RecordedHomePlanner();
+        var (f, h) = await StartAsync(planner: planner, inference: false);
+        await using var disposable = f;
+        var answer = await AskAsync(f, h, "@fixture_bot What is happening?", 208);
+        Assert.Contains("no puedo interpretar", answer);
+        Assert.Equal(3, f.Messages.Keyboards.Last().Buttons.Count);
+        Assert.Empty(planner.Inputs);
+        Assert.Equal(0, f.Home!.Reads);
     }
 
     internal sealed class RecordedHomePlanner : ITelegramPlanningWork
     {
         public IServiceProvider Services { get; set; } = null!;
         public List<TelegramPlanningInput> Inputs { get; } = [];
-        public string Reply { get; init; } =
-            """{"status":"proposed","kind":"home.read","arguments":{"room":"Kitchen","kind":"temperature","home":null}}""";
+        public string Tool { get; init; } = ToolNames.ReadHome;
+        public object Arguments { get; init; } = new { room = "Kitchen", kind = "temperature" };
 
-        public async Task<string?> InterpretAsync(TelegramPlanningInput input, CancellationToken cancellationToken)
+        public Task<string?> InterpretAsync(TelegramPlanningInput input, CancellationToken ct) =>
+            Task.FromResult<string?>(null);
+
+        public async Task<TelegramPlanningReply?> InterpretWithFactsAsync(TelegramPlanningInput input, CancellationToken ct)
         {
-            await using var scope = Services.CreateAsyncScope();
-            var authority = scope.ServiceProvider.GetRequiredService<ITelegramPlanningAuthority>();
-            if (await authority.ResolveAsync(input.Scope, cancellationToken) is null) return null;
             Inputs.Add(input);
-            return Reply;
+            await using var scope = Services.CreateAsyncScope();
+            var tools = scope.ServiceProvider.GetRequiredService<ITelegramConversationTools>();
+            var result = await tools.InvokeAsync(input.Scope, Tool,
+                JsonSerializer.SerializeToElement(Arguments, JsonSerializerOptions.Web), ct);
+            if (result is null) return new("The tool did not accept the arguments.", []);
+            return new(result.Output, [], result.Evidence is { } proof ? [proof] : []);
         }
     }
 
@@ -127,19 +114,18 @@ public sealed class TelegramHomeReadPostgreSqlTests
 
         var text = await AskAsync(f, h, "@fixture_bot what is the temperature in the kitchen?", 200);
 
-        Assert.Contains("21 °C", text);
+        Assert.Contains("\"value\":\"21\"", text);
         Assert.Contains("Main house", text);
         Assert.Contains("Kitchen", text);
         Assert.Contains("sensor.kitchen_temperature", text);
-        Assert.Contains("hace 42 minutos", text);
-        Assert.Equal(0, f.Assistant.Calls);
+        Assert.Contains("observedAt", text);
         Assert.All(f.Messages.Sent, x => Assert.Equal(TelegramDatabaseFixture.ChatId, x.ChatId));
     }
 
     [TelegramPostgreSqlFact]
     public async Task Presence_is_answered_for_the_whole_home()
     {
-        var (f, h) = await StartAsync(); await using var _ = f;
+        var (f, h) = await StartAsync(planner: new RecordedHomePlanner { Arguments = new { room = "Home", kind = "presence" } }); await using var _ = f;
         await using (var db = f.OpenOperation())
         {
             var home = await db.HomeAssistantConnections.Include(x => x.Entities).SingleAsync();
@@ -151,7 +137,7 @@ public sealed class TelegramHomeReadPostgreSqlTests
 
         var text = await AskAsync(f, h, "@fixture_bot is anyone home?", 201);
 
-        Assert.Contains("en casa", text);
+        Assert.Contains("\"value\":\"home\"", text);
         Assert.Contains("person.resident", text);
     }
 
@@ -162,7 +148,7 @@ public sealed class TelegramHomeReadPostgreSqlTests
 
         var text = await AskAsync(f, h, "@fixture_bot what is the temperature in the kitchen?", 202);
 
-        Assert.Contains("no está disponible", text);
+        Assert.Contains("NotAvailable", text);
         Assert.DoesNotContain("21", text);
         Assert.Equal(0, f.Home!.Reads);
     }
@@ -174,7 +160,7 @@ public sealed class TelegramHomeReadPostgreSqlTests
 
         var text = await AskAsync(f, h, "@fixture_bot what is the temperature in the kitchen?", 203);
 
-        Assert.Contains("no está disponible", text);
+        Assert.Contains("NotAvailable", text);
         Assert.Equal(0, f.Home!.Reads);
     }
 
@@ -186,8 +172,7 @@ public sealed class TelegramHomeReadPostgreSqlTests
 
         var text = await AskAsync(f, h, "@fixture_bot what is the temperature in the kitchen?", 204);
 
-        Assert.Contains("La casa no responde", text);
-        Assert.Contains("No se conoce el valor", text);
+        Assert.Contains("Unreachable", text);
         Assert.DoesNotContain("21", text);
     }
 
@@ -241,7 +226,7 @@ public sealed class TelegramHomeReadPostgreSqlTests
 
         Assert.Empty(f.Messages.Sent);
         await AssertNoRetryAsync(f, h, id);
-        Assert.Contains("21 °C", await AskAsync(f, h, question, 222));
+        Assert.Contains("\"value\":\"21\"", await AskAsync(f, h, question, 222));
         Assert.Equal(2, f.Home!.Reads);
     }
 

@@ -1,7 +1,6 @@
 using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Lists;
 using Microsoft.Extensions.Configuration;
-using DomusMind.Modules.Inbox;
 using DomusMind.Modules.MealPlanning;
 using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Modules.MealPlanning.Persistence;
@@ -12,7 +11,7 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.DependencyInjection;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Contracts.Chats.Telegram;
-using DomusMind.Modules.Chats.Contracts;
+using DomusMind.Modules.ModelGateway.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Infrastructure.Auth;
@@ -56,8 +55,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     public FakeTelegramApi Bot { get; } = new();
     public FakeTelegramStream Stream { get; } = new();
     public FakeTelegramUpdates Updates { get; } = new();
-    public FakeTelegramRoutes Routes { get; } = new();
-    public FakeTelegramAssistant Assistant { get; } = new();
+    public FakeModelsInUse Models { get; } = new();
     public FakeTelegramMessages Messages { get; } = new();
     public TelegramProcessIdentity Process { get; } = new();
     public TelegramSqlTrace Sql { get; } = new();
@@ -82,11 +80,6 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         var fixture = new TelegramDatabaseFixture(
             await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!), interceptor);
         await fixture.SeedAsync();
-        var inboxServices = new ServiceCollection();
-        inboxServices.AddInboxPersistence(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-            { ["ConnectionStrings:domusmind"] = fixture._connection }).Build());
-        await using (var inboxProvider = inboxServices.BuildServiceProvider())
-            await InboxModule.MigrateInboxAsync(inboxProvider, CancellationToken.None);
         var services = new ServiceCollection();
         services.AddApplication();
         services.AddDocumentsModule(new ConfigurationBuilder().Build());
@@ -133,6 +126,9 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddScoped<IAuthUserRepository, AuthUserRepository>();
         services.AddScoped<ICommandDispatcher, CommandDispatcher>();
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();
+        services.AddScoped<TelegramAudienceContext>();
+        services.AddScoped<TelegramDailyAgendaProducer>();
+        services.AddScoped<ICommandHandler<AllowTelegramAssistant.Command, TelegramMutationResult>, AllowTelegramAssistant.Handler>();
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
         services.AddScoped<TelegramStreamStore>();
         services.AddScoped<ITelegramAgendaSettingsFence, TelegramLegacyAgendaFence>();
@@ -141,17 +137,18 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
             { RecoverVerifiedAudienceAfterRestart = recoverAfterRestart }));
         services.AddScoped<TelegramUpdateProcessor>();
         services.AddScoped<TelegramExecutionFinalizer>();
+        services.AddScoped<TelegramConversationTools>();
+        services.AddScoped<ITelegramConversationTools>(sp => sp.GetRequiredService<TelegramConversationTools>());
+        services.AddScoped<TelegramConversationAnswer>();
         services.AddScoped<TelegramAnswerExecution>();
         services.AddSingleton<IHouseholdProposalAdmission, OpenProposalAdmission>();
         services.AddScoped<TelegramPublicationScheduler>();
+        services.AddScoped<TelegramReminders>();
         services.AddScoped<TelegramResultDelivery>();
         services.AddScoped<TelegramKeyboardRetirement>();
         services.AddSingleton(fixture.Process);
         services.AddSingleton<TelegramSendPacer>();
-        fixture.Routes.FamilyId = fixture.FamilyId;
-        fixture.Assistant.Routes = fixture.Routes;
-        services.AddSingleton<IAssistantProviderRouteStore>(fixture.Routes);
-        services.AddSingleton<IChatAssistant>(fixture.Assistant);
+        services.AddSingleton<IModelsInUse>(fixture.Models);
         services.AddSingleton<ITelegramMessages>(fixture.Messages);
         services.AddSingleton<ITelegramPublicLinks>(new FakeTelegramLinks());
         services.AddSingleton<ITelegramSetupHints>(new FakeTelegramSetupHints());

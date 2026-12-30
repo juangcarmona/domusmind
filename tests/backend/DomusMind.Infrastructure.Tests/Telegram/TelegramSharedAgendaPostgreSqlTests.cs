@@ -83,7 +83,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         mealDb.Set<MealPlan>().Add(meals);
         await mealDb.SaveChangesAsync();
 
-        var direct = await h.Mention("@fixture_bot ¿Qué hay hoy?");
+        var direct = await h.Mention("/today@fixture_bot");
         Assert.True(await h.Produce(direct));
         await h.Deliver(direct);
 
@@ -104,7 +104,6 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
                          "FOREIGN-ROUTINE", "FOREIGN-MEMBER", "NEXT-DAY-MEAL", "OWNER-ONLY-EXTERNAL-SENTINEL" })
                 Assert.DoesNotContain(excluded, message.Text);
         });
-        Assert.Equal(0, f.Assistant.Calls);
     }
 
     [TelegramPostgreSqlFact]
@@ -211,7 +210,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
         var request = await Request(f, publish: false);
         await f.Send(request);
-        var id = await h.Mention("@fixture_bot ¿Qué hay hoy?");
+        var id = await h.Mention("/today@fixture_bot");
         Assert.True(await h.Produce(id));
         var settings = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
         await f.Send(new RevokeTelegramSharedAgendaCommand(f.FamilyId, f.ManagerId,
@@ -237,13 +236,11 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         await f.Send(await Request(f, publish: false));
         var day = f.Clock.Now.AddDays(40);
         await Tick(f, day.ToString("O"));
-        f.Assistant.Unavailable = true;
 
-        var id = await h.Mention("@fixture_bot ¿Qué hay hoy?");
+        var id = await h.Mention("/today@fixture_bot");
         Assert.True(await h.Produce(id));
         await h.Deliver(id);
         Assert.Single(f.Messages.Sent);
-        Assert.Equal(0, f.Assistant.Calls);
         Assert.True((await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId))).ConsentCurrent);
     }
 

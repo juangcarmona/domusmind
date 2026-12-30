@@ -23,27 +23,12 @@ public sealed class NoticesThreadTests
     }
 
     [Fact]
-    public void A_member_cannot_create_a_notices_thread_or_a_thread_of_one_through_the_ordinary_path()
-    {
-        var member = Guid.NewGuid();
-
-        var notices = () => ChatThread.Create(ChatThreadId.New(), FamilyId.New(), "Notices", "Notices", member, [member, Guid.NewGuid()], DateTime.UtcNow);
-        var alone = () => ChatThread.Create(ChatThreadId.New(), FamilyId.New(), "Mine", "Private", member, [member], DateTime.UtcNow);
-
-        notices.Should().Throw<ArgumentException>();
-        alone.Should().Throw<ArgumentException>();
-    }
-
-    [Fact]
-    public void A_notice_is_an_assistant_message_that_names_its_agent_and_answers_nothing()
+    public void A_notice_names_its_agent()
     {
         var thread = ChatThreadId.New();
 
         var message = ChatMessage.PostNotice(ChatMessageId.New(), thread.Value, FamilyId.New(), " Owl ", "  The dentist moved to Monday.  ", DateTime.UtcNow);
 
-        message.AuthorType.Should().Be("Assistant");
-        message.AuthorMemberId.Should().BeNull();
-        message.ReplyToMessageId.Should().BeNull();
         message.AgentName.Should().Be("Owl");
         message.Text.Should().Be("The dentist moved to Monday.");
         message.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<ChatMessagePosted>();

@@ -26,11 +26,12 @@ internal static class ReadChildResult
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict)
-            .Produces(StatusCodes.Status422UnprocessableEntity);
+            .Produces(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status429TooManyRequests);
 
     internal sealed record Query(AgentPrincipal Principal, string Key) : IQuery<CallResult<ChildResultResponse>>;
 
-    internal sealed class Handler(WorkQueue queue, AgentDocumentEvidence evidence) : IQueryHandler<Query, CallResult<ChildResultResponse>>
+    internal sealed class Handler(WorkQueue queue, AgentDocumentEvidence evidence, TelegramPlanning? telegram = null) : IQueryHandler<Query, CallResult<ChildResultResponse>>
     {
         public async Task<CallResult<ChildResultResponse>> Handle(Query query, CancellationToken cancellationToken)
         {
@@ -40,17 +41,23 @@ internal static class ReadChildResult
 
             // The request must still be live when the part is read: a cancelled request shows no part, finished or not.
             var rootId = new WorkItemId(principal.RootId);
-            if (await queue.GetAsync(rootId, cancellationToken) is not { CancelledAt: null, Status: WorkStatus.Queued or WorkStatus.Claimed })
+            if (await queue.GetAsync(rootId, cancellationToken) is not { CancelledAt: null, Status: WorkStatus.Queued or WorkStatus.Claimed } root)
                 return CallResult<ChildResultResponse>.Failed(CallStatus.Conflict);
+
+            if (principal.Kind == TelegramPlanningWork.Kind && (telegram is null || !telegram.TrySpend(root.Payload)))
+                return CallResult<ChildResultResponse>.Failed(CallStatus.Exhausted);
 
             var parts = await queue.ContributionsAsync(principal.RootId, cancellationToken);
             if (parts.FirstOrDefault(p => string.Equals(p.Key, query.Key, StringComparison.Ordinal)) is not { } part)
                 return CallResult<ChildResultResponse>.Failed(CallStatus.Unprocessable);
 
-            var answer = part.Status == ContributionStatuses.Completed ? AgentRequestPayload.AnswerOf(part.Outcome) : null;
+            var answer = part.Status != ContributionStatuses.Completed ? null
+                : principal.Kind == TelegramPlanningWork.Kind && telegram is not null
+                    ? await telegram.ChildAnswerAsync(part.ChildId, cancellationToken)
+                    : AgentRequestPayload.AnswerOf(part.Outcome);
             if (answer is not null &&
-                (await queue.GetAsync(rootId, cancellationToken) is not { CancelledAt: null, Status: WorkStatus.Queued or WorkStatus.Claimed } root
-                    || !await evidence.IsCurrentAsync(root, principal.MemberId, cancellationToken)))
+                (await queue.GetAsync(rootId, cancellationToken) is not { CancelledAt: null, Status: WorkStatus.Queued or WorkStatus.Claimed } current
+                    || !await evidence.IsCurrentAsync(current, principal.MemberId, cancellationToken)))
                 return CallResult<ChildResultResponse>.Failed(CallStatus.Conflict);
             return CallResult<ChildResultResponse>.Ok(new ChildResultResponse(part.Key, part.Agent, part.Part, part.Status, answer));
         }

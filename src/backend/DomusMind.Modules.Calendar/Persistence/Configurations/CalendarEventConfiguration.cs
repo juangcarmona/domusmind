@@ -54,6 +54,12 @@ internal sealed class CalendarEventConfiguration : IEntityTypeConfiguration<Doma
             .HasColumnName("created_at_utc")
             .IsRequired();
 
+        builder.Property(e => e.CreatedByMemberId)
+            .HasConversion(
+                id => id.HasValue ? id.Value.Value : (Guid?)null,
+                value => value.HasValue ? MemberId.From(value.Value) : (MemberId?)null)
+            .HasColumnName("created_by_member_id");
+
         // EventTime stored as five columns: kind + date + time + end_date + end_time
         builder.OwnsOne(e => e.Time, time =>
         {
@@ -125,6 +131,17 @@ internal sealed class CalendarEventConfiguration : IEntityTypeConfiguration<Doma
             .IsRequired();
 
         builder.Ignore(e => e.ReminderOffsets);
+
+        builder.Property<List<int>>("_ownTimeReminders")
+            .HasField("_ownTimeReminders")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .HasConversion(reminderConverter, reminderComparer)
+            .HasColumnName("own_time_reminders")
+            .HasColumnType("text")
+            .HasDefaultValueSql("'[]'")
+            .IsRequired();
+
+        builder.Ignore(e => e.OwnTimeReminders);
 
         builder.Property(e => e.AreaId)
             .HasConversion(

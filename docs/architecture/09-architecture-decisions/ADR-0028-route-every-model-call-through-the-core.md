@@ -38,4 +38,4 @@ The product allows a hosted model only when a manager selected that provider, an
 
 - [ADR-0017](ADR-0017-platform-containers.md), [ADR-0022](ADR-0022-agents-pull-work-and-use-typed-core-tools.md)
 
-<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->
+<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:732471187fb2691f6b833e9a2c89b3be238bf6cfa134b28c2d3e9337bdf06fa6" -->

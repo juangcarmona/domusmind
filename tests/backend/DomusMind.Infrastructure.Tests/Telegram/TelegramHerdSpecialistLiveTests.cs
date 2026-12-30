@@ -94,7 +94,6 @@ public sealed class TelegramHerdSpecialistLiveTests
         Assert.DoesNotContain("Videollamada remota desde casa", reply.Text);
         Assert.DoesNotContain("SENTINEL", reply.Text);
         Assert.Equal(TelegramDatabaseFixture.ChatId, reply.ChatId);
-        Assert.Equal(0, f.Assistant.Calls);
         Assert.Equal(1, captured.Calls);
         var provenance = Assert.IsType<HerdFamilySynthesisResult>(captured.Result);
         await using var db = f.Open();
@@ -110,11 +109,10 @@ public sealed class TelegramHerdSpecialistLiveTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task RevokingTheHerdGrantAfterProductionStopsTheSpecialistReceipt()
+    public async Task RevokingTheHerdGrantAfterProductionStopsALegacySpecialistReceipt()
     {
-        var herd = new RecordedSelection();
         await using var f = await TelegramDatabaseFixture.CreateAsync(
-            configure: services => services.AddSingleton<IHerdFamilySynthesisClient>(herd));
+            configure: services => services.AddSingleton<IHerdFamilySynthesisClient>(new DisabledSpecialist()));
         var h = await TelegramAnswerHarness.CreateAsync(f);
         var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
         await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
@@ -122,25 +120,38 @@ public sealed class TelegramHerdSpecialistLiveTests
             new(["Agenda"], true, [], "Europe/Madrid", 1, false,
                 settings.Disclosures.Revision, true, settings.Disclosures.HerdDisclosureRevision)));
 
-        var id = await h.Mention("@fixture_bot Shepherd, ¿Qué hay en la Agenda de hoy?");
+        var id = await h.Mention("/today@fixture_bot");
         Assert.True(await h.Produce(id));
+        // Recreate a result already in the outbox when the old specialist route was retired.
+        var specialistId = Guid.NewGuid();
+        await using (var seed = f.Open())
+        {
+            var pending = await seed.Set<TelegramExecutionRecord>().SingleAsync(row => row.Id == id);
+            var bodies = f.Services.GetRequiredService<DomusMind.Application.Abstractions.Integrations.Telegram.ITelegramTransientBodies>();
+            pending.SpecialistExecutionId = specialistId;
+            pending.SpecialistSource = "DomusMind";
+            pending.SpecialistModel = "synthetic-model";
+            bodies.Forget(id, "result");
+            pending.ResultCiphertext = bodies.Protect(id, "result", JsonSerializer.Serialize(
+                new TelegramProducedAnswer(["Synthetic specialist answer"], "Herd · Shepherd")), pending.BodyExpiresAtUtc);
+            await seed.SaveChangesAsync();
+        }
+
         await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
         await h.Deliver(id);
         Assert.Empty(f.Messages.Sent);
         await using var db = f.Open();
         var result = await db.Set<TelegramExecutionRecord>().SingleAsync(row => row.Id == id);
         Assert.Equal("Cancelled", result.State);
-        Assert.Equal(herd.ExecutionId, result.SpecialistExecutionId);
+        Assert.Equal(specialistId, result.SpecialistExecutionId);
         Assert.Equal("DomusMind", result.SpecialistSource);
         Assert.Null(result.ResultCiphertext);
     }
 
-    private sealed class RecordedSelection : IHerdFamilySynthesisClient
+    private sealed class DisabledSpecialist : IHerdFamilySynthesisClient
     {
-        public Guid ExecutionId { get; } = Guid.NewGuid();
         public Task<HerdFamilySynthesisResult?> SynthesizeAsync(HerdFamilySynthesisInput input, CancellationToken ct) =>
-            Task.FromResult<HerdFamilySynthesisResult?>(new("herd-family/1", Guid.NewGuid(), "Herd · Shepherd",
-                "DomusMind", "ok", ExecutionId.ToString("N"), "synthetic-model", "Cita compartida"));
+            throw new InvalidOperationException("The legacy outbox test must not call Herd.");
     }
 
     private sealed class ObservedHerd(IHerdFamilySynthesisClient actual) : IHerdFamilySynthesisClient

@@ -7,4 +7,6 @@ public sealed record UpdateFamilySettingsResponse(
     string? FirstDayOfWeek,
     string? DateFormatPreference,
     string? TimeZoneId = null,
-    string? IconPng = null);
+    string? IconPng = null,
+    string? QuietHoursStart = null,
+    string? QuietHoursEnd = null);

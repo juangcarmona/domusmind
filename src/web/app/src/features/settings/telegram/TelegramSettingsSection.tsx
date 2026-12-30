@@ -5,6 +5,7 @@ import { TelegramConnection } from "./TelegramConnection";
 import { TelegramIdentity } from "./TelegramIdentity";
 import { TelegramAudience } from "./TelegramAudience";
 import { TelegramReadGrant } from "./TelegramReadGrant";
+import { TelegramAssistantConsent } from "./TelegramAssistantConsent";
 import { TelegramSharedAgenda } from "./TelegramSharedAgenda";
 import { TelegramShoppingConsent } from "./TelegramShoppingConsent";
 import { TelegramDocumentAnswers } from "./TelegramDocumentAnswers";
@@ -28,6 +29,9 @@ function HouseholdTelegram({ familyId }: { familyId: string }) {
           key={`${data.sharedAgenda.timeZone}:${data.integration.pairing?.generation}:${data.sharedAgenda.grantId}:${data.sharedAgenda.grantRevision}:${data.sharedAgenda.jobRevision}:${data.sharedAgenda.legacyPublication?.id}:${data.sharedAgenda.legacyPublication?.revision}:${data.sharedAgenda.legacyTransitionBlock}`}
           data={data} run={run}
         />
+      )}
+      {data.integration.canManage && (
+        <TelegramAssistantConsent key={`${data.sharedAgenda.grantId}-${data.sharedAgenda.grantRevision}`} data={data} run={run} />
       )}
       {data.integration.canManage && data.integration.pairing && data.integration.shoppingAction && (
         <TelegramShoppingConsent

@@ -23,21 +23,10 @@ internal sealed partial class HomeAssistantReadTransport : IHomeAreaPreviewAdapt
         timeout.CancelAfter(RequestTimeout);
         try
         {
-            if (!TryConnection(connectionId, out var endpoint, out var tokenFile)
-                || await ReadTokenAsync(tokenFile, timeout.Token) is not { } token)
-                throw AreasUnavailable();
-
             using var client = clients.CreateClient(ClientName);
             using var socket = new ClientWebSocket();
             using var suppression = SuppressInstrumentationScope.Begin();
-            var websocket = new UriBuilder(endpoint) { Scheme = "wss", Path = "/api/websocket" }.Uri;
-            await socket.ConnectAsync(websocket, client, timeout.Token);
-
-            if (ReadString(await ReadAreaMessageAsync(socket, timeout.Token), "type") != "auth_required")
-                throw AreasUnavailable();
-            await SendAreaMessageAsync(socket, new { type = "auth", access_token = token }, timeout.Token);
-            if (ReadString(await ReadAreaMessageAsync(socket, timeout.Token), "type") != "auth_ok")
-                throw AreasUnavailable();
+            await ConnectWebSocketAsync(connectionId, socket, client, timeout.Token);
 
             var areas = await ReadRegistryAsync(socket, 1, "config/area_registry/list", timeout.Token);
             var devices = await ReadRegistryAsync(socket, 2, "config/device_registry/list", timeout.Token);
@@ -55,11 +44,26 @@ internal sealed partial class HomeAssistantReadTransport : IHomeAreaPreviewAdapt
         }
     }
 
-    private static Task SendAreaMessageAsync(WebSocket socket, object message, CancellationToken cancellationToken) =>
+    private async Task ConnectWebSocketAsync(Guid connectionId, ClientWebSocket socket, HttpClient client, CancellationToken ct)
+    {
+        if (!TryConnection(connectionId, out var endpoint, out var tokenFile) ||
+            await ReadTokenAsync(tokenFile, ct) is not { } token)
+            throw AreasUnavailable();
+
+        var websocket = new UriBuilder(endpoint) { Scheme = "wss", Path = "/api/websocket" }.Uri;
+        await socket.ConnectAsync(websocket, client, ct);
+        if (ReadString(await ReadWebSocketMessageAsync(socket, ct), "type") != "auth_required")
+            throw AreasUnavailable();
+        await SendWebSocketMessageAsync(socket, new { type = "auth", access_token = token }, ct);
+        if (ReadString(await ReadWebSocketMessageAsync(socket, ct), "type") != "auth_ok")
+            throw AreasUnavailable();
+    }
+
+    private static Task SendWebSocketMessageAsync(WebSocket socket, object message, CancellationToken cancellationToken) =>
         socket.SendAsync(new ArraySegment<byte>(JsonSerializer.SerializeToUtf8Bytes(message)),
             WebSocketMessageType.Text, true, cancellationToken);
 
-    private static async Task<JsonElement> ReadAreaMessageAsync(WebSocket socket, CancellationToken cancellationToken)
+    private static async Task<JsonElement> ReadWebSocketMessageAsync(WebSocket socket, CancellationToken cancellationToken)
     {
         var buffer = new byte[8192];
         using var message = new MemoryStream();
@@ -81,17 +85,23 @@ internal sealed partial class HomeAssistantReadTransport : IHomeAreaPreviewAdapt
 
     private static async Task<JsonElement> ReadRegistryAsync(WebSocket socket, int id, string type, CancellationToken cancellationToken)
     {
-        await SendAreaMessageAsync(socket, new { id, type }, cancellationToken);
-        var reply = await ReadAreaMessageAsync(socket, cancellationToken);
+        var entries = await ReadWebSocketResultAsync(socket, id, type, cancellationToken);
+        if (entries.ValueKind != JsonValueKind.Array || entries.GetArrayLength() > MaxCatalogueEntities)
+            throw AreasUnavailable();
+        return entries;
+    }
+
+    private static async Task<JsonElement> ReadWebSocketResultAsync(WebSocket socket, int id, string type, CancellationToken ct)
+    {
+        await SendWebSocketMessageAsync(socket, new { id, type }, ct);
+        var reply = await ReadWebSocketMessageAsync(socket, ct);
         if (ReadString(reply, "type") != "result" ||
             !reply.TryGetProperty("id", out var messageId) || messageId.ValueKind != JsonValueKind.Number ||
             !messageId.TryGetInt32(out var actualId) || actualId != id ||
             !reply.TryGetProperty("success", out var success) || success.ValueKind != JsonValueKind.True ||
-            !reply.TryGetProperty("result", out var entries) || entries.ValueKind != JsonValueKind.Array ||
-            entries.GetArrayLength() > MaxCatalogueEntities)
+            !reply.TryGetProperty("result", out var result))
             throw AreasUnavailable();
-
-        return entries;
+        return result;
     }
 
     internal static IReadOnlyDictionary<string, HomeAreaRegistryEntry> ReadAreaAssignments(

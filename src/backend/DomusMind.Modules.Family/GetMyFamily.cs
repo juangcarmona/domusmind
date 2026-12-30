@@ -77,7 +77,9 @@ internal static class GetMyFamily
                 family.FirstDayOfWeek,
                 family.DateFormatPreference,
                 family.TimeZoneId,
-                family.IconPng);
+                family.IconPng,
+                family.QuietHoursStart.ToString("HH:mm"),
+                family.QuietHoursEnd.ToString("HH:mm"));
         }
     }
 }

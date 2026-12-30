@@ -1,6 +1,4 @@
-using DomusMind.Domain.Chats;
-using DomusMind.Domain.Chats.ValueObjects;
-using DomusMind.Modules.Chats.Persistence;
+using DomusMind.Infrastructure.Persistence;
 using DomusMind.Tests.HouseholdAssets;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -11,128 +9,59 @@ namespace DomusMind.Infrastructure.Tests.Chats;
 
 public sealed class ChatsMigrationPostgreSqlTests
 {
-    private static readonly string[] Tables = ["chat_threads", "chat_thread_participants", "chat_messages", "assistant_provider_routes"];
-
     [AssetPostgreSqlFact]
-    public async Task Up_and_Down_move_the_tables_between_schemas_and_keep_every_row()
+    public async Task Removing_the_shared_chats_keeps_only_the_notices()
     {
-        var fixture = new AssetPostgreSqlFixture();
-        await fixture.InitializeAsync();
-        try
-        {
-            await using var core = fixture.CreateContext();
-            await using var chats = fixture.CreateChatsContext();
-            var thread = ChatThread.Create(ChatThreadId.New(), fixture.FamilyId, "Synthetic planning", "Household",
-                fixture.MemberId.Value, [fixture.MemberId.Value, fixture.ForeignMemberId.Value], DateTime.UtcNow);
-            var question = ChatMessage.PostMember(ChatMessageId.New(), thread.Id.Value, fixture.FamilyId,
-                fixture.MemberId.Value, "@dm what is planned?", DateTime.UtcNow);
-            var answer = ChatMessage.PostAssistant(ChatMessageId.New(), thread.Id.Value, fixture.FamilyId,
-                "Nothing yet.", question.Id.Value, DateTime.UtcNow, "Synthetic provider", "Local");
-            chats.Threads.Add(thread);
-            chats.Messages.AddRange(question, answer);
-            chats.AssistantProviderRoutes.Add(new AssistantProviderRouteRecord
-                { FamilyId = fixture.FamilyId.Value, TargetsJson = "[]", UpdatedAtUtc = DateTime.UtcNow });
-            await chats.SaveChangesAsync();
-            var before = await Snapshot(core, "chats");
-            Assert.Equal(new[] { 1, 2, 2, 1 }, before.Select(x => x.Count));
+        await using var fixture = await StartAsync();
+        await using var core = fixture.Value.CreateContext();
+        await using var chats = fixture.Value.CreateChatsContext();
+        var migrator = chats.GetService<IMigrator>();
+        var removal = Assert.Single(chats.Database.GetMigrations(), name => name.EndsWith("_RemoveSharedChats"));
+        await migrator.MigrateAsync(chats.Database.GetMigrations().TakeWhile(name => name != removal).Last());
+        await core.Database.ExecuteSqlRawAsync("""
+            INSERT INTO chats.chat_threads (id, family_id, title, kind, created_by_member_id, created_at_utc) VALUES
+                ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000f1', 'Family', 'Household', '00000000-0000-0000-0000-0000000000a1', now()),
+                ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000f1', 'Notices', 'Notices', '00000000-0000-0000-0000-0000000000a1', now());
+            INSERT INTO chats.chat_thread_participants (chat_thread_id, member_id) VALUES
+                ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1'),
+                ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a2'),
+                ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1');
+            INSERT INTO chats.chat_messages (id, chat_thread_id, family_id, author_member_id, author_type, text, fallback_occurred, created_at_utc, agent_name) VALUES
+                ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', 'Member', 'Earlier shared text', false, now(), NULL),
+                ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000f1', NULL, 'Assistant', 'Current notice', false, now(), 'Owl');
+            """);
 
-            var migrator = chats.GetService<IMigrator>();
-            await migrator.MigrateAsync("0");
-            Assert.Equal(before, await Snapshot(core, "public"));
-            Assert.Equal(0, await core.Database.SqlQueryRaw<int>(
-                "SELECT count(*)::integer AS \"Value\" FROM information_schema.tables WHERE table_schema = 'chats' AND table_name = ANY({0})", (object)Tables).SingleAsync());
+        await migrator.MigrateAsync();
 
-            await migrator.MigrateAsync();
-            Assert.Equal(before, await Snapshot(core, "chats"));
-            var reloaded = await chats.Threads.AsNoTracking().Include(x => x.Participants).SingleAsync(x => x.Id == thread.Id);
-            Assert.Equal(2, reloaded.Participants.Count);
-            Assert.Equal(answer.Id.Value, (await chats.Messages.AsNoTracking().SingleAsync(x => x.ReplyToMessageId == question.Id.Value)).Id.Value);
-        }
-        finally
-        {
-            await fixture.DisposeAsync();
-        }
+        var thread = Assert.Single(await chats.Threads.AsNoTracking().Include(item => item.Participants).ToListAsync());
+        Assert.Equal("Notices", thread.Kind);
+        Assert.Single(thread.Participants);
+        var notice = Assert.Single(await chats.Messages.AsNoTracking().ToListAsync());
+        Assert.Equal(("Owl", "Current notice"), (notice.AgentName, notice.Text));
+        Assert.Equal(1, await CountAsync(core, "SELECT count(*)::integer AS \"Value\" FROM chats.chat_thread_participants"));
+        Assert.Equal(0, await CountAsync(core, "SELECT count(*)::integer AS \"Value\" FROM information_schema.tables WHERE table_name = 'assistant_provider_routes'"));
     }
 
     [AssetPostgreSqlFact]
     public async Task No_foreign_key_crosses_the_module_boundary()
     {
-        var fixture = new AssetPostgreSqlFixture();
-        await fixture.InitializeAsync();
-        try
-        {
-            await using var core = fixture.CreateContext();
-            Assert.Equal(0, await core.Database.SqlQueryRaw<int>(
-                "SELECT count(*)::integer AS \"Value\" FROM pg_constraint c " +
-                "WHERE c.contype = 'f' AND ((c.conrelid::regclass::text LIKE 'chats.%') <> (c.confrelid::regclass::text LIKE 'chats.%'))").SingleAsync());
-        }
-        finally
-        {
-            await fixture.DisposeAsync();
-        }
+        await using var fixture = await StartAsync();
+        await using var core = fixture.Value.CreateContext();
+        Assert.Equal(0, await CountAsync(core, "SELECT count(*)::integer AS \"Value\" FROM pg_constraint c " +
+            "WHERE c.contype = 'f' AND ((c.conrelid::regclass::text LIKE 'chats.%') <> (c.confrelid::regclass::text LIKE 'chats.%'))"));
     }
 
-    [AssetPostgreSqlFact]
-    public async Task The_core_migration_does_not_drop_the_moved_tables()
+    private static Task<int> CountAsync(DomusMindDbContext core, string sql) => core.Database.SqlQueryRaw<int>(sql).SingleAsync();
+
+    private static async Task<Started> StartAsync()
     {
         var fixture = new AssetPostgreSqlFixture();
         await fixture.InitializeAsync();
-        try
-        {
-            await using var core = fixture.CreateContext();
-            await using var chats = fixture.CreateChatsContext();
-            chats.AssistantProviderRoutes.Add(new AssistantProviderRouteRecord
-                { FamilyId = fixture.FamilyId.Value, TargetsJson = "[]", UpdatedAtUtc = DateTime.UtcNow });
-            await chats.SaveChangesAsync();
-            var migrator = core.GetService<IMigrator>();
-            var move = Assert.Single(core.Database.GetMigrations(), name => name.EndsWith("_MoveChatsToModule"));
-            var previous = core.Database.GetMigrations().TakeWhile(name => name != move).Last();
-            await chats.GetService<IMigrator>().MigrateAsync("0");
-            Assert.Equal(1, await Count(core, "public.assistant_provider_routes"));
-            await migrator.MigrateAsync(previous);
-            Assert.Equal(1, await Count(core, "public.assistant_provider_routes"));
-            await migrator.MigrateAsync(move);
-            Assert.Equal(1, await Count(core, "public.assistant_provider_routes"));
-            await chats.GetService<IMigrator>().MigrateAsync();
-            Assert.Equal(1, await Count(core, "chats.assistant_provider_routes"));
-        }
-        finally
-        {
-            await fixture.DisposeAsync();
-        }
+        return new(fixture);
     }
 
-    private static Task<int> Count(DomusMind.Infrastructure.Persistence.DomusMindDbContext core, string table) => table switch
+    private sealed record Started(AssetPostgreSqlFixture Value) : IAsyncDisposable
     {
-        "public.assistant_provider_routes" => core.Database.SqlQueryRaw<int>(
-            "SELECT count(*)::integer AS \"Value\" FROM public.assistant_provider_routes").SingleAsync(),
-        "chats.assistant_provider_routes" => core.Database.SqlQueryRaw<int>(
-            "SELECT count(*)::integer AS \"Value\" FROM chats.assistant_provider_routes").SingleAsync(),
-        _ => throw new ArgumentOutOfRangeException(nameof(table)),
-    };
-
-    private const string Threads = "concat_ws('|', id, family_id, title, kind, created_by_member_id, created_at_utc) AS \"Value\"";
-    private const string Participants = "concat_ws('|', chat_thread_id, member_id) AS \"Value\"";
-    private const string Messages = "concat_ws('|', id, chat_thread_id, family_id, author_member_id, author_type, text, reply_to_message_id, provider_name, provider_hosting, fallback_occurred, created_at_utc) AS \"Value\"";
-    private const string Routes = "concat_ws('|', family_id, targets_json, updated_at_utc) AS \"Value\"";
-
-    private static async Task<List<List<string>>> Snapshot(DomusMind.Infrastructure.Persistence.DomusMindDbContext core, string schema)
-    {
-        var db = core.Database;
-        return schema == "public"
-            ?
-            [
-                await db.SqlQueryRaw<string>("SELECT " + Threads + " FROM public.chat_threads ORDER BY id").ToListAsync(),
-                await db.SqlQueryRaw<string>("SELECT " + Participants + " FROM public.chat_thread_participants ORDER BY chat_thread_id, member_id").ToListAsync(),
-                await db.SqlQueryRaw<string>("SELECT " + Messages + " FROM public.chat_messages ORDER BY id").ToListAsync(),
-                await db.SqlQueryRaw<string>("SELECT " + Routes + " FROM public.assistant_provider_routes ORDER BY family_id").ToListAsync(),
-            ]
-            :
-            [
-                await db.SqlQueryRaw<string>("SELECT " + Threads + " FROM chats.chat_threads ORDER BY id").ToListAsync(),
-                await db.SqlQueryRaw<string>("SELECT " + Participants + " FROM chats.chat_thread_participants ORDER BY chat_thread_id, member_id").ToListAsync(),
-                await db.SqlQueryRaw<string>("SELECT " + Messages + " FROM chats.chat_messages ORDER BY id").ToListAsync(),
-                await db.SqlQueryRaw<string>("SELECT " + Routes + " FROM chats.assistant_provider_routes ORDER BY family_id").ToListAsync(),
-            ];
+        public async ValueTask DisposeAsync() => await Value.DisposeAsync();
     }
 }

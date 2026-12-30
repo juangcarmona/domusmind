@@ -12,9 +12,8 @@ verification:
   - scenario-ref: SB-CALENDAR-PRIVACY-BACKFILL
   - scenario-ref: SB-CALENDAR-REFRESH-STALE
   - scenario-ref: SB-CALENDAR-REFRESH-SKIP-FRESH
-  - scenario-ref: SB-CALENDAR-CATCH-UP-ON-AGENDA-OPEN
-  - scenario: "One connection's background refresh fails; every other stale connection is still refreshed in the same pass (observed: calendar spec, Background Feed Refresh)."
-  - scenario: "A member signs in while one of their connections is stale; a catch-up sync is triggered for it (observed: calendar spec, Background Feed Refresh)."
+  - scenario-ref: SB-CALENDAR-REFRESH-FAILURE-ISOLATED
+  - scenario-ref: SB-CALENDAR-NEW-ENTRIES-KEEP-ARRIVING
 uses-terms:
   - TERM-EXTERNAL-CALENDAR-CONNECTION
   - TERM-EXTERNAL-CALENDAR-SYNC
@@ -27,11 +26,11 @@ provenance:
 
 ## Requirement
 
-The product MUST automatically refresh stale external calendar connections in the background, on each connection's own refresh interval with a 60-minute default (decided: Q-0047), and MUST also trigger a catch-up sync when a member signs in or opens their Member-scope Agenda with a stale connection. A connection MUST never sync concurrently with itself, one connection's failure MUST NOT prevent others from refreshing, and refresh MUST NOT create plans (observed: calendar spec).
+The product MUST automatically refresh stale external calendar connections in the background, on each connection's own refresh interval with a 60-minute default (decided: Q-0047). The loaded window MUST move with the days, so that new entries within the horizon keep arriving. A connection MUST never sync concurrently with itself, one connection's failure MUST NOT prevent others from refreshing, and refresh MUST NOT create plans (observed: calendar spec).
 
 A selected calendar with eligible entries missing provider privacy metadata MUST be eligible for a bounded recovery load even when the ordinary connection sync is fresh; scheduled retries MUST follow its existing refresh interval and MUST NOT silently enable disabled refresh. Existing entries and sharing choices remain retained until successful reconciliation.
 
-Undecided (Q-0047): the allowed interval values and the staleness threshold that triggers catch-up are decided later.
+Undecided (Q-0047): the allowed interval values are decided later.
 
 ## Rationale
 

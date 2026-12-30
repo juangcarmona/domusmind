@@ -29,6 +29,6 @@ None. `openspec/specs/telegram/spec.md` already defines the accepted behavior, i
 Documentation and planning only. No runtime, credentials, bot settings, grants, schedules, deployment or household records change. The target uses existing `Application`, `Infrastructure`, `Contracts`, `Api`, PostgreSQL and the internal mediator. Later children implement and qualify it; this PR does not attest live Telegram, Herd or provider interoperability.
 
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:bc757f6fdf8ffe5ba15a383e654c3740511dd4485b5640fffbf61c9d244fb1e1" -->
 <!-- pdac-drift ids="FR-TELEGRAM-REPLY, FR-TELEGRAM-PUBLICATION" summary="This delivered change follows the earlier Telegram contract; CHG-PLATFORM-CONSOLIDATION and CHG-PLATFORM-AGENTS-AND-OPERATIONS changed it, and the drift markers in openspec/specs/telegram/spec.md list the differences" -->

@@ -17,6 +17,8 @@ internal sealed class HomeActionRecordConfiguration : IEntityTypeConfiguration<H
         builder.Property(x => x.Description).HasMaxLength(400).IsRequired();
         builder.Property(x => x.State).HasMaxLength(20).IsRequired();
         builder.Property(x => x.ReportedValue).HasMaxLength(255);
+        builder.Property(x => x.Batch).HasColumnType("jsonb");
+        builder.Property(x => x.BatchOutcome).HasColumnType("jsonb");
         // The revision is the single-use claim: a second claimer of the same revision fails to save.
         builder.Property(x => x.Revision).IsConcurrencyToken();
         builder.HasIndex(x => x.Code).IsUnique();

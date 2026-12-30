@@ -1,3 +1,4 @@
+using DomusMind.Contracts.Chats.Telegram;
 using System.Net;
 using System.Net.Http.Json;
 using DomusMind.Contracts.Family;
@@ -52,6 +53,9 @@ internal sealed class AccessCases(Household home, Household neighbours)
         .. PlanChanges("another household", neighbours.Manager),
         new("POST /api/events", "a child, for a parent", async () =>
             Unrefused(await home.Child.Client.PostAsJsonAsync("/api/events", home.PlanFor(home.Adult.MemberId)))),
+        // BR-CALENDAR-SUBSCRIPTION-ACCESS
+        RevokesSubscription("another adult", home.Manager),
+        RevokesSubscription("another household", neighbours.Manager),
         // BR-FAMILY-MANAGERS-ADMINISTER
         .. Administration("an adult who is no manager", home.Adult),
         .. Administration("a child", home.Child),
@@ -66,6 +70,16 @@ internal sealed class AccessCases(Household home, Household neighbours)
                 new AddEventParticipantRequest(neighbours.Adult.MemberId)), invalidInput: true);
         }),
     ];
+
+    private AccessCase RevokesSubscription(string caller, Person actor) => new("DELETE /api/calendar/subscriptions/{subscriptionId:guid}", caller, async () =>
+        Unrefused(await actor.Client.DeleteAsync($"/api/calendar/subscriptions/{await SubscriptionAsync()}")));
+
+    private async Task<Guid> SubscriptionAsync()
+    {
+        using var created = await home.Adult.Client.PostAsJsonAsync("/api/calendar/subscriptions", new CreateCalendarSubscriptionRequest(home.Id, "Phone", null));
+        created.EnsureSuccessStatusCode();
+        return (await created.Content.ReadFromJsonAsync<CreateCalendarSubscriptionResponse>())!.Id;
+    }
 
     /// <summary>A refusal says no. A conflict, an error or any other answer means the caller got past the access check.</summary>
     internal static bool IsRefusal(HttpResponseMessage response, bool invalidInput = false) =>
@@ -146,6 +160,8 @@ internal sealed class AccessCases(Household home, Household neighbours)
                 Changes("POST /api/events", "an adult, for the family", () =>
                     home.Adult.Client.PostAsJsonAsync("/api/events", home.PlanFor(home.Manager.MemberId, home.Child.MemberId))),
                 Changes("POST /api/events", "a child, for themselves", () => home.Child.Client.PostAsJsonAsync("/api/events", home.PlanFor(home.Child.MemberId))),
+                Changes("DELETE /api/calendar/subscriptions/{subscriptionId:guid}", "the owner", async () =>
+                    await home.Adult.Client.DeleteAsync($"/api/calendar/subscriptions/{await SubscriptionAsync()}")),
                 Changes($"POST {Event}/cancel", "an adult, on another's Plan", async () =>
                     await home.Adult.Client.PostAsync($"/api/events/{await home.PlanAsync(home.Manager, home.Manager.MemberId)}/cancel", null)),
             ];
@@ -217,6 +233,9 @@ internal sealed class AccessCases(Household home, Household neighbours)
             client.PostAsJsonAsync($"{person}/link-account", new LinkMemberAccountRequest("other", "Synthetic-1")));
         foreach (var action in new[] { "disable-access", "enable-access", "regenerate-password" })
             yield return Call($"POST {Members}/{action}", client => client.PostAsync($"{person}/{action}", null));
+        yield return Call("PUT /api/families/{familyId:guid}/telegram/shared-agenda/assistant", client =>
+            client.PutAsJsonAsync($"/api/families/{home.Id}/telegram/shared-agenda/assistant",
+                new AllowTelegramAssistantRequest(Guid.NewGuid(), 1, "synthetic", true)));
         yield return Call("PUT /api/families/{familyId:guid}/settings", client =>
             client.PutAsJsonAsync($"/api/families/{home.Id}/settings", new UpdateFamilySettingsRequest("Other", "en", null, null)));
     }
@@ -262,6 +281,12 @@ internal sealed class AccessCases(Household home, Household neighbours)
             var plan = await home.PlanAsync(home.Manager, home.Manager.MemberId);
             (await home.Manager.Client.PostAsJsonAsync($"/api/events/{plan}/reminders", new AddReminderRequest(30))).EnsureSuccessStatusCode();
             return Unrefused(await actor.Client.DeleteAsync($"/api/events/{plan}/reminders/30"));
+        });
+        yield return new($"PUT {Event}/reminders/{{minutesBefore:int}}", caller, async () =>
+        {
+            var plan = await home.PlanAsync(home.Manager, home.Manager.MemberId);
+            (await home.Manager.Client.PostAsJsonAsync($"/api/events/{plan}/reminders", new AddReminderRequest(30))).EnsureSuccessStatusCode();
+            return Unrefused(await actor.Client.PutAsJsonAsync($"/api/events/{plan}/reminders/30", new SetReminderRequest(false)));
         });
     }
 }

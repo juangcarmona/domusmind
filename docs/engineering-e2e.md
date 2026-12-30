@@ -22,11 +22,11 @@ The [complete Structured Behaviour assessment](engineering-e2e-assessment.md) re
 
 | Journey | Product source | Browser evidence |
 | --- | --- | --- |
-| First-run setup, household creation, adding the manager and a member, then reaching today's household Agenda | [Start a household and reach a working Agenda](product/model/journeys/jrn-product-onboard-household.md); [Create a household](product/model/use-cases/uc-family-create-household.md); [Agenda Default Entry State](../openspec/specs/web-app/spec.md#requirement-agenda-default-entry-state) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
-| Navigate from Agenda to Lists with the shared shell retained | [App Shell and Navigation](../openspec/specs/web-app/spec.md#requirement-app-shell-and-navigation), scenario “User navigates from Agenda to Lists” | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
-| Create and update a household Plan on a phone and verify its Agenda projection | [What matters today?](product/model/journeys/jrn-product-what-matters-today.md); [Agenda](../openspec/specs/web-app/spec.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
+| First-run setup, household creation, adding the manager and a member, then reaching today's household Agenda | [Start a household and reach a working Agenda](product/model/journeys/jrn-product-onboard-household.md); [Create a household](product/model/use-cases/uc-family-create-household.md); [Where the Agenda opens](product/model/business-rules/br-agenda-default-entry-state.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
+| Navigate from Agenda to Lists with the shared shell retained | [Moving from the Agenda to Lists keeps the shell](product/model/behaviours/sb-web-navigate-agenda-to-lists.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
+| Create and update a household Plan on a phone and verify its Agenda projection | [What matters today?](product/model/journeys/jrn-product-what-matters-today.md); [See the household Agenda](product/model/use-cases/uc-agenda-view-household-agenda.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Assign a recipe to a meal slot, request the shared shopping list, and verify its ingredients and Agenda projection | [Plan the week](product/model/journeys/jrn-meals-plan-the-week.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
-| Retire the Inbox entry point, refuse legacy Inbox reads and writes, and save a dated Agenda note that persists after a reload | [Conversation access](product/model/business-rules/br-chat-member-access.md); [Calendar](product/model/domain/bounded-contexts/bc-calendar.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
+| Send an address that no longer exists to the Agenda, and save a dated Agenda note that persists after a reload | [Conversation access](product/model/business-rules/br-chat-member-access.md); [Calendar](product/model/domain/bounded-contexts/bc-calendar.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Reopen a private agent conversation and see the original request after reload | [Conversation access](product/model/business-rules/br-chat-member-access.md); [Ask an agent](product/model/use-cases/uc-chat-ask-assistant.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Capture a reusable list item, check and uncheck it, and observe a live item update across two browser sessions | [Reuse a list](product/model/journeys/jrn-lists-reuse-a-list.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 
@@ -45,10 +45,15 @@ The onboarding journey needs an empty database, so it is the first project of
 `meals.e2e.ts` covers Meals and Recipes, with their rules in `tests/backend/DomusMind.Api.Tests/MealPlanning/Behaviours`.
 `people.e2e.ts` covers the household and its people. Their rules, and the invitations and sessions of an installation behind an
 OIDC provider, are in `tests/backend/DomusMind.Api.Tests/Family/Behaviours`.
+`calendar.e2e.ts` covers Plans, dated notes, private calendar links and the Agenda. Their rules, and Outlook with a simulated account, are in
+`tests/backend/DomusMind.Api.Tests/Calendar/Behaviours`.
+`reminders.e2e.ts` covers setting the reminders of a Plan and the quiet hours of the household.
+`agenda.e2e.ts` covers the Agenda in each scope and mode, on a desktop and on a phone. `web-app.e2e.ts` covers the shell and Settings, and
+`calendar-connections.e2e.ts` the Outlook connections in Settings, with their calls simulated.
 
 The browser scenario completes onboarding and desktop navigation, exercises
 Plan creation and editing at 390px phone width, then covers dated Agenda
-notes, the retired Inbox entry point, private agent conversation history, meal planning and shared list reuse. It
+notes, private agent conversation history, meal planning and shared list reuse. It
 checks that the document does not overflow horizontally at phone width.
 
 The other specs in the job run against the web app with controlled API
@@ -58,6 +63,7 @@ responses, so they are not evidence of the composed system:
 | --- | --- |
 | `agent-skills` | Skill draft submission and independently checked proposals |
 | `archived-sections` | Agents, automations, private requests and child chat disclosure |
+| `remembered-home-references` | Review and undo a private boiler reference on desktop and phone |
 | `calendar-sharing` | Calendar sharing label and per-event override |
 | `document-synopsis` | Reading and editing a document description and seeing which pages lack searchable text |
 | `family-storage-settings` | Family storage visibility, household name and icon |

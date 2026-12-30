@@ -49,4 +49,8 @@ public sealed record ExternalCalendarEntryRecord(
     string? Location,
     string? OpenInProviderUrl,
     string? CalendarName,
-    string? ProviderLabel);
+    string? ProviderLabel)
+{
+    /// <summary>The title of an entry whose details its owner does not share.</summary>
+    public const string BusyTitle = "Busy";
+}

@@ -143,6 +143,7 @@ export function HourTimeline({ timedEntries, onItemClick, onSlotClick, isToday, 
               className={`ht-body${clickable ? " ht-body--clickable" : ""}`}
               onClick={clickable ? () => onSlotClick!(label) : undefined}
               role={clickable ? "button" : undefined}
+              aria-label={clickable ? label : undefined}
               tabIndex={clickable ? 0 : undefined}
               onKeyDown={
                 clickable

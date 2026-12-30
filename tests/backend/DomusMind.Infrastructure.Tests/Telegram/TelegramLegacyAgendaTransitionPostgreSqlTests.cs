@@ -101,11 +101,10 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         Assert.Equal("Revoked", (await Job(f, legacy)).State);
         await Tick(f, "2026-12-22T08:00:04Z");
         f.Messages.Result = new("Confirmed", "telegram_accepted", 7002);
-        var manual = await h.Mention("@fixture_bot ¿Qué hay hoy?");
+        var manual = await h.Mention("/today@fixture_bot");
         Assert.True(await h.Produce(manual));
         await h.Deliver(manual);
         Assert.Contains("DomusMind", f.Messages.Sent.Last().Text);
-        Assert.Equal(0, f.Assistant.Calls);
 
         await f.Send(await Request(f, publish: true, at: at, acknowledge: false));
         await Tick(f, $"2026-12-22T09:{minute:00}:00Z");

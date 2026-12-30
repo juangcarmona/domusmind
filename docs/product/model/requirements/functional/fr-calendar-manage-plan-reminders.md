@@ -14,6 +14,7 @@ verification:
   - scenario-ref: "SB-CALENDAR-REMOVE-REMINDER"
   - scenario-ref: "SB-CALENDAR-REMOVE-MISSING-REMINDER"
   - scenario-ref: "SB-CALENDAR-CHANGE-REMINDER-CANCELLED-PLAN"
+  - scenario-ref: "SB-CALENDAR-CHILD-READS-OTHER-PLANS"
 uses-terms:
   - "TERM-PLAN"
   - "TERM-REMINDER"

@@ -39,7 +39,7 @@ None recorded.
 
 ## Failure Conditions
 
-- The subscription URL is invalid, revoked, or expired: feed access is denied.
+- The subscription URL is invalid, revoked, or expired, or its owner has no access to the household: feed access is denied.
 
 ## Postconditions
 

@@ -42,10 +42,8 @@ public static class ListsModule
         services.AddScoped<ICommandHandler<SetItemContext.Command, SetItemContextResponse>, SetItemContext.Handler>();
         services.AddScoped<IDomainEventHandler<ShoppingListRequested>, CreateShoppingListFromMealPlan>();
         services.AddScoped<IDomainEventHandler<ResponsibilityDomainArchived>, ForgetArchivedArea>();
-        services.AddScoped<IAssistantListReader, AssistantListReader>();
         services.AddScoped<IListItemCountReader, ListItemCountReader>();
         services.AddScoped<IListPresenceReader, ListPresenceReader>();
-        services.AddScoped<IListProposalReader, ListProposalReader>();
         services.AddScoped<ISharedListCatalogReader, SharedListCatalogReader>();
         services.AddScoped<ITemporalListReader, TemporalListReader>();
         services.AddHouseholdListReads();

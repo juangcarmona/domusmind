@@ -19,7 +19,7 @@ public sealed class CancelEventCommandHandlerTests
     private static CancelEvent.Handler BuildHandler(
         CalendarDbContext db,
         StubCalendarAuthorizationService? auth = null)
-        => new(db, new StubCalendarEventLogWriter(), auth ?? new StubCalendarAuthorizationService());
+        => new(db, new StubCalendarEventLogWriter(), auth ?? new StubCalendarAuthorizationService(), StubCalendarHouseholdReader.Everyone);
 
     private static async Task<(CalendarDbContext Db, Domain.Calendar.CalendarEvent Evt)> BuildWithEventAsync()
     {

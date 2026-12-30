@@ -44,4 +44,4 @@ The dispatchers resolve a handler and call it directly. There is no pipeline, so
 - [ADR-0001](ADR-0001-use-an-internal-application-mediator.md), [ADR-0024](ADR-0024-enforce-architecture-with-analyzers-and-tests.md)
 - [Lighthouse .NET profile: composition and cross-cutting behaviour](../../profiles/dotnet/architecture.md)
 
-<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->
+<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:732471187fb2691f6b833e9a2c89b3be238bf6cfa134b28c2d3e9337bdf06fa6" -->

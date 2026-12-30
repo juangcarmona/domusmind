@@ -10,7 +10,6 @@ using DomusMind.Contracts.Family;
 using DomusMind.Contracts.Tasks;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.MealPlanning.Contracts;
-using DomusMind.Modules.Inbox.Contracts;
 using DomusMind.Domain.MealPlanning.Events;
 using Microsoft.Extensions.DependencyInjection;
 

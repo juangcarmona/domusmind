@@ -7,8 +7,9 @@ illustrates:
   - "UC-WEB-MANAGE-SETTINGS"
 when: "the person navigates to Settings"
 then:
-  - "the Profile section is displayed"
+  - "their profile is displayed, with who they are and their account"
   - "the calendar connections section is visible without further navigation"
+  - "no section of Settings repeats another surface"
 uses-terms:
   - "TERM-MEMBER-PROFILE"
   - "TERM-EXTERNAL-CALENDAR-CONNECTION"

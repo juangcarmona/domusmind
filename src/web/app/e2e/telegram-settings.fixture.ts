@@ -23,7 +23,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
   let documentAnswerWrites = 0;
   const setup: Setup = { botUsername: "fixture_bot", suggestedChatId: groupId, receiverConnected: true, botAdministrator: true, problem: null,
     resources: [{ id: planId, label: "Synthetic shared Plan", capabilities: ["Agenda"] }], resourcesTruncated: false };
-  const disclosures = { revision: "synthetic-current-disclosure", explanation: "Synthetic UI contract disclosure, not a live Telegram receipt.", providers: [], inboxCaptureUrl: "http://fixture.invalid/inbox" };
+  const disclosures = { revision: "synthetic-current-disclosure", explanation: "Synthetic UI contract disclosure, not a live Telegram receipt.", providers: [{ name: "Home model", hosting: "Local", model: "synthetic-model" }], inboxCaptureUrl: "http://fixture.invalid/inbox" };
   let grant: null | Record<string, unknown> = null;
   let jobs: Record<string, unknown>[] = [];
   let sharedWrites = 0;
@@ -31,7 +31,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     timeZone: "Europe/Madrid", grantId: null as string | null, grantRevision: null as number | null,
     consentCurrent: false, consentReason: null, jobId: null as string | null, jobRevision: null as number | null,
     atLocal: null as string | null, publishing: false, nextAtUtc: null as string | null,
-    lastState: null, lastReason: null, existingPublicationName: null,
+    lastState: null, lastReason: null, existingPublicationName: null, assistantAllowed: false,
   };
   let enables = 0, replacements = 0, failStatus = false, failActivation = false;
   let zoneWrites = 0;
@@ -114,6 +114,12 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
         consentCurrent: true, jobId: shared.jobId ?? randomUUID(), jobRevision: (shared.jobRevision ?? 0) + 1,
         atLocal: at, publishing: publish, nextAtUtc: publish ? "2030-01-02T08:30:00Z" : null };
       return answer({ id: shared.jobId, state: publish ? "Enabled" : "Paused" });
+    }
+    if (suffix === "/shared-agenda/assistant" && method === "PUT") {
+      expect(body).toEqual({ grantId: shared.grantId, expectedGrantRevision: shared.grantRevision,
+        disclosureRevision: disclosures.revision, allow: !shared.assistantAllowed });
+      shared = { ...shared, assistantAllowed: !shared.assistantAllowed, grantRevision: shared.grantRevision! + 1 };
+      return answer({ id: shared.grantId, state: shared.assistantAllowed ? "Allowed" : "Withdrawn" });
     }
     if (suffix === "/shared-agenda/replace" && method === "POST") {
       replacements++;
@@ -238,6 +244,17 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     await expect(sharing.getByText("Household read access is active for this group.")).toBeVisible();
     await expect(sharing.getByText(/What’s left to buy/)).toBeVisible();
     await expect(sharing.getByRole("button", { name: "Pause automatic summary" })).toHaveCount(0);
+    const assistant = page.getByRole("region", { name: "Written questions and requests" });
+    await expect(assistant.getByText("Home model · synthetic-model · Local")).toBeVisible();
+    const allow = assistant.getByRole("button", { name: "Allow the assistant" });
+    await expect(allow).toBeDisabled();
+    await assistant.getByRole("checkbox").check();
+    await allow.click();
+    await expect(assistant.getByText("The assistant can interpret what the group writes to the bot.")).toBeVisible();
+    await audit("assistant-permission");
+    await assistant.getByRole("button", { name: "Withdraw the assistant permission" }).click();
+    await expect(allow).toBeVisible();
+    await expect(sharing.getByText("Household read access is active for this group.")).toBeVisible();
     await page.getByText("Existing Telegram settings and jobs", { exact: true }).click();
     await page.getByRole("checkbox", { name: "Agenda", exact: true }).check();
     await page.getByRole("radio", { name: "Only resources I select" }).check(); await page.getByRole("checkbox", { name: "Synthetic shared Plan" }).check();

@@ -17,6 +17,10 @@ internal class EndpointSelection(IOptions<ModelGatewayOptions> options, IHostEnv
     public virtual ModelEndpointOptions? Select(string model, string routing) =>
         options.Value.Endpoints.FirstOrDefault(endpoint => IsAllowed(endpoint, routing) && endpoint.Models.Contains(model, StringComparer.Ordinal));
 
+    /// <summary>Every endpoint that may answer now. A hosted one needs a manager's selection, so it is not here yet.</summary>
+    public IEnumerable<ModelEndpointOptions> Allowed() =>
+        options.Value.Endpoints.Where(endpoint => IsAllowed(endpoint, WorkRoutings.HostedAllowed));
+
     /// <summary>
     /// A hosted endpoint needs both the hosted-allowed routing and a manager's selection (ADR-0028 decision 2), which is not
     /// built, so none is selectable yet (gap recorded in the ticket evidence). A stub is unselectable outside Development, so a

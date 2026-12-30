@@ -52,6 +52,7 @@ Every person in the conversation is a known, linked member. The member may read 
 
 ## Failure Conditions
 
+- Interpretation is unavailable: the bot explains this and shows direct Agenda and shared-list controls.
 - The information does not answer the question: the product says so and invents nothing.
 - The people in the conversation cannot be confirmed: the bot explains that it is paused and gives no household information.
 - A definite sending failure may be retried with the same result within policy; an uncertain one is not sent again automatically.

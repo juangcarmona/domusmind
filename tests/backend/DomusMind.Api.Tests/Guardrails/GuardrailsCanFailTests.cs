@@ -61,8 +61,8 @@ public sealed class GuardrailsCanFailTests
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.HasDefaultSchema("inbox");
-            modelBuilder.Entity<Row>().ToTable("inbox_items", Neighbour);
+            modelBuilder.HasDefaultSchema("lists");
+            modelBuilder.Entity<Row>().ToTable("list_items", Neighbour);
         }
     }
 
@@ -71,7 +71,7 @@ public sealed class GuardrailsCanFailTests
     {
         using var context = new BorrowingContext(new DbContextOptionsBuilder().UseNpgsql("Host=unused").Options);
 
-        CompositionGuardrails.ForeignTables("InboxDbContext", "inbox", context.Model).Should().Equal("InboxDbContext maps family.inbox_items");
+        CompositionGuardrails.ForeignTables("ListsDbContext", "lists", context.Model).Should().Equal("ListsDbContext maps family.list_items");
         CompositionGuardrails.ForeignTables("FamilyDbContext", "family", context.Model).Should().BeEmpty();
     }
 
@@ -95,7 +95,7 @@ public sealed class GuardrailsCanFailTests
     {
         using var context = new QueryingContext(new DbContextOptionsBuilder().UseNpgsql("Host=unused").Options);
 
-        CompositionGuardrails.ForeignTables("InboxDbContext", "inbox", context.Model).Should().Contain("InboxDbContext reads Row with its own SQL");
+        CompositionGuardrails.ForeignTables("ListsDbContext", "lists", context.Model).Should().Contain("ListsDbContext reads Row with its own SQL");
     }
 
     [Fact]

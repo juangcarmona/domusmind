@@ -14,9 +14,10 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
     public async Task Exact_message_replies_and_callback_cancellation_do_not_accept_free_floating_or_wrong_actor_text()
     {
         var planner = new FixturePlanner(_ => new TelegramFamilyIntent.CreateShoppingList("Compra para Navidad"));
-        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register);
+        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register, inference: true, readCapabilities: ["Agenda", "Lists"]);
         var h = scenario.Answers;
         var f = h.Fixture;
+        planner.Fixture = f;
         await SetConsent(f, true);
 
         await Reply(h, "@fixture_bot crea una lista de la compra para Navidad", 210);
@@ -33,23 +34,18 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId >= 211));
         Assert.Equal(["callback-214", "callback-215", "callback-216"], f.Messages.AcknowledgedCallbacks.Order());
 
-        var question = await Accept(h, ClockReply(f, 217, target, text: "mejor otra"), 217);
-        Assert.True(await h.Produce(question));
-        await h.Deliver(question);
-        Assert.Contains("¿Lo confirmas o lo cancelo?", f.Messages.Sent.Last().Text);
+        await Accept(h, ClockReply(f, 217, target, text: "mejor otra"), 217);
+        await Accept(h, ClockReply(f, 218, target, text: "sí"), 218);
         Assert.Empty(await db.Lists.ToListAsync());
-
-        var confirm = await Accept(h, ClockReply(f, 218, target, text: "sí"), 218);
-        Assert.True(await h.Produce(confirm));
-        await h.Deliver(confirm);
+        Assert.Contains("He creado", await ButtonReply(h, 219, "Crear lista"));
         Assert.Contains("Navidad", f.Messages.Sent.Last().Text);
         Assert.Equal("Abrir lista", Assert.Single(f.Messages.Keyboards.Last().Buttons).Text);
         f.Messages.LoseKeyboardEditAcknowledgement = true;
         await RetireAsync(f);
         await RetireAsync(f);
         Assert.Equal((TelegramDatabaseFixture.ChatId, target), Assert.Single(f.Messages.RemovedKeyboards));
-        await h.Process([ClockReply(f, 219, target, text: "sí"), Press(f, 220, "Crear lista")]);
-        Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId >= 219));
+        await h.Process([Press(f, 220, "Crear lista")]);
+        Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId == 220));
         Assert.Single(await db.Lists.ToListAsync());
 
         await Reply(h, "@fixture_bot crea una lista de la compra para Navidad", 221);
@@ -57,45 +53,47 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         await RetireAsync(f);
         Assert.Equal(2, f.Messages.RemovedKeyboards.Count);
         await Reply(h, "@fixture_bot crea una lista de la compra para Navidad", 223);
-        var cancel = await Accept(h, ClockReply(f, 224, f.Messages.Keyboards.Last().MessageId, text: "cancelar"), 224);
-        Assert.True(await h.Produce(cancel));
-        await h.Deliver(cancel);
-        Assert.Equal("Cancelado.", f.Messages.Sent.Last().Text);
+        Assert.Equal("Cancelado.", await ButtonReply(h, 224, "Cancelar"));
         Assert.Single(await db.Lists.ToListAsync());
     }
 
     [TelegramPostgreSqlFact]
-    public async Task Time_button_and_same_actor_reply_create_one_point_plan_and_retire_both_keyboards()
+    public async Task Same_actor_reply_goes_to_the_model_and_only_the_button_confirms_the_plan()
     {
-        var planner = new FixturePlanner(input => input.Text.Contains("las8", StringComparison.Ordinal)
-            ? new TelegramFamilyIntent.ClarifyTime(new(8, 0), new(20, 0))
-            : new TelegramFamilyIntent.CreateSelfAgendaEvent("Ensayo", input.HouseholdDate!.Value, new(20, 0)));
-        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register);
+        var firstTurn = true;
+        var planner = new FixturePlanner(input =>
+        {
+            if (!firstTurn) return new TelegramFamilyIntent.CreateSelfAgendaEvent("Ensayo", input.HouseholdDate!.Value, new(20, 0));
+            firstTurn = false;
+            return new TelegramFamilyIntent.ClarifyTime(new(8, 0), new(20, 0));
+        });
+        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register, inference: true,
+            readCapabilities: ["Agenda", "Lists"]);
         var h = scenario.Answers;
         var f = h.Fixture;
+        planner.Fixture = f;
         await EnableAgendaActionsAsync(f);
 
-        await Reply(h, "@fixture_bot añade que hoy tengo ensayo a las8", 230);
-        var timePrompt = f.Messages.Keyboards.Last();
-        Assert.Equal(["08:00", "20:00", "Cancelar"], timePrompt.Buttons.Select(x => x.Text));
-        Assert.Contains("¿Añado «Ensayo»", await ButtonReply(h, 231, "20:00"));
+        f.Messages.Result = new("Confirmed", "telegram_accepted", 7010);
+        var clarification = await Reply(h, "@fixture_bot Synthetic request", 230);
+        Assert.Contains("08:00", clarification);
+        Assert.Contains("20:00", clarification);
+        const long target = 7010;
+        var followup = await Accept(h, ClockReply(f, 231, target), 231);
+        Assert.True(await h.Produce(followup));
+        f.Messages.Result = new("Confirmed", "telegram_accepted", 7011);
+        await h.Deliver(followup);
         var proposal = f.Messages.Keyboards.Last();
         Assert.Equal("Añadir Ensayo", proposal.Buttons[0].Text);
-        await RetireAsync(f);
-        Assert.Equal(timePrompt.MessageId, Assert.Single(f.Messages.RemovedKeyboards).MessageId);
-
-        await h.Process([Press(f, 232, "20:00")]);
-        Assert.Equal(2, planner.Inputs.Count);
-        var decision = await Accept(h, ClockReply(f, 233, proposal.MessageId, text: "sí"), 233);
-        Assert.True(await h.Produce(decision));
-        await h.Deliver(decision);
-        Assert.Contains("Añadí «Ensayo»", f.Messages.Sent.Last().Text);
+        Assert.Equal("20:00", planner.Inputs[1].Text);
+        await using var db = f.Open();
+        Assert.Empty(await db.CalendarEvents.ToListAsync());
+        Assert.Contains("Añadí «Ensayo»", await ButtonReply(h, 233, "Añadir Ensayo"));
         var button = Assert.Single(f.Messages.Keyboards.Last().Buttons);
         Assert.Equal("Abrir Agenda", button.Text);
         Assert.EndsWith($"/agenda?date={h.Day:yyyy-MM-dd}", button.Url);
         await RetireAsync(f);
         Assert.Equal(proposal.MessageId, f.Messages.RemovedKeyboards.Last().MessageId);
-        await using var db = f.Open();
         var plan = Assert.Single(await db.CalendarEvents.ToListAsync());
         Assert.Equal(EventTimeKind.Moment, plan.Time.Kind);
         Assert.Equal(new TimeOnly(20, 0), plan.Time.Time);
@@ -109,9 +107,10 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         {
             planner.Register(services);
             services.AddScoped<ITelegramStreamEvidence>(provider => provider.GetRequiredService<TelegramStreamStore>());
-        });
+        }, inference: true, readCapabilities: ["Agenda", "Lists"]);
         var h = scenario.Answers;
         var f = h.Fixture;
+        planner.Fixture = f;
         await SetConsent(f, true);
 
         await Reply(h, "@fixture_bot crea una lista de la compra para Navidad", 240);
@@ -150,9 +149,10 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
     public async Task Two_taps_admitted_before_production_commit_one_domain_write()
     {
         var planner = new FixturePlanner(_ => new TelegramFamilyIntent.CreateShoppingList("Navidad"));
-        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register);
+        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register, inference: true, readCapabilities: ["Agenda", "Lists"]);
         var h = scenario.Answers;
         var f = h.Fixture;
+        planner.Fixture = f;
         await SetConsent(f, true);
         await Reply(h, "@fixture_bot crea una lista de la compra para Navidad", 245);
         await h.Process([Press(f, 246, "Crear lista"), Press(f, 247, "Crear lista")]);
@@ -165,12 +165,13 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task Legacy_typed_confirmation_remains_valid_for_its_actor_and_consumes_the_offer_once()
+    public async Task Legacy_typed_code_does_not_confirm_a_new_button_offer()
     {
         var planner = new FixturePlanner(_ => new TelegramFamilyIntent.CreateShoppingList("Navidad"));
-        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register);
+        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register, inference: true, readCapabilities: ["Agenda", "Lists"]);
         var h = scenario.Answers;
         var f = h.Fixture;
+        planner.Fixture = f;
         await SetConsent(f, true);
         await Reply(h, "@fixture_bot crea una lista de la compra para Navidad", 250);
 
@@ -184,8 +185,9 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
 
         await db.SaveCalendarAsync();
         var command = $"@fixture_bot confirma acción {legacy}";
-        Assert.Contains("He creado", await Reply(h, command, 251));
-        await Reply(h, command, 252);
+        await Accept(h, scenario.Update(command, 251), 251);
+        Assert.Empty(await db.Lists.ToListAsync());
+        Assert.Contains("He creado", await ButtonReply(h, 252, "Crear lista"));
         Assert.Single(await db.Lists.ToListAsync());
     }
 

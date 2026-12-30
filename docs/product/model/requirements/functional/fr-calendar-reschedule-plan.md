@@ -11,6 +11,7 @@ verification:
   - scenario-ref: SB-CALENDAR-RESCHEDULE-PLAN
   - scenario-ref: SB-CALENDAR-RESCHEDULE-CANCELLED-PLAN
   - scenario-ref: SB-CALENDAR-RESCHEDULE-INVALID-TIMES
+  - scenario-ref: SB-CALENDAR-CHILD-READS-OTHER-PLANS
 uses-terms:
   - TERM-PLAN
 provenance:

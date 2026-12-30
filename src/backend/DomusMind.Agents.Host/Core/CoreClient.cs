@@ -90,6 +90,15 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
         ToolAsync<KnowledgeSearchToolResponse>(
             HttpMethod.Post, "api/agent/knowledge/search", workToken, JsonContent.Create(new KnowledgeSearchToolRequest(query, null)), cancellationToken);
 
+    public Task<ToolCall<TelegramToolResponse>> InvokeTelegramToolAsync(string token, Guid item,
+        string tool, object arguments, CancellationToken ct) =>
+        ToolAsync<TelegramToolResponse>(HttpMethod.Post, $"api/agent/work/{item}/telegram-tools", token,
+            JsonContent.Create(new TelegramToolCall(tool, JsonSerializer.SerializeToElement(arguments, JsonSerializerOptions.Web))), ct);
+
+    public Task<ToolCall<RecallRememberedFactsResponse>> RecallRememberedFactsAsync(string workToken, string query, CancellationToken ct) =>
+        ToolAsync<RecallRememberedFactsResponse>(HttpMethod.Post, "api/agent/knowledge/remembered-facts",
+            workToken, JsonContent.Create(new RecallRememberedFactsRequest(query)), ct);
+
     public Task<ToolCall<ShoppingReadToolResponse>> ReadShoppingAsync(string workToken, CancellationToken cancellationToken) =>
         ToolAsync<ShoppingReadToolResponse>(
             HttpMethod.Get, "api/agent/shopping/read", workToken, null, cancellationToken);
@@ -109,6 +118,12 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
     public Task<ToolCall<HomeEntitiesToolResponse>> ListHomeEntitiesAsync(string workToken, HomeEntitiesToolRequest input, CancellationToken cancellationToken) =>
         ToolAsync<HomeEntitiesToolResponse>(
             HttpMethod.Post, "api/agent/home/entities", workToken, JsonContent.Create(input), cancellationToken);
+
+    public Task<ToolCall<HomeReferenceToolResponse>> RecallHomeReferenceAsync(string workToken, CancellationToken cancellationToken) =>
+        ToolAsync<HomeReferenceToolResponse>(HttpMethod.Get, "api/agent/knowledge/home-reference", workToken, null, cancellationToken);
+
+    public Task<ToolCall<HomeReferenceToolResponse>> RememberHomeReferenceAsync(string workToken, CancellationToken cancellationToken) =>
+        ToolAsync<HomeReferenceToolResponse>(HttpMethod.Post, "api/agent/knowledge/home-reference", workToken, null, cancellationToken);
 
     public Task<ToolCall<HomeReadToolResponse>> ReadHomeAsync(string workToken, HomeReadToolRequest input, CancellationToken cancellationToken) =>
         ToolAsync<HomeReadToolResponse>(

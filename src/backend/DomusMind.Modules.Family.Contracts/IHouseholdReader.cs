@@ -11,7 +11,18 @@ public sealed record HouseholdMember(Guid Id, string Name, string DisplayName, G
 
 /// <summary>The household settings other modules read: time zone, first day of the week, language and date format.</summary>
 public sealed record HouseholdSettings(string? TimeZoneId, string? FirstDayOfWeek, string? PrimaryLanguageCode,
-    string? DateFormatPreference);
+    string? DateFormatPreference)
+{
+    public QuietHours QuietHours { get; init; } = QuietHours.Default;
+}
+
+/// <summary>When the household does not want to be disturbed, in its time zone. The start is inside and the end is outside.</summary>
+public sealed record QuietHours(TimeOnly Start, TimeOnly End)
+{
+    public static QuietHours Default { get; } = new(new(22, 0), new(8, 0));
+
+    public bool Contains(TimeOnly time) => Start < End ? time >= Start && time < End : time >= Start || time < End;
+}
 
 /// <summary>Reads household facts owned by the Family module, without tracking. Implemented by the Family module.</summary>
 public interface IHouseholdReader

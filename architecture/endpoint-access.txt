@@ -49,6 +49,7 @@ GET /api/agent/work/{id:guid}/delegations/{key} | agent | ADR-0022
 POST /api/agent/work/{id:guid}/fail | agent | ADR-0022
 POST /api/agent/work/{id:guid}/heartbeat | agent | ADR-0022
 POST /api/agent/work/{id:guid}/operator-notices | agent | ADR-0022
+POST /api/agent/work/{id:guid}/telegram-tools | agent | ADR-0022
 GET /api/agent/work/{id:guid}/skills/auto-activation | agent | ADR-0022
 POST /api/agent/work/{id:guid}/skills/{skill}/proposals | agent | ADR-0022
 GET /api/agents | unreviewed | #574
@@ -68,16 +69,15 @@ POST /api/auth/logout | public | #574, open today; review pending
 GET /api/auth/me | unreviewed | #574
 POST /api/auth/refresh | public | #574, open today; review pending
 POST /api/auth/register | public | #574, open today; review pending
-GET /api/calendar/subscriptions | unreviewed | #574
-POST /api/calendar/subscriptions | unreviewed | #574
-DELETE /api/calendar/subscriptions/{subscriptionId:guid} | unreviewed | #574
+GET /api/calendar/subscriptions | member | BR-CALENDAR-SUBSCRIPTION-ACCESS
+POST /api/calendar/subscriptions | member | BR-CALENDAR-SUBSCRIPTION-ACCESS
+DELETE /api/calendar/subscriptions/{subscriptionId:guid} | owner | BR-CALENDAR-SUBSCRIPTION-ACCESS
 GET /api/chats | unreviewed | #574
-GET /api/chats/assistant/providers | unreviewed | #574
-PUT /api/chats/assistant/providers | unreviewed | #574
 GET /api/chats/{threadId:guid}/messages | unreviewed | #574
 GET /api/events | unreviewed | #574
 POST /api/events | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
 GET /api/events/conflicts | unreviewed | #574
+GET /api/events/reminder-times | member | BR-REMINDER-DELIVERY
 GET /api/events/plans | unreviewed | #574
 POST /api/events/timeline-notes | unreviewed | #574
 GET /api/events/{id:guid}/alternative-times | unreviewed | #574
@@ -86,6 +86,7 @@ POST /api/events/{id:guid}/participants | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WH
 DELETE /api/events/{id:guid}/participants/{memberId:guid} | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
 POST /api/events/{id:guid}/reminders | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
 DELETE /api/events/{id:guid}/reminders/{minutesBefore:int} | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
+PUT /api/events/{id:guid}/reminders/{minutesBefore:int} | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
 POST /api/events/{id:guid}/reschedule | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
 GET /api/events/{id:guid}/suggest-participants | unreviewed | #574
 POST /api/families | unreviewed | #574
@@ -133,6 +134,7 @@ PUT /api/families/{familyId:guid}/homes/{homeId:guid}/entities/{entityId}/classi
 PUT /api/families/{familyId:guid}/homes/{homeId:guid}/entities/{entityId}/restriction | unreviewed | #574
 POST /api/families/{familyId:guid}/homes/{homeId:guid}/open | unreviewed | #574
 GET /api/families/{familyId:guid}/members | member | BR-FAMILY-MANAGERS-ADMINISTER
+GET /api/families/{familyId:guid}/models | member | BR-HOUSEHOLD-CONTENT-PROCESSING
 POST /api/families/{familyId:guid}/members | manager | BR-FAMILY-MANAGERS-ADMINISTER
 POST /api/families/{familyId:guid}/members/invite | manager | BR-FAMILY-MANAGERS-ADMINISTER
 GET /api/families/{familyId:guid}/members/{memberId:guid} | member | BR-FAMILY-MANAGERS-ADMINISTER
@@ -179,6 +181,7 @@ POST /api/families/{familyId:guid}/telegram/read-grant | unreviewed | #574
 GET /api/families/{familyId:guid}/telegram/setup | unreviewed | #574
 GET /api/families/{familyId:guid}/telegram/shared-agenda | unreviewed | #574
 PUT /api/families/{familyId:guid}/telegram/shared-agenda | unreviewed | #574
+PUT /api/families/{familyId:guid}/telegram/shared-agenda/assistant | manager | BR-TELEGRAM-JOB-POLICY
 POST /api/families/{familyId:guid}/telegram/shared-agenda/replace | unreviewed | #574
 POST /api/families/{familyId:guid}/telegram/shared-agenda/revoke | unreviewed | #574
 PUT /api/families/{familyId:guid}/telegram/shopping-action | unreviewed | #574
@@ -343,3 +346,8 @@ GET /api/home/classification-offers/{id:guid} | by-rule | BR-HOME-ACCESS
 POST /api/home/classification-offers/{id:guid}/confirm | by-rule | BR-HOME-ACCESS
 POST /api/agent/home/entities | agent | ADR-0022
 POST /api/agent/home/setup | agent | ADR-0022
+GET /api/agent/knowledge/home-reference | agent | ADR-0022
+POST /api/agent/knowledge/home-reference | agent | ADR-0022
+GET /api/knowledge/home-references | member | BR-REMEMBERED-FACTS
+DELETE /api/knowledge/home-references/{id:guid} | member | BR-REMEMBERED-FACTS
+POST /api/agent/knowledge/remembered-facts | agent | ADR-0022

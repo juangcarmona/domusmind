@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
@@ -26,7 +27,7 @@ internal static class UpdateFamilySettings
             try
             {
                 var response = await commands.Dispatch(new UpdateFamilySettingsCommand(familyId, currentUser.UserId.Value, request.Name, request.PrimaryLanguageCode,
-                    request.FirstDayOfWeek, request.DateFormatPreference, request.TimeZoneId, request.IconPng), ct);
+                    request.FirstDayOfWeek, request.DateFormatPreference, request.TimeZoneId, request.IconPng, request.QuietHoursStart, request.QuietHoursEnd), ct);
                 return Results.Ok(response);
             }
             catch (FamilyException ex)
@@ -44,7 +45,9 @@ internal static class UpdateFamilySettings
         string? FirstDayOfWeek,
         string? DateFormatPreference,
         string? TimeZoneId = null,
-        string? IconPng = null) : ICommand<UpdateFamilySettingsResponse>;
+        string? IconPng = null,
+        string? QuietHoursStart = null,
+        string? QuietHoursEnd = null) : ICommand<UpdateFamilySettingsResponse>;
 
     internal sealed class UpdateFamilySettingsCommandHandler
         : ICommandHandler<UpdateFamilySettingsCommand, UpdateFamilySettingsResponse>
@@ -128,11 +131,17 @@ internal static class UpdateFamilySettings
                 (command.TimeZoneId.Length > 100 || !TimeZoneInfo.TryFindSystemTimeZoneById(command.TimeZoneId, out var zone) || !zone.HasIanaId))
                 throw new FamilyException(FamilyErrorCode.InvalidInput, "Provide a supported IANA household time zone.");
 
+            var quietStart = QuietTime(command.QuietHoursStart) ?? family.QuietHoursStart;
+            var quietEnd = QuietTime(command.QuietHoursEnd) ?? family.QuietHoursEnd;
+            if (quietStart == quietEnd)
+                throw new FamilyException(FamilyErrorCode.InvalidInput, "Quiet hours need a start and an end that differ.");
+
             var icon = NormalizeIcon(command.IconPng);
             var name = FamilyName.Create(command.Name);
             var now = DateTime.UtcNow;
 
             family.UpdateSettings(name, languageCode, command.FirstDayOfWeek, command.DateFormatPreference, now, command.TimeZoneId, icon);
+            family.SetQuietHours(quietStart, quietEnd);
 
             await _eventLogWriter.WriteAsync([family], cancellationToken);
             family.ClearDomainEvents();
@@ -144,7 +153,18 @@ internal static class UpdateFamilySettings
                 family.FirstDayOfWeek,
                 family.DateFormatPreference,
                 family.TimeZoneId,
-                family.IconPng);
+                family.IconPng,
+                family.QuietHoursStart.ToString("HH:mm"),
+                family.QuietHoursEnd.ToString("HH:mm"));
+        }
+
+        /// <summary>An older client that does not send them keeps the ones that the household has.</summary>
+        private static TimeOnly? QuietTime(string? value)
+        {
+            if (value is null) return null;
+            return TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
+                ? time
+                : throw new FamilyException(FamilyErrorCode.InvalidInput, "Quiet hours must be times in HH:mm format.");
         }
 
         private static string? NormalizeIcon(string? value)

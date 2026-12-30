@@ -14,6 +14,10 @@ internal sealed class Family : AggregateRoot<FamilyId>
     public string? DateFormatPreference { get; private set; }
     public string? TimeZoneId { get; private set; }
     public string? IconPng { get; private set; }
+
+    /// <summary>When the household does not want to be disturbed, in its own time zone. They may cross midnight.</summary>
+    public TimeOnly QuietHoursStart { get; private set; } = new(22, 0);
+    public TimeOnly QuietHoursEnd { get; private set; } = new(8, 0);
     public DateTime CreatedAtUtc { get; private set; }
     public IReadOnlyCollection<FamilyMember> Members => _members.AsReadOnly();
 
@@ -42,6 +46,12 @@ internal sealed class Family : AggregateRoot<FamilyId>
         FirstDayOfWeek = firstDayOfWeek;
         DateFormatPreference = dateFormatPreference;
         RaiseDomainEvent(new Events.FamilySettingsUpdated(Guid.NewGuid(), Id.Value, updatedAtUtc));
+    }
+
+    public void SetQuietHours(TimeOnly start, TimeOnly end)
+    {
+        if (start == end) throw new ArgumentException("Quiet hours need a start and an end that differ.");
+        (QuietHoursStart, QuietHoursEnd) = (start, end);
     }
 
     public bool TryInitializeTimeZone(string timeZoneId, DateTime updatedAtUtc)

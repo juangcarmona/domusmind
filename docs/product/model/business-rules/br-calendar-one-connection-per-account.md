@@ -13,7 +13,7 @@ provenance:
 
 ## Rule
 
-A person may have several external calendar connections, but not two active connections to the same provider account (observed: calendar spec; legacy calendar.md).
+A person may have several external calendar connections, but not two active connections to the same provider account (observed: calendar spec; legacy calendar.md). Connecting the same account again MUST use the connection that exists, with its calendars and sharing choices, and MUST NOT create another one. An account that is connected to somebody else in the product MUST be rejected.
 
 ## Rationale
 
@@ -21,7 +21,8 @@ Duplicate connections would import every entry twice (inferred).
 
 ## Examples
 
-- Ana connects her work Outlook, then tries again with the same account: rejected (observed: calendar spec).
+- The authorization of the work Outlook of Ana has expired. She connects the same account again: her connection works again with the calendars that she had chosen.
+- Luis tries to connect the account that Ana has connected: rejected.
 - Ana connects her work and her personal Outlook accounts: allowed (inferred from "zero to many" connections).
 
 ## Exceptions
