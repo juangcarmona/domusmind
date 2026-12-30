@@ -85,8 +85,12 @@ public sealed record HomeActionDiscoveryToolRequest(string Home, string EntityId
 
 public sealed record HomeActionTargetToolRequest(string EntityId, string Operation, JsonElement Arguments, bool UseMaximumIfLower = false);
 
-/// <summary>Request an offer for one legacy verb or for a batch of discovered actions.</summary>
-public sealed record HomeActionToolRequest(string? Room, string? Kind, string? Verb, string? Home,
+/// <summary>Request body of <c>offer_home_action</c>. <paramref name="Verb"/> is one of turn_on, turn_off, open, close, lock, unlock.</summary>
+public sealed record HomeActionToolRequest(string? Room, string? Kind, string Verb, string? Home,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EntityId = null);
+
+/// <summary>Telegram's work-bound tool accepts a legacy verb or one batch of discovered actions.</summary>
+public sealed record TelegramHomeActionToolRequest(string? Room, string? Kind, string? Verb, string? Home,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EntityId = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HomeActionTargetToolRequest[]? Actions = null);
 

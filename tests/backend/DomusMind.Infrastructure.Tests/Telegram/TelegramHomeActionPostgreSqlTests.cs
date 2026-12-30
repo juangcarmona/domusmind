@@ -55,7 +55,7 @@ public sealed class TelegramHomeActionPostgreSqlTests
         var planner = new RecordedHomePlanner
         {
             Tool = ToolNames.OfferHomeAction,
-            Arguments = new HomeActionToolRequest(null, null, null, "Almorox", Actions:
+            Arguments = new TelegramHomeActionToolRequest(null, null, null, "Almorox", Actions:
                 [new("climate.living", "climate.set_temperature", parameters, true),
                  new("climate.bedroom", "climate.set_temperature", parameters, true)]),
         };

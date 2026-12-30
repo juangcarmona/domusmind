@@ -75,7 +75,7 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
                 TelegramToolNames.OfferPlan => PlanOffer(arguments.Deserialize<TelegramPlanOffer>(Wire)),
                 TelegramToolNames.OfferShopping => ShoppingOffer(arguments.Deserialize<TelegramShoppingOffer>(Wire)),
                 ToolNames.DiscoverHomeActions => await DiscoverActionsAsync(row, access, arguments.Deserialize<HomeActionDiscoveryToolRequest>(Wire), ct),
-                ToolNames.OfferHomeAction => HomeOffer(arguments.Deserialize<HomeActionToolRequest>(Wire)),
+                ToolNames.OfferHomeAction => HomeOffer(arguments.Deserialize<TelegramHomeActionToolRequest>(Wire)),
                 ToolNames.SearchKnowledge => await SearchAsync(row, access, arguments.Deserialize<Search>(Wire), ct),
                 TelegramToolNames.ReadAssets when await AssetAccessAsync(access, row.BindingId, ct) is { } assets =>
                     await ReadSharedAsync(assets, new(name, arguments), ct),

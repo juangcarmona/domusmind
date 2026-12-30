@@ -18,7 +18,7 @@ public sealed partial class TelegramConversationTools
     private static TelegramToolResult? ShoppingOffer(TelegramShoppingOffer? input) =>
         ToShoppingIntent(input) is not null ? Reply("A shopping change may be offered for confirmation.", TelegramToolNames.OfferShopping, input) : null;
 
-    private static TelegramToolResult? HomeOffer(HomeActionToolRequest? input)
+    private static TelegramToolResult? HomeOffer(TelegramHomeActionToolRequest? input)
     {
         if (input is null || !ValidRoom(input.Room, input.Home, input.Kind)) return null;
         if (input.Actions is { } actions)
@@ -60,7 +60,7 @@ public sealed partial class TelegramConversationTools
     {
         if (await AccessAsync(row, ct) is not { } access) return null;
         if (chosen.Tool == ToolNames.OfferHomeAction && homeActions is not null
-            && chosen.Data.Deserialize<HomeActionToolRequest>(Wire) is { } home && HomeOffer(home) is not null)
+            && chosen.Data.Deserialize<TelegramHomeActionToolRequest>(Wire) is { } home && HomeOffer(home) is not null)
         {
             var asker = Asker(row, access);
             var answer = home.Actions is { } actions

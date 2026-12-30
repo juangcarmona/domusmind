@@ -182,7 +182,7 @@ internal static class ToolSet
                     tools.Add(AIFunctionFactory.Create(
                         (string? verb = null, string? room = null, string? kind = null, string? home = null, string? entityId = null,
                             HomeActionTargetToolRequest[]? actions = null, CancellationToken ct = default) =>
-                            Telegram(ToolNames.OfferHomeAction, new HomeActionToolRequest(room, kind, verb, home, entityId, actions), ct),
+                            Telegram(ToolNames.OfferHomeAction, new TelegramHomeActionToolRequest(room, kind, verb, home, entityId, actions), ct),
                         ToolNames.OfferHomeAction,
                         "Prepare one confirmation. For discovered actions, provide the exact home and actions array (up to two), with one exact entityId, operation key and arguments object per device; omit verb, room, kind and entityId at the top level. Only set useMaximumIfLower when the user explicitly accepts the lower device maximum. Otherwise use the legacy verb and target. This never sends an action."));
                     break;
