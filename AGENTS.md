@@ -19,7 +19,8 @@ Lighthouse profiles in `docs/profiles/` are engineering guidance; they do not ov
 
 - Read the governing documents first and name them in your change.
 - Use the product model's terms. Do not invent business rules: when the documents are silent, stop and report the gap.
-- When behaviour or architecture changes, update the owning document (Product Change, OpenSpec spec, arc42 section or ADR) instead of adding a parallel explanation.
+- When behaviour or architecture changes, update the owning document (Product Change, arc42 section or ADR) instead of adding a parallel explanation.
+- An OpenSpec change lives while its issue is open. Its last task moves what is worth keeping to the product model, the architecture or an issue, and deletes the folder. Do not archive it.
 - Keep changes small and verify the affected paths. Do not report work as done until its checks have run and passed.
 - Fix code that breaks an architecture analyzer or test rather than suppressing it. A suppression needs a reason, an owner and a review date.
 - ProductShape, OpenSpec and ArcShape own their generated files: regenerate them through their CLIs, never edit them by hand. Provider-managed agent integrations keep their manifests; update them with the provider's command.
