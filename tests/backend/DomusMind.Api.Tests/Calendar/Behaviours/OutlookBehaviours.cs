@@ -146,6 +146,29 @@ public sealed class OutlookBehaviours(ComposedApp app)
     }
 
     [Fact]
+    public async Task The_window_moves_with_the_days_so_that_new_events_keep_arriving()
+    {
+        var home = await Household.CreateAsync(app);
+        var account = new OutlookAccount("Personal");
+        account.Add("Personal", "Dentist", Tomorrow);
+        var connection = await SyncedAsync(home, account, "Personal");
+        // Ten days later, the last full load ends ten days before the horizon.
+        var end = DateTime.UtcNow.AddDays(80);
+        account.Loaded["Personal"] = (DateTime.UtcNow.AddDays(-11), end);
+        await ExecuteAsync($"UPDATE calendar.external_calendar_feeds SET window_end_utc = now() + interval '80 days' WHERE connection_id = '{connection.ConnectionId}'");
+        account.Add("Personal", "Summer camp", Tomorrow.AddDays(84));
+
+        await SyncAsync(home, connection);
+
+        (await ShownAsync(home, Tomorrow.AddDays(84))).Should().Equal("Summer camp");
+        (await ShownAsync(home)).Should().Equal("Dentist");
+        var window = (await OpenAsync(home, connection)).Feeds.Single().WindowEndUtc;
+        await SyncAsync(home, connection);
+        account.Requests.Should().Equal("full Personal", "full Personal", "changes Personal");
+        (await OpenAsync(home, connection)).Feeds.Single().WindowEndUtc.Should().Be(window, "reading only the changes does not widen what was read");
+    }
+
+    [Fact]
     public async Task When_the_saved_position_is_lost_the_calendar_is_loaded_again_and_keeps_the_choices()
     {
         var home = await Household.CreateAsync(app);

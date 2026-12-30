@@ -20,6 +20,8 @@ internal sealed class OutlookAccount
     public bool Expired { get; set; }
     public bool CursorIsGone { get; set; }
     public List<string> Requests { get; } = [];
+    /// <summary>Microsoft reports changes only inside the dates of the last full load.</summary>
+    public Dictionary<string, (DateTime Start, DateTime End)> Loaded { get; } = [];
     public Func<Task>? DuringLoad { get; set; }
 
     public OutlookAccount(params string[] calendars)
@@ -66,24 +68,28 @@ internal sealed class SimulatedOutlook(CalendarDbContext db) : IExternalCalendar
             [.. OutlookAccount.Of(accessToken).Calendars.Keys.Select((name, index) => new ExternalCalendarProviderCalendar(name, name, index == 0))]);
 
     public IAsyncEnumerable<ExternalCalendarProviderDeltaPage> GetInitialEventsAsync(string accessToken, string calendarId, DateTime windowStartUtc,
-        DateTime windowEndUtc, CancellationToken cancellationToken = default) =>
-        LoadAsync(accessToken, calendarId, "full", entry => entry.StartsAtUtc < windowEndUtc && entry.EndsAtUtc > windowStartUtc, cancellationToken);
+        DateTime windowEndUtc, CancellationToken cancellationToken = default)
+    {
+        OutlookAccount.Of(accessToken).Loaded[calendarId] = (windowStartUtc, windowEndUtc);
+        return LoadAsync(accessToken, calendarId, "full", cancellationToken);
+    }
 
     public IAsyncEnumerable<ExternalCalendarProviderDeltaPage> GetDeltaEventsAsync(string accessToken, string calendarId, string deltaToken,
         CancellationToken cancellationToken = default)
     {
         if (OutlookAccount.Of(accessToken).CursorIsGone) throw new HttpRequestException("gone", null, HttpStatusCode.Gone);
-        return LoadAsync(accessToken, calendarId, "changes", _ => true, cancellationToken);
+        return LoadAsync(accessToken, calendarId, "changes", cancellationToken);
     }
 
     private static async IAsyncEnumerable<ExternalCalendarProviderDeltaPage> LoadAsync(string key, string calendar, string kind,
-        Func<ExternalCalendarProviderEvent, bool> asked, [EnumeratorCancellation] CancellationToken cancellationToken)
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var account = OutlookAccount.Of(key);
         account.Requests.Add($"{kind} {calendar}");
         if (account.DuringLoad is { } during) await during();
         cancellationToken.ThrowIfCancellationRequested();
         if (account.Failing.Contains(calendar)) throw new HttpRequestException("the calendar cannot be read");
-        yield return new([.. account.Calendars[calendar].Where(asked)], $"cursor-{Guid.NewGuid():N}", true);
+        var (start, end) = account.Loaded[calendar];
+        yield return new([.. account.Calendars[calendar].Where(entry => entry.StartsAtUtc < end && entry.EndsAtUtc > start)], $"cursor-{Guid.NewGuid():N}", true);
     }
 }

@@ -118,6 +118,7 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
         var feed = connection.Feeds.Single();
         var now = DateTime.UtcNow;
         feed.RecordDeltaToken("old-cursor", now);
+        feed.RecordSyncWindow(now.AddDays(-1), now.AddDays(90), now);
         var entryId = Guid.NewGuid();
         db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
         {
@@ -152,6 +153,7 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
         var feed = connection.Feeds.Single();
         var now = DateTime.UtcNow;
         feed.RecordDeltaToken("old-cursor", now);
+        feed.RecordSyncWindow(now.AddDays(-1), now.AddDays(90), now);
         var entryId = Guid.NewGuid();
         db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
         {
@@ -182,6 +184,7 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
         var feed = connection.Feeds.Single();
         var now = DateTime.UtcNow;
         feed.RecordDeltaToken("old-cursor", now);
+        feed.RecordSyncWindow(now.AddDays(-1), now.AddDays(90), now);
         var entryId = Guid.NewGuid();
         db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
         {
@@ -235,6 +238,7 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
         var oldWindowEnd = now.AddDays(10);
         feed.RecordSyncWindow(oldWindowStart, oldWindowEnd, now);
         feed.RecordDeltaToken("old-cursor", now);
+        feed.RecordSyncWindow(now.AddDays(-1), now.AddDays(90), now);
         var entryId = Guid.NewGuid();
         db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
         {
