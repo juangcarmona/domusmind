@@ -44,14 +44,14 @@ replaced the current local sign-in path. DomusMind does not send invitation emai
 
 <!-- pdac:cite id="CON-PRODUCTION-OIDC-SIGN-IN" digest="sha256:eb9059ccb8ca63b54036bb940fc2b5c472e06357b2e2084a9ad7900c88b490a3" -->
 
-Inbox and Chats are implemented alongside the original core areas. Their assistant
+Chats is implemented alongside the original core areas. Its assistant
 adapters send request text and authorized context to the configured hosted or local
-provider, with the product's disclosure and review rules. Calendar subscription
+provider, with the product's disclosure rules. Calendar subscription
 clients receive a separate read-only projection. Household Assets is accepted
 intent without a backend module. The diagrams above focus on the original core
 context and omit these assistant-provider exchanges. The applied Telegram definition adds an external group audience and separately scoped publication authority. The accepted Telegram architecture below assigns ownership for implementation; the pairing and identity foundation is implemented, while ingress, answers and publications remain pending. No live Telegram connection is claimed. The accepted definition goes further than this context: see [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:a0d33bd4c999af299bd54a2f0e93693ed91c31a95278c5f3dac713b221bab11f" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:712cd316aac1fd24611302e73d6ea6188ac716501d36a7ecad9072f8bfc9d0c4" -->
 
 ## Technical Context
 

@@ -81,7 +81,7 @@ docker compose up -d domusmind agents-host
 
 The rebuild clears derived passages and source registrations, reapplies the removal ledger and queues admitted current versions again through discovery when native indexing is enabled. Wait for indexing, then verify an authorized source is found and a withdrawn source stays absent. Keep the previous image and matching model profile with the original backup for rollback.
 
-The earlier Inbox data remains in its database schema for existing installations. New note creation uses Agenda and does not require an interpreter.
+The update that removes Inbox deletes its tables. A backup made before it keeps them. New note creation uses Agenda and does not require an interpreter.
 
 ### Reverse proxy and trust
 

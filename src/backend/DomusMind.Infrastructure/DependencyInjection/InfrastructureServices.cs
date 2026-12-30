@@ -28,8 +28,6 @@ public static class InfrastructureServices
     {
         Integrations.Telegram.TelegramInfrastructureRegistration.AddTelegramInfrastructure(services, configuration);
         Documents.DocumentsInfrastructureRegistration.AddDocumentsInfrastructure(services, configuration);
-        services.AddScoped<DomusMind.Modules.Inbox.Contracts.IInboxProposalSources, DomusMind.Infrastructure.Inbox.InboxProposalSources>();
-        services.AddScoped<DomusMind.Modules.Inbox.Contracts.IInboxProposalExecutor, DomusMind.Infrastructure.Inbox.InboxProposalExecutor>();
         services.AddDbContext<DomusMindDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("domusmind")));
         services.AddDbContext<HouseholdAssetsDbContext>((sp, options) =>

@@ -31,9 +31,7 @@ public static class ChatsModule
         services.AddScoped<IAssistantProviderRouteStore, AssistantProviderRouteStore>();
         services.AddScoped<IChatAssistantProvider, OllamaChatAssistant>();
         services.AddScoped<IChatAssistantProvider, OpenAiCompatibleChatAssistant>();
-        services.AddScoped<IChatSourceReader, ChatSourceReader>();
         services.AddScoped<IChatPublications, ChatPublications>();
-        services.AddScoped<IAssistantProviderRouteReader, AssistantProviderRouteReader>();
         return services;
     }
 

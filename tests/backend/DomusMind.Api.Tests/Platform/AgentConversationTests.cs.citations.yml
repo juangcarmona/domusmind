@@ -1,6 +1,6 @@
 citations:
   - id: BR-CHAT-MEMBER-ACCESS
-    digest: sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae
+    digest: sha256:41ed2d8b4404d6b6fb176112dc2780c6d7fe38aec6db902ffded845ce899a287
   - id: UC-CHAT-ASK-ASSISTANT
     digest: sha256:e66df42eb85e087fea2b76508e54a34508dd8ac39bbefc902e9d03a6a7faf19d
   - id: BR-CHILD-INFORMATION-OPEN-TO-MANAGERS

@@ -72,7 +72,6 @@ export function AuthedRoutes() {
       <Routes>
         {/* Primary surfaces */}
         <Route path="/agenda" element={<AgendaPage />} />
-        <Route path="/inbox" element={<Navigate to="/agenda" replace />} />
         <Route path="/chats/operator/suricata" element={<OperatorSuricataPage />} />
         <Route path="/chats/operator/suricata/isolated" element={<OperatorIsolatedSuricataPage />} />
         <Route path="/chats/operator/suricata/preparation" element={<OperatorPreparationPage />} />

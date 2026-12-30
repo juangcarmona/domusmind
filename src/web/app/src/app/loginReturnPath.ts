@@ -1,6 +1,6 @@
 const id = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const knownRoutes = new RegExp(
-  `^/(?:agenda(?:/members/${id})?|inbox|chats|lists(?:/${id})?|` +
+  `^/(?:agenda(?:/members/${id})?|chats|lists(?:/${id})?|` +
   `documents(?:/(?:telegram-imports|search|${id}))?|meal-planning(?:/[0-9]{4}-[0-9]{2}-[0-9]{2})?|` +
   `recipes|areas(?:/${id})?|assets(?:/(?:new|${id}))?|settings)/?$`,
   "i",

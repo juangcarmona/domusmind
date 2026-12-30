@@ -1,6 +1,5 @@
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.DependencyInjection;
-using DomusMind.Modules.Inbox;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.ArchitectureTests;
@@ -35,7 +34,6 @@ public sealed class HandlerRegistrationTests
     {
         var services = new ServiceCollection();
         services.AddApplication();
-        services.AddInboxHandlers();
 
         var problems = new List<string>();
         var messages = Application.GetTypes().Where(t => t is { IsAbstract: false, IsInterface: false });

@@ -83,12 +83,4 @@ public sealed class ChatsModuleTests
             RepositoryPaths.SourceFiles(directory).Select(File.ReadAllText)
                 .Should().NotContain(source => source.Contains("DomusMind.Modules.Chats.Persistence", StringComparison.Ordinal));
     }
-
-    [Fact]
-    public void The_assistant_proposal_event_stays_event_based_through_Contracts()
-    {
-        File.ReadAllText(Path.Combine(Contracts, "AssistantProposalRequested.cs")).Should().Contain("IDomainEvent");
-        References(Path.Combine(RepositoryPaths.Backend, "DomusMind.Modules.Inbox", "DomusMind.Modules.Inbox.csproj"))
-            .Should().Contain(Name + ".Contracts").And.NotContain(Name);
-    }
 }

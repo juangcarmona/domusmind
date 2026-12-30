@@ -15,13 +15,12 @@ separate static public site. What the product does, for whom and why is owned by
 architecture.
 
 The backend implements Family, Responsibilities, Calendar, Tasks, Lists, Meal
-Planning, Inbox and Chats, alongside authentication and first-run setup. Inbox
-passes approved proposals to their owning area through domain events. Household
+Planning and Chats, alongside authentication and first-run setup. Household
 Assets is accepted product intent and has no backend module at this revision.
 The product model describes intent; the implementation evidence determines which
-capabilities are delivered. The accepted definition now makes the family's Telegram conversations and private Chats the places to ask and decide, and it retires Inbox. [Section 11](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built) lists what is accepted and not built.
+capabilities are delivered. The accepted definition now makes the family's Telegram conversations and private Chats the places to ask and decide. [Section 11](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built) lists what is accepted and not built.
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:a0d33bd4c999af299bd54a2f0e93693ed91c31a95278c5f3dac713b221bab11f" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:712cd316aac1fd24611302e73d6ea6188ac716501d36a7ecad9072f8bfc9d0c4" -->
 
 The household is the unit around which data and access are
 partitioned: every household-owned record carries its family identifier, and the API

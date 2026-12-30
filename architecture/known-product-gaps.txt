@@ -62,18 +62,11 @@ drift | openspec/changes/issue-397-telegram-answers/proposal.md BR-LISTS-PRIVATE
 drift | openspec/changes/issue-398-telegram-publications/design.md BR-TELEGRAM-DELIVERY BR-TELEGRAM-JOB-POLICY FR-TELEGRAM-PUBLICATION QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
 drift | openspec/changes/issue-398-telegram-publications/proposal.md BR-TELEGRAM-DELIVERY BR-TELEGRAM-JOB-POLICY FR-TELEGRAM-PUBLICATION QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
 drift | openspec/specs/chats/spec.md BC-CHATS TERM-ASSISTANT-RESPONSE TERM-CHAT-MESSAGE TERM-CHAT-THREAD | #574 | the document has a drift marker
-drift | openspec/specs/chats/spec.md BR-CHAT-ASSISTANT-READ-ONLY BR-FAMILY-ACTION-CONFIRMATION FR-CHAT-ASK-ASSISTANT TERM-INBOX-PROPOSAL UC-CHAT-ASK-ASSISTANT | #574 | the document has a drift marker
 drift | openspec/specs/chats/spec.md BR-CHAT-MEMBER-ACCESS FR-CHAT-MANAGE-THREADS QR-CHAT-PRIVATE-CONTENT UC-CHAT-USE-CONVERSATIONS | #574 | the document has a drift marker
-drift | openspec/specs/inbox/spec.md BC-INBOX BR-INBOX-REVIEW-AND-EXECUTION CON-PRODUCT-CURRENT-SCOPE FR-INBOX-CAPTURE FR-INBOX-INTERPRET FR-INBOX-REVIEW LC-INBOX-PROPOSAL TERM-INBOX-ITEM TERM-INBOX-PROPOSAL | #574 | the document has a drift marker
-drift | openspec/specs/lists/spec.md BC-INBOX BC-LISTS BR-FAMILY-ACTION-CONFIRMATION | #574 | the document has a drift marker
-drift | openspec/specs/lists/spec.md BC-LISTS BR-FAMILY-ACTION-CONFIRMATION BR-INBOX-REVIEW-AND-EXECUTION FR-INBOX-INTERPRET | #574 | the document has a drift marker
-drift | openspec/specs/lists/spec.md BR-LISTS-ARCHIVED-READ-ONLY FR-LISTS-ARCHIVE-LIST TERM-ARCHIVED-LIST | #574 | the document has a drift marker
-drift | openspec/specs/lists/spec.md BR-LISTS-HOUSEHOLD-SCOPED BR-LISTS-PRIVATE-LIST FR-LISTS-PRIVATE-LIST | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BC-CHATS CON-PRODUCT-CURRENT-SCOPE FR-TELEGRAM-CONVERSATIONS FR-TELEGRAM-HOUSEHOLD-ACTIONS FR-TELEGRAM-NOTICES FR-TELEGRAM-REMINDERS | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BR-AGENDA-ANSWER BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY FR-TELEGRAM-REPLY | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BR-CHAT-MEMBER-ACCESS BR-RECENT-MESSAGES FR-TELEGRAM-REPLY | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BR-CHAT-MEMBER-ACCESS BR-RECENT-MESSAGES QR-TELEGRAM-PRIVACY SB-TELEGRAM-ORDINARY-MESSAGE | #574 | the document has a drift marker
-drift | openspec/specs/telegram/spec.md BR-FAMILY-ACTION-CONFIRMATION FR-TELEGRAM-HOUSEHOLD-ACTIONS FR-TELEGRAM-REPLY SB-TELEGRAM-ACTION-TO-INBOX | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BR-QUIET-HOURS BR-TELEGRAM-JOB-POLICY FR-TELEGRAM-PUBLICATION | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BR-RECENT-MESSAGES FR-TELEGRAM-REPLY QR-TELEGRAM-PRIVACY TERM-TELEGRAM-EXPLICIT-MENTION | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BR-TELEGRAM-CLOSED-AUDIENCE FR-TELEGRAM-RESUME-AFTER-OUTAGE | #574 | the document has a drift marker

@@ -116,14 +116,6 @@ undeclared-response | PUT /api/operation/homes/{connectionId}/enabled | #474 | t
 undeclared-response | PUT /api/operation/homes/{connectionId}/read-state/review | #474 | the endpoint does not declare what a success answers
 undeclared-response | PUT /api/operation/nodes/{nodeId}/grants/{capabilityId} | #474 | the endpoint does not declare what a success answers
 
-handler-registration | DomusMind.Modules.Inbox.ApproveInboxProposal+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
-handler-registration | DomusMind.Modules.Inbox.CaptureInboxItem+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
-handler-registration | DomusMind.Modules.Inbox.GetInboxItem+Query has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
-handler-registration | DomusMind.Modules.Inbox.GetInboxItems+Query has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
-handler-registration | DomusMind.Modules.Inbox.InterpretInboxItem+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
-handler-registration | DomusMind.Modules.Inbox.MarkInboxProposalApplied+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
-handler-registration | DomusMind.Modules.Inbox.RefineInboxProposal+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
-handler-registration | DomusMind.Modules.Inbox.RejectInboxProposal+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
 
 controller-action | Access.Accept | #474 | to become use-case files (ADR-0026)
 controller-action | Access.Invite | #474 | to become use-case files (ADR-0026)
