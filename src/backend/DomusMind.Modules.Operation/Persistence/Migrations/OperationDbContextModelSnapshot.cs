@@ -365,6 +365,161 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                     b.ToTable("home_classification_proposals", "operation");
                 });
 
+            modelBuilder.Entity("DomusMind.Modules.Operation.Domain.NodeExecution", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("EngineVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("engine_version");
+
+                    b.Property<string>("EvidenceJson")
+                        .HasMaxLength(32768)
+                        .HasColumnType("character varying(32768)")
+                        .HasColumnName("evidence");
+
+                    b.Property<Guid>("ExecutorNodeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("executor_node_id");
+
+                    b.Property<long>("Generation")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("generation");
+
+                    b.Property<string>("Instruction")
+                        .IsRequired()
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)")
+                        .HasColumnName("instruction");
+
+                    b.Property<string>("Interpretation")
+                        .HasMaxLength(16384)
+                        .HasColumnType("character varying(16384)")
+                        .HasColumnName("interpretation");
+
+                    b.Property<long>("LastSequence")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_sequence");
+
+                    b.Property<DateTimeOffset?>("LeaseUntil")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_until");
+
+                    b.Property<DateTimeOffset>("NotAfter")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("not_after");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<bool>("ProcessStopped")
+                        .HasColumnType("boolean")
+                        .HasColumnName("process_stopped");
+
+                    b.Property<string>("ProfileId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("profile_id");
+
+                    b.Property<int>("RootGeneration")
+                        .HasColumnType("integer")
+                        .HasColumnName("root_generation");
+
+                    b.Property<Guid>("RootWorkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("root_work_id");
+
+                    b.Property<string>("SpecificationDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("specification_digest");
+
+                    b.Property<string>("State")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.Property<bool>("StopRequested")
+                        .IsConcurrencyToken()
+                        .HasColumnType("boolean")
+                        .HasColumnName("stop_requested");
+
+                    b.Property<Guid>("TargetNodeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_node_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RootWorkId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_node_execution_root");
+
+                    b.HasIndex("TargetNodeId");
+
+                    b.HasIndex("ExecutorNodeId", "State")
+                        .HasDatabaseName("ix_node_execution_claim");
+
+                    b.ToTable("node_executions", "operation");
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Operation.Domain.NodeExecutionProgress", b =>
+                {
+                    b.Property<Guid>("ExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("execution_id");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint")
+                        .HasColumnName("generation");
+
+                    b.Property<DateTimeOffset>("ObservedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("observed_at");
+
+                    b.Property<bool>("ProcessStopped")
+                        .HasColumnType("boolean")
+                        .HasColumnName("process_stopped");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.HasKey("ExecutionId", "Sequence");
+
+                    b.ToTable("node_execution_progress", "operation");
+                });
+
             modelBuilder.Entity("DomusMind.Modules.Operation.Domain.NodeGrant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -663,6 +818,30 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("DomusMind.Modules.Operation.Domain.NodeExecution", b =>
+                {
+                    b.HasOne("DomusMind.Modules.Operation.Domain.OperationNode", null)
+                        .WithMany()
+                        .HasForeignKey("ExecutorNodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DomusMind.Modules.Operation.Domain.OperationNode", null)
+                        .WithMany()
+                        .HasForeignKey("TargetNodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Operation.Domain.NodeExecutionProgress", b =>
+                {
+                    b.HasOne("DomusMind.Modules.Operation.Domain.NodeExecution", null)
+                        .WithMany("Progress")
+                        .HasForeignKey("ExecutionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DomusMind.Modules.Operation.Domain.NodeGrant", b =>
                 {
                     b.HasOne("DomusMind.Modules.Operation.Domain.Capability", null)
@@ -713,6 +892,11 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                     b.Navigation("Entities");
 
                     b.Navigation("Operations");
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Operation.Domain.NodeExecution", b =>
+                {
+                    b.Navigation("Progress");
                 });
 #pragma warning restore 612, 618
         }

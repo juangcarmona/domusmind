@@ -24,6 +24,8 @@ A reservation already present, empty, partially written or unreadable never gran
 
 Progress events are individually bounded, monotonically numbered files. Write a new private temporary file, flush it, rename to its final sequence and flush the directory. Acknowledgements advance only over existing events; acknowledgement loss replays the same sequence. Keep committed events for recovery until explicit terminal cleanup. Capacity is a hard admission limit, not a reason to discard unacknowledged history. Unexpected files, gaps, corrupt records or an uncertain write refuse further writes and require reconciliation.
 
+Core event identity compares source timestamps as UTC microseconds, matching PostgreSQL precision. A replay of the original higher-precision node timestamp must still match after database reload. Private final evidence is retained as bounded immutable text, preserving exact artifact replay comparison; its original observation timestamps stay in the evidence contract.
+
 ## Cancellation and interruption
 
 Cancellation or revocation blocks new model requests immediately. The local worker requests termination of the whole runtime. Only an observed stopped process permits Cancelled; a lost connection, failed stop or missing receipt is Unknown. Lease expiry also stops locally, with an independent maximum runtime as a final bound. Regular node readings and event delivery must remain responsive during this work.

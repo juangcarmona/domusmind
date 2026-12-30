@@ -15,7 +15,7 @@ namespace DomusMind.Api.Tests.Operation;
 /// ADR-0023: migration up, down and model parity on a fresh PostgreSQL database per test (Testcontainers by default,
 /// or the server named by DOMUSMIND_TEST_POSTGRES). All rows are synthetic.
 /// </summary>
-public sealed class OperationMigrationPostgreSqlTests
+public sealed partial class OperationMigrationPostgreSqlTests
 {
     private sealed class TestDatabase : IAsyncDisposable
     {
@@ -70,7 +70,7 @@ public sealed class OperationMigrationPostgreSqlTests
 
         await using (var db = database.Context()) await db.Database.MigrateAsync();
 
-        (await database.CountAsync(TablesInSchema)).Should().Be(12);
+        (await database.CountAsync(TablesInSchema)).Should().Be(14);
         (await database.CountAsync("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'operation' AND table_name = 'home_classification_proposals'")).Should().Be(1);
         (await database.CountAsync("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'operation' AND table_name = '__EFMigrationsHistory'")).Should().Be(1);
         (await database.CountAsync("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")).Should().Be(0);
