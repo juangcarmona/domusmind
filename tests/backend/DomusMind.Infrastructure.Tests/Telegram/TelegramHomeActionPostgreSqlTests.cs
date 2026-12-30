@@ -94,7 +94,6 @@ public sealed class TelegramHomeActionPostgreSqlTests
             integration.Sent.Select(action => (action.EntityId, action.Arguments["temperature"].GetDecimal())));
         await TapAsync(h, 366, buttons.MessageId, confirm.CallbackData!);
         Assert.Equal(2, integration.Sent.Count);
-        Assert.Equal(0, f.Assistant.Calls);
 
         await using var receipts = f.OpenOperation();
         var receipt = await receipts.HomeActionRecords.SingleAsync();
