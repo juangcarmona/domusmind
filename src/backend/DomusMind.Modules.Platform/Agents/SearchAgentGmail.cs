@@ -1,12 +1,13 @@
 using System.Text.Json;
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Modules.Platform.Agents.Gmail;
 using DomusMind.Modules.Platform.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
-namespace DomusMind.Modules.Platform.Agents.Gmail;
+namespace DomusMind.Modules.Platform.Agents;
 
 internal static class SearchAgentGmail
 {
