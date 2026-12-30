@@ -1,0 +1,7 @@
+citations:
+  - id: SB-REMINDER-PUBLISHED
+    digest: sha256:9432ad8e81eb7354667a847b1e7da573c1dddb16480af5a8ea2170bd0c1e34f1
+  - id: BR-REMINDER-DELIVERY
+    digest: sha256:2501bef37723e57ffb0a0b010c0c45378463edb6dc7b4f6c72b43b481e9064d6
+  - id: UC-TELEGRAM-REMIND
+    digest: sha256:25f1dd0876dd8332bce86fec71d1e41292b3f0b403d81afc57b1d5ce267dcd78

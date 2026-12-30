@@ -20,6 +20,7 @@ export default {
     cancel: "キャンセル",
   },
   reminders: {
+    where: "Telegram の家族グループに送信されます。",
     title: "リマインダー",
     add: "リマインダーを追加",
     before: "{{time}}前",
