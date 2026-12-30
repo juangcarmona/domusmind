@@ -72,7 +72,9 @@ The nightly Engineering workflow measures the Lists module with
 [Stryker.NET](https://stryker-mutator.io/docs/stryker-net/configuration/) and
 [StrykerJS](https://stryker-mutator.io/docs/stryker-js/vitest-runner/). Pull
 requests run the report-builder tests. Mutation runs are scheduled on `main`
-and have no score threshold. A report names its commit and workflow run, shows
+and have no score threshold. StrykerJS is installed from the pilot's lockfile.
+Its runner loads the web app's own Vitest installation and configuration at
+runtime. A report names its commit and workflow run, shows
 the elapsed time for each engine, and records an incomplete or timed-out engine
 without presenting a score for it.
 
@@ -106,6 +108,7 @@ Use these commands in a disposable worktree with the pinned tools.
 ```sh
 dotnet tool restore
 npm ci --prefix src/web/app
+npm ci --prefix tools/lists-mutation
 tools/lists-mutation/run.sh "$(mktemp -d)"
 ```
 

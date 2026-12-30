@@ -32,7 +32,7 @@ fi
 web="$root/src/web/app"
 web_report="$web/node_modules/.cache/domusmind-lists-mutation/report.json"
 if [[ -f "$web_report" ]]; then rm -- "$web_report"; fi
-run_tool web "$web" 5m "$web/node_modules/.bin/stryker" run "$root/tools/lists-mutation/web.json" || success=false
+run_tool web "$web" 5m "$root/tools/lists-mutation/node_modules/.bin/stryker" run "$root/tools/lists-mutation/web.json" || success=false
 if [[ -f "$web_report" ]]; then
   cp -- "$web_report" "$results/web.json"
 else
