@@ -21,7 +21,7 @@ import { InspectorPanel } from "../../../components/InspectorPanel";
 import { BottomSheetDetail } from "../../../components/BottomSheetDetail";
 import { AgendaTimelineNotes } from "../components/AgendaTimelineNotes";
 import { AgendaHeader, type AgendaView } from "../components/AgendaHeader";
-import { OutlookExpiredNotice } from "../components/OutlookExpiredNotice";
+import { CalendarRefreshNotice } from "../components/CalendarRefreshNotice";
 import { MemberDayView } from "../components/MemberDayView";
 import { MemberWeekView } from "../components/MemberWeekView";
 import { MemberMonthView } from "../components/MemberMonthView";
@@ -511,7 +511,7 @@ export function AgendaPage() {
 
           {!gridLoading && !gridError && (
             <>
-              {familyId && memberId && householdMember?.isCurrentUser && <OutlookExpiredNotice familyId={familyId} memberId={memberId} />}
+              {familyId && memberId && householdMember?.isCurrentUser && <CalendarRefreshNotice key={`${familyId}:${memberId}`} familyId={familyId} memberId={memberId} />}
               {isHousehold && familyId && (
                 <AgendaTimelineNotes key={`${familyId}:${selectedDate}`} familyId={familyId} date={selectedDate} editable={view === "day"} />
               )}
