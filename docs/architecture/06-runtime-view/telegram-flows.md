@@ -78,3 +78,9 @@ The opted-in receiver now uses the archived [ADR-0020 proposal](../09-architectu
 ## Confirming discovered home actions
 
 The agent discovers capability descriptors for exact permitted climate entities and stages one offer with up to two explicit operations. The core records the connection revision, the discovered constraints and the effective parameters. A single Telegram button claims the offer for its requester in the same conversation. Operation rechecks the group's authority, the connection and each target before dispatch. It reads each device's resulting state independently and preserves unknown outcomes without repeating a send.
+
+### Recurring shared Agenda
+
+A group manager can ask the family's named Owl to publish the shared Agenda on selected days. The agent offers a typed proposal with the original instructions, local schedule, sources, group and recipients. Core persists the proposal disabled. The Telegram confirmation is bound to the requester and the original message. It enables the trigger only if the approved audience is still current.
+
+Platform Triggers owns the recurring occurrence and daily delivery claim. At runtime the group projection includes shared Agenda entries and authorized availability by person. The canonical Agenda is assembled by core. The local model can select a fixed joke from the assignment instructions. If the model fails or returns unsupported output, the canonical Agenda still goes out. The Telegram publication channel checks current audience, source, quiet hours and local day immediately before sending. A changed audience pauses the assignment when evaluated. An uncertain delivery consumes the occurrence claim.
