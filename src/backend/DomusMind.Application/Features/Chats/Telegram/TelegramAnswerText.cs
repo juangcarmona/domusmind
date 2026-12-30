@@ -89,16 +89,18 @@ public static class TelegramAnswerText
         if (projection.Rows.Count == 0 && !projection.Truncated)
             result.AppendLine("No hay entradas compartidas para este día.");
 
-        Append("Todo el día", projection.Rows.Where(row => row.Time is null && row.Kind == "Plan"), _ => "");
+        Append("Todo el día", projection.Rows.Where(row => row.Time is null && AllDay(row)), _ => "");
         Append("En curso", projection.Rows.Where(row => row.Time is not null && row.Date < projection.From),
             row => $"Desde {row.Date:yyyy-MM-dd} {row.Time:HH:mm} · ");
         Append("Por hora", projection.Rows.Where(row => row.Time is not null && row.Date >= projection.From)
             .OrderBy(row => row.Time), row => row.EndTime is { } end ? $"{row.Time:HH:mm}–{end:HH:mm} · " : $"{row.Time:HH:mm} · ");
-        Append("Sin hora", projection.Rows.Where(row => row.Time is null && row.Kind != "Plan"), _ => "");
+        Append("Sin hora", projection.Rows.Where(row => row.Time is null && !AllDay(row)), _ => "");
 
         if (projection.Truncated)
             result.AppendLine("Vista parcial: abre la Agenda de DomusMind para consultar el día completo.");
         return result.Append(projection.Coverage).ToString();
+
+        static bool AllDay(TelegramReadRow row) => row.Kind is "Plan" or SharedHouseholdAgendaProjection.CalendarKind;
 
         void Append(string heading, IEnumerable<TelegramReadRow> rows, Func<TelegramReadRow, string> when)
         {

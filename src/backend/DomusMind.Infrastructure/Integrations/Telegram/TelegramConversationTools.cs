@@ -23,6 +23,8 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         AllowDuplicateProperties = false,
     };
 
+    private static readonly JsonSerializerOptions Compact = new(Wire) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
     internal sealed record SharedRead(TelegramQuestion Question, string Digest, Guid? AssetGrantId = null, long? AssetGrantRevision = null);
     internal sealed record DocumentRead(long Revision, IReadOnlyList<GroupDocumentEvidence> Evidence);
     internal sealed record Search(string Query);
@@ -132,9 +134,10 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         var to = range.To ?? today;
         if (from <= DateOnly.MinValue || to >= DateOnly.MaxValue || to < from || to.DayNumber - from.DayNumber > 30) return null;
         var query = new TelegramQuestion(capability, from, to, IsAction: false, NeedsInference: true, Clarification: null, HasExplicitPeriod: range.From.HasValue,
-            PendingShopping: call.Name == ToolNames.ReadShopping);
+            PendingShopping: call.Name == ToolNames.ReadShopping,
+            PersonalCalendars: range.Mine ? TelegramPersonalCalendars.Requester : TelegramPersonalCalendars.BusyTime);
         var answer = await context.ReadAsync(access, query, ct);
-        return new(JsonSerializer.Serialize(answer, Wire), SharedEvidence(query, answer, capability == "Assets" ? access.Grant : null));
+        return new(JsonSerializer.Serialize(answer, Compact), SharedEvidence(query, answer, capability == "Assets" ? access.Grant : null));
     }
 
     private async Task<TelegramToolResult?> ReadCatalogueAsync(TelegramExecutionRecord row, AuthorizedTelegramRead access,
