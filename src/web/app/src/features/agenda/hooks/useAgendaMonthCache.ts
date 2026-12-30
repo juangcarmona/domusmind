@@ -3,7 +3,7 @@ import { weekApi } from "../../agenda-today/api/weekApi";
 import type { WeeklyGridResponse, DayTypeSummary } from "../../agenda-today/types";
 import type { CalendarEntry } from "../../agenda-today/utils/calendarEntry";
 import { normalizeCellItems } from "../../agenda-today/utils/calendarEntry";
-import { sortEntries } from "../../agenda-today/utils/todayPanelHelpers";
+import { sortEntries, withHouseholdEntries } from "../../agenda-today/utils/todayPanelHelpers";
 import { DAY_ORDER, toIsoDate } from "../../agenda-today/utils/dateUtils";
 
 /**
@@ -77,9 +77,10 @@ export function useAgendaMonthCache(
     for (const weekGrid of Object.values(cache)) {
       let cells;
       if (memberId) {
-        // Member-scoped: only that member's cells.
+        // The person's cells, with the Plans for nobody in particular and the list items.
         const row = weekGrid.members?.find((m) => m.memberId === memberId);
-        cells = row?.cells ?? [];
+        cells = (row?.cells ?? []).map((cell) =>
+          withHouseholdEntries(cell, weekGrid.sharedCells?.find((shared) => shared.date === cell.date)));
       } else {
         // Shared/collective row only — not all members combined.
         cells = weekGrid.sharedCells ?? [];
@@ -109,7 +110,8 @@ export function useAgendaMonthCache(
       let cells;
       if (memberId) {
         const row = weekGrid.members?.find((m) => m.memberId === memberId);
-        cells = row?.cells ?? [];
+        cells = (row?.cells ?? []).map((cell) =>
+          withHouseholdEntries(cell, weekGrid.sharedCells?.find((shared) => shared.date === cell.date)));
       } else {
         // Shared/collective row only.
         cells = weekGrid.sharedCells ?? [];

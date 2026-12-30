@@ -5,7 +5,6 @@ import {
   type CalendarEntryDisplayType,
   ENTRY_DISPLAY_PRIORITY,
   normalizeCellItems,
-  normalizeListItem,
 } from "./calendarEntry";
 
 // ----------------------------------------------------------------
@@ -106,15 +105,17 @@ export function buildMemberEntries(
     (c) => c.date.slice(0, 10) === selectedDate,
   ) ?? { date: selectedDate, events: [], tasks: [], routines: [], listItems: [] };
 
-  const todayEntries = normalizeCellItems(selectedCell);
+  return sortEntries(normalizeCellItems(withHouseholdEntries(selectedCell, sharedCellForDate)));
+}
 
-  if (sharedCellForDate) {
-    for (const li of sharedCellForDate.listItems ?? []) {
-      todayEntries.push(normalizeListItem(li));
-    }
-  }
-
-  return sortEntries(todayEntries);
+/** Adds to the day of a person what concerns everyone: the Plans for nobody in particular and the list items. */
+export function withHouseholdEntries(cell: WeeklyGridCell, sharedCell?: WeeklyGridCell | null): WeeklyGridCell {
+  if (!sharedCell) return cell;
+  return {
+    ...cell,
+    events: [...(cell.events ?? []), ...(sharedCell.events ?? [])],
+    listItems: [...(cell.listItems ?? []), ...(sharedCell.listItems ?? [])],
+  };
 }
 
 /**
