@@ -60,19 +60,11 @@ The API publishes an empty invalidation notice only after a Lists command has co
 
 ## Private native agent conversations
 
-A linked member submits a private turn to the native agent request endpoint. For a child, each new turn requires acknowledgement of the current disclosure. The Core records the conversation ID, owner, household and disclosed child audience with the root work item. One insert binds the turn to its queued work, and an idempotent retry returns the original conversation. The history endpoints show the owner completed, failed and unfinished turns with their recorded agent activity. A current household manager can read the disclosed conversations of a current linked child. The manager view adds no ability to write or cancel for the child. Adult conversations keep their original audience if the member's role changes. Skill improvement work and legacy shared threads have no native conversation ID. When access is current, the Core may add up to five earlier completed questions from the same owner and conversation as background, each bounded to 800 characters. These requests use local-only routing. Past answers, tool results and retrieved sources are excluded from model context because their underlying read authority may have changed.
+A linked member submits a private turn to the native agent request endpoint. For a child, each new turn requires acknowledgement of the current disclosure. The Core records the conversation ID, owner, household and disclosed child audience with the root work item. One insert binds the turn to its queued work, and an idempotent retry returns the original conversation. The history endpoints show the owner completed, failed and unfinished turns with their recorded agent activity. A current household manager can read the disclosed conversations of a current linked child. The manager view adds no ability to write or cancel for the child. Adult conversations keep their original audience if the member's role changes. Skill improvement work has no native conversation ID. When access is current, the Core may add up to five earlier completed questions from the same owner and conversation as background, each bounded to 800 characters. These requests use local-only routing. Past answers, tool results and retrieved sources are excluded from model context because their underlying read authority may have changed.
 
-<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:41ed2d8b4404d6b6fb176112dc2780c6d7fe38aec6db902ffded845ce899a287" -->
+<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:d1b8097108c247e3eab395e1328fe8778375cc43d4143d5097f80d7a9c428b3b" -->
 <!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:5f53ac6b40fd33f19a6b63a1e27478e5b46756394a408bc00134639afaa6d151" -->
 <!-- pdac:cite id="BR-CHILD-INFORMATION-OPEN-TO-MANAGERS" digest="sha256:f07a39642d85df69b3a432438604076b76af70aebadb995ae95e9601c4ed9e56" -->
-
-## Household conversation and explicit assistant request
-
-The shared web Chats and their `@dm` assistant are retired. Their write routes are gone. The old read routes expose only the requesting member’s Notices. Provider configuration remains available.
-
-<!-- pdac:cite id="FR-CHAT-ASK-ASSISTANT" digest="sha256:efe823ebbcd4108fc6dd783f61f9833c0400645f6736c59e2756a8ffd08b659d" -->
-<!-- pdac:cite id="FR-ASSISTANT-CONFIGURE-PROVIDERS" digest="sha256:cbc68a46b1c8cdec569c82e15ae1ae4de01a615795e09a8f543c24e2ad215d99" -->
-<!-- pdac:cite id="QR-ASSISTANT-PROVIDER-PRIVACY" digest="sha256:53c54e57872a7a64589fc061ad86f73f462ff8e234652657ed0b76d068c86b1d" -->
 
 ### Failure Behavior
 

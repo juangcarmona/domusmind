@@ -80,7 +80,7 @@ All parts of a request SHALL share one limit of model calls, tokens and children
 
 Every model call of every part SHALL go through the core. The core SHALL decide before the first call of a request whether it may use a hosted model, and SHALL allow only local endpoints when the agent may use any document tool or search, or when the request or loaded history holds document content. Children inherit the decision and can only tighten it. If no allowed endpoint can answer, the call SHALL be refused and the product SHALL NOT use another provider. Each call SHALL be charged to the request's budget.
 
-<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->
+<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:732471187fb2691f6b833e9a2c89b3be238bf6cfa134b28c2d3e9337bdf06fa6" -->
 
 #### Scenario: Document tool means local
 

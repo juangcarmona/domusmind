@@ -333,10 +333,11 @@ internal sealed class FixtureAgendaSources(IConfiguration configuration, IHouseh
 
     public Task<MealPlansForAgendaResponse> ReadAsync(Guid familyId, DateOnly weekStart, CancellationToken ct) =>
         Task.FromResult(new MealPlansForAgendaResponse([]));
+}
 
-    private sealed class HouseholdAccess : DomusMind.Application.Abstractions.Security.IFamilyAuthorizationService
-    {
-        public Task<bool> CanAccessFamilyAsync(Guid userId, Guid familyId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(familyId == Household);
-    }
+/// <summary>Every account of the fixture belongs to its one household.</summary>
+internal sealed class HouseholdAccess : DomusMind.Application.Abstractions.Security.IFamilyAuthorizationService
+{
+    public Task<bool> CanAccessFamilyAsync(Guid userId, Guid familyId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(familyId == AgentApiHost.Household);
 }

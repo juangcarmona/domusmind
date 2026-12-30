@@ -37,7 +37,7 @@ here. They are accepted constraints, not delivered behaviour: see [what is not b
 <!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:712cd316aac1fd24611302e73d6ea6188ac716501d36a7ecad9072f8bfc9d0c4" -->
 <!-- pdac:cite id="CON-PRODUCT-HOUSEHOLD-FIRST" digest="sha256:40c8628e2f44fba175c52ed382f24022d58756b9784aeb6d53fc21b0348a2792" -->
 <!-- pdac:cite id="CON-PRODUCT-SEPARATE-AXES" digest="sha256:f0adb53673dfbfd7051791182578f9ee2f44e0a37b7699c16258854579342a13" -->
-<!-- pdac:cite id="CON-PRODUCT-NO-MAGIC-AUTOMATION" digest="sha256:0921973adcf71492802dde1b34abab7b538624f599682fc2512d4ddabbb1f22a" -->
+<!-- pdac:cite id="CON-PRODUCT-NO-MAGIC-AUTOMATION" digest="sha256:b2f70ae133049977a0b4fbca579a482a53648c8733522c106f17b031fd7d9471" -->
 <!-- pdac-drift ids="CON-PRODUCT-NO-MAGIC-AUTOMATION" summary="The table says every change that is not small needs a confirmation by the member who asked and that agents only propose; the model also lets an adult give a standing permission so agents make an allowed small change without asking (#442)" -->
 
 ## Organizational and process constraints
