@@ -10,15 +10,16 @@ internal sealed partial class HomeActions
 {
     private sealed record Batch(long ConnectionRevision, HomePreparedAction[] Actions);
 
-    public async Task<IReadOnlyList<HomeDeviceAction>> DiscoverAsync(HomeAsker asker, string home, string entityId, CancellationToken ct)
+    public async Task<HomeActionDiscovery> DiscoverAsync(HomeAsker asker, string home, string entityId, CancellationToken ct)
     {
         var scope = await ResolveBatchAsync(asker, home, [entityId], ct);
         if (scope.Status != HomeOfferStatus.Offered || scope.Connection is not { } connection)
-            return [];
+            return new(scope.Status, []);
         var actions = await sending.DiscoverAsync(connection.Id, entityId, ct);
         var current = await ResolveBatchAsync(asker, home, [entityId], ct);
         return current is { Status: HomeOfferStatus.Offered, Connection: { } latest } &&
-            latest.Id == connection.Id && latest.Revision == connection.Revision ? actions : [];
+            latest.Id == connection.Id && latest.Revision == connection.Revision && actions.Count > 0
+            ? new(HomeOfferStatus.Offered, actions) : new(HomeOfferStatus.NotAvailable, []);
     }
 
     public async Task<HomeOfferAnswer> OfferBatchAsync(HomeAsker asker, HomeActionBatchRequest request, CancellationToken ct)
@@ -125,7 +126,10 @@ internal sealed partial class HomeActions
             return await RefuseAsync(db, record, ct);
         foreach (var action in batch.Actions)
             if (!await DescriptorMatchesAsync(record.ConnectionId, action, ct))
-                return await RefuseAsync(db, record, ct);
+            {
+                var refused = await RefuseAsync(db, record, ct);
+                return refused.Status == HomeConfirmStatus.NotSent ? new(HomeConfirmStatus.OfferChanged) : refused;
+            }
 
         if (record.ExpiresAt <= time.GetUtcNow()) return new(HomeConfirmStatus.NoSuchOffer);
         record.Claim(time.GetUtcNow());

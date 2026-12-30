@@ -24,6 +24,8 @@ public sealed record HomeActionInput(string Type, decimal? Minimum = null, decim
 
 public sealed record HomeDeviceAction(string Operation, IReadOnlyDictionary<string, HomeActionInput> Inputs, string? Unit = null);
 
+public sealed record HomeActionDiscovery(HomeOfferStatus Status, IReadOnlyList<HomeDeviceAction> Actions);
+
 public enum HomeOfferStatus
 {
     /// <summary>Shown to the member, who must confirm once.</summary>
@@ -60,6 +62,8 @@ public enum HomeConfirmStatus
     /// <summary>The offer was already confirmed. Nothing was sent now.</summary>
     AlreadyUsed,
 
+    OfferChanged,
+
     Cancelled,
 }
 
@@ -80,8 +84,8 @@ public interface IHomeActions
 {
     Task<HomeOfferAnswer> OfferAsync(HomeAsker asker, HomeActionRequest request, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<HomeDeviceAction>> DiscoverAsync(HomeAsker asker, string home, string entityId, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<HomeDeviceAction>>([]);
+    Task<HomeActionDiscovery> DiscoverAsync(HomeAsker asker, string home, string entityId, CancellationToken ct) =>
+        Task.FromResult(new HomeActionDiscovery(HomeOfferStatus.NotAvailable, []));
 
     Task<HomeOfferAnswer> OfferBatchAsync(HomeAsker asker, HomeActionBatchRequest request, CancellationToken ct) =>
         Task.FromResult(new HomeOfferAnswer(HomeOfferStatus.NotAvailable));

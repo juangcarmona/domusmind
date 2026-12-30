@@ -25,7 +25,15 @@ internal sealed partial class HomeAssistantReadTransport
             if (state is not { } entity || ReadState(entity, entityId) is null)
                 return [];
             var catalogue = await ReadActionJsonAsync(connectionId, "/api/services", MaxCatalogueBytes, timeout.Token);
-            return catalogue is { } services ? ReadDiscoveredServices(services, entity) : [];
+            if (catalogue is not { } services) return [];
+            var unit = ReadString(ObjectProperty(entity, "attributes"), "temperature_unit");
+            if (unit is not ("°C" or "°F"))
+            {
+                var configuration = await ReadActionJsonAsync(connectionId, "/api/config", 128 * 1024, timeout.Token);
+                if (configuration is { } settings)
+                    unit = ReadString(ObjectProperty(settings, "unit_system"), "temperature");
+            }
+            return ReadDiscoveredServices(services, entity, unit);
         }
         catch (Exception error) when (IsDiscoveryFailure(error))
         {

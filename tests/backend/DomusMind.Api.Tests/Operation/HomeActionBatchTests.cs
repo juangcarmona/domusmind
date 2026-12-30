@@ -8,10 +8,11 @@ namespace DomusMind.Api.Tests.Operation;
 public sealed class HomeActionBatchTests
 {
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public async Task One_confirmation_covers_the_exact_targets_with_separate_results(bool revoke, bool partial)
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    public async Task One_confirmation_covers_the_exact_targets_with_separate_results(bool revoke, bool partial, bool changeDescriptor)
     {
         await using var fixture = await OperationFixture.CreateAsync();
         var home = HomeSeed.Ready();
@@ -50,10 +51,11 @@ public sealed class HomeActionBatchTests
             home.RestrictEntity("climate.bedroom", true);
             await fixture.Db.SaveChangesAsync();
         }
+        provider.Changed = changeDescriptor;
         var result = await actions.ConfirmAsync(member, offer.Code, CancellationToken.None);
-        if (revoke)
+        if (revoke || changeDescriptor)
         {
-            result.Status.Should().Be(HomeConfirmStatus.NotSent);
+            result.Status.Should().Be(revoke ? HomeConfirmStatus.NotSent : HomeConfirmStatus.OfferChanged);
             provider.Sent.Should().BeEmpty();
         }
         else
@@ -63,13 +65,14 @@ public sealed class HomeActionBatchTests
                 partial ? HomeConfirmStatus.ResultUnknown : HomeConfirmStatus.Done);
         }
         (await actions.ConfirmAsync(member, offer.Code, CancellationToken.None)).Status.Should().Be(HomeConfirmStatus.AlreadyUsed);
-        provider.Sent.Should().HaveCount(revoke ? 0 : 2);
+        provider.Sent.Should().HaveCount(revoke || changeDescriptor ? 0 : 2);
     }
 
     private sealed class BatchProvider(TimeProvider time) : IHomeActionAdapter
     {
         internal List<string> Sent { get; } = [];
         internal bool Partial { get; init; }
+        internal bool Changed { get; set; }
 
         public Task<HomeSendResult> SendAsync(Guid connectionId, string entityId, HomeActionVerb verb, CancellationToken ct) =>
             throw new InvalidOperationException("The legacy transport must not be used.");
@@ -79,7 +82,7 @@ public sealed class HomeActionBatchTests
                 new Dictionary<string, HomeActionInput>
                 {
                     ["hvac_mode"] = new("choice", Choices: ["heat", "off"]),
-                    ["temperature"] = new("number", Minimum: 7, Maximum: entityId == "climate.living" ? 30 : 28),
+                    ["temperature"] = new("number", Minimum: 7, Maximum: Changed ? 25 : entityId == "climate.living" ? 30 : 28),
                 }, "C")]);
 
         public Task<HomeSendResult> SendDiscoveredAsync(Guid connectionId, HomePreparedAction action, CancellationToken ct)

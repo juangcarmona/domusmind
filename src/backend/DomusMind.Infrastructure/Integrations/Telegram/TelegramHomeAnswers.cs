@@ -25,6 +25,7 @@ internal static class TelegramHomeAnswers
             "The command was sent once. The result is unknown: the device did not report the new state"
             + (answer.Reported is { } r2 ? $" (it still reports {r2.Value})" : "") + ". It will not be sent again.",
         HomeConfirmStatus.NotSent => "Nothing was sent. The home could not be reached, refused it, or what you may do changed.",
+        HomeConfirmStatus.OfferChanged => "La acción cambió desde que se preparó. No se ha enviado nada. Pide la acción de nuevo.",
         HomeConfirmStatus.AlreadyUsed => "That action was already confirmed. Nothing was sent now.",
         HomeConfirmStatus.Cancelled => "The action was cancelled. Nothing was sent.",
         _ => "That action is not valid. It may be expired, cancelled, or not yours to confirm.",

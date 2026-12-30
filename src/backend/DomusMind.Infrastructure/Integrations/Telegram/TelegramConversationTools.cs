@@ -159,8 +159,11 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         var reading = await homes.ReadAsync(asker, new(null, null, input.Home, input.EntityId), ct);
         if (reading.Disclosure is not { Count: > 0 } disclosure)
             return Reply(new { actions = Array.Empty<HomeDeviceAction>() }, "home", Array.Empty<HomeReadRevision>());
-        var actions = await homeActions.DiscoverAsync(asker, input.Home, input.EntityId, ct);
-        return Reply(new { actions }, "home", disclosure);
+        var discovered = await homeActions.DiscoverAsync(asker, input.Home, input.EntityId, ct);
+        var guidance = discovered.Status == HomeOfferStatus.ActionConsentRequired
+            ? TelegramHomeAnswers.RenderOffer(new(discovered.Status))
+            : null;
+        return Reply(new { status = discovered.Status.ToString(), discovered.Actions, guidance }, "home", disclosure);
     }
 
     private async Task<TelegramToolResult?> ReadHomeAsync(TelegramExecutionRecord row, AuthorizedTelegramRead access,

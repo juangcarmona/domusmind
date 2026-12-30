@@ -5,7 +5,7 @@ namespace DomusMind.Modules.Operation;
 
 internal sealed partial class HomeAssistantReadTransport
 {
-    internal static IReadOnlyList<HomeDeviceAction> ReadDiscoveredServices(JsonElement catalogue, JsonElement entity)
+    internal static IReadOnlyList<HomeDeviceAction> ReadDiscoveredServices(JsonElement catalogue, JsonElement entity, string? unit)
     {
         if (catalogue.ValueKind != JsonValueKind.Array || catalogue.GetArrayLength() > MaxCatalogueEntities) return [];
         var domains = catalogue.EnumerateArray().Where(item => ReadString(item, "domain") == ClimateDomain).ToArray();
@@ -21,8 +21,7 @@ internal sealed partial class HomeAssistantReadTransport
 
             var fields = ObjectProperty(service.Value, "fields");
             var inputs = new Dictionary<string, HomeActionInput>(StringComparer.Ordinal);
-            if (fields.ValueKind == JsonValueKind.Object && !ReadInputs(fields, attributes, inputs)) continue;
-            var unit = ReadString(attributes, "temperature_unit");
+            if (fields.ValueKind == JsonValueKind.Object && !ReadInputs(fields, attributes, unit, inputs)) continue;
             if (!discovered.TryAdd(name, new(name, inputs, unit is "°C" or "°F" ? unit : null))) return [];
         }
         return discovered.Values.OrderBy(action => action.Operation, StringComparer.Ordinal).Take(32).ToArray();
@@ -63,7 +62,7 @@ internal sealed partial class HomeAssistantReadTransport
                 flag.ValueKind == JsonValueKind.Number && flag.TryGetInt64(out var value) && value > 0 && (features & value) == value);
     }
 
-    private static bool ReadInputs(JsonElement fields, JsonElement attributes, Dictionary<string, HomeActionInput> inputs)
+    private static bool ReadInputs(JsonElement fields, JsonElement attributes, string? unit, Dictionary<string, HomeActionInput> inputs)
     {
         foreach (var field in fields.EnumerateObject())
         {
@@ -72,7 +71,8 @@ internal sealed partial class HomeAssistantReadTransport
             var selector = ObjectProperty(field.Value, "selector");
             var knownFilter = filter.ValueKind != JsonValueKind.Object ||
                 filter.EnumerateObject().All(item => item.Name == "supported_features");
-            var input = IsActionField(field.Name) && knownFilter && Applies(filter, attributes)
+            var input = IsActionField(field.Name) && knownFilter && Applies(filter, attributes) &&
+                (field.Name != "temperature" || unit is "°C" or "°F")
                 ? DescribeInput(field.Name, selector, attributes, required) : null;
             if (input is null)
             {
@@ -87,14 +87,20 @@ internal sealed partial class HomeAssistantReadTransport
 
     private static HomeActionInput? DescribeInput(string name, JsonElement selector, JsonElement attributes, bool required)
     {
-        var state = Property(selector, "state");
-        if (state.ValueKind == JsonValueKind.Object)
+        var state = ObjectProperty(selector, "state");
+        var advertised = ObjectProperty(selector, "select");
+        if (state.ValueKind == JsonValueKind.Object || advertised.ValueKind == JsonValueKind.Object)
         {
-            var choices = Property(attributes, name + "s");
-            if (choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() is 0 or > 32 ||
-                !choices.EnumerateArray().All(item => item.ValueKind == JsonValueKind.String && IsChoice(item.GetString())))
+            var deviceChoices = ReadChoices(Property(attributes, name + "s"));
+            if (advertised.ValueKind == JsonValueKind.Undefined)
+                return deviceChoices.Length == 0 ? null : new("choice", Choices: deviceChoices, Required: required);
+            if (Property(advertised, "multiple").ValueKind == JsonValueKind.True ||
+                Property(advertised, "custom_value").ValueKind == JsonValueKind.True)
                 return null;
-            return new("choice", Choices: [.. choices.EnumerateArray().Select(item => item.GetString()!).Order(StringComparer.Ordinal)], Required: required);
+            var options = ReadChoices(Property(advertised, "options"));
+            if (name == "hvac_mode" || deviceChoices.Length > 0)
+                options = [.. options.Intersect(deviceChoices, StringComparer.Ordinal)];
+            return options.Length == 0 ? null : new("choice", Choices: options, Required: required);
         }
 
         if (Property(selector, "boolean").ValueKind is JsonValueKind.Null or JsonValueKind.Object)
@@ -112,6 +118,14 @@ internal sealed partial class HomeAssistantReadTransport
             max = Math.Min(max, deviceMax);
         }
         return min <= max ? new("number", min, max, Required: required) : null;
+    }
+
+    private static string[] ReadChoices(JsonElement list)
+    {
+        if (list.ValueKind != JsonValueKind.Array || list.GetArrayLength() is 0 or > 32) return [];
+        var values = list.EnumerateArray().Select(item =>
+            item.ValueKind == JsonValueKind.String ? item.GetString() : ReadString(item, "value")).ToArray();
+        return values.All(IsChoice) ? [.. values.Select(value => value!).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)] : [];
     }
 
     private static bool IsChoice(string? value) => value is { Length: > 0 and <= 48 } &&
