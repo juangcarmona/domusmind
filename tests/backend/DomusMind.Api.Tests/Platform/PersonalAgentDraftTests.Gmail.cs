@@ -99,6 +99,21 @@ public sealed partial class PersonalAgentDraftTests
         Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
         using var disconnected = await Tool("thread", new GmailReadRequest(accounts[0].Id, "insurance"));
         Assert.Equal(HttpStatusCode.NotFound, disconnected.StatusCode);
+
+        using var completed = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+            $"/api/agent/work/{claim.Item.Id}/complete", claim.WorkToken, new CompleteWorkRequest("Gema reviewed the policy.")));
+        completed.EnsureSuccessStatusCode();
+
+        var followUp = new NewPersonalAgentMessage("When did she reply?", Guid.NewGuid(), draft.Revision);
+        using var denied = await SendAsync(host, HttpMethod.Post, chat + "/chat", AgentApiHost.Alice, followUp);
+        Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+        using var accepted = await SendAsync(host, HttpMethod.Post, chat + "/chat", owner, followUp);
+        Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
+        var next = await host.ClaimAsync();
+        Assert.NotNull(next);
+        Assert.Equal(claim.Item.Agent, next.Item.Agent);
+        Assert.NotEqual(claim.Item.Id, next.Item.Id);
+        Assert.Contains(GmailTools.Read, next.AllowedTools);
     }
 
     private sealed class AgentMailWire : HttpMessageHandler
