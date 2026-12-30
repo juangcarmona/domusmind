@@ -1,6 +1,7 @@
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Modules.Lists;
+using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Modules.Platform.Contracts;
 using Microsoft.EntityFrameworkCore;
 using static DomusMind.Infrastructure.Tests.Telegram.TelegramFamilyActionsPostgreSqlTests;
@@ -84,7 +85,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         Assert.Contains("No encuentro esa lista", await Reply(h, "@fixture_bot Synthetic request", 562));
         Assert.Equal(keyboards, f.Messages.Keyboards.Count);
         await using var db = f.Open();
-        Assert.Empty(await db.Set<DomusMind.Infrastructure.Integrations.Telegram.TelegramShoppingProposal>().ToListAsync());
+        Assert.Empty(await db.Set<TelegramShoppingProposal>().ToListAsync());
 
         var fresh = await f.Send(new CreateList.Command(f.FamilyId, "Compra semanal", "shopping", null, null, f.ManagerId));
         model.OfferShopping(f, "add", "Compra semanal", [new { name = "Pan" }]);
