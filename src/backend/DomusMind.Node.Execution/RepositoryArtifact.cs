@@ -16,7 +16,7 @@ public static class RepositoryArtifact
             throw new InvalidDataException("Preparation source differs from the confirmed source.");
         if (capturedFiles.Count > RepositoryPreparationProtocol.MaximumFiles)
             throw new InvalidDataException("Captured file count exceeds its bound.");
-        if (test is null || test.RecipeSha256 != snapshot.TestRecipeSha256 || !ValidTest(test))
+        if (test is null || test.RecipeSha256 != snapshot.TestRecipeSha256 || !RepositoryArtifactRules.ValidTest(test))
             throw new InvalidDataException("Test evidence is not bound to the confirmed recipe.");
         if (unverifiedEngineClaims is not null) RepositorySnapshot.ContentBytes(unverifiedEngineClaims);
         var captured = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -48,13 +48,4 @@ public static class RepositoryArtifact
 
     private static string Hash(string content) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
 
-    private static bool ValidTest(PreparationTestObservation test) => test.Outcome switch
-    {
-        "not-run" => test.ExitCode is null && test.StartedAt is null && test.FinishedAt is null && test.OutputSha256 is null && test.Command is null,
-        "unknown" => test.ExitCode is null && test.FinishedAt is null && test.OutputSha256 is null
-            && (test.Command is null || test.Command == RepositoryPreparationProtocol.TestCommand),
-        "exited" => test.ExitCode is >= 0 and <= 255 && test.StartedAt is not null && test.FinishedAt >= test.StartedAt
-            && RepositorySnapshot.Hex(test.OutputSha256, 64) && test.Command == RepositoryPreparationProtocol.TestCommand,
-        _ => false
-    };
 }

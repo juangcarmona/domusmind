@@ -17,7 +17,7 @@ internal static class RepositoryStaging
         await LauncherStaging.CopyAsync(config.EngineBinary, Path.Combine(directory, "opencode"), NodeExecutionProtocol.EngineSha256, 512L * 1024 * 1024, ct);
         await LauncherStaging.CopyAsync(config.WorkerBinary, Path.Combine(directory, "worker"), config.WorkerSha256, 64L * 1024 * 1024, ct);
         await WriteAsync(directory, "preparation.json", JsonSerializer.SerializeToUtf8Bytes(
-            new RepositoryWorkerInput(start.Question!, installation.Source), RepositoryPreparationJson.Default.RepositoryWorkerInput), ct);
+            new RepositoryWorkerInput(start.Question!, installation.Source, start.ExecutionId), RepositoryPreparationJson.Default.RepositoryWorkerInput), ct);
         await WriteAsync(directory, "question.json", JsonSerializer.SerializeToUtf8Bytes(new RepositoryEngineQuestion(
             start.Question!, installation.Source.AllowedPaths, installation.Source.RepositoryFullName, installation.Source.BaseRevision),
             RepositoryPreparationJson.Default.RepositoryEngineQuestion), ct);

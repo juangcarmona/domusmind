@@ -1,11 +1,35 @@
 using System.Formats.Tar;
 using System.Text;
 using DomusMind.Node.Execution;
+using DomusMind.Node.Protocol;
 
 namespace DomusMind.Node.Tests.Execution;
 
 public sealed class RepositoryArchiveTests
 {
+    [Fact]
+    public void A_lost_or_reinitialized_volume_is_not_reported_as_deleting_every_source_file()
+    {
+        var source = RepositorySnapshotTests.Source();
+        var id = Guid.NewGuid();
+        Action missing = () => RepositoryArchive.Read(Archive(), source, id);
+        Action wrong = () => RepositoryArchive.Read(Archive(File(RepositoryPreparationProtocol.WorkspaceMarker,
+            Guid.NewGuid().ToString("N") + "|" + RepositorySnapshot.Digest(source))), source, id);
+        missing.Should().Throw<InvalidDataException>();
+        wrong.Should().Throw<InvalidDataException>();
+        var identity = File(RepositoryPreparationProtocol.WorkspaceMarker, id.ToString("N") + "|" + RepositorySnapshot.Digest(source));
+        RepositoryArchive.Read(Archive(identity), source, id).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Executable_source_is_refused_even_when_its_name_is_allowed()
+    {
+        var executable = File("src/example.js", "changed");
+        executable.Mode |= UnixFileMode.UserExecute;
+        Action read = () => RepositoryArchive.Read(Archive(executable), RepositorySnapshotTests.Source());
+        read.Should().Throw<InvalidDataException>();
+    }
+
     [Fact]
     public void Actual_archive_contents_are_read_without_extracting_paths_onto_the_host()
     {

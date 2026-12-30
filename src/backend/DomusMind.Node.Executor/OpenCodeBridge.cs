@@ -11,7 +11,7 @@ namespace DomusMind.Node.Executor;
 
 /// <summary>Private loopback SSE adaptation inside the network-none CLI namespace. Its only conduit is the model-only socket.</summary>
 [SupportedOSPlatform("linux")]
-internal sealed class OpenCodeBridge(string nonce, uint launcherUser) : IDisposable
+internal sealed class OpenCodeBridge(string nonce, uint launcherUser, int maximumCalls = 4) : IDisposable
 {
     private readonly HttpListener _listener = new();
     private int _requests;
@@ -51,7 +51,7 @@ internal sealed class OpenCodeBridge(string nonce, uint launcherUser) : IDisposa
                 return;
             }
             Volatile.Write(ref _lastStop, 0);
-            if (Interlocked.Increment(ref _requests) > 4) { response.StatusCode = 429; return; }
+            if (Interlocked.Increment(ref _requests) > maximumCalls) { response.StatusCode = 429; return; }
             var bytes = await ReadBoundedAsync(context.Request.InputStream, ct);
             if (JsonNode.Parse(bytes) is not JsonObject body || body["model"] is not JsonValue model
                 || !model.TryGetValue<string>(out var name) || name != NodeExecutionProtocol.ModelAlias)

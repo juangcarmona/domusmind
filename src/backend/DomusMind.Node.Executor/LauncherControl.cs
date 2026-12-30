@@ -16,7 +16,7 @@ internal sealed class LauncherControl(ExecutionChannel channel, LocalExecutionMe
     internal Task SendAsync(string kind, CancellationToken ct, string? body = null, int? callId = null,
         bool? stopped = null, string? state = null) => channel.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(
             new LocalExecutionMessage(NodeExecutionProtocol.Version, kind, start.ExecutionId, start.Generation,
-                NodeExecutionProtocol.Profile, CallId: callId, Body: body, ProcessStopped: stopped, State: state),
+                start.Profile, CallId: callId, Body: body, ProcessStopped: stopped, State: state),
             LocalExecutionJson.Default.LocalExecutionMessage), ct);
 
     internal async Task<LocalModelReply> ForwardAsync(int callId, string body, CancellationToken ct)
@@ -42,7 +42,7 @@ internal sealed class LauncherControl(ExecutionChannel channel, LocalExecutionMe
             {
                 var bytes = await channel.ReadAsync(ct) ?? throw new IOException("Node connection was lost.");
                 var message = JsonSerializer.Deserialize(bytes, LocalExecutionJson.Default.LocalExecutionMessage);
-                if (message is null || !LauncherRequest.HasIdentity(message) || message.ExecutionId != start.ExecutionId
+                if (message is null || (message.Version != start.Version || message.Profile != start.Profile) || message.ExecutionId != start.ExecutionId
                     || message.Generation != start.Generation || message.Question is not null || message.Evidence is not null
                     || message.SpecificationDigest is not null || message.Ready is not null || message.ProcessStopped is not null
                     || message.State is not null) throw new InvalidDataException("Control identity or shape differs.");

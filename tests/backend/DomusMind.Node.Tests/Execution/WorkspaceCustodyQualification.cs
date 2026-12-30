@@ -1,4 +1,5 @@
-using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 using System.Runtime.Versioning;
 using System.Text.Json;
 using DomusMind.Node.Execution;
@@ -23,11 +24,19 @@ public sealed class WorkspaceCustodyQualification
     public async Task Kernel_bounds_and_custody_preserve_source_after_writer_exit_until_immutable_capture()
     {
         var id = Guid.NewGuid();
-        var home = Path.Combine(Path.GetTempPath(), "dm661-custody-" + id.ToString("N"));
+        var home = Path.Combine("/tmp", "dm661-custody-" + id.ToString("N"));
         ExecutionDirectory.EnsurePrivate(home);
         var writer = "domusmind-661-writer-" + id.ToString("N");
         var volume = WorkspaceCustodyPlan.Volume(id);
         var keeper = WorkspaceCustodyPlan.Custodian(id);
+        var config = new LauncherConfiguration(1, true, UnixPeerIdentity.CurrentUserId, Path.Combine(home, "launcher.sock"), home,
+            "/unused/engine", "/unused/worker", new string('a', 64), "/unused/capacity", "/unused/guard");
+        const string recipe = "import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; test('actual source',()=>assert.equal(fs.readFileSync('/workspace/src/example.js','utf8'),'changed\\n'));";
+        var source = RepositorySnapshotTests.Source() with { TestRecipeSha256 = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(recipe))) };
+        var stage = FixedContainerPlan.DirectoryPath(config, id);
+        ExecutionDirectory.EnsurePrivate(stage);
+        await File.WriteAllTextAsync(Path.Combine(stage, "tests.mjs"), recipe);
+        File.SetUnixFileMode(Path.Combine(stage, "tests.mjs"), UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
         try
         {
             foreach (var mode in new[] { "admit", "containers" })
@@ -35,7 +44,8 @@ public sealed class WorkspaceCustodyQualification
             (await Command(WorkspaceCustodyPlan.CreateVolume(id))).ExitCode.Should().Be(0);
             (await Command(WorkspaceCustodyPlan.CreateCustodian(id))).ExitCode.Should().Be(0);
             (await Docker("start", keeper)).ExitCode.Should().Be(0);
-            const string script = "const f=require('fs'); f.mkdirSync('/workspace/src'); f.writeFileSync('/workspace/src/example.js','changed\\n');"
+            var script = "const f=require('fs'); f.mkdirSync('/workspace/src'); f.writeFileSync('/workspace/src/example.js','changed\\n');"
+                + "f.writeFileSync('/workspace/.domusmind-preparation','" + id.ToString("N") + "|" + RepositorySnapshot.Digest(source) + "');"
                 + "let bytes=false,inodes=false,n=0; try{f.writeFileSync('/workspace/fill',Buffer.alloc(9*1024*1024))}catch(e){if(e.code!=='ENOSPC')throw e;bytes=true}"
                 + "const length=f.statSync('/workspace/fill').size; f.unlinkSync('/workspace/fill'); f.mkdirSync('/workspace/inodes');"
                 + "try{for(;n<512;n++)f.writeFileSync('/workspace/inodes/f'+n,'')}catch(e){if(e.code!=='ENOSPC')throw e;inodes=true}"
@@ -58,18 +68,23 @@ public sealed class WorkspaceCustodyQualification
             var readonlyMount = await Docker("exec", keeper, "node", "-e",
                 "try{require('fs').writeFileSync('/workspace/forbidden','bad');process.exit(2)}catch(e){if(e.code!=='EROFS')throw e}");
             readonlyMount.ExitCode.Should().Be(0);
-            var archive = await Capture();
-            var source = RepositorySnapshotTests.Source();
-            var actual = RepositoryArchive.Read(archive, source);
-            var artifact = RepositoryArtifact.Capture(id, source, RepositorySnapshot.Digest(source), actual,
-                new(source.TestRecipeSha256, "not-run", null, null, null, null), null);
+            var actual = await RepositoryCapture.ReadAsync(config, id, source, default);
+            var test = await RepositoryTestRunner.RunAsync(config, id, source.TestRecipeSha256, default);
+            test.Outcome.Should().Be("exited");
+            test.ExitCode.Should().Be(0);
+            test.Command.Should().Be(RepositoryPreparationProtocol.TestCommand);
+            var observed = await Docker("inspect", "--format", "{{.Id}}|{{.State.StartedAt}}", RepositoryContainerPlan.TestName(id));
+            (await RepositoryTestRunner.RunAsync(config, id, source.TestRecipeSha256, default)).Should().Be(test);
+            (await Docker("inspect", "--format", "{{.Id}}|{{.State.StartedAt}}", RepositoryContainerPlan.TestName(id))).Output.Should().Be(observed.Output);
+            var artifact = RepositoryArtifact.Capture(id, source, RepositorySnapshot.Digest(source), actual, test, "Unverified CLI claim");
             artifact.Changes.Should().Contain(c => c.Path == "src/example.js" && c.After == "changed\n");
+            (await RepositoryCapture.RetainAsync(config, artifact, default)).Should().Be(RepositoryArtifact.Digest(artifact));
             RepositoryArtifact.Digest(artifact).Should().HaveLength(64);
         }
         finally
         {
             // Names are task-generated, and exact execution labels are verified before disposal.
-            foreach (var name in new[] { writer, keeper })
+            foreach (var name in new[] { writer, keeper, RepositoryContainerPlan.TestName(id) })
             {
                 var identity = await Docker("inspect", "--format", "{{index .Config.Labels \"domusmind.execution\"}}", name);
                 if (identity.ExitCode == 0 && identity.Output.Trim() == id.ToString("N"))
@@ -83,29 +98,5 @@ public sealed class WorkspaceCustodyQualification
 
         Task<LauncherCommandResult> Docker(params string[] args) => Command([FixedContainerPlan.DockerHost, .. args]);
         Task<LauncherCommandResult> Command(string[] args) => LauncherCommand.RunAsync("/usr/bin/docker", args, home, TimeSpan.FromSeconds(20), default);
-        async Task<byte[]> Capture()
-        {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            using var process = Process.Start(LauncherCommand.Start("/usr/bin/docker",
-                [FixedContainerPlan.DockerHost, "cp", keeper + ":/workspace/.", "-"], home))!;
-            process.StandardInput.Close();
-            using var output = new MemoryStream();
-            var errors = process.StandardError.ReadToEndAsync(timeout.Token);
-            try
-            {
-                var buffer = new byte[8192];
-                int length;
-                while ((length = await process.StandardOutput.BaseStream.ReadAsync(buffer, timeout.Token)) > 0)
-                {
-                    if (output.Length + length > RepositoryArchive.MaximumArchiveBytes) throw new InvalidDataException("Capture exceeds bound.");
-                    output.Write(buffer, 0, length);
-                }
-                await process.WaitForExitAsync(timeout.Token);
-                (await errors).Should().BeEmpty();
-                process.ExitCode.Should().Be(0);
-                return output.ToArray();
-            }
-            finally { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-        }
     }
 }

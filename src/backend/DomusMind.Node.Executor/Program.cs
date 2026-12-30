@@ -17,7 +17,7 @@ if (args is ["serve", var configuration])
         return 1;
     }
 }
-if (args is not ["relay"]) return 2;
-var result = await OpenCodeRelay.RunAsync(CancellationToken.None);
+if (args is not (["relay"] or ["prepare"])) return 2;
+var result = args[0] == "prepare" ? await RepositoryWorker.RunAsync(CancellationToken.None) : await OpenCodeRelay.RunAsync(CancellationToken.None);
 Console.WriteLine(JsonSerializer.Serialize(result, LocalExecutionJson.Default.LocalEngineResult));
 return result.Succeeded ? 0 : 1;

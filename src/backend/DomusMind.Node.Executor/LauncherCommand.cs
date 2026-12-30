@@ -3,7 +3,7 @@ using System.Text;
 
 namespace DomusMind.Node.Executor;
 
-internal sealed record LauncherCommandResult(int ExitCode, string Output);
+internal sealed record LauncherCommandResult(int ExitCode, string Output, string? Error = null);
 
 /// <summary>Fixed administrative programs only. Model/node data never selects the executable or enters a shell.</summary>
 internal static class LauncherCommand
@@ -30,7 +30,7 @@ internal static class LauncherCommand
     }
 
     internal static async Task<LauncherCommandResult> RunAsync(string executable, IEnumerable<string> arguments, string home,
-        TimeSpan timeout, CancellationToken ct)
+        TimeSpan timeout, CancellationToken ct, bool captureErrors = false)
     {
         using var bound = CancellationTokenSource.CreateLinkedTokenSource(ct);
         bound.CancelAfter(timeout);
@@ -41,7 +41,7 @@ internal static class LauncherCommand
         try
         {
             await Task.WhenAll(output, errors, process.WaitForExitAsync(bound.Token));
-            return new(process.ExitCode, await output);
+            return new(process.ExitCode, await output, captureErrors ? await errors : null);
         }
         finally
         {

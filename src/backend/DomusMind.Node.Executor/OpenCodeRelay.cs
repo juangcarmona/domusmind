@@ -10,7 +10,7 @@ namespace DomusMind.Node.Executor;
 
 internal static class OpenCodeRelay
 {
-    internal static async Task<LocalEngineResult> RunAsync(CancellationToken ct)
+    internal static async Task<LocalEngineResult> RunAsync(CancellationToken ct, RepositoryEngineQuestion? preparation = null)
     {
         if (!OperatingSystem.IsLinux() || UnixPeerIdentity.CurrentUserId != 10000) return new(false, null);
         var nonce = Environment.GetEnvironmentVariable("DOMUSMIND_MODEL_NONCE");
@@ -19,18 +19,18 @@ internal static class OpenCodeRelay
             return new(false, null);
         using var bound = CancellationTokenSource.CreateLinkedTokenSource(ct);
         bound.CancelAfter(TimeSpan.FromSeconds(NodeExecutionProtocol.MaximumRuntimeSeconds));
-        using var bridge = new OpenCodeBridge(nonce, launcherUid);
+        using var bridge = new OpenCodeBridge(nonce, launcherUid, preparation is null ? 4 : 8);
         Process? process = null;
         Task? broker = null;
         try
         {
             Directory.CreateDirectory("/home/agent/config/opencode");
             bridge.Start();
-            await File.WriteAllTextAsync("/home/agent/config/opencode/opencode.json", OpenCodeConfiguration.Create(bridge.Endpoint), bound.Token);
+            await File.WriteAllTextAsync("/home/agent/config/opencode/opencode.json", OpenCodeConfiguration.Create(bridge.Endpoint, preparation), bound.Token);
             broker = bridge.RunAsync(bound.Token);
             var start = StartInfo(nonce);
-            foreach (var argument in new[] { "run", "--standalone", "--format", "json", "--title", "Suricata diagnosis", "--model",
-                         "domusmind/" + NodeExecutionProtocol.ModelAlias, OpenCodeConfiguration.Prompt }) start.ArgumentList.Add(argument);
+            foreach (var argument in new[] { "run", "--standalone", "--format", "json", "--title", preparation is null ? "Suricata diagnosis" : "Suricata preparation", "--model",
+                         "domusmind/" + NodeExecutionProtocol.ModelAlias, preparation is null ? OpenCodeConfiguration.Prompt : OpenCodeConfiguration.PreparationPrompt }) start.ArgumentList.Add(argument);
             process = Process.Start(start) ?? throw new IOException("Engine did not start.");
             process.StandardInput.Close();
             var output = new OpenCodeOutput();

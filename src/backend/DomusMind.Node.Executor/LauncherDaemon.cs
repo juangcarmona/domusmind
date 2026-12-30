@@ -72,7 +72,9 @@ internal static class LauncherDaemon
             using var journal = ExecutionJournal.Open(root, id);
             if (journal.ReadIntent() is null) throw new IOException("Execution intent requires reconciliation.");
             journal.ReadReceipts();
-            if (!await LauncherRuntime.StopAsync(config, id, bound.Token)) throw new IOException("Prior runtime stop remains unconfirmed.");
+            var stopped = RepositoryRecovery.IsPreparation(config, id) ? await RepositoryRecovery.StopAsync(config, id, bound.Token)
+                : await LauncherRuntime.StopAsync(config, id, bound.Token);
+            if (!stopped) throw new IOException("Prior runtime stop remains unconfirmed.");
         }
     }
 
@@ -86,7 +88,13 @@ internal static class LauncherDaemon
         }
         if (bytes is null || bytes.Length > 65536) return;
         var message = JsonSerializer.Deserialize(bytes, LocalExecutionJson.Default.LocalExecutionMessage);
-        if (message is null || message.Version != NodeExecutionProtocol.Version || message.Profile != NodeExecutionProtocol.Profile) return;
+        if (message is null || message.Version != NodeExecutionProtocol.Version) return;
+        if (message.Profile == RepositoryPreparationProtocol.Profile)
+        {
+            await RepositoryLauncher.HandleAsync(config, channel, message, ct);
+            return;
+        }
+        if (message.Profile != NodeExecutionProtocol.Profile) return;
         var journalRoot = Path.Combine(config.StateDirectory, "journal");
         ExecutionDirectory.EnsurePrivate(journalRoot);
         var count = Directory.EnumerateDirectories(journalRoot).Take(33).Count();

@@ -15,10 +15,13 @@ internal sealed class LauncherModelSocket : IDisposable
     private readonly Socket _listener = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
     private readonly string _nonce;
     private int _calls;
+    private readonly int _maximumCalls;
 
-    internal LauncherModelSocket(string path, string nonce)
+    internal LauncherModelSocket(string path, string nonce, int maximumCalls = 4)
     {
+        if (maximumCalls is not (4 or 8)) throw new ArgumentOutOfRangeException(nameof(maximumCalls));
         _nonce = nonce;
+        _maximumCalls = maximumCalls;
         _listener.Bind(new UnixDomainSocketEndPoint(path));
         File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead
             | UnixFileMode.GroupWrite | UnixFileMode.OtherRead | UnixFileMode.OtherWrite);
@@ -44,7 +47,7 @@ internal sealed class LauncherModelSocket : IDisposable
                 || request.Request?["model"]?.GetValue<string>() != NodeExecutionProtocol.ModelAlias
                 || request.Request["stream"]?.GetValue<bool>() != false)
                 reply = new(403, "{}");
-            else if (call > 4) reply = new(429, "{}");
+            else if (call > _maximumCalls) reply = new(429, "{}");
             else reply = await forward(call, request.Request.ToJsonString(), bound.Token);
             if (reply.StatusCode is < 100 or > 599 || Encoding.UTF8.GetByteCount(reply.Body) > 131072)
                 throw new InvalidDataException("Model reply is not bounded.");

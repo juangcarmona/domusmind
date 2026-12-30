@@ -10,8 +10,9 @@ namespace DomusMind.Node.Executor;
 [SupportedOSPlatform("linux")]
 internal static class LauncherSession
 {
-    internal static async Task RunAsync(LauncherConfiguration config, ExecutionChannel channel, LocalExecutionMessage start, CancellationToken ct)
+    internal static async Task RunAsync(LauncherConfiguration config, ExecutionChannel channel, LocalExecutionMessage start, CancellationToken ct, RepositoryInstallation? repository = null)
     {
+        var preparation = start.Profile == RepositoryPreparationProtocol.Profile;
         using var journal = ExecutionJournal.Open(Path.Combine(config.StateDirectory, "journal"), start.ExecutionId);
         var reserved = journal.Reserve(start.SpecificationDigest!, start.Generation);
         var lease = new ExecutionLeaseWindow(TimeProvider.System, TimeSpan.FromSeconds(NodeExecutionProtocol.MaximumRuntimeSeconds),
@@ -31,7 +32,7 @@ internal static class LauncherSession
         try
         {
             if (!reserved) throw new IOException("Existing intent cannot launch again.");
-            if (!await LauncherReadiness.CheckAsync(config, execution.Token))
+            if (preparation && repository is null || !await LauncherReadiness.CheckAsync(config, execution.Token))
             {
                 state = "Refused";
                 result = new(false, null, "executor_unavailable");
@@ -39,12 +40,15 @@ internal static class LauncherSession
             }
             journal.Append(start.Generation, ExecutionStage.Starting, DateTimeOffset.UtcNow);
             phase = "inventory";
-            if ((await LauncherRuntime.InspectAsync(config, start.ExecutionId, execution.Token)).Exists)
+            if ((await LauncherRuntime.InspectAsync(config, start.ExecutionId, execution.Token, start.Profile)).Exists)
                 throw new IOException("An existing runtime requires reconciliation.");
             phase = "staging";
-            var directory = await LauncherStaging.CreateAsync(config, start, execution.Token);
+            var directory = preparation
+                ? await RepositoryStaging.CreateAsync(config, start, repository!, execution.Token)
+                : await LauncherStaging.CreateAsync(config, start, execution.Token);
+            if (preparation) await RepositoryCustody.CreateAsync(config, start.ExecutionId, execution.Token);
             var nonce = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
-            modelSocket = new LauncherModelSocket(Path.Combine(directory, "model.sock"), nonce);
+            modelSocket = new LauncherModelSocket(Path.Combine(directory, "model.sock"), nonce, preparation ? 8 : 4);
             var running = 0;
             models = modelSocket.RunAsync(async (id, body, token) =>
             {
@@ -57,7 +61,8 @@ internal static class LauncherSession
             }, execution.Token);
             phase = "creation";
             var created = await LauncherCommand.RunAsync("/usr/bin/docker",
-                FixedContainerPlan.Create(config, start.ExecutionId, nonce, UnixPeerIdentity.CurrentUserId),
+                preparation ? RepositoryContainerPlan.Create(config, start.ExecutionId, nonce, UnixPeerIdentity.CurrentUserId)
+                    : FixedContainerPlan.Create(config, start.ExecutionId, nonce, UnixPeerIdentity.CurrentUserId),
                 config.StateDirectory, TimeSpan.FromSeconds(5), execution.Token);
             if (created.ExitCode != 0) throw new IOException("Runtime creation failed.");
             execution.Token.ThrowIfCancellationRequested();
@@ -81,8 +86,26 @@ internal static class LauncherSession
             }
             finally
             {
-                execution.Cancel();
+                if (!preparation) execution.Cancel();
                 await ObserveAsync(guard);
+            }
+            if (preparation)
+            {
+                phase = "preparation-stop";
+                if (!await LauncherRuntime.StopAsync(config, start.ExecutionId, execution.Token, start.Profile))
+                    throw new IOException("Preparation process stop is unconfirmed.");
+                phase = "preparation-test";
+                var test = result.Succeeded
+                    ? await RepositoryTestRunner.RunAsync(config, start.ExecutionId, repository!.Source.TestRecipeSha256, execution.Token)
+                    : RepositoryTestRunner.Read(config, start.ExecutionId, repository!.Source.TestRecipeSha256);
+                phase = "preparation-capture";
+                if (await RepositoryRecovery.CaptureAsync(config, start.ExecutionId, result.Interpretation, execution.Token) is null)
+                    throw new IOException("Preparation capture is unavailable.");
+                if (test.Outcome != "exited" || test.ExitCode != 0)
+                {
+                    state = test.Outcome == "unknown" ? "Unknown" : "Failed";
+                    result = result with { Succeeded = false, FailureCode = "preparation_tests_unverified" };
+                }
             }
         }
         catch (OperationCanceledException) { state = control.StopRequested ? "Cancelled" : "Unknown"; }
@@ -100,7 +123,14 @@ internal static class LauncherSession
             modelSocket?.Dispose();
             using (var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(12)))
             {
-                try { stopped = await LauncherRuntime.StopAsync(config, start.ExecutionId, cleanup.Token); }
+                try { stopped = preparation ? await RepositoryRecovery.StopAsync(config, start.ExecutionId, cleanup.Token)
+                        : await LauncherRuntime.StopAsync(config, start.ExecutionId, cleanup.Token);
+                    if (preparation && stopped)
+                    {
+                        try { await RepositoryRecovery.CaptureAsync(config, start.ExecutionId, result.Interpretation, cleanup.Token); }
+                        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException or OperationCanceledException)
+                        { if (state == "Succeeded") state = "Unknown"; }
+                    } }
                 catch (Exception ex) when (ex is IOException or OperationCanceledException or System.ComponentModel.Win32Exception) { }
             }
             if (!stopped || !reserved || state == "Succeeded" && (!lease.IsLive || reader.IsCompleted || ct.IsCancellationRequested)) state = "Unknown";

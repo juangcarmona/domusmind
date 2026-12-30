@@ -7,6 +7,7 @@ public static class RepositoryPreparationProtocol
 {
     public const int Version = 1;
     public const string Profile = "suricata-repository-v1";
+    public const string WorkspaceMarker = ".domusmind-preparation";
     public const string TestCommand = "node --test /recipe/tests.mjs";
     public const int MaximumFiles = 32;
     public const int MaximumFileBytes = 16384;
@@ -45,6 +46,8 @@ public sealed record RepositoryPreparationArtifact(int Version, Guid ExecutionId
 [JsonSerializable(typeof(RepositoryEngineQuestion))]
 [JsonSerializable(typeof(RepositoryArtifactUpload))]
 [JsonSerializable(typeof(RepositoryArtifactHeader))]
+[JsonSerializable(typeof(RepositoryArtifactAccepted))]
+[JsonSerializable(typeof(RepositoryArtifactReference))]
 [JsonSerializable(typeof(PreparationTestObservation))]
 [JsonSerializable(typeof(RepositoryWorkspaceMetadata))]
 [JsonSerializable(typeof(RepositoryWorkspaceAvailability))]
@@ -67,9 +70,12 @@ public sealed record RepositoryPreparationOffer(NodeExecutionOffer Execution, Gu
 public sealed record RepositoryPreparationDelivery(int ProtocolVersion, RepositoryPreparationOffer? Offer);
 public sealed record RepositoryLauncherBinding(Guid WorkspaceId, string SourceSha256, string RuntimeSha256);
 public sealed record RepositoryLauncherAvailability(bool Ready, RepositoryWorkspaceMetadata? Workspace, string RuntimeSha256);
-public sealed record RepositoryWorkerInput(string Question, RepositorySourceSnapshot Source);
+public sealed record RepositoryWorkerInput(string Question, RepositorySourceSnapshot Source, Guid ExecutionId = default);
 public sealed record RepositoryArtifactUpload(long Generation, string ArtifactSha256, RepositoryPreparationArtifact Artifact);
 
 public sealed record RepositoryEngineQuestion(string Question, string[] AllowedPaths, string RepositoryFullName, string BaseRevision);
 
 public sealed record RepositoryArtifactHeader(int Length, string Sha256);
+
+public sealed record RepositoryArtifactAccepted(bool ReceiptAttached);
+public sealed record RepositoryArtifactReference(Guid PreparationId, string ArtifactSha256, int ChangedFiles, string TestOutcome, int? TestExitCode);
