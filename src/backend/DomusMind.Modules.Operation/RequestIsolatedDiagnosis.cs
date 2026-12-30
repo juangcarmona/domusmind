@@ -74,7 +74,7 @@ internal static class RequestIsolatedDiagnosis
             execution.SpecificationDigest = OperationHash.Sha256($"{execution.Id:N}|{p.RootId:N}|{p.Generation}|{p.MemberId:N}|{nodeId:N}|{execution.ProfileId}|{execution.EngineVersion}|{execution.ModelName}|{until:O}|{execution.Instruction}");
             var node = await db.Nodes.AsNoTracking().SingleAsync(n => n.Id == nodeId, ct);
             var busy = await db.Executions.AnyAsync(e => e.ExecutorNodeId == nodeId
-                && (e.State == ExecutionState.Queued || e.State == ExecutionState.Claimed || e.State == ExecutionState.Starting
+                && ((e.State == ExecutionState.Queued && e.NotAfter > now) || e.State == ExecutionState.Claimed || e.State == ExecutionState.Starting
                     || e.State == ExecutionState.Running || e.State == ExecutionState.Unknown && !e.ProcessStopped), ct);
             if (!OperatorNodeExecutionAccess.IsReady(node, now) || busy || until <= now) execution.Refuse(now);
             db.Executions.Add(execution);

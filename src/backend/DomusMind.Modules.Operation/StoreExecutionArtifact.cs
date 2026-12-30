@@ -33,7 +33,7 @@ internal static class StoreExecutionArtifact
                 ?? throw new OperationException(OperationCodes.ExecutionNotFound);
             var node = await db.Nodes.AsNoTracking().SingleAsync(n => n.Id == command.NodeId, ct);
             var artifact = command.Artifact;
-            if (!await ExecutionAuthority.IsCurrentAsync(execution, authority, leases, access, ct)
+            if (execution.ProfileId != NodeExecutionProtocol.Profile || !await ExecutionAuthority.IsCurrentAsync(execution, authority, leases, access, ct)
                 || artifact.Generation != execution.Generation || !ExecutionEvidence.IsValid(execution.Id, node.Name, artifact.Evidence)
                 || !execution.AttachArtifact(artifact.Generation, JsonSerializer.Serialize(artifact.Evidence, NodeExecutionJson.Default.NodeResultArray),
                     artifact.Interpretation, time.GetUtcNow()))

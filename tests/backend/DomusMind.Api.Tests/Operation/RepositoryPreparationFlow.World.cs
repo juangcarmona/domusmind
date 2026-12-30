@@ -10,6 +10,8 @@ using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Operation.Domain;
 using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Modules.Platform.Agents;
+using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Platform.Skills;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Node.Protocol;
@@ -83,6 +85,27 @@ public sealed partial class OperationMigrationPostgreSqlTests
                 scope.Operation, scope.Mutations, scope.Events, Clock).Handle(new(id, digest), default);
         }
 
+        internal async Task<AgentPrincipal> ClaimAsync()
+        {
+            await using var scope = new PreparationScope(this);
+            var lease = await scope.Queue.ClaimAsync("preparation-test-host", default) ?? throw new InvalidOperationException("No work queued.");
+            return (await scope.Authority.DeriveAsync(new(lease.Id.Value, lease.Generation), default)).Principal
+                ?? throw new InvalidOperationException("Confirmed work was not admitted.");
+        }
+
+        internal async Task<AgentDerivation> DeriveAsync(AgentPrincipal principal)
+        {
+            await using var scope = new PreparationScope(this);
+            return await scope.Authority.DeriveAsync(new(principal.ItemId, principal.Generation), default);
+        }
+
+        internal async Task<RepositoryPreparationProgress> RequestAsync(AgentPrincipal principal)
+        {
+            await using var scope = new PreparationScope(this);
+            return await new RequestRepositoryPreparation.Handler(scope.Operation, scope.Access, scope.Leases,
+                scope.Authority, scope.PreparationAuthority, Clock).Handle(new(principal), default);
+        }
+
         public async ValueTask DisposeAsync() { await options.DisposeAsync(); await database.DisposeAsync(); }
 
         private sealed class PreparationScope : IAsyncDisposable
@@ -94,15 +117,25 @@ public sealed partial class OperationMigrationPostgreSqlTests
             internal readonly OperatorRepositoryAccess Access;
             internal readonly PreparationMutation Mutations;
             internal readonly EventLogWriter Events;
+            internal readonly WorkQueue Queue;
+            internal readonly AgentAuthority Authority;
+            internal readonly WorkLeases Leases;
+            internal readonly RepositoryPreparationAuthority PreparationAuthority;
             internal PreparationScope(PreparationWorld world)
             {
                 core = world.Core(); Operation = world.Operation(); platform = world.Platform();
                 Access = new(Operation, world.Options, world.Clock);
                 Mutations = new(Operation, core);
-                var queue = new WorkQueue(platform, world.Clock, Microsoft.Extensions.Options.Options.Create(new WorkQueueOptions()),
+                Queue = new WorkQueue(platform, world.Clock, Microsoft.Extensions.Options.Options.Create(new WorkQueueOptions()),
                     Microsoft.Extensions.Options.Options.Create(new AgentBudgetOptions()));
+                PreparationAuthority = new(Operation, world.Profiles, Access, new ConfirmedRepositoryPreparations(Operation));
+                var admission = new OperatorNodeAdmission(new PreparationOperators(world.Profiles.Value!.OwnerAccountId),
+                    world.options.GetRequiredService<IOptionsMonitor<OperatorNodeOptions>>(), Queue, world.Clock,
+                    repositoryProfile: world.Profiles, repositoryAuthority: PreparationAuthority);
+                Authority = new(Queue, world.Clock, new NoPreparationFamilyGrants(), operatorNodes: admission);
+                Leases = new(Queue, world.Clock);
                 services = new ServiceCollection().AddSingleton<IDomainEventHandler<DomusMind.Domain.Operation.Events.RepositoryPreparationConfirmed>>(
-                    new EnqueueRepositoryPreparation(queue, new ConfirmedRepositoryPreparations(Operation))).BuildServiceProvider();
+                    new EnqueueRepositoryPreparation(Queue, new ConfirmedRepositoryPreparations(Operation))).BuildServiceProvider();
                 Events = new(core, new DomainEventDispatcher(services),
                     [new OperationEventCommitParticipant(Operation), new PreparationQueueCommitParticipant(platform)]);
             }
@@ -117,6 +150,15 @@ public sealed partial class OperationMigrationPostgreSqlTests
     {
         internal RepositoryOperatorProfile? Value;
         public RepositoryOperatorProfile? Current(Guid owner) => Value is { } p && p.OwnerAccountId == owner ? p : null;
+    }
+    private sealed class PreparationOperators(Guid owner) : IPlatformOperators
+    {
+        public bool IsOperator(Guid userId) => userId == owner;
+    }
+    private sealed class NoPreparationFamilyGrants : IAgentGrants
+    {
+        public Task<RequestGrant?> GrantForAsync(Guid rootId, Guid member, CancellationToken ct) =>
+            throw new InvalidOperationException("Operator preparation cannot read a family grant.");
     }
     private sealed class PreparationUser(Guid id) : ICurrentUser
     {

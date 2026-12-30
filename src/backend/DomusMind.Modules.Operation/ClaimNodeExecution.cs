@@ -43,7 +43,7 @@ internal static class ClaimNodeExecution
                 if (tx is not null) await tx.CommitAsync(ct);
                 return Empty();
             }
-            var execution = await db.Executions.Where(e => e.ExecutorNodeId == command.NodeId && e.State == ExecutionState.Queued)
+            var execution = await db.Executions.Where(e => e.ExecutorNodeId == command.NodeId && e.ProfileId == NodeExecutionProtocol.Profile && e.State == ExecutionState.Queued)
                 .OrderBy(e => e.CreatedAt).FirstOrDefaultAsync(ct);
             if (execution is null) return Empty();
             var now = time.GetUtcNow();

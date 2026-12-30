@@ -23,12 +23,12 @@ internal static class ReadExecutionRecovery
         Results.Text(JsonSerializer.Serialize(await queries.Dispatch(new Query(OperationHttp.NodeId(http), id), ct),
             NodeExecutionJson.Default.NodeExecutionRecoveryArray), "application/json");
 
-    internal sealed record Query(Guid NodeId, Guid? ExecutionId) : IQuery<NodeExecutionRecovery[]>;
+    internal sealed record Query(Guid NodeId, Guid? ExecutionId, string Profile = NodeExecutionProtocol.Profile) : IQuery<NodeExecutionRecovery[]>;
     internal sealed class Handler(OperationDbContext db, TimeProvider time) : IQueryHandler<Query, NodeExecutionRecovery[]>
     {
         public async Task<NodeExecutionRecovery[]> Handle(Query query, CancellationToken ct)
         {
-            var records = db.Executions.AsNoTracking().Where(e => e.ExecutorNodeId == query.NodeId);
+            var records = db.Executions.AsNoTracking().Where(e => e.ExecutorNodeId == query.NodeId && e.ProfileId == query.Profile);
             records = query.ExecutionId is { } id ? records.Where(e => e.Id == id)
                 : records.Where(e => e.Generation > 0 && !e.ProcessStopped);
             var rows = await records.OrderBy(e => e.CreatedAt).Take(32).ToListAsync(ct);
