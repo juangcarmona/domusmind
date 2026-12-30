@@ -335,7 +335,6 @@ These are two independent appearance mechanisms.
 - selecting an external entry opens read-only detail
 - read-only detail may offer `Open in Outlook`
 - external entries should be omitted when they fall outside the selected date or mode window, even if stored locally
-- stale connections may trigger a lightweight catch-up sync when Agenda opens
 
 ### Lists in Agenda
 

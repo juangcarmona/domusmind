@@ -828,10 +828,6 @@ Meal Planning is a current primary surface in the shared shell (decided: Q-0051)
 
 Tasks are referenced throughout Agenda as a primary data source (tasks project into Agenda). However, no Tasks surface spec was available in the source material. Task surface behavior is unspecced. This spec does not cover a Tasks surface.
 
-### Agenda catch-up sync timing
-
-The agenda spec states "stale connections may trigger a lightweight catch-up sync when Agenda opens." The conditions defining a "stale" connection and the exact trigger point are not fully specified.
-
 ### Member scope availability
 
 Member scope in Agenda requires a household with multiple members. Single-member households or the configured scope defaults for them are not specified.
