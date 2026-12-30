@@ -128,6 +128,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         services.AddScoped<TelegramAudienceContext>();
         services.AddScoped<TelegramDailyAgendaProducer>();
+        services.AddTelegramGroupAssistance();
         services.AddScoped<ICommandHandler<AllowTelegramAssistant.Command, TelegramMutationResult>, AllowTelegramAssistant.Handler>();
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
         services.AddScoped<TelegramStreamStore>();
