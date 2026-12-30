@@ -27,7 +27,9 @@ export function useTelegramSettings(familyId: string) {
     return invalidate;
   }, [refresh, invalidate]);
   const data = snapshot?.familyId === familyId ? snapshot : undefined;
-  const polling = data?.integration.ownChallenge ? 5_000 : 30_000;
+  // While somebody is adding the bot or posting a code in Telegram, the screen follows them.
+  const waiting = data && (!data.integration.pairing || data.integration.ownChallenge);
+  const polling = waiting ? 5_000 : 30_000;
   useEffect(() => {
     const timer = window.setInterval(() => { if (!busy) void refresh(); }, polling);
     return () => window.clearInterval(timer);
