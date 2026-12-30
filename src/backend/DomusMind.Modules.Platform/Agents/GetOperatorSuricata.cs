@@ -14,6 +14,7 @@ internal static class GetOperatorSuricata
     public static void MapEndpoint(IEndpointRouteBuilder routes) => routes.MapGet("/api/operator-agents/suricata",
         async (IQueryDispatcher queries, CancellationToken ct) => (await queries.Dispatch(new Query(), ct)).ToHttp(Results.Ok))
         .RequireAuthorization("PlatformOperator").WithTags("Operator agents")
+        .AddEndpointFilter(async (call, next) => { call.HttpContext.Response.Headers.CacheControl = "no-store"; return await next(call); })
         .Produces<OperatorSuricataProfile>().Produces(StatusCodes.Status401Unauthorized).Produces(StatusCodes.Status403Forbidden);
 
     internal sealed record Query : IQuery<CallResult<OperatorSuricataProfile>>;

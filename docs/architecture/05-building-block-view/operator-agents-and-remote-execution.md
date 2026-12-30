@@ -5,7 +5,7 @@ description: Owner-approved phased evolution from Herd, with a bounded read-only
 
 # Operator agents and remote execution
 
-The owner approved this direction on 29 December 2026 and authorized implementation on `feat/operator-agents-remote-execution`, one issue at a time, with one final PR to main. [#656](https://github.com/juangcarmona/domusmind/issues/656) tracks phases [#657](https://github.com/juangcarmona/domusmind/issues/657) through [#662](https://github.com/juangcarmona/domusmind/issues/662). Product behavior lives in the model and Structured Behaviours; no new specs are created. Later execution profiles remain future architecture until their owning product changes are accepted.
+The owner approved this direction on 29 December 2026 and authorized implementation on `feat/656-operator-agents-remote-execution`, one issue at a time, with one final PR to main. [#656](https://github.com/juangcarmona/domusmind/issues/656) tracks phases [#657](https://github.com/juangcarmona/domusmind/issues/657) through [#662](https://github.com/juangcarmona/domusmind/issues/662). Product behavior lives in the model and Structured Behaviours; no new specs are created. Later execution profiles remain future architecture until their owning product changes are accepted.
 
 The first slice is governed by BR-OPERATOR-NODE-DIAGNOSIS and UC-ASK-OPERATOR-SURICATA. One configured owner/profile/node tuple is the first operator-agent instance; family and tool-free personal-agent admission paths stay separate. The dedicated `read_node` tool cannot choose a node, execute an action or inherit family tools. The core queues memory, load and uptime readings and checks current permission before returning evidence or publishing completion.
 

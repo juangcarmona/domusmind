@@ -2348,6 +2348,7 @@ OperatorQuestionView.question?: string
 OperatorQuestionView.status?: string
 OperatorSuricataProfile.agent?: string
 OperatorSuricataProfile.nodeId: string(uuid)
+OperatorSuricataProfile.nodeName?: string
 OperatorSuricataProfile.revision: string(uuid)
 OutlookAuthorizationUrlResponse.authUrl?: string
 OverloadedMember.domainNames?: string[]

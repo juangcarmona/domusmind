@@ -45,7 +45,7 @@ internal sealed class OperatorNodeAdmission(IPlatformOperators operators, IOptio
             || item.Requester != payload?.Owner || payload is null || string.IsNullOrWhiteSpace(payload.Text)
             || item.CancelledAt is not null || item.LeaseGeneration != generation
             || item.Status is not (WorkStatus.Claimed or WorkStatus.Completed)
-            || item.Status == WorkStatus.Claimed && (item.DeadlineAt <= clock.GetUtcNow() || item.LeaseExpiresAt <= clock.GetUtcNow())
+            || item.Status == WorkStatus.Claimed && (item.DeadlineAt <= clock.GetUtcNow() || (item.LeaseExpiresAt is not { } lease || lease <= clock.GetUtcNow()))
             || await ProfileAsync(payload.Owner, ct) is not { } current
             || current.NodeId != payload.Node || current.Revision != payload.Revision)
             return AgentDerivation.Refused(AgentRefusal.Forbidden);

@@ -17,6 +17,7 @@ internal static class ReadOperatorSuricata
         async (Guid id, IQueryDispatcher queries, CancellationToken ct) =>
             (await queries.Dispatch(new Query(id), ct)).ToHttp(Results.Ok))
         .RequireAuthorization("PlatformOperator").WithTags("Operator agents")
+        .AddEndpointFilter(async (call, next) => { call.HttpContext.Response.Headers.CacheControl = "no-store"; return await next(call); })
         .Produces<OperatorQuestionView>().Produces(StatusCodes.Status401Unauthorized).Produces(StatusCodes.Status403Forbidden)
         .Produces(StatusCodes.Status404NotFound);
 

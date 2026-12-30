@@ -19,6 +19,7 @@ internal static class AskOperatorSuricata
         async (NewOperatorQuestion body, ICommandDispatcher commands, CancellationToken ct) =>
             (await commands.Dispatch(new Command(body), ct)).ToHttp(value => Results.Accepted($"/api/operator-agents/suricata/requests/{value.Id}", value)))
         .RequireAuthorization("PlatformOperator").WithTags("Operator agents")
+        .AddEndpointFilter(async (call, next) => { call.HttpContext.Response.Headers.CacheControl = "no-store"; return await next(call); })
         .Produces<OperatorQuestionAccepted>(StatusCodes.Status202Accepted).Produces(StatusCodes.Status400BadRequest)
         .Produces(StatusCodes.Status401Unauthorized).Produces(StatusCodes.Status403Forbidden).Produces(StatusCodes.Status409Conflict);
 
