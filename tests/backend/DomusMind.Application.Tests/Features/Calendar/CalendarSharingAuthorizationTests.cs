@@ -76,20 +76,53 @@ public sealed class CalendarSharingAuthorizationTests
         (await db.Set<ExternalCalendarEntry>().SingleAsync()).SharingOverrideMode.Should().BeNull();
     }
 
-    private static async Task<(CalendarDbContext Db, Guid Family, Guid Member, Guid Connection, Guid Feed, Guid Entry, Guid User)> Seed()
+    [Fact]
+    public async Task GoogleOwnerOnlyFeedIsAbsentFromSharedReadsUntilOwnerSharesIt()
+    {
+        var (db, family, member, connection, feed, entry, user) = await Seed(ExternalCalendarProvider.Google);
+        var owner = new SharingHousehold(family, member, user);
+        var other = new SharingHousehold(family, Guid.NewGuid(), user, isManager: true, agendaMember: member);
+        var auth = new StubCalendarAuthorizationService();
+        var reader = new CalendarExternalEntryReader(db);
+        var day = DateOnly.FromDateTime(DateTime.UtcNow);
+        var ct = CancellationToken.None;
+
+        (await reader.GetEntriesAsync([member], day, day.AddDays(1), ct)).Should().BeEmpty();
+        var agenda = new GetMemberAgenda.Handler(db, other, auth, TestLists.Reader(db));
+        (await agenda.Handle(new(family, member, null, null, user), ct)).Items
+            .Should().NotContain(item => item.Type == "external-calendar-entry");
+        var unauthorized = () => new GetExternalCalendarEntry.Handler(db, auth, other)
+            .Handle(new(family, member, entry, user), ct);
+        await unauthorized.Should().ThrowAsync<CalendarException>().Where(e => e.Code == CalendarErrorCode.EventNotFound);
+        (await new GetExternalCalendarEntry.Handler(db, auth, owner)
+            .Handle(new(family, member, entry, user), ct)).Title.Should().Be("Existing event");
+
+        await new SetCalendarFeedSharing.Handler(db, auth, owner).Handle(
+            new(family, member, connection, feed, new("label", "Work", true), user), ct);
+        var shared = Assert.Single(await reader.GetEntriesAsync([member], day, day.AddDays(1), ct));
+        Assert.Equal("Work", shared.Title);
+        Assert.Null(shared.Location);
+
+        await new SetCalendarFeedSharing.Handler(db, auth, owner).Handle(
+            new(family, member, connection, feed, new("full", null, false), user), ct);
+        (await reader.GetEntriesAsync([member], day, day.AddDays(1), ct)).Should().BeEmpty();
+    }
+
+    private static async Task<(CalendarDbContext Db, Guid Family, Guid Member, Guid Connection, Guid Feed, Guid Entry, Guid User)> Seed(
+        ExternalCalendarProvider provider = ExternalCalendarProvider.Microsoft)
     {
         var db = new CalendarDbContext(new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         var family = FamilyId.New(); var member = MemberId.New(); var connection = ExternalCalendarConnectionId.New();
         var now = DateTime.UtcNow;
         db.Set<ExternalCalendarConnection>().Add(ExternalCalendarConnection.Connect(connection, family, member,
-            ExternalCalendarProvider.Microsoft, "account", "owner@example.test", null, null, now));
+            provider, "account", "owner@example.test", null, null, now));
         var feed = ExternalCalendarFeed.Create(connection, "calendar", "Calendar", true, true, now);
         db.Set<ExternalCalendarFeed>().Add(feed);
         var entry = Guid.NewGuid();
         db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
         {
-            Id = entry, ConnectionId = connection.Value, FeedId = feed.Id, Provider = "microsoft",
+            Id = entry, ConnectionId = connection.Value, FeedId = feed.Id, Provider = ExternalCalendarProviderNames.ToProviderString(provider),
             ExternalEventId = "provider-id", Title = "Existing event", Status = "confirmed", ProviderSensitivity = "normal",
             Location = "Secret location", ParticipantSummaryJson = "[\"Secret participant\"]",
             OpenInProviderUrl = "https://example.test/secret",
@@ -99,7 +132,7 @@ public sealed class CalendarSharingAuthorizationTests
         return (db, family.Value, member.Value, connection.Value, feed.Id, entry, Guid.NewGuid());
     }
 
-    private sealed class SharingHousehold(Guid family, Guid member, Guid user, bool isManager = false) : IHouseholdReader
+    private sealed class SharingHousehold(Guid family, Guid member, Guid user, bool isManager = false, Guid? agendaMember = null) : IHouseholdReader
     {
         public Task<HouseholdMember?> FindMemberByAccountAsync(Guid familyId, Guid userId, CancellationToken ct) =>
             Task.FromResult<HouseholdMember?>(familyId == family && userId == user
@@ -109,7 +142,7 @@ public sealed class CalendarSharingAuthorizationTests
         public Task<HouseholdMember?> FindMemberAsync(Guid memberId, CancellationToken ct) => throw new NotSupportedException();
         public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken ct) =>
-            Task.FromResult(familyId == family && memberId == member);
+            Task.FromResult(familyId == family && (memberId == member || memberId == agendaMember));
         public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken ct) => Task.FromResult<HouseholdSettings?>(null);
     }
 }
