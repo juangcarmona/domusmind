@@ -24,6 +24,7 @@ public static class TelegramInfrastructureRegistration
             .RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddScoped<TelegramAudienceContext>();
         services.AddScoped<TelegramDailyAgendaProducer>();
+        services.AddScoped<IRecurringAgendaAudience, TelegramRecurringAgendaAudience>();
         services.AddScoped<ICommandHandler<AllowTelegramAssistant.Command, TelegramMutationResult>, AllowTelegramAssistant.Handler>();
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
         services.AddScoped<ITelegramBotApi>(p => p.GetRequiredService<TelegramBotApi>());
