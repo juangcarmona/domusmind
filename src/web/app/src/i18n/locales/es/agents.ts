@@ -1,4 +1,17 @@
 export default {
+  homeReferences: {
+    title: "Referencias recordadas",
+    scope: "Solo para ti",
+    loading: "Cargando referencias…",
+    empty: "Aún no tienes referencias privadas de tus viviendas.",
+    loadFailed: "No se pudieron cargar las referencias.",
+    boiler: "Caldera de {{home}}",
+    unavailable: "La caldera recordada no está disponible",
+    confirmed: "Confirmada el {{date}}",
+    forget: "Olvidar referencia",
+    removeFailed: "No se pudo olvidar la referencia. Inténtalo otra vez.",
+    undo: "Deshacer el recuerdo",
+  },
   camera: {
     "title": "Cámaras",
     "listFailed": "No se pudieron cargar las cámaras disponibles.",
