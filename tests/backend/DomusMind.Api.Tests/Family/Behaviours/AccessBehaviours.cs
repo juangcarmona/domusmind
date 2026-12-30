@@ -161,6 +161,28 @@ public sealed class AccessBehaviours(ComposedApp app)
     }
 
     [Fact]
+    public async Task A_household_keeps_a_manager_who_can_enter()
+    {
+        var (installation, ana, family) = await ProviderInstallation.WithHouseholdAsync(app);
+        await using var _ = installation;
+        var self = (await ana.PeopleAsync(family)).Single().MemberId;
+        Task<HttpResponseMessage> StepDown(string role = "Adult") =>
+            ana.SendAsync(HttpMethod.Put, $"/api/families/{family}/members/{self}", new UpdateMemberRequest("Ana", role, null, false));
+
+        await IsAsync(StepDown(), HttpStatusCode.BadRequest);
+        await IsAsync(StepDown("Child"), HttpStatusCode.BadRequest);
+        var person = await ana.AddAsync(family, "Luis", manager: true);
+        await IsAsync(StepDown(), HttpStatusCode.BadRequest);
+        var link = await ana.InvitationAsync(family, person, Luis.Email);
+        await IsAsync(StepDown(), HttpStatusCode.BadRequest);
+        (await ana.PeopleAsync(family)).Single(entry => entry.MemberId == self).IsManager.Should().BeTrue();
+
+        await IsAsync((await installation.SignInAsync(Luis)).AcceptAsync(link), HttpStatusCode.NoContent);
+        await IsAsync(StepDown(), HttpStatusCode.OK);
+        (await ana.PeopleAsync(family)).Where(entry => entry.IsManager).Select(entry => entry.MemberId).Should().Equal(person);
+    }
+
+    [Fact]
     public async Task A_pet_has_no_access()
     {
         var (installation, ana, family) = await ProviderInstallation.WithHouseholdAsync(app);
