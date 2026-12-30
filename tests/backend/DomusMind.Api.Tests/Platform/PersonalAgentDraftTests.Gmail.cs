@@ -54,7 +54,8 @@ public sealed partial class PersonalAgentDraftTests
                 {
                     Id = id, OwnerAccountId = actor, MemberId = actor, HouseholdId = AgentApiHost.Household,
                     GoogleSubject = id.ToString("N"), Address = $"{id:N}@example.test",
-                    ProtectedRefreshToken = protect.Protect(id.ToString("N")), Revision = Guid.NewGuid(),
+                    ProtectedRefreshToken = protect.Protect(accounts.Count == 2 ? "fixture-reconnect" : id.ToString("N")),
+                    Revision = Guid.NewGuid(),
                 };
                 accounts.Add(mailbox);
                 db.Add(mailbox);
@@ -76,7 +77,15 @@ public sealed partial class PersonalAgentDraftTests
         all.EnsureSuccessStatusCode();
         var result = (await all.Content.ReadFromJsonAsync<GmailSearchResponse>())!;
         Assert.Equal(accounts.Take(3).Select(a => a.Id).Order(), result.Mailboxes.Select(m => m.ConnectionId).Order());
-        Assert.All(result.Mailboxes, mailbox => Assert.Single(mailbox.Threads));
+        var unavailable = Assert.Single(result.Mailboxes, mailbox => mailbox.Coverage == "unavailable");
+        Assert.Equal(accounts[2].Id, unavailable.ConnectionId);
+        Assert.Equal(accounts[2].Address, unavailable.Address);
+        Assert.Empty(unavailable.Threads);
+        Assert.All(result.Mailboxes.Where(mailbox => mailbox.ConnectionId != unavailable.ConnectionId), mailbox =>
+        {
+            Assert.Equal("available", mailbox.Coverage);
+            Assert.NotNull(Assert.Single(mailbox.Threads).Url);
+        });
         using var another = await Tool("thread", new GmailReadRequest(accounts[3].Id, "insurance"));
         Assert.Equal(HttpStatusCode.NotFound, another.StatusCode);
         using var read = await Tool("thread", new GmailReadRequest(accounts[0].Id, "insurance"));
@@ -97,7 +106,12 @@ public sealed partial class PersonalAgentDraftTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             if (request.RequestUri!.Host == "oauth2.googleapis.com")
-                return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { access_token = "fixture", token_type = "Bearer" }) };
+            {
+                var form = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(await request.Content!.ReadAsStringAsync(ct));
+                return form["refresh_token"] == "fixture-reconnect"
+                    ? new(HttpStatusCode.BadRequest) { Content = JsonContent.Create(new { error = "invalid_grant" }) }
+                    : new(HttpStatusCode.OK) { Content = JsonContent.Create(new { access_token = "fixture", token_type = "Bearer" }) };
+            }
 
             using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct));
             var operation = body.RootElement.GetProperty("params").GetProperty("name").GetString();
