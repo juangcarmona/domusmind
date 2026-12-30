@@ -75,8 +75,12 @@ internal static class ApplicationLauncher
             if (!Guid.TryParseExact(Path.GetFileName(directory), "N", out var id)) return true;
             if (id == except) continue;
             var intent = ApplicationRecords.Intent(config, id);
-            // A reservation with missing intent cannot prove which target it may have touched.
-            if (intent is null) return true;
+            if (intent is null)
+            {
+                using var journal = ExecutionJournal.Open(root, id);
+                if (ApplicationRecords.RefusedBeforeEffect(journal)) continue;
+                return true;
+            }
             if (intent.Target.TargetId == target.TargetId && intent.Target.Revision == target.Revision
                 && ApplicationRecords.Receipt(config, id) is not { Outcome: "applied" or "refused", OperationFinished: true }) return true;
         }
