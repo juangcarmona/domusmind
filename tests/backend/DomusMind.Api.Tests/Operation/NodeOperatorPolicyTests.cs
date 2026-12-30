@@ -21,7 +21,8 @@ public sealed class NodeOperatorPolicyTests
         var user = configured ? owner : Guid.NewGuid();
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Platform:Operators:UserIds:0"] = owner.ToString()
+            ["Operation:Operators:UserIds:0"] = owner.ToString(),
+            ["Platform:Operators:UserIds:0"] = user.ToString()
         }).Build();
         var services = new ServiceCollection();
         services.AddLogging();
