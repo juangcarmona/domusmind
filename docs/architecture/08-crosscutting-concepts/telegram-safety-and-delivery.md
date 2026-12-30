@@ -24,12 +24,11 @@ Telegram has no complete roster endpoint and no atomic roster-check-plus-send tr
 
 <!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:b87cd57c85c307a1273bda4e5c0b0076bdb6a0c7c5a662cc4e56a9e7c5632f3d" -->
 
-
 ### Interactive conversation context
 
 After a verified request, the bot announces what it keeps before storing text. The receiver records recent text and evicts old messages in the same transaction that advances its offset. It clears recent text and the disclosure receipt on a membership update. Ordinary updates never reach invocation admission. Disconnect and bot removal erase conversation text.
 
-The local planner receives a bounded excerpt of delivered exchanges keyed by pairing generation and requester binding. A reply can include the addressed exchange even when it is older than the other included turns. A technical receiver restart keeps the exchange when audience revalidation preserves its generation. The planner can open the same group's recent messages once during its admitted run. The answer discloses use of that tool. Both forms of context are historical data. Household reads and action authority still use the current typed tools and checks. A corrected pending Plan can explicitly replace its predecessor under the requester's original authority and needs a fresh button confirmation.
+The local planner receives a bounded excerpt of delivered exchanges keyed by pairing generation and requester binding. A reply can include the addressed exchange even when it is older than the other included turns. A technical receiver restart keeps the exchange when audience revalidation preserves its generation. The planner can open the same group's recent messages once during its admitted run. It receives a flag when newer human messages exist, so it can resolve a new reference without automatically including those messages. The answer discloses use of that tool. Both forms of context are historical data. Household reads and action authority still use the current typed tools and checks. A corrected pending Plan can explicitly replace its predecessor under the requester's original authority and needs a fresh button confirmation.
 
 ## What an answer may use
 
