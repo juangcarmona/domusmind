@@ -77,8 +77,10 @@ public static class CalendarModule
             .Validate(options => options.IsValid(), "GoogleCalendar requires both credentials and allowed callback URIs.")
             .ValidateOnStart();
         services.AddHttpClient<GoogleCalendarOAuthClient>()
+            .RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddHttpClient<GoogleCalendarSnapshotClient>()
+            .RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddScoped<GoogleCalendarAuthService>();
         services.AddScoped<IGoogleCalendarConnections, GoogleCalendarConnections>();
