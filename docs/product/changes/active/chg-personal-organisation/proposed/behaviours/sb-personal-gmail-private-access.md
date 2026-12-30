@@ -21,4 +21,4 @@ A mailbox connection does not confer access on another member or on a shared con
 
 ## Boundaries
 
-The scenario covers the member’s current source access.
+The same denial applies to mailbox review requested through a managed child account.

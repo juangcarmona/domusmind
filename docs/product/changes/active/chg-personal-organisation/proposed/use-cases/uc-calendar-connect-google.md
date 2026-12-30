@@ -20,6 +20,7 @@ The member chooses to connect a Google account in settings.
 
 ## Preconditions
 
+- The signed-in member is an adult.
 - The signed-in member grants Google Calendar access for the selected account.
 
 ## Main Flow
@@ -34,6 +35,7 @@ The member chooses to connect a Google account in settings.
 
 ## Failure Conditions
 
+- A managed child account is refused before consent.
 - Missing consent or an account owned by another member prevents connection. A refresh failure affects only its own source.
 
 ## Postconditions

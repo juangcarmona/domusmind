@@ -20,6 +20,7 @@ The member sends a message in a dedicated web or Telegram chat bound to their pe
 
 ## Preconditions
 
+- The member is an adult.
 - The member has authorized at least one Gmail account.
 
 ## Main Flow
