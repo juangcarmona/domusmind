@@ -71,6 +71,7 @@ internal sealed class ExternalCalendarConnectionConfiguration
         builder.Property(c => c.Status)
             .HasConversion<string>()
             .HasColumnName("status")
+            .IsConcurrencyToken()
             .HasMaxLength(30)
             .IsRequired();
 
@@ -95,7 +96,8 @@ internal sealed class ExternalCalendarConnectionConfiguration
             .HasColumnName("next_scheduled_sync_utc");
 
         builder.Property(c => c.SyncLeaseId)
-            .HasColumnName("sync_lease_id");
+            .HasColumnName("sync_lease_id")
+            .IsConcurrencyToken();
 
         builder.Property(c => c.SyncLeaseExpiresAtUtc)
             .HasColumnName("sync_lease_expires_at_utc");
