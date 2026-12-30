@@ -46,7 +46,7 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         if (access.Scope.Allows("Lists")) available.AddRange([ToolNames.ReadShopping, TelegramToolNames.ReadSharedLists]);
         if (access.Scope.Allows("Tasks")) available.Add(TelegramToolNames.ReadTasks);
         if (access.Scope.Allows("Areas")) available.Add(TelegramToolNames.ReadAreas);
-        if (access.Scope.Allows("Assets")) available.Add(TelegramToolNames.ReadAssets);
+        if (await AssetAccessAsync(access, row.BindingId, ct) is not null) available.Add(TelegramToolNames.ReadAssets);
         if (shopping is not null && (TelegramShoppingAuthority.ConsentIsCurrent(access.Pairing, familyAction: true)
             || access.RequesterUserId == access.Pairing.ManagerUserId))
         {
@@ -73,6 +73,8 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
                 TelegramToolNames.OfferShopping => ShoppingOffer(arguments.Deserialize<TelegramShoppingOffer>(Wire)),
                 ToolNames.OfferHomeAction => HomeOffer(arguments.Deserialize<HomeActionToolRequest>(Wire)),
                 ToolNames.SearchKnowledge => await SearchAsync(row, access, arguments.Deserialize<Search>(Wire), ct),
+                TelegramToolNames.ReadAssets when await AssetAccessAsync(access, row.BindingId, ct) is { } assets =>
+                    await ReadSharedAsync(assets, new(name, arguments), ct),
                 _ => await ReadSharedAsync(access, new(name, arguments), ct),
             };
             var isReadEvidence = result?.Evidence is { Tool: "home" or "shared" or "documents" };
@@ -81,6 +83,30 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         }
         catch (JsonException) { return null; }
         catch (TelegramOperationException) { return null; }
+    }
+
+    private async Task<AuthorizedTelegramRead?> AssetAccessAsync(AuthorizedTelegramRead conversation, Guid? binding, CancellationToken ct)
+    {
+        if (conversation.Scope.Allows("Assets")) return conversation;
+        var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking()
+            .Where(item => item.PairingId == conversation.Pairing.Id && item.PairingGeneration == conversation.Pairing.Generation
+                && item.ExpiresAtUtc == null && item.RevokedAtUtc == null).ToListAsync(ct);
+        foreach (var grant in grants)
+        {
+            if (TelegramReadScope.Parse(grant)?.Allows("Assets") == true
+                && await authority.AuthorizeAsync(grant.Id, binding, ct) is { } access) return access;
+        }
+        return null;
+    }
+
+    private async Task<bool> IsSharedCurrentAsync(AuthorizedTelegramRead access, Guid? binding, SharedRead shared, CancellationToken ct)
+    {
+        if (shared.Question.Capability == "Assets")
+        {
+            if (await AssetAccessAsync(access, binding, ct) is not { } assets) return false;
+            access = assets;
+        }
+        return shared.Digest == Digest(JsonSerializer.SerializeToUtf8Bytes(await context.ReadAsync(access, shared.Question, ct), Wire));
     }
 
     private async Task<TelegramToolResult?> ReadSharedAsync(AuthorizedTelegramRead access, TelegramToolCall call, CancellationToken ct)
@@ -166,7 +192,7 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
                 "home" when homes is not null && item.Data.Deserialize<HomeReadRevision[]>(Wire) is { Length: > 0 } revisions =>
                     await homes.IsDisclosureCurrentAsync(Asker(row, access), revisions, ct),
                 "shared" when item.Data.Deserialize<SharedRead>(Wire) is { } shared =>
-                    shared.Digest == Digest(JsonSerializer.SerializeToUtf8Bytes(await context.ReadAsync(access, shared.Question, ct), Wire)),
+                    await IsSharedCurrentAsync(access, row.BindingId, shared, ct),
                 "documents" when documents is not null && item.Data.Deserialize<DocumentRead>(Wire) is { } document =>
                     await documents.IsCurrentAsync(AsDocument(row, document.Revision), document.Evidence, ct, composed: true),
                 _ => false,

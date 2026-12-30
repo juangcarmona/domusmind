@@ -16,14 +16,14 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
     {
         var model = new TelegramFixtureConversation();
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
-        var h = await TelegramAnswerHarness.CreateAsync(f, inference: true, capabilities: ["Agenda", "Assets"]);
+        var h = await TelegramAnswerHarness.CreateAsync(f, inference: true, capabilities: ["Agenda"]);
         Assert.Contains("no está autorizada", await AskAsync(h, "/lists@fixture_bot", 110));
         await EnableHouseholdReadAsync(f);
         await using var db = f.Open();
         var seeded = await db.Lists.SingleAsync(item => item.Id == ListId.From(h.SharedListId));
         seeded.Archive(f.Clock.Now.UtcDateTime);
         await db.SaveListsAsync();
-        Assert.Contains("No hay listas compartidas activas", await AskAsync(h, "/lists@fixture_bot", 111));
+        Assert.Contains("No hay resultados en el alcance autorizado", await AskAsync(h, "/lists@fixture_bot", 111));
 
         await using var assetDb = f.OpenAssets();
         var family = FamilyId.From(f.FamilyId);
@@ -90,7 +90,8 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
     {
         var model = new TelegramFixtureConversation();
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
-        var harness = await TelegramAnswerHarness.CreateAsync(f, inference: true, capabilities: ["Assets"]);
+        var harness = await TelegramAnswerHarness.CreateAsync(f, inference: true, capabilities: ["Agenda"]);
+        await EnableHouseholdReadAsync(f);
         await using var assetDb = f.OpenAssets();
         var assets = Enumerable.Range(1, 70).Select(number =>
             Asset.Create(AssetId.New(), FamilyId.From(f.FamilyId), $"Activo {number:D3}", "Property"));
@@ -157,7 +158,7 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
     }
 
     private static int ProductLines(string reply) =>
-        reply.Split('\n').Count(line => line.StartsWith("• Producto ", StringComparison.Ordinal));
+        reply.Split('\n').Count(line => line.StartsWith("• Elemento:", StringComparison.Ordinal) && line.Contains("Producto ", StringComparison.Ordinal));
 
     private static async Task<string> AskAsync(TelegramAnswerHarness harness, string question, long updateId)
     {
