@@ -81,6 +81,9 @@ public static class CalendarModule
         services.AddHttpClient<GoogleCalendarSnapshotClient>()
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddScoped<GoogleCalendarAuthService>();
+        services.AddScoped<IGoogleCalendarConnections, GoogleCalendarConnections>();
+        services.AddScoped<ICommandHandler<GoogleCalendarConnections.Start, GoogleCalendarAuthorizationResponse>,
+            GoogleCalendarConnections.StartHandler>();
         services.AddScoped<IExternalCalendarSyncLeaseService, ExternalCalendarConnectionLeaseService>();
         services.AddHttpClient("MicrosoftGraph")
             .ConfigureHttpClient(c => c.BaseAddress = new Uri("https://graph.microsoft.com/"));

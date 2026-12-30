@@ -150,7 +150,9 @@ GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda | by-rule | BR-
 POST /api/families/{familyId:guid}/members/{memberId:guid}/disable-access | manager | BR-FAMILY-MANAGERS-ADMINISTER
 POST /api/families/{familyId:guid}/members/{memberId:guid}/enable-access | manager | BR-FAMILY-MANAGERS-ADMINISTER
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/google | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/google/auth-url | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook/auth-url | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
 DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid} | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS

@@ -50,6 +50,8 @@ internal sealed class GoogleCalendarAuthService(
         CancellationToken cancellationToken)
     {
         await EnsureAdultOwnerAsync(familyId, memberId, requestedByUserId, cancellationToken);
+        if (!options.Value.IsConfigured)
+            throw new CalendarException(CalendarErrorCode.ProviderNotConfigured, "Google Calendar is not configured.");
         RequireCallback(redirectUri);
         if (string.IsNullOrWhiteSpace(authorizationCode) || string.IsNullOrWhiteSpace(state))
             throw InvalidState();

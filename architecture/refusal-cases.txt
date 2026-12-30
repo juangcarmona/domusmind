@@ -19,9 +19,13 @@ GET /api/families/{familyId:guid}/external-calendar-statuses: another household
 GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: a child
 GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: an adult who is no manager, on a child's account
 GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: another adult
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/google/auth-url: a child
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook/auth-url: a child
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/google/auth-url: a parent, on the child's account
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook/auth-url: a parent, on the child's account
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/google/auth-url: another adult
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook/auth-url: another adult
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/google/auth-url: another household
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook/auth-url: another household
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account
@@ -67,9 +71,13 @@ POST /api/families/{familyId:guid}/members/{memberId:guid}/disable-access: anoth
 POST /api/families/{familyId:guid}/members/{memberId:guid}/enable-access: a child
 POST /api/families/{familyId:guid}/members/{memberId:guid}/enable-access: an adult who is no manager
 POST /api/families/{familyId:guid}/members/{memberId:guid}/enable-access: another household
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/google: a child
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook: a child
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/google: a parent, on the child's account
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook: a parent, on the child's account
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/google: another adult
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook: another adult
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/google: another household
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook: another household
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: a child
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: a parent, on the child's account
