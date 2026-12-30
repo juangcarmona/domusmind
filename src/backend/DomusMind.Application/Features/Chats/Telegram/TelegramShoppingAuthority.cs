@@ -82,7 +82,7 @@ public sealed class TelegramShoppingAuthority(IDomusMindDbContext db, TelegramAc
 public interface ITelegramShoppingActions
 {
     Task<TelegramProducedAnswer?> OfferAgentAsync(TelegramExecutionRecord execution, TelegramFamilyIntent intent, Guid conversationGrantId,
-        CancellationToken ct, Guid? replacesPendingPlan = null) => Task.FromResult<TelegramProducedAnswer?>(null);
+        string replacedOfferUnavailable, CancellationToken ct, Guid? replacesPendingPlan = null) => Task.FromResult<TelegramProducedAnswer?>(null);
     Task<bool> IsOwlShoppingResultAsync(Guid origin, CancellationToken ct);
     Task<bool> IsRecentShoppingResultAsync(Guid origin, CancellationToken ct);
     Task<bool> IsLiveFamilyPromptAsync(Guid origin, CancellationToken ct);
