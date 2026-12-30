@@ -3,15 +3,15 @@ import { TelegramPdfCaptions } from "../../documents/TelegramPdfCaptions";
 
 export function TelegramUsageHelp({ botUsername }: { botUsername: string }) {
   const { t } = useTranslation("telegram");
+  const bot = `@${botUsername}`;
   return (
-    <details className="telegram-existing">
+    <details className="telegram-card">
       <summary>{t("usage.title")}</summary>
-      <p>{t("usage.request")} <code>@{botUsername} ayuda</code></p>
       <ul>
-        <li><code>@{botUsername} ¿Qué toca hoy?</code></li>
-        <li><code>@{botUsername} ¿Qué falta por comprar?</code></li>
-        <li><code>@{botUsername} ¿Qué tenemos en el inventario?</code></li>
-        <li><code>@{botUsername} ¿Qué dice el menú?</code></li>
+        <li>{bot} ¿Qué tenemos mañana?</li>
+        <li>{bot} ¿Qué falta por comprar?</li>
+        <li>{bot} Apúntame dentista el jueves a las 18:30</li>
+        <li>/today · /tomorrow · /lists</li>
       </ul>
       <p>{t("usage.documents")}</p>
       <TelegramPdfCaptions botUsername={botUsername} />
