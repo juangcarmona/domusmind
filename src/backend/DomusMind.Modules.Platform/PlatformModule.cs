@@ -2,6 +2,7 @@ using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Modules.Platform.Agents;
+using DomusMind.Modules.Platform.Agents.Gmail;
 using DomusMind.Modules.ModelGateway.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
@@ -87,6 +88,17 @@ public static class PlatformModule
         services.AddSingleton<WorkLongPoll>();
         services.AddHostedService<WorkReaper>();
         services.AddAgentApi(configuration);
+        services.AddOptions<GmailOAuthOptions>().Bind(configuration.GetSection(GmailOAuthOptions.Section))
+            .Validate(options => options.IsValid(), "Gmail requires both credentials and allowed callback URIs.")
+            .ValidateOnStart();
+        services.AddHttpClient<GmailOAuthClient>().RemoveAllLoggers()
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddScoped<GmailMailboxOwnership>();
+        services.AddScoped<GmailMailboxConsent>();
+        services.AddScoped<ICommandHandler<StartGmailConsent.Command, CallResult<GmailAuthorizationResponse>>, StartGmailConsent.Handler>();
+        services.AddScoped<ICommandHandler<ConnectGmailMailbox.Command, CallResult<GmailMailboxResponse>>, ConnectGmailMailbox.Handler>();
+        services.AddScoped<IQueryHandler<ListGmailMailboxes.Query, CallResult<GmailMailboxResponse[]>>, ListGmailMailboxes.Handler>();
+        services.AddScoped<ICommandHandler<DisconnectGmailMailbox.Command, CallResult<bool>>, DisconnectGmailMailbox.Handler>();
         services.AddSkillGovernance(configuration);
         services.AddRequestHandlers();
         services.AddTriggers(configuration);
@@ -130,6 +142,10 @@ public static class PlatformModule
         FailWork.MapEndpoint(routes);
         DelegateWork.MapEndpoint(routes);
         ReadChildResult.MapEndpoint(routes);
+        StartGmailConsent.MapEndpoint(routes);
+        ConnectGmailMailbox.MapEndpoint(routes);
+        ListGmailMailboxes.MapEndpoint(routes);
+        DisconnectGmailMailbox.MapEndpoint(routes);
         MapTriggerEndpoints(routes);
         ProposeSkillVersion.MapEndpoint(routes);
         ProposeOperatorSkillVersion.MapEndpoint(routes);
