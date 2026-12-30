@@ -1,15 +1,18 @@
 // Runs only inside the disposable network-none qualification container.
 import { createServer } from 'node:http';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdir, writeFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 
 const engine = process.argv[2];
+const scenario = process.argv[3] ?? 'refuse';
 if (!['codex', 'claude', 'opencode'].includes(engine)) throw new Error('Unknown qualification engine');
+if (!['refuse', 'cancel'].includes(scenario)) throw new Error('Unknown qualification scenario');
 const home = '/home/engine';
 const requests = [];
 const nonce = 'protocol-probe-not-a-provider-credential';
 const endpoint = 'http://127.0.0.1:8080';
+let child, cancelTimer, cancelledAfterRequest = false;
 const server = createServer(async (req, res) => {
   let bytes = 0;
   const chunks = [];
@@ -23,6 +26,21 @@ const server = createServer(async (req, res) => {
   const path = new URL(req.url, endpoint).pathname;
   requests.push({ method: req.method, path, model: body.model ?? null, stream: body.stream ?? null,
     bodyBytes: bytes, hasCredential: !!(req.headers.authorization || req.headers['x-api-key']) });
+  if (scenario === 'cancel' && req.method === 'POST' && ['/v1/responses', '/v1/messages', '/v1/chat/completions'].includes(path)) {
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    if (path === '/v1/responses')
+      res.write('event: response.created\ndata: ' + JSON.stringify({ type: 'response.created', response: {
+        id: 'resp_probe', object: 'response', status: 'in_progress', output: [] } }) + '\n\n');
+    else if (path === '/v1/messages')
+      res.write('event: message_start\ndata: ' + JSON.stringify({ type: 'message_start', message: {
+        id: 'msg_probe', type: 'message', role: 'assistant', model: body.model, content: [],
+        stop_reason: null, stop_sequence: null, usage: { input_tokens: 0, output_tokens: 0 } } }) + '\n\n');
+    else res.write('data: ' + JSON.stringify({ id: 'chatcmpl-probe', object: 'chat.completion.chunk',
+      created: 0, model: body.model, choices: [{ index: 0, delta: { role: 'assistant', content: '' }, finish_reason: null }] }) + '\n\n');
+    // Hold an actual inference request open, then cancel its client. The container ends all descendants.
+    cancelTimer ??= setTimeout(() => { cancelledAfterRequest = true; child.kill('SIGKILL'); }, 1500);
+    return;
+  }
   // No upstream exists. Every inference attempt is refused before a model or tool can run.
   const isChat = path === '/v1/chat/completions';
   res.writeHead(isChat ? 400 : 404, { 'content-type': 'application/json' });
@@ -35,6 +53,9 @@ await new Promise(resolve => server.listen(8080, '127.0.0.1', resolve));
 const env = { PATH: '/usr/local/bin:/usr/bin:/bin', HOME: home,
   XDG_CONFIG_HOME: home + '/config', XDG_DATA_HOME: home + '/data', XDG_CACHE_HOME: home + '/cache',
   TMPDIR: '/tmp', LANG: 'C.UTF-8', NO_COLOR: '1', CI: '1' };
+const version = spawnSync('/engine', ['--version'], { cwd: '/evidence', env, encoding: 'utf8', timeout: 5000, maxBuffer: 4096 });
+if (version.error || version.status !== 0) throw new Error('The native artifact cannot report its version in the isolated runtime');
+const binaryVersion = version.stdout.trim().slice(0, 120);
 await mkdir(home + '/config/opencode', { recursive: true });
 await mkdir(home + '/.codex', { recursive: true });
 let args;
@@ -57,7 +78,7 @@ stream_max_retries = 0
   env.ANTHROPIC_API_KEY = nonce;
   args = ['--bare', '--restricted', '--print', '--tools', '', '--disable-slash-commands',
     '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--setting-sources', '',
-    '--no-session-persistence', '--output-format', 'stream-json', '--verbose', '--model', 'sonnet', prompt];
+    '--no-session-persistence', '--output-format', 'stream-json', '--verbose', '--model', 'qualification-model', prompt];
 } else {
   env.DOMUSMIND_QUALIFICATION_KEY = nonce;
   await writeFile(home + '/config/opencode/opencode.json', JSON.stringify({
@@ -69,9 +90,9 @@ stream_max_retries = 0
     permissions: [{ action: '*', resource: '*', effect: 'deny' }],
     mcp: {}, plugins: []
   }));
-  args = ['run', '--standalone', '--format', 'json', '--model', 'domusmind/qualification-model', prompt];
+  args = ['run', '--standalone', '--format', 'json', '--title', 'Protocol qualification', '--model', 'domusmind/qualification-model', prompt];
 }
-const child = spawn('/engine', args, { cwd: '/evidence', env, stdio: ['ignore', 'pipe', 'pipe'] });
+child = spawn('/engine', args, { cwd: '/evidence', env, stdio: ['ignore', 'pipe', 'pipe'] });
 let output = '', errors = '', overflow = false, timedOut = false;
 const collect = (target, chunk) => {
   if (output.length + errors.length + chunk.length > 256_000) { overflow = true; child.kill('SIGKILL'); return; }
@@ -85,6 +106,7 @@ const outcome = await new Promise(resolve => {
   child.once('exit', (code, signal) => resolve({ code, signal }));
 });
 clearTimeout(deadline);
+clearTimeout(cancelTimer);
 const eventTypes = {};
 let malformedLines = 0;
 for (const line of output.split('\n').filter(Boolean)) {
@@ -95,7 +117,7 @@ for (const line of output.split('\n').filter(Boolean)) {
   } catch { malformedLines++; }
 }
 // Raw protocol output, prompts and credentials are deliberately excluded from the persisted result.
-console.log(JSON.stringify({ engine, outcome, timedOut, overflow, requests, eventTypes, malformedLines,
+console.log(JSON.stringify({ engine, scenario, binaryVersion, outcome, timedOut, cancelledAfterRequest, overflow, requests, eventTypes, malformedLines,
   outputBytes: Buffer.byteLength(output), stderrBytes: Buffer.byteLength(errors),
   // No model ran, so these diagnostics cannot contain model reasoning. This bounded fixture has only a nonce key.
   startupDiagnostic: requests.some(r => r.method === 'POST') ? null : errors.replaceAll(nonce, '[redacted]').slice(-1800),
