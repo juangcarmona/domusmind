@@ -68,6 +68,8 @@ public static class PlatformModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddDbContext<PlatformDbContext>(options => PlatformPersistence.Configure(options, connectionString));
         services.AddScoped<WorkQueue>();
+        services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogCommitParticipant, PreparationQueueCommitParticipant>();
+        services.AddScoped<IDomainEventHandler<DomusMind.Domain.Operation.Events.RepositoryPreparationConfirmed>, EnqueueRepositoryPreparation>();
         if (configuration.GetValue<bool>("Telegram:NativePlanningEnabled"))
         {
             services.AddSingleton<TelegramPlanningTurns>();
