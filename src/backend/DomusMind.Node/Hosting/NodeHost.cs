@@ -106,9 +106,12 @@ public static class NodeHost
             using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var ordinary = poller.RunAsync(stopping.Token);
             var isolated = new ExecutionPoller(config, new ExecutionCoreClient(http), readings, clock, logger).RunAsync(stopping.Token);
-            await Task.WhenAny(ordinary, isolated);
+            var preparation = config.Execution.RepositoryPolicyPath is not null
+                ? new RepositoryPoller(config, new ExecutionCoreClient(http), clock, logger).RunAsync(stopping.Token)
+                : Task.Delay(Timeout.InfiniteTimeSpan, stopping.Token);
+            await Task.WhenAny(ordinary, isolated, preparation);
             stopping.Cancel();
-            await Task.WhenAll(ordinary, isolated);
+            await Task.WhenAll(ordinary, isolated, preparation);
         }
         else await poller.RunAsync(cancellationToken);
         return 0;

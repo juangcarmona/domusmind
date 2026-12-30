@@ -35,7 +35,7 @@ internal sealed class ExecutionLeasePump(ExecutionCoreClient core, NodeExecution
                 await Task.Delay(TimeSpan.FromSeconds(3), clock, ct);
                 var granted = await RenewAsync(ct);
                 await launcher.SendAsync(new(NodeExecutionProtocol.Version, "renew", offer.ExecutionId, offer.Generation,
-                    NodeExecutionProtocol.Profile, LeaseMilliseconds: granted), ct);
+                    offer.Profile, LeaseMilliseconds: granted), ct);
             }
         }
         catch (Exception ex) when (ex is IOException or HttpRequestException or OperationCanceledException or System.Net.Sockets.SocketException
@@ -46,7 +46,7 @@ internal sealed class ExecutionLeasePump(ExecutionCoreClient core, NodeExecution
             {
                 using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(2));
                 try { await launcher.SendAsync(new(NodeExecutionProtocol.Version, "stop", offer.ExecutionId, offer.Generation,
-                    NodeExecutionProtocol.Profile), stop.Token); }
+                    offer.Profile), stop.Token); }
                 catch (Exception failure) when (failure is IOException or OperationCanceledException or ObjectDisposedException) { }
             }
         }

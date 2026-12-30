@@ -17,6 +17,7 @@ internal sealed class ExecutionAttempt(NodeConfig config, ExecutionCoreClient co
     {
         var settings = config.Execution ?? throw new InvalidOperationException("Execution is not configured.");
         if (!Valid(offer, clock.GetUtcNow())) throw new IOException("Execution offer is invalid or expired.");
+        ExecutionProfile.Record(config.StateDirectory, offer.ExecutionId, offer.Profile);
         using var journal = ExecutionJournal.Open(Path.Combine(config.StateDirectory, "executions"), offer.ExecutionId);
         if (!journal.Reserve(offer.SpecificationDigest, offer.Generation))
         {

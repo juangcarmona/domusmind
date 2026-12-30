@@ -6,7 +6,7 @@ using DomusMind.Node.Protocol;
 namespace DomusMind.Node.Polling;
 
 /// <summary>Outbound execution transport over the node's existing mTLS client. Models carry no work token.</summary>
-public sealed class ExecutionCoreClient(HttpClient http)
+public sealed partial class ExecutionCoreClient(HttpClient http)
 {
     public async Task AdvertiseAsync(NodeExecutionAvailability value, CancellationToken ct)
     {

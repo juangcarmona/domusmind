@@ -76,6 +76,7 @@ internal sealed class ExecutionPoller(NodeConfig config, ExecutionCoreClient cor
         foreach (var directory in Directory.EnumerateDirectories(_root))
         {
             if (!Guid.TryParseExact(Path.GetFileName(directory), "N", out var id)) throw new IOException("Execution storage requires reconciliation.");
+            if (ExecutionProfile.Read(config.StateDirectory, id) != NodeExecutionProtocol.Profile) continue;
             using var journal = ExecutionJournal.Open(_root, id);
             var intent = journal.ReadIntent() ?? throw new IOException("Execution intent requires reconciliation.");
             var receipts = journal.ReadReceipts();
