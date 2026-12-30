@@ -23,14 +23,13 @@ An authorized owner connects three Gmail accounts and selected Google and Outloo
 
 Begin provider qualification with synthetic accounts to check scopes, token renewal, revocation isolation and the exact Gmail MCP response contract. Use real accounts only after the owner authorizes the pilot and resolves the privacy and provider-policy questions.
 
-
 ### Owner-run questions
 
 Run these in a dedicated web chat and a dedicated Telegram chat using authorized test mail. Send the second and third questions as ordinary follow-ups without mentioning the agent.
 
 | Question | Acceptance |
 | --- | --- |
-| ¿Qué compromisos he adquirido esta semana? | Reports commitments supported by the member’s sent messages for the requested week, distinguishes proposals or ambiguous language, links evidence and leaves Agenda entries unchanged. |
+| ¿Qué compromisos he adquirido esta semana? | Reports commitments supported by correspondence for the requested week, including a member’s acceptance or a booking confirmation, distinguishes proposals or ambiguous language, links evidence and leaves Agenda entries unchanged. |
 | ¿Hay algún email urgente esta semana? | Identifies urgent messages with the reason or deadline that makes them urgent, links the sources and states coverage. A partial read cannot support an all-clear. |
 | ¿Me contestó Gema con lo del seguro? | Looks for a matching incoming reply in the relevant conversation. Links a match and distinguishes no match in the accounts searched from an ambiguous sender or incomplete search. |
 
