@@ -26,9 +26,10 @@ test('survivors link to their source and the rules cited by that source file', (
   write(`${scope}/SharedList.citations.yml`, 'citations:\n  - id: BR-LISTS-REORDER-FULL-SET\n  - id: FR-LISTS-EDIT\n');
   write('dotnet.status', '0 140\n');
   write('web.status', '124 300\n');
+  write('web.json', JSON.stringify({ files: {} }));
   write('dotnet.json', JSON.stringify({
     files: {
-      'Domain\\Lists\\SharedList.cs': {
+      [join(root, scope, 'SharedList.cs')]: {
         mutants: [
           { status: 'Killed' }, { status: 'NoCoverage' }, { status: 'CompileError' },
           { status: 'Survived', mutatorName: 'condition', replacement: '<bad>',

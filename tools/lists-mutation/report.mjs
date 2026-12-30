@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { basename, join, relative, resolve } from 'node:path';
+import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseSidecar } from '../product-evidence/evidence.mjs';
@@ -20,9 +20,13 @@ function readOptional(path) {
   return existsSync(path) ? readFileSync(path, 'utf8') : null;
 }
 
-function sourcePath(prefix, file) {
-  const relativeFile = safeRelativePath(file.replaceAll('\\', '/').replace(/^\.\//, ''));
-  return relativeFile.startsWith(prefix + '/') ? relativeFile : `${prefix}/${relativeFile}`;
+function sourcePath(root, prefix, file) {
+  const name = file.replaceAll('\\', '/').replace(/^\.\//, '');
+  const absolute = isAbsolute(name);
+  const path = safeRelativePath(absolute ? relative(root, name).replaceAll('\\', '/') : name);
+  if (path.startsWith(prefix + '/')) return path;
+  if (absolute) throw new Error(`Mutation source is outside the pilot: ${file}`);
+  return `${prefix}/${path}`;
 }
 
 function productPaths(root) {
@@ -52,7 +56,7 @@ export function readMeasurement(directory, engine, root = process.cwd(), paths =
       }
       const survived = mutants.filter(({ status }) => status === 'Survived');
       if (survived.length === 0) continue;
-      const path = sourcePath(engine.prefix, file);
+      const path = sourcePath(root, engine.prefix, file);
       const citations = readCitations(root, path, paths);
       for (const { location, mutatorName, replacement } of survived)
         survivors.push({ path, citations, line: Number(location.start.line), mutatorName, replacement });
