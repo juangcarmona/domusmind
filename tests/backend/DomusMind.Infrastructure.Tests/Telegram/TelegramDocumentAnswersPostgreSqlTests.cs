@@ -334,8 +334,8 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
     private static async Task<Guid> ImportIndexedDocument(ImportHarness import, long update, string title, bool shared)
     {
-        var caption = shared ? $"@fixture_bot guarda y permite buscar para la familia: {title}"
-            : $"@fixture_bot guarda en privado: {title}";
+        var caption = shared ? $"@fixture_bot /save_search {title}"
+            : $"@fixture_bot /save_private {title}";
         await import.ReceiveAsync(caption, update);
         await import.ProcessAsync();
         var f = import.Fixture;

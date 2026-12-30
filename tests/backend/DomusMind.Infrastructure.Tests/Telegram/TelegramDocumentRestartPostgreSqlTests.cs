@@ -35,7 +35,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
         }, approveFamilyKnowledge: true);
         var fixture = harness.Fixture;
-        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú antes del reinicio", 300);
+        await harness.ReceiveAsync("@fixture_bot /save_search Menú antes del reinicio", 300);
         await harness.ProcessAsync();
         HouseholdDocument original;
         TelegramPairingRecord before;

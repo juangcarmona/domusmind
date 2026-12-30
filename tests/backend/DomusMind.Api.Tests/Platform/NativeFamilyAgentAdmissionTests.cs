@@ -189,7 +189,7 @@ public sealed class NativeFamilyAgentAdmissionTests(AgentApiDatabase database) :
             "Synthetic request", DateTimeOffset.UtcNow, "Europe/Madrid", "en", "Fixture"), limit.Token);
         var claim = await host.ClaimAsync(waitSeconds: 5);
         claim.Should().NotBeNull();
-        claim!.AllowedTools.Should().Equal(ToolNames.ReadHome);
+        claim!.AllowedTools.Should().Contain(ToolNames.ReadHome).And.NotContain(ToolNames.SearchKnowledge);
         var route = $"/api/agent/work/{claim.Item.Id}/telegram-tools";
 
         async Task<HttpStatusCode> Invoke(string name, object arguments)

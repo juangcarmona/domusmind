@@ -1,9 +1,6 @@
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Domain.Family;
-using DomusMind.Domain.Shared;
-using DomusMind.Domain.Tasks;
-using DomusMind.Domain.Tasks.ValueObjects;
 using DomusMind.Infrastructure.BackgroundJobs.Telegram;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.EntityFrameworkCore;
@@ -16,10 +13,11 @@ public sealed class TelegramAnswerReliabilityTests
     [TelegramPostgreSqlFact]
     public async Task CompetingProductionAndDeliveryClaimsCannotRepeatInferenceOrTransport()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f, true);
+        var model = new TelegramFixtureConversation();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register); var h = await TelegramAnswerHarness.CreateAsync(f, true);
         var id = await h.Mention("@fixture_bot compara las tareas pendientes");
         var claims = await Task.WhenAll(h.Produce(id), h.Produce(id));
-        Assert.Single(claims, x => x); Assert.Equal(1, f.Assistant.Calls);
+        Assert.Single(claims, x => x); Assert.Equal(1, model.Calls);
         await Task.WhenAll(h.Deliver(id), h.Deliver(id));
         Assert.Single(f.Messages.Sent);
         Assert.False(await h.Produce(id)); await h.Deliver(id); Assert.Single(f.Messages.Sent);
@@ -28,11 +26,16 @@ public sealed class TelegramAnswerReliabilityTests
     [TelegramPostgreSqlFact]
     public async Task RevocationDuringInferenceDiscardsResultWithoutSendingOrReenteringProduction()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f, true);
+        var model = new TelegramFixtureConversation();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register); var h = await TelegramAnswerHarness.CreateAsync(f, true);
         var id = await h.Mention("@fixture_bot compara las tareas pendientes");
-        f.Assistant.DuringProduction = async () => { await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId)); };
+        model.Script = async (_, _) =>
+        {
+            await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
+            return new("Synthetic result after revocation.", []);
+        };
         Assert.False(await h.Produce(id)); await h.Deliver(id);
-        Assert.Empty(f.Messages.Sent); Assert.Equal(1, f.Assistant.Calls); Assert.False(await h.Produce(id));
+        Assert.Empty(f.Messages.Sent); Assert.Equal(1, model.Calls); Assert.False(await h.Produce(id));
         await using var db = f.Open(); var row = await db.Set<TelegramExecutionRecord>().SingleAsync();
         Assert.Equal("Cancelled", row.State); Assert.Null(row.InputCiphertext); Assert.Null(row.ResultCiphertext);
     }
@@ -41,7 +44,7 @@ public sealed class TelegramAnswerReliabilityTests
     public async Task RevocationAfterPartClaimAndBeforeNetworkPreventsSendAndClosesAsKnownUnsent()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f);
-        var id = await h.Mention("@fixture_bot agenda de hoy"); Assert.True(await h.Produce(id));
+        var id = await h.Mention("/today@fixture_bot"); Assert.True(await h.Produce(id));
         var revoked = false;
         f.Bot.DuringCount = async () =>
         {
@@ -59,7 +62,7 @@ public sealed class TelegramAnswerReliabilityTests
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f);
         f.Messages.Result = new("Uncertain", "transport_acceptance_unknown");
-        var first = await h.Mention("@fixture_bot agenda de hoy"); Assert.True(await h.Produce(first));
+        var first = await h.Mention("/today@fixture_bot"); Assert.True(await h.Produce(first));
         await h.Deliver(first); await h.Deliver(first); Assert.False(await h.Produce(first)); Assert.Single(f.Messages.Sent);
         await using (var db = f.Open())
         {
@@ -77,10 +80,11 @@ public sealed class TelegramAnswerReliabilityTests
     [TelegramPostgreSqlFact]
     public async Task InterruptedClaimBecomesUncertainAfterNewPollingEpochAndNeverReplaysTheProducer()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f, true);
+        var model = new TelegramFixtureConversation();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register); var h = await TelegramAnswerHarness.CreateAsync(f, true);
         var id = await h.Mention("@fixture_bot compara las tareas pendientes"); Assert.True(await h.Produce(id));
         f.Messages.Crash = true; await Assert.ThrowsAsync<InvalidOperationException>(() => h.Deliver(id));
-        Assert.Equal(1, f.Assistant.Calls); Assert.Single(f.Messages.Sent);
+        Assert.Equal(1, model.Calls); Assert.Single(f.Messages.Sent);
         f.Clock.Now = f.Clock.Now.AddSeconds(61);
         await using var scope = f.Services.CreateAsyncScope();
         var lease = (await scope.ServiceProvider.GetRequiredService<TelegramStreamStore>()
@@ -91,20 +95,19 @@ public sealed class TelegramAnswerReliabilityTests
         Assert.Equal("Uncertain", (await db.Set<TelegramExecutionRecord>().SingleAsync()).State);
         Assert.Equal("Uncertain", (await db.Set<TelegramDeliveryPartRecord>().SingleAsync()).State);
         Assert.False(await h.Produce(id)); await h.Deliver(id);
-        Assert.Equal(1, f.Assistant.Calls); Assert.Single(f.Messages.Sent);
+        Assert.Equal(1, model.Calls); Assert.Single(f.Messages.Sent);
     }
 
     [TelegramPostgreSqlFact]
     public async Task RevocationBetweenUnicodePartsPreservesAcknowledgedPrefixAndCancelsTheRest()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f);
-        await using (var seed = f.OpenTasks())
+        var model = new TelegramFixtureConversation
         {
-            for (var n = 0; n < 20; n++) seed.Set<HouseholdTask>().Add(HouseholdTask.Create(TaskId.New(), FamilyId.From(f.FamilyId),
-                TaskTitle.Create(n.ToString("D2") + new string('x', 195)), null, TaskSchedule.WithDueDate(h.Day), HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime));
-            await seed.SaveChangesAsync();
-        }
-        var id = await h.Mention("@fixture_bot tareas pendientes de hoy"); Assert.True(await h.Produce(id));
+            Script = (_, _) => Task.FromResult<TelegramPlanningReply?>(new(string.Concat(Enumerable.Repeat("👨‍👩‍👧‍👦a", 480)), [])),
+        };
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
+        var h = await TelegramAnswerHarness.CreateAsync(f, true);
+        var id = await h.Mention("@fixture_bot Synthetic request"); Assert.True(await h.Produce(id));
         await using (var ready = f.Open()) Assert.True(await ready.Set<TelegramDeliveryPartRecord>().CountAsync() > 1);
         f.Messages.DuringSend = async () => { await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId)); };
         await h.Deliver(id); Assert.Single(f.Messages.Sent);
@@ -114,15 +117,17 @@ public sealed class TelegramAnswerReliabilityTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task FalseModelClaimWithoutProposalCannotPretendAChangeWasApplied()
+    public async Task Model_text_cannot_apply_a_change_without_a_tool_and_confirmation()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f, true);
-        f.Assistant.Answer = "He creado un evento sin tu aprobación.";
+        var model = new TelegramFixtureConversation();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register); var h = await TelegramAnswerHarness.CreateAsync(f, true);
+        model.Script = (_, _) => Task.FromResult<TelegramPlanningReply?>(new("I created a plan.", []));
         var id = await h.Mention("@fixture_bot compara la agenda de hoy"); Assert.True(await h.Produce(id)); await h.Deliver(id);
         var text = Assert.Single(f.Messages.Sent).Text;
-        Assert.Equal(1, f.Assistant.Calls);
-        Assert.Contains("No se ha guardado ningún cambio", text);
+        Assert.Equal(1, model.Calls);
         Assert.DoesNotContain("/inbox", text);
-        Assert.DoesNotContain("He creado", text);
+        await using var db = f.Open();
+        Assert.Equal(0, await db.CalendarEvents.CountAsync(plan => plan.Title.Value == "Synthetic created plan"));
+        Assert.Empty(await db.EventLog.ToListAsync());
     }
 }
