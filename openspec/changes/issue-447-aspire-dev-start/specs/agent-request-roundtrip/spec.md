@@ -8,7 +8,7 @@ The platform SHALL queue a household member's request to the agents in the core'
 
 <!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:5f53ac6b40fd33f19a6b63a1e27478e5b46756394a408bc00134639afaa6d151" -->
 
-<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->
+<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:732471187fb2691f6b833e9a2c89b3be238bf6cfa134b28c2d3e9337bdf06fa6" -->
 
 #### Scenario: Request answered by the stub
 
@@ -76,7 +76,7 @@ When the model endpoint cannot answer, no allowed endpoint exists, the lease is 
 
 Request text, answers and prompts SHALL NOT appear in logs, traces, metrics, the call records or the agents database.
 
-<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->
+<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:732471187fb2691f6b833e9a2c89b3be238bf6cfa134b28c2d3e9337bdf06fa6" -->
 
 #### Scenario: Marker text
 

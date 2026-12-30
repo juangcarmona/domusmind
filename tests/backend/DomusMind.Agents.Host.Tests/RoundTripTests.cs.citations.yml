@@ -2,4 +2,4 @@ citations:
   - id: UC-CHAT-ASK-ASSISTANT
     digest: sha256:e66df42eb85e087fea2b76508e54a34508dd8ac39bbefc902e9d03a6a7faf19d
   - id: BR-HOUSEHOLD-CONTENT-PROCESSING
-    digest: sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65
+    digest: sha256:732471187fb2691f6b833e9a2c89b3be238bf6cfa134b28c2d3e9337bdf06fa6

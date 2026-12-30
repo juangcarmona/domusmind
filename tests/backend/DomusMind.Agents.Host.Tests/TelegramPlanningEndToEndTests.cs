@@ -110,12 +110,12 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                 Id = binding, PairingId = pairing, FamilyId = family, UserId = user, PersonId = person,
                 BotId = Bot, TelegramUserId = Sender, ProvedAtUtc = DateTime.UtcNow,
             });
-            var disclosure = await scope.ServiceProvider.GetRequiredService<TelegramReadDisclosurePolicy>().ReadAsync(family, ct);
+            var disclosure = await scope.ServiceProvider.GetRequiredService<TelegramReadDisclosurePolicy>().ReadAsync(ct);
             db.Set<TelegramReadGrantRecord>().Add(new()
             {
                 Id = Guid.NewGuid(), PairingId = pairing, FamilyId = family, AuthorizerUserId = user,
                 PairingGeneration = 1, CapabilitiesJson = """["Agenda", "Lists", "Tasks", "Areas"]""", ResourceIdsJson = """["*"]""",
-                ReadTimeZone = "Europe/Madrid", AllowInference = true, DisclosedRouteRevision = disclosure.Model.Revision,
+                ReadTimeZone = "Europe/Madrid", AllowInference = true, DisclosedRouteRevision = disclosure.Revision,
                 CreatedAtUtc = DateTime.UtcNow.AddMinutes(-1), ExpiresAtUtc = DateTime.UtcNow.AddDays(3),
             });
             await db.SaveChangesAsync(ct);

@@ -104,7 +104,7 @@ This target implements the accepted [Telegram contract](../../../openspec/specs/
 | Each household person | Proves their own numeric Telegram identity through authenticated household access; can revoke that binding | A Telegram account is neither an application sign-in nor a new household Person |
 | Household manager | Pairs one private group, attests its complete roster, issues read scope and explicitly enables each job after disclosures | Browser management uses existing application authentication and manager checks, never a bot token or borrowed human session |
 | Telegram Bot API | Supplies original updates through outbound HTTPS `getUpdates`; accepts bounded `sendMessage` requests to the verified numeric group | One poller for the existing bot; no public webhook endpoint; ordinary text is filtered and discarded before storage, reads or inference |
-| Configured assistant targets | Receives only this eligible question and an audience-safe projection through the existing household provider route | No Telegram/web Chat history; no proposal staging or domain command capability; target and fallback attribution are visible |
+| Configured models | Receive only this eligible question and what its tools return, through the model gateway | No Telegram or web Chat history; no domain command capability; the model in use is visible |
 | Herd | Continues existing producer sends with its existing bot and separately consented `/mcp` access | Not the Telegram household authorizer, scheduler or inference API; no new Herd protocol, grant expansion or source change is required |
 
 DomusMind owns continuous ingress and its own read-only publication/delivery policy inside the existing API process. The operator hands polling over from Herd's interactive pairing consumer before enabling it. Shared-bot producer sends are not competing ingress consumers. They remain outside DomusMind's outbox and must not be presented as DomusMind-authorized household publications. Do not configure a duplicate Herd mission for the same publication.
@@ -112,7 +112,7 @@ DomusMind owns continuous ingress and its own read-only publication/delivery pol
 The named Herd grant remains selected-child `mcp.agenda.read`; Telegram receives a separately issued local integration grant. The latter is not an MCP bearer token, a human identity or authority to call broader tools. Reusing an agent URL as an OpenAI endpoint is explicitly excluded. Ownership and contracts are in [section 05](../05-building-block-view/telegram-components.md), runtime flows in [section 06](../06-runtime-view/telegram-flows.md), and rollout boundaries in [section 07](../07-deployment-view/README.md#proposed-telegram-placement-and-cutover).
 
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:bc757f6fdf8ffe5ba15a383e654c3740511dd4485b5640fffbf61c9d244fb1e1" -->
 
 ## Proposed storage-provider review

@@ -340,16 +340,6 @@ GET /api/chats query familyId: string(uuid)
 GET /api/chats -> 200: ChatThreadModel[]
 GET /api/chats -> 403:
 GET /api/chats -> 404:
-GET /api/chats/assistant/providers query familyId: string(uuid)
-GET /api/chats/assistant/providers -> 200: AssistantProviderRouteResponse
-GET /api/chats/assistant/providers -> 403:
-GET /api/chats/assistant/providers -> 404:
-PUT /api/chats/assistant/providers query familyId: string(uuid)
-PUT /api/chats/assistant/providers body application/json: ReplaceAssistantProviderRouteRequest
-PUT /api/chats/assistant/providers -> 200: AssistantProviderRouteResponse
-PUT /api/chats/assistant/providers -> 400:
-PUT /api/chats/assistant/providers -> 403:
-PUT /api/chats/assistant/providers -> 404:
 GET /api/chats/{threadId}/messages path threadId: string(uuid)
 GET /api/chats/{threadId}/messages -> 200: ChatMessageModel[]
 GET /api/chats/{threadId}/messages -> 403:
@@ -751,6 +741,10 @@ POST /api/families/{familyId}/members/{memberId}/provision-access -> 200:
 POST /api/families/{familyId}/members/{memberId}/regenerate-password path familyId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/regenerate-password path memberId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/regenerate-password -> 200:
+GET /api/families/{familyId}/models path familyId: string(uuid)
+GET /api/families/{familyId}/models -> 200: ModelInUse[]
+GET /api/families/{familyId}/models -> 401:
+GET /api/families/{familyId}/models -> 403:
 POST /api/families/{familyId}/onboarding path familyId: string(uuid)
 POST /api/families/{familyId}/onboarding body application/json: CompleteOnboardingRequest
 POST /api/families/{familyId}/onboarding -> 200:
@@ -1566,24 +1560,6 @@ AssignSecondaryOwnerRequest.memberId: string(uuid)
 AssignSecondaryOwnerResponse.memberId: string(uuid)
 AssignSecondaryOwnerResponse.responsibilityDomainId: string(uuid)
 AssignTaskRequest.assigneeId: string(uuid)
-AssistantProviderRouteResponse.canManage: boolean
-AssistantProviderRouteResponse.familyId: string(uuid)
-AssistantProviderRouteResponse.isDeploymentDefault: boolean
-AssistantProviderRouteResponse.targets?: AssistantProviderTargetResponse[]
-AssistantProviderTargetRequest.apiKey?: string
-AssistantProviderTargetRequest.endpoint?: string
-AssistantProviderTargetRequest.hosting?: string
-AssistantProviderTargetRequest.id: string(uuid)
-AssistantProviderTargetRequest.model?: string
-AssistantProviderTargetRequest.name?: string
-AssistantProviderTargetRequest.protocol?: string
-AssistantProviderTargetResponse.endpoint?: string
-AssistantProviderTargetResponse.hasCredential: boolean
-AssistantProviderTargetResponse.hosting?: string
-AssistantProviderTargetResponse.id: string(uuid)
-AssistantProviderTargetResponse.model?: string
-AssistantProviderTargetResponse.name?: string
-AssistantProviderTargetResponse.protocol?: string
 AttestTelegramAudienceRequest.bindingIds?: string(uuid)[]
 AutoActivationBody.enabled: boolean
 AvailableExternalCalendarResponse.calendarId?: string
@@ -1619,16 +1595,10 @@ CancelEventResponse.status?: string
 ChangePasswordRequest.currentPassword?: string
 ChangePasswordRequest.newPassword?: string
 ChangePasswordResponse.userId: string(uuid)
-ChatMessageModel.authorMemberId?: string(uuid)
 ChatMessageModel.authorName?: string
-ChatMessageModel.authorType?: string
 ChatMessageModel.chatMessageId: string(uuid)
 ChatMessageModel.chatThreadId: string(uuid)
 ChatMessageModel.createdAtUtc: string(date-time)
-ChatMessageModel.fallbackOccurred: boolean
-ChatMessageModel.providerHosting?: string
-ChatMessageModel.providerName?: string
-ChatMessageModel.replyToMessageId?: string(uuid)
 ChatMessageModel.text?: string
 ChatThreadModel.chatThreadId: string(uuid)
 ChatThreadModel.createdAtUtc: string(date-time)
@@ -2329,6 +2299,9 @@ MemoryView.source: MemorySourceRef
 MemoryView.state?: string
 MemoryView.type?: string
 MemoryView.version: integer(int32)
+ModelInUse.isLocal: boolean
+ModelInUse.model?: string
+ModelInUse.name?: string
 NewAgentRequest.agent?: string
 NewAgentRequest.childDisclosureRevision?: string
 NewAgentRequest.conversationId?: string(uuid)
@@ -2505,7 +2478,6 @@ RenameResponsibilityDomainRequest.name?: string
 RenameResponsibilityDomainResponse.name?: string
 RenameResponsibilityDomainResponse.responsibilityDomainId: string(uuid)
 ReorderListItemsRequest.itemIds?: string(uuid)[]
-ReplaceAssistantProviderRouteRequest.targets?: AssistantProviderTargetRequest[]
 ReplaceTelegramAgendaPublicationRequest.atLocal?: string
 ReplaceTelegramAgendaPublicationRequest.confirmReplacement: boolean
 ReplaceTelegramAgendaPublicationRequest.consentToSharedAgenda: boolean
@@ -2803,7 +2775,6 @@ TelegramPairingModel.id: string(uuid)
 TelegramPairingModel.reason?: string
 TelegramPairingModel.state?: string
 TelegramProviderDisclosure.hosting?: string
-TelegramProviderDisclosure.id: string(uuid)
 TelegramProviderDisclosure.model?: string
 TelegramProviderDisclosure.name?: string
 TelegramPublicationModel.allSharedResources: boolean

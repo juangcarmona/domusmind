@@ -123,7 +123,6 @@ function NoticeMessages({ thread, title }: { thread: ChatThread; title: string }
         {messages.map(message => <article className="chats-message" key={message.chatMessageId} id={message.chatMessageId}>
           <div><strong>{message.authorName}</strong><time dateTime={message.createdAtUtc}>{new Date(message.createdAtUtc).toLocaleString()}</time></div>
           <p>{message.text}</p>
-          {message.providerName && <small>{message.providerName} ({message.providerHosting}){message.fallbackOccurred ? " after fallback" : ""}</small>}
         </article>)}
       </div>}
   </section>;

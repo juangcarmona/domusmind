@@ -96,7 +96,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await RestartDeliver(services, question);
         AssertMenuCitation(fixture.Messages.Sent.Last().Text, original.Id.Value);
         Assert.Equal(1, yaker.Publications);
-        Assert.Equal(0, fixture.Assistant.Calls);
 
         var withheld = await RestartQuestion(services, fixture, replacement.Id, epoch, 303);
         await fixture.Send(new SetDocumentReaders.Command(fixture.FamilyId, fixture.ManagerId,

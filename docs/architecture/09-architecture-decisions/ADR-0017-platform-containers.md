@@ -63,6 +63,6 @@ Communication:
 - [ADR-0015](ADR-0015-keep-one-telegram-receiver-and-store-conversations.md), which this keeps: one receiver in the core, conversations in its database
 
 <!-- pdac:cite id="BR-AGENT-WORK-IS-GRANTED" digest="sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698" -->
-<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->
+<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:732471187fb2691f6b833e9a2c89b3be238bf6cfa134b28c2d3e9337bdf06fa6" -->
 <!-- pdac:cite id="BR-REMEMBERED-FACTS" digest="sha256:11291ac486db895ce9539bbaca678e8510b54c83e3272069a90a3a746f12d8b3" -->
 <!-- pdac:cite id="CON-PRODUCTION-OIDC-SIGN-IN" digest="sha256:eb9059ccb8ca63b54036bb940fc2b5c472e06357b2e2084a9ad7900c88b490a3" -->

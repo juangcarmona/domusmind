@@ -33,14 +33,14 @@ public sealed class CreateTelegramReadGrantHandler(IDomusMindDbContext db, Teleg
         var scope = TelegramReadScope.Parse(grant);
         if (scope is null || !await resources.IsValidAsync(p.FamilyId, scope, ct))
             throw new TelegramOperationException("read_scope_invalid");
-        var disclosure = await disclosures.ReadAsync(p.FamilyId, ct);
-        if (request.DisclosureRevision != disclosure.Model.Revision
-            || request.AllowInference && disclosure.Route.Targets.Count == 0
+        var disclosure = await disclosures.ReadAsync(ct);
+        if (request.DisclosureRevision != disclosure.Revision
+            || request.AllowInference && disclosure.Providers.Count == 0
             || request.HerdDisclosureRevision is not null &&
-                (request.HerdDisclosureRevision != disclosure.Model.HerdDisclosureRevision
+                (request.HerdDisclosureRevision != disclosure.HerdDisclosureRevision
                     || !scope.Allows("Agenda") && !scope.Allows("Lists")))
             throw new TelegramOperationException("disclosures_changed");
-        if (disclosure.Model.InboxCaptureUrl is null) throw new TelegramOperationException("application_url_required");
+        if (disclosure.InboxCaptureUrl is null) throw new TelegramOperationException("application_url_required");
         if (await db.Set<TelegramReadGrantRecord>().AnyAsync(x => x.PairingId == p.Id && x.RevokedAtUtc == null && x.ExpiresAtUtc != null, ct))
             throw new TelegramOperationException("revoke_existing_grant_first");
         if (!await audience.IsSafeAsync(p.Id, ct)) throw new TelegramOperationException("audience_unverified");
@@ -75,21 +75,21 @@ public sealed class GetTelegramReadSettingsHandler(IDomusMindDbContext db, Teleg
     public async Task<TelegramReadSettings> Handle(GetTelegramReadSettingsQuery query, CancellationToken ct)
     {
         var member = await access.RequireMemberAsync(query.FamilyId, query.UserId, ct);
-        var disclosure = await disclosures.ReadAsync(query.FamilyId, ct);
+        var disclosure = await disclosures.ReadAsync(ct);
         var p = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.FamilyId == query.FamilyId && x.State != "Revoked", ct);
         var grant = p is null ? null : await db.Set<TelegramReadGrantRecord>().AsNoTracking()
             .SingleOrDefaultAsync(x => x.PairingId == p.Id && x.RevokedAtUtc == null && x.ExpiresAtUtc != null, ct);
-        if (grant is null) return new(member.IsManager, disclosure.Model, null);
+        if (grant is null) return new(member.IsManager, disclosure, null);
         var scope = TelegramReadScope.Parse(grant);
         var reason = grant.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime ? "grant_expired"
             : p!.State != "Verified" || p.Generation != grant.PairingGeneration ? "audience_unverified"
-            : grant.DisclosedRouteRevision != disclosure.Model.Revision ? "disclosures_changed"
+            : grant.DisclosedRouteRevision != disclosure.Revision ? "disclosures_changed"
             : scope is null ? "read_scope_invalid" : null;
         try { await access.RequireManagerAsync(query.FamilyId, grant.AuthorizerUserId, ct); }
         catch (UnauthorizedAccessException) { reason = "authorization_revoked"; }
-        return new(member.IsManager, disclosure.Model, new(grant.Id, scope?.Capabilities ?? [],
+        return new(member.IsManager, disclosure, new(grant.Id, scope?.Capabilities ?? [],
             scope?.AllSharedResources ?? false, scope?.ResourceIds ?? [], grant.ReadTimeZone, grant.AllowInference,
             grant.ExpiresAtUtc!.Value, reason is null, reason,
-            grant.DisclosedHerdRevision is not null && grant.DisclosedHerdRevision == disclosure.Model.HerdDisclosureRevision));
+            grant.DisclosedHerdRevision is not null && grant.DisclosedHerdRevision == disclosure.HerdDisclosureRevision));
     }
 }

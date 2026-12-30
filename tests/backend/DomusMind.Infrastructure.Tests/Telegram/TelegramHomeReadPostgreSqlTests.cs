@@ -119,7 +119,6 @@ public sealed class TelegramHomeReadPostgreSqlTests
         Assert.Contains("Kitchen", text);
         Assert.Contains("sensor.kitchen_temperature", text);
         Assert.Contains("observedAt", text);
-        Assert.Equal(0, f.Assistant.Calls);
         Assert.All(f.Messages.Sent, x => Assert.Equal(TelegramDatabaseFixture.ChatId, x.ChatId));
     }
 

@@ -6,7 +6,7 @@
 
 One closed, private family group can ask the paired bot household questions and receive explicitly enabled read-only publications. This is the behavior defined by CHG-TELEGRAM-FAMILY-GROUP; this specification does not attest implementation or deployment. Web Chats remains a separate persistent conversation surface.
 
-<!-- pdac:cite id="BC-CHATS" digest="sha256:56a79a7a76080762e20f98d9c47790bc67f39b07f176df4bcdadb89f287b0f19" -->
+<!-- pdac:cite id="BC-CHATS" digest="sha256:564bfd39f233292bad9db8bd1dba94e72d78e70beb619624e4aa101f4b120625" -->
 <!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:712cd316aac1fd24611302e73d6ea6188ac716501d36a7ecad9072f8bfc9d0c4" -->
 <!-- pdac-drift ids="BC-CHATS, CON-PRODUCT-CURRENT-SCOPE, FR-TELEGRAM-CONVERSATIONS, FR-TELEGRAM-HOUSEHOLD-ACTIONS, FR-TELEGRAM-REMINDERS, FR-TELEGRAM-NOTICES" summary="Purpose covers questions and publications in one family group; the model adds household changes, reminders and notices there, and other private Telegram conversations with the bot" -->
 
@@ -44,7 +44,7 @@ An authenticated household manager SHALL pair at most one private group per hous
 
 Only an original text message from a currently authorized bound human in the paired group containing an actual mention of that bot SHALL invoke household assistance. Mention position SHALL NOT matter. Other-bot, anonymous, forwarded, unbound, wrong-destination and non-mention messages SHALL NOT invoke household capabilities. Ordinary text SHALL be discarded before persistence, household reads, inference or conversation history. Transport eligibility filtering SHALL NOT grant permission to retain ordinary content.
 
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
 <!-- pdac:cite id="UC-TELEGRAM-ASK" digest="sha256:954ba201a63ea776f9e1673c58105809e26dc28ecfbf647c740bd4e5e534b83f" -->
 <!-- pdac:cite id="TERM-TELEGRAM-EXPLICIT-MENTION" digest="sha256:3dee848153d05168cafc33ad471688635e63a130ede989a6737d51893a4df688" -->
 <!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:a75b2ee0864b6cf41458e839aa4792ab3934ef986311effa85c3120727ba2dba" -->
@@ -77,7 +77,7 @@ Only an original text message from a currently authorized bound human in the pai
 
 Answers SHALL use existing authorized Agenda, Tasks, Lists and Areas reads, intersecting sender access, explicit integration scope and disclosure permission for every current recipient. Private Lists, private Chat history and imported external calendar entries SHALL be excluded before provider context is built pending a separate group-audience decision. No historical Telegram conversation SHALL be supplied. Insufficient authorized information or an unavailable provider SHALL produce honest, non-sensitive feedback rather than invented household facts.
 
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
 <!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:b87cd57c85c307a1273bda4e5c0b0076bdb6a0c7c5a662cc4e56a9e7c5632f3d" -->
 <!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:3abb807bc880d14d6be3facf80712c5e4502a54cab913298a4b7d4a18020505b" -->
 <!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089" -->
@@ -198,9 +198,9 @@ Before use and job enablement, the product SHALL disclose group visibility, Tele
 
 Interactive answers SHALL identify requester and effective producer; publications SHALL identify job and producer without inventing a human invocation. Inference SHALL identify the effective provider target and fallback. Managers SHALL inspect pending, confirmed, skipped, failed and uncertain states with redacted reasons. Confirmed SHALL mean accepted by Telegram, not read by every person; no exactly-once transport guarantee SHALL be claimed.
 
-<!-- pdac:cite id="TERM-TELEGRAM-ATTRIBUTION" digest="sha256:d61eacfaf677f5b607b89a0e95faf2d6dad502d467841cb8d85144da09456365" -->
+<!-- pdac:cite id="TERM-TELEGRAM-ATTRIBUTION" digest="sha256:c51eee192b3caacbd78524ea25d046bc4a3a7860186c4976616381b5fb272f37" -->
 <!-- pdac:cite id="TERM-TELEGRAM-DELIVERY-OUTCOME" digest="sha256:57a7ebd83f1d9fdea0c545d6a65413e4b22f5f312163c4570329a55ac0f2267a" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:bc757f6fdf8ffe5ba15a383e654c3740511dd4485b5640fffbf61c9d244fb1e1" -->
 <!-- pdac-drift ids="TERM-TELEGRAM-ATTRIBUTION, FR-TELEGRAM-REPLY" summary="Spec identifies the effective producer of every answer; the model signs family-agent answers as Owl, who names the agents that worked on one only when a member asks, and a personal agent signs with its own name in private (#458, #442)" -->
 

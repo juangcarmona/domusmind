@@ -66,7 +66,7 @@ The manager can preserve an enabled legacy Agenda job or explicitly replace it f
 `migrate_to_chat_id` in a message or Bot API error is control evidence only: pause the old pairing, invalidate its generation and unsent parts, and retain no content in terminal work. Never follow it as an automatic redirect. The manager must explicitly pair the new private supergroup, reconcile the full roster and grants, then explicitly re-enable jobs; old results are not retargeted. A new bot token is accepted only if `getMe` proves the same numeric bot; a different bot requires a new pairing.
 
 <!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:b87cd57c85c307a1273bda4e5c0b0076bdb6a0c7c5a662cc4e56a9e7c5632f3d" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
 <!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:690014c78686b72d837eb4bdb6f8d971ce44e0f4af64bc2e367d8a715b6ac6c3" -->
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507" -->
 <!-- pdac-drift ids="BR-QUIET-HOURS, BR-TELEGRAM-JOB-POLICY" summary="The scheduler skips an occurrence that falls in quiet hours and never defers it to the morning; in the model it waits until they end and is prepared then (#462)" -->

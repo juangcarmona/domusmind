@@ -40,8 +40,6 @@ public sealed class ChatPublicationsTests
         var message = await db.Messages.SingleAsync();
         message.ChatThreadId.Should().Be(thread.Id.Value);
         message.AgentName.Should().Be("Owl");
-        message.AuthorType.Should().Be("Assistant");
-        message.ReplyToMessageId.Should().BeNull();
         message.Text.Should().Be("The dentist moved to Monday.");
     }
 

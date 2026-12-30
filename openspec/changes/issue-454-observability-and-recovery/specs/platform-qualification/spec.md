@@ -20,7 +20,7 @@ The development checks SHALL send synthetic marker content through request and p
 
 When a run may use document content, the core SHALL select a local endpoint before its first model call. A failed local call SHALL return an unavailable outcome without contacting a configured hosted endpoint.
 
-<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->
+<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:732471187fb2691f6b833e9a2c89b3be238bf6cfa134b28c2d3e9337bdf06fa6" -->
 
 #### Scenario: Local endpoint fails
 

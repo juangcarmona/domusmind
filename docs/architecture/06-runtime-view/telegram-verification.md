@@ -48,7 +48,7 @@ The provider-generated citation digest, not a copied SB title, binds scenario me
 | Single polling handover, minimum admin reception, Herd sends survive, no public model exposure | Connected operator acceptance on intended runtime, separate from CI; retain redacted results without tokens, household content or live endpoint details |
 
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:bc757f6fdf8ffe5ba15a383e654c3740511dd4485b5640fffbf61c9d244fb1e1" -->
 <!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:a75b2ee0864b6cf41458e839aa4792ab3934ef986311effa85c3120727ba2dba" -->
 
@@ -68,7 +68,7 @@ The #396 source adds [`TelegramIngressPrivacyTests.cs`](../../../tests/backend/D
 
 ## Authorized-answer implementation evidence
 
-The #397 source adds real PostgreSQL read/production/delivery scenarios in [`TelegramReadAnswerPostgreSqlTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Telegram/TelegramReadAnswerPostgreSqlTests.cs), [`TelegramAnswerReliabilityTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Telegram/TelegramAnswerReliabilityTests.cs) and [`TelegramReadGrantPostgreSqlTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Telegram/TelegramReadGrantPostgreSqlTests.cs). Synthetic fixtures include valid shared sources, persisted private/unknown Lists, an owner-only external entry and a separate household. These tests cover positive four-capability Spanish answers, omission before provider projection, empty history/no writes, scope/disclosures, effective fallback, current revocation around inference/send, competing claims, partial/uncertain outcomes and retention. [`AssistantStructuredRequestTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Chats/AssistantStructuredRequestTests.cs) exercises the actual outgoing adapter request against a schema-rejecting fake provider; its original malformed request failed and the minimal root-schema fix passed. None of these synthetic receipts proves node-home provider availability or a live family-device receipt.
+The #397 source adds real PostgreSQL read/production/delivery scenarios in [`TelegramReadAnswerPostgreSqlTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Telegram/TelegramReadAnswerPostgreSqlTests.cs), [`TelegramAnswerReliabilityTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Telegram/TelegramAnswerReliabilityTests.cs) and [`TelegramReadGrantPostgreSqlTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Telegram/TelegramReadGrantPostgreSqlTests.cs). Synthetic fixtures include valid shared sources, persisted private/unknown Lists, an owner-only external entry and a separate household. These tests cover positive four-capability Spanish answers, omission before provider projection, empty history/no writes, scope/disclosures, effective fallback, current revocation around inference/send, competing claims, partial/uncertain outcomes and retention. None of these synthetic receipts proves node-home provider availability or a live family-device receipt.
 
 ## Publication implementation evidence
 
@@ -78,7 +78,7 @@ The #398 source adds [`TelegramPublicationTimingTests.cs`](../../../tests/backen
 
 [`TelegramTemporalQualificationTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Telegram/TelegramTemporalQualificationTests.cs) reproduces and guards the explicit Tasks period boundary on real PostgreSQL. The typed date range excludes undated Tasks before projection. A general pending read retains them.
 
-Publication PostgreSQL cases additionally cover quiet hours after production, process loss with produced versus unacknowledged sends and active-job audit retention independent of revoked pairing/grant cleanup. [`AssistantHttpLoggingTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Chats/AssistantHttpLoggingTests.cs) resolves the real named provider clients and checks transport-failure redaction against an enabled logging control. These fixtures remain distinct from live family/device acceptance in #401.
+Publication PostgreSQL cases additionally cover quiet hours after production, process loss with produced versus unacknowledged sends and active-job audit retention independent of revoked pairing/grant cleanup. These fixtures remain distinct from live family/device acceptance in #401.
 
 ## Agents Host conversation evidence
 

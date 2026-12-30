@@ -35,4 +35,4 @@ A **request** starts with a real mention of the bot, or with any message when on
 - Other household contexts provide information, subject to what everyone in the conversation may read.
 - Knowledge and memory keeps remembered facts and says whom each one is for.
 - Specialist agents interpret requests, compose answers and propose. They hold no household authority.
-- The configured Assistant Provider Target route supplies language capabilities and receives only authorized context.
+- The Assistant Provider Target in use supplies language capabilities and receives only authorized context.

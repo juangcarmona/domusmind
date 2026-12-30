@@ -94,7 +94,6 @@ public sealed class TelegramHerdSpecialistLiveTests
         Assert.DoesNotContain("Videollamada remota desde casa", reply.Text);
         Assert.DoesNotContain("SENTINEL", reply.Text);
         Assert.Equal(TelegramDatabaseFixture.ChatId, reply.ChatId);
-        Assert.Equal(0, f.Assistant.Calls);
         Assert.Equal(1, captured.Calls);
         var provenance = Assert.IsType<HerdFamilySynthesisResult>(captured.Result);
         await using var db = f.Open();

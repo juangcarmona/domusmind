@@ -23,8 +23,6 @@ uses-terms:
 - An adult in the conversation can delete it. If only children are in it, a household manager can. A child cannot delete one.
 - Deleting removes the history and the recent messages from DomusMind. Plans, lists and other records made from it stay. Telegram's own copy is not affected, and the product says so.
 
-Earlier shared web threads MUST NOT be shown on any interface or used by any agent.
-
 ## Rationale
 
 People need to know who can read what they ask. The owner wants conversations to be kept, and wants children's to be open to their parents.

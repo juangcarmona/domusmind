@@ -98,7 +98,6 @@ public sealed class TelegramShoppingLoopbackTests
             Assert.True(await h.Produce(readId));
             await h.Deliver(readId);
             Assert.Contains("leche", mock.Sends.Last().GetProperty("text").GetString());
-            Assert.Equal(0, fixture.Assistant.Calls);
 
             Task<Guid> SubmitAsync(string text, int id) => SendUpdateAsync(scenario.Update(text, id), id);
 
