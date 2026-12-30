@@ -1,3 +1,5 @@
+using DomusMind.Modules.Family.Contracts;
+using Microsoft.Extensions.DependencyInjection;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Infrastructure.Persistence.Configurations.Chats;
@@ -38,7 +40,8 @@ public sealed class TelegramConversationMemoryPostgreSqlTests
         }
 
         await using var reopened = fixture.Open();
-        var memory = new TelegramConversationMemory(reopened, fixture.Clock);
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var memory = new TelegramConversationMemory(reopened, fixture.Clock, scope.ServiceProvider.GetRequiredService<IHouseholdReader>());
         var request = new TelegramExecutionRecord
         {
             PairingId = pairingId, PairingGeneration = 1, BindingId = requester, BindingRevision = 1,
@@ -63,6 +66,49 @@ public sealed class TelegramConversationMemoryPostgreSqlTests
             ExecutionId = Guid.NewGuid(), PairingId = pairing, Generation = 1, BindingId = binding,
             BindingRevision = 1, MessageId = 6, SentAtUtc = now, Request = text, Answer = "¿A qué hora?",
         };
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task NoticeUsesTheHouseholdsCurrentLanguage()
+    {
+        await using var fixture = await TelegramDatabaseFixture.CreateAsync();
+        await fixture.Pair();
+        Guid pairingId;
+        await using (var seed = fixture.Open())
+        {
+            pairingId = (await seed.Set<TelegramPairingRecord>().SingleAsync()).Id;
+            var family = await seed.Families.SingleAsync();
+            family.UpdateSettings(family.Name, "de", family.FirstDayOfWeek, family.DateFormatPreference,
+                fixture.Clock.Now.UtcDateTime, family.TimeZoneId);
+            await seed.SaveFamiliesAsync();
+        }
+        await using var scope = fixture.Services.CreateAsyncScope();
+        await using var db = fixture.Open();
+        var memory = new TelegramConversationMemory(db, fixture.Clock, scope.ServiceProvider.GetRequiredService<IHouseholdReader>());
+        var execution = new TelegramExecutionRecord
+        {
+            PairingId = pairingId, PairingGeneration = 1, FamilyId = fixture.FamilyId, ChatId = TelegramDatabaseFixture.ChatId,
+        };
+
+        Assert.NotNull(await memory.AnnounceAsync(execution, fixture.Messages, default));
+        Assert.Contains("die letzten 100 Textnachrichten", Assert.Single(fixture.Messages.Sent).Text);
+    }
+
+    [Theory]
+    [InlineData("de", "die letzten 100 Textnachrichten", "Das frühere Angebot", "Ich konnte diese Aktion")]
+    [InlineData("en", "last 100 text messages", "The earlier offer", "I couldn’t prepare")]
+    [InlineData("es", "últimos 100 mensajes de texto", "La propuesta anterior", "No pude preparar")]
+    [InlineData("fr", "100 derniers messages texte", "La proposition précédente", "Je n’ai pas pu préparer")]
+    [InlineData("it", "ultimi 100 messaggi di testo", "La proposta precedente", "Non ho potuto preparare")]
+    [InlineData("ja", "直近 100 件のテキストメッセージ", "前の提案", "この操作を準備")]
+    [InlineData("zh", "最近的 100 条文本消息", "先前的提议", "无法准备")]
+    public void RetentionNoticeAndOfferRefusalsUseEachSupportedLanguage(
+        string language, string notice, string replacedOffer, string cannotPrepare)
+    {
+        var copy = TelegramConversationText.In(language);
+        Assert.Contains(notice, copy.RetentionNotice);
+        Assert.StartsWith(replacedOffer, copy.ReplacedOfferUnavailable);
+        Assert.StartsWith(cannotPrepare, copy.ActionUnavailable);
     }
 
     [Fact]

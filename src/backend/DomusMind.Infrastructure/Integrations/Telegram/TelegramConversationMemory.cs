@@ -3,26 +3,22 @@ using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Infrastructure.Persistence.Configurations.Chats;
 using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Family.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
-public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvider clock)
+public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvider clock, IHouseholdReader household)
 {
     internal const int RecentLimit = 100;
     private const int HistoryLimit = 6;
     private const int HistoryCharacters = 6000;
     private const int RecentCharacters = 12000;
-    internal const string Disclosure = """
-        DomusMind conserva lo que se pide al bot y sus respuestas hasta que se borre la conversación. Solo lo pueden leer sus miembros desde que se incorporaron. Si participa un menor, los gestores pueden leer desde su incorporación.
-        También conserva los últimos 100 mensajes de texto del grupo, incluso si no van dirigidos al bot. Se descartan los más antiguos y se vacían al entrar alguien. El agente puede consultarlos aquí cuando le falte contexto.
-        El modelo local configurado recibe la petición y el contexto necesario. Telegram conserva su propia copia según su política. Para borrar allí un mensaje, usa Eliminar en Telegram.
-        """;
-
     internal async Task<long?> AnnounceAsync(TelegramExecutionRecord execution, ITelegramMessages messages, CancellationToken ct)
     {
         if (await db.Set<TelegramMemoryNotice>().AnyAsync(x => x.PairingId == execution.PairingId && x.Generation == execution.PairingGeneration, ct)) return null;
-        var result = await messages.SendPlainAsync(execution.ChatId, Disclosure, null, ct);
+        var language = (await household.GetSettingsAsync(execution.FamilyId, ct))?.PrimaryLanguageCode;
+        var result = await messages.SendPlainAsync(execution.ChatId, TelegramConversationText.In(language).RetentionNotice, null, ct);
         return result.Outcome == "Confirmed" ? result.MessageId : null;
     }
 
