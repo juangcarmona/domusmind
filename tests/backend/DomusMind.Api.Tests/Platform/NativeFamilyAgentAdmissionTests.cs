@@ -204,9 +204,10 @@ public sealed class NativeFamilyAgentAdmissionTests(AgentApiDatabase database) :
         for (var call = 0; call < 14; call++)
             (await Invoke(ToolNames.ReadHome, new { home = "Fixture" })).Should().Be(HttpStatusCode.OK);
         (await Invoke(ToolNames.ReadHome, new { home = "Fixture" })).Should().Be(HttpStatusCode.TooManyRequests);
-        using var withoutGroupScope = await host.Client.SendAsync(host.WithBearer(HttpMethod.Get,
-            "/api/agent/agenda/read?day=2026-12-30", claim.WorkToken), limit.Token);
-        withoutGroupScope.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        using var outsideConversation = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+            $"/api/agent/work/{claim.Item.Id}/skills/owl/proposals", claim.WorkToken,
+            new { format = "markdown", content = "Synthetic skill instructions.", summary = "Synthetic proposal." }), limit.Token);
+        outsideConversation.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         using var completed = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
             $"/api/agent/work/{claim.Item.Id}/complete", claim.WorkToken, new CompleteWorkRequest("No reading.")), limit.Token);
