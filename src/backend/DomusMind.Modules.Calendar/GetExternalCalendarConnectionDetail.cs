@@ -85,7 +85,8 @@ internal static class GetExternalCalendarConnectionDetail
 
             var feedResponses = connection.Feeds.Select(f => new ExternalCalendarFeedResponse(
                 f.ProviderCalendarId, f.CalendarName, f.IsSelected,
-                f.LastSuccessfulSyncUtc, f.WindowStartUtc, f.WindowEndUtc, f.Id, f.DefaultSharingLabel)).ToList();
+                f.LastSuccessfulSyncUtc, f.WindowStartUtc, f.WindowEndUtc, f.Id, f.DefaultSharingLabel,
+                connection.Provider == ExternalCalendarProvider.Google ? f.ShareWithHousehold == true : null)).ToList();
 
             var importedEntryCount = await _dbContext
                 .Set<ExternalCalendarEntry>()

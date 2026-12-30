@@ -1,3 +1,4 @@
+using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Calendar.Contracts;
@@ -21,7 +22,14 @@ internal static class SetCalendarFeedSharing
                 command.MemberId, command.ConnectionId, command.RequestedByUserId, cancellationToken);
             var feed = connection.Feeds.FirstOrDefault(f => f.Id == command.FeedId)
                 ?? throw new CalendarException(CalendarErrorCode.ConnectionNotFound, "Calendar not found.");
-            feed.SetDefaultSharingLabel(mode == "full" ? null : label, DateTime.UtcNow);
+            var now = DateTime.UtcNow;
+            if (command.Request.ShareWithHousehold is { } share)
+            {
+                if (connection.Provider != ExternalCalendarProvider.Google)
+                    throw new CalendarException(CalendarErrorCode.InvalidInput, "Audience is configurable for Google Calendar feeds.");
+                feed.SetHouseholdVisibility(share, now);
+            }
+            feed.SetDefaultSharingLabel(mode == "full" ? null : label, now);
             await db.SaveChangesAsync(cancellationToken);
             return true;
         }

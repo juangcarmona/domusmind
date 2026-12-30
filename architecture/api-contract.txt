@@ -1686,6 +1686,7 @@ CalendarEntrySharingResponse.label?: string
 CalendarEntrySharingResponse.mode?: string
 CalendarSharingRequest.label?: string
 CalendarSharingRequest.mode?: string
+CalendarSharingRequest.shareWithHousehold?: boolean
 CalendarSubscriptionSummary.accessCount: integer(int32)
 CalendarSubscriptionSummary.createdAtUtc: string(date-time)
 CalendarSubscriptionSummary.expiresAtUtc: string(date-time)
@@ -2015,6 +2016,7 @@ ExternalCalendarFeedResponse.defaultSharingLabel?: string
 ExternalCalendarFeedResponse.feedId: string(uuid)
 ExternalCalendarFeedResponse.isSelected: boolean
 ExternalCalendarFeedResponse.lastSuccessfulSyncUtc?: string(date-time)
+ExternalCalendarFeedResponse.shareWithHousehold?: boolean
 ExternalCalendarFeedResponse.windowEndUtc?: string(date-time)
 ExternalCalendarFeedResponse.windowStartUtc?: string(date-time)
 ExternalCalendarSelectionRequest.calendarId?: string
