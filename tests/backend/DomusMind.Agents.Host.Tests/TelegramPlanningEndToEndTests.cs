@@ -84,6 +84,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                 using var data = JsonDocument.Parse(content);
                 if (memory)
                 {
+                    request.GetProperty("temperature").GetDouble().Should().Be(0);
                     if (liveModel) return ForwardAsync(request, modelName, cancellationToken);
                     var current = data.RootElement.GetProperty("text").GetString();
                     var history = data.RootElement.GetProperty("recentExchange").EnumerateArray().ToArray();
