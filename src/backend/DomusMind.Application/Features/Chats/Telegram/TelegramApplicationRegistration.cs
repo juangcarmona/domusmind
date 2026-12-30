@@ -18,7 +18,6 @@ public static class TelegramApplicationRegistration
         services.AddScoped<TelegramIdentityObservationPolicy>();
         services.AddScoped<TelegramReadDisclosurePolicy>();
         services.AddScoped<TelegramReadResources>();
-        services.AddScoped<TelegramResourceOptions>();
         services.AddScoped<IQueryHandler<GetTelegramSetupQuery, TelegramSetupInfo>, GetTelegramSetupHandler>();
         services.AddScoped<TelegramReadAuthority>();
         services.AddScoped<TelegramHerdSpecialist>();

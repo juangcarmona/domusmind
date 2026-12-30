@@ -163,6 +163,8 @@ POST /api/families/{familyId:guid}/onboarding | unreviewed | #574
 PUT /api/families/{familyId:guid}/settings | manager | BR-FAMILY-MANAGERS-ADMINISTER
 PUT /api/families/{familyId:guid}/settings/time-zone | unreviewed | #574
 GET /api/families/{familyId:guid}/telegram | unreviewed | #574
+GET /api/families/{familyId:guid}/telegram/assistance | member | BR-TELEGRAM-JOB-POLICY
+PUT /api/families/{familyId:guid}/telegram/assistance | manager | BR-TELEGRAM-JOB-POLICY
 PUT /api/families/{familyId:guid}/telegram/audience | unreviewed | #574
 PUT /api/families/{familyId:guid}/telegram/document-answers | unreviewed | #574
 DELETE /api/families/{familyId:guid}/telegram/identity | unreviewed | #574

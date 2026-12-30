@@ -94,7 +94,7 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 <!-- pdac:cite id="BC-HOUSEHOLD-DOCUMENTS" digest="sha256:395583149e6ee3081b35d7b479f34b58a50a848823531323797a78651c3324b6" -->
 <!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:a403a19de6cd71a7bcaefe7fc75e51002fb16658924cb8598e2ea6d7b7a44513" -->
 <!-- pdac:cite id="BR-CALENDAR-WHO-PLANS-FOR-WHOM" digest="sha256:6947f51e95e1fbacb010e3c918fbaebca9047543d8866372441b1b618e4897db" -->
-<!-- pdac:cite id="BR-FAMILY-ACTION-CONFIRMATION" digest="sha256:e6bcf273fe53807fd6ab97358768b94204e2045b77a54464127459a7b64d1f1b" -->
+<!-- pdac:cite id="BR-FAMILY-ACTION-CONFIRMATION" digest="sha256:b2224fee8c887f60d63c5e62e07c104b14df79a567728ca925d8ec6ab8da8021" -->
 <!-- pdac:cite id="BR-REMINDER-DELIVERY" digest="sha256:2501bef37723e57ffb0a0b010c0c45378463edb6dc7b4f6c72b43b481e9064d6" -->
 <!-- pdac:cite id="BR-QUIET-HOURS" digest="sha256:01595f897d99182914dc80547eb7e0e82a3c0670cf93bbf7fb4034cbe70bbcb2" -->
 <!-- pdac:cite id="BR-TELEGRAM-CONVERSATIONS" digest="sha256:29b4d3d46dae0782eab84ed86c3596649cc02e4994497e7602746c222141e6ec" -->

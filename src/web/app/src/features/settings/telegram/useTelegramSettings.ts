@@ -7,16 +7,16 @@ export function useTelegramSettings(familyId: string) {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState<"saved" | "sharedAgenda.zoneSaved" | null>(null);
+  const [success, setSuccess] = useState(false);
   const generation = useRef(0);
   const operationPending = useRef(false);
   const refresh = useCallback(async () => {
     const requestId = ++generation.current;
     try {
-      const [integration, reads, publications, setup, sharedAgenda] = await Promise.all([
-        telegramApi.status(familyId), telegramApi.reads(familyId), telegramApi.jobs(familyId), telegramApi.setup(familyId), telegramApi.sharedAgenda(familyId),
+      const [integration, setup, assistance, daily] = await Promise.all([
+        telegramApi.status(familyId), telegramApi.setup(familyId), telegramApi.assistance(familyId), telegramApi.daily(familyId),
       ]);
-      if (requestId === generation.current) { setSnapshot({ familyId, integration, reads, publications, setup, sharedAgenda }); setError(""); }
+      if (requestId === generation.current) { setSnapshot({ familyId, integration, setup, assistance, daily }); setError(""); }
     } catch (reason) {
       if (requestId === generation.current) setError(typeof reason === "object" && reason && "code" in reason && typeof reason.code === "string" ? reason.code : "request_failed");
     }
@@ -27,16 +27,18 @@ export function useTelegramSettings(familyId: string) {
     return invalidate;
   }, [refresh, invalidate]);
   const data = snapshot?.familyId === familyId ? snapshot : undefined;
-  const polling = data?.integration.ownChallenge ? 5_000 : 30_000;
+  // While somebody is adding the bot or posting a code in Telegram, the screen follows them.
+  const waiting = data && (!data.integration.pairing || data.integration.ownChallenge);
+  const polling = waiting ? 5_000 : 30_000;
   useEffect(() => {
     const timer = window.setInterval(() => { if (!busy) void refresh(); }, polling);
     return () => window.clearInterval(timer);
   }, [refresh, polling, busy]);
-  async function run<T>(operation: () => Promise<T>, successMessage: "saved" | "sharedAgenda.zoneSaved" = "saved"): Promise<T | undefined> {
+  async function run<T>(operation: () => Promise<T>): Promise<T | undefined> {
     if (operationPending.current) return;
     operationPending.current = true;
-    setBusy(true); setError(""); setSuccess(null);
-    try { const result = await operation(); setSuccess(successMessage); await refresh(); return result; }
+    setBusy(true); setError(""); setSuccess(false);
+    try { const result = await operation(); setSuccess(true); await refresh(); return result; }
     catch (reason) {
       await refresh();
       setError(typeof reason === "object" && reason && "code" in reason && typeof reason.code === "string" ? reason.code : "request_failed");
