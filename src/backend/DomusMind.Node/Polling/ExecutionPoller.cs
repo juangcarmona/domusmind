@@ -23,7 +23,7 @@ internal sealed class ExecutionPoller(NodeConfig config, ExecutionCoreClient cor
         var backoff = new Backoff(TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(1), Random.Shared.NextDouble);
         while (!ct.IsCancellationRequested)
         {
-            try { await RunOwnedAsync(ct); }
+            try { await RunOwnedAsync(ct, () => failures = 0); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
             catch (Exception ex) when (ex is IOException or HttpRequestException or JsonException or UnauthorizedAccessException
                 or OperationCanceledException or System.Net.Sockets.SocketException or InvalidOperationException)
@@ -38,7 +38,7 @@ internal sealed class ExecutionPoller(NodeConfig config, ExecutionCoreClient cor
         }
     }
 
-    private async Task RunOwnedAsync(CancellationToken ct)
+    private async Task RunOwnedAsync(CancellationToken ct, Action successfulCycle)
     {
         ExecutionDirectory.EnsurePrivate(_root);
         var lockPath = Path.Combine(_root, "poller.lock");
@@ -67,6 +67,7 @@ internal sealed class ExecutionPoller(NodeConfig config, ExecutionCoreClient cor
                 if (delivery.ProtocolVersion != NodeExecutionProtocol.Version) throw new IOException("Execution protocol differs.");
                 if (delivery.Offer is { } offer) await new ExecutionAttempt(config, core, readers, clock).RunAsync(offer, ct);
             }
+            successfulCycle();
             await Task.Delay(TimeSpan.FromSeconds(3), clock, ct);
         }
     }
