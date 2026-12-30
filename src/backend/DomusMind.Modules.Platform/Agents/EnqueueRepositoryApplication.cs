@@ -7,13 +7,13 @@ using DomusMind.Modules.Platform.Queue;
 
 namespace DomusMind.Modules.Platform.Agents;
 
-internal sealed class EnqueueRepositoryApplication(WorkQueue queue, IConfirmedRepositoryApplications applications)
+internal sealed class EnqueueRepositoryApplication(WorkQueue queue, IConfirmedRepositoryApplications? applications = null)
     : IDomainEventHandler<RepositoryApplicationConfirmed>
 {
     internal sealed record Payload(Guid Owner, Guid Node, Guid Revision, Guid ApplicationId, string SpecificationDigest);
     public async Task Handle(RepositoryApplicationConfirmed e, CancellationToken ct)
     {
-        var application = await applications.ReadAsync(e.ApplicationId, ct);
+        var application = applications is null ? null : await applications.ReadAsync(e.ApplicationId, ct);
         if (application is null || application.RootWorkId != e.RootWorkId || application.OwnerAccountId != e.OwnerAccountId
             || application.NodeId != e.NodeId || application.ProfileRevision != e.ProfileRevision
             || application.SpecificationDigest != e.SpecificationDigest || application.WorkNotAfter != e.WorkNotAfter)
