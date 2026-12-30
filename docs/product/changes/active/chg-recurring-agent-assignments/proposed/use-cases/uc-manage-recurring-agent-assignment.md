@@ -11,11 +11,11 @@ uses-terms: [TERM-RECURRING-AGENT-ASSIGNMENT]
 
 ## Goal
 
-Describe a recurring result once and see when it runs, what it reads, where it publishes and what happened.
+Give a chosen agent an editable prompt to run repeatedly and see when it runs, what it reads, where it publishes and what happened.
 
 ## Trigger
 
-A member asks an agent in Chats or Telegram for a repeating read and publication. A household manager asks for a daily summary in the existing verified family group.
+A member asks their chosen agent in Chats or Telegram to repeat work. They may specify their own selection criteria, format and different times on different days.
 
 ## Preconditions
 
@@ -23,10 +23,10 @@ The requester is a current linked member and may use that conversation. The requ
 
 ## Main Flow
 
-1. The agent interprets the request and asks for any material detail still missing.
-2. DomusMind shows the purpose, source scopes and detail, timing with its time zone and the verified destination and audience.
-3. The requester confirms the displayed assignment.
-4. Each eligible occurrence reads only authorized evidence and publishes one result to the confirmed destination under its current rules.
+1. The selected agent interprets the request and asks for any material detail still missing, such as a vague weekend time.
+2. DomusMind shows the exact editable prompt, source scopes and detail, concrete timing rules with their time zone, and the verified destination and audience.
+3. The requester reviews or edits the prompt and confirms the displayed assignment.
+4. Each eligible occurrence runs the saved prompt with the selected agent, reads only authorized evidence and publishes one result to the confirmed destination under its current rules.
 5. The requester can inspect recent occurrences and their separate delivery outcomes, try a private preview, pause, edit, resume or delete the assignment in Agents.
 
 ## Alternative Flows

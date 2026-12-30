@@ -10,6 +10,8 @@ operations:
     - BR-RECURRING-AGENT-ASSIGNMENT
     - UC-MANAGE-RECURRING-AGENT-ASSIGNMENT
     - FR-RECURRING-AGENT-ASSIGNMENTS
+    - SB-ASSIGNMENT-USER-PROMPT
+    - SB-ASSIGNMENT-WEEKDAY-WEEKEND
     - SB-ASSIGNMENT-SHARED-AGENDA
     - SB-ASSIGNMENT-AGENDA-FALLBACK
     - SB-ASSIGNMENT-AUDIENCE-CHANGED
@@ -29,13 +31,13 @@ unaffected:
     cause: BR-RECURRING-AGENT-ASSIGNMENT
     relationship: applies-to
     digest: sha256:b5e11ce0d85204011e5be0bdb31efb0ab6718be411e1f2fdef1e126581e74cde
-    cause-digest: sha256:fa76db339ab40510a73a292398e26decd43d64d60a8d5251abfd95e101d35c04
+    cause-digest: sha256:ae5b48ceca74c5c8087000e53dae2f48dbe702af199b1c94eab56709e23d66de
     reason: "Agents continues to own work and its grants. The assignment has a dedicated requirement and use case."
   - id: BC-CHATS
     cause: BR-RECURRING-AGENT-ASSIGNMENT
     relationship: applies-to
     digest: sha256:564bfd39f233292bad9db8bd1dba94e72d78e70beb619624e4aa101f4b120625
-    cause-digest: sha256:fa76db339ab40510a73a292398e26decd43d64d60a8d5251abfd95e101d35c04
+    cause-digest: sha256:ae5b48ceca74c5c8087000e53dae2f48dbe702af199b1c94eab56709e23d66de
     reason: "Chats continues to own the current conversation and audience boundaries."
   - id: BC-CHATS
     cause: BR-TELEGRAM-JOB-POLICY
@@ -101,13 +103,13 @@ unaffected:
 
 ## Problem
 
-The operator can schedule supported work and review its outcomes. A household member has no conversational way to describe a recurring assignment, review its audience once and receive future editions automatically.
+A household member can ask an agent to do something once. They need a way to ask that agent to repeat work using an instruction and criteria the member defines.
 
 ## Intended Product Outcome
 
-A member describes a recurring assignment in their own words in Chats or Telegram. The agent proposes the text, schedule, time zone, sources and destination. The person with authority confirms it once. Agents is the place to see and manage the assignment and its results.
+A member asks an agent of their choice to repeat work in Chats or Telegram. They write the instruction and any criteria in their own words. The agent turns conversational timing and destination into a reviewable proposal and asks for missing details. The member sees and can edit the exact prompt that will run, the schedule, time zone, sources and destination. A single confirmation covers eligible runs under that scope. Agents is where the member manages the assignment and sees its results.
 
-The first delivery covers a daily family Agenda publication to the existing verified Telegram family group. The next delivery covers public web lookups and a news briefing with sources. The assignment remains free text in both deliveries. A source must be supported and authorized before it can appear in the proposal.
+The assignment works for any read-and-report request the selected agent can fulfill with its authorized tools. For example, a member can ask an agent to review a public conference programme each day and flag sessions that meet the member's criteria. Someone else can ask a family agent for their Agenda at 08:00 on weekdays and 10:30 on weekends. Independent timing rules can share the same instruction. If the member leaves the weekend time vague, the agent asks before activation.
 
 ## Rationale
 
@@ -121,7 +123,7 @@ The family-group proposal keeps the household manager authority of BR-TELEGRAM-J
 
 - Agents owns assignment proposals, confirmation and management. [#523](https://github.com/juangcarmona/domusmind/issues/523) supplies the work and outcome context. [#542](https://github.com/juangcarmona/domusmind/issues/542) supplies the separate personal-agent journey and live owner boundary.
 - Chats and Telegram enforce source and audience rules at the destination. Calendar defines what a group can see and [#466](https://github.com/juangcarmona/domusmind/issues/466) defines the complete Agenda answer and plain-list fallback.
-- The next delivery applies BR-WEB-LOOKUP and FR-WEB-LOOKUP to public subjects in assignments. It requires a working authorized source before confirmation. It is independent of which service supplies public information.
+- Public-source assignments apply BR-WEB-LOOKUP and FR-WEB-LOOKUP. The same flow carries the member's own prompt and criteria. The selected agent needs an authorized tool for any source in the proposal.
 
 ## Open Questions
 
@@ -131,10 +133,12 @@ The family-group proposal keeps the household manager authority of BR-TELEGRAM-J
 
 ## Product Acceptance
 
-- Propose and confirm a daily Agenda assignment with permitted per-person detail and an optional joke. Send two valid editions on successive days under that one confirmation.
+- Ask a selected agent to repeat a custom instruction. Review and edit the stored prompt, confirm it and verify that each eligible run receives the saved prompt, with the chosen agent and authorized scope.
+- Ask for the same brief at different times on weekdays and weekends. Review the concrete local times and days before the runner schedules either set.
+- For a family Agenda example, send two eligible editions with the permitted per-person detail under one confirmation.
 - Show a complete plain list when model output is unavailable or changes Agenda facts. Give the owner a private status when the source or execution is unavailable.
 - Require fresh confirmation for material changes. Deduplicate deliveries, defer in quiet hours and stop when the requester loses access or the group audience changes.
-- In the next delivery, publish a scheduled public briefing with source links and observation times without sending household information to the public source.
+- In a public-source example, report only the conference sessions that meet the member's criteria and include source links and observation times. Use the same assignment controls and keep household information out of public requests.
 
 ## Out of Scope
 

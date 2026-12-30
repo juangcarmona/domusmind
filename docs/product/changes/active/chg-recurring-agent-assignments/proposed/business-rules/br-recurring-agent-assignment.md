@@ -9,7 +9,8 @@ uses-terms: [TERM-RECURRING-AGENT-ASSIGNMENT, TERM-WORK-TRIGGER, TERM-QUIET-HOUR
 
 ## Rule
 
-- An assignment is free text and has one requester, one agent, a supported schedule, an explicitly selected IANA time zone, an approved set of read sources and one destination. The agent interprets the request and asks about anything material that remains ambiguous. The preview shows the purpose, sources and allowed detail, the next occurrences, the destination and who can receive it. A preview runs no scheduled work and sends nothing.
+- An assignment has one requester, one agent chosen by that member, an editable instruction written by the member, supported timing, an explicitly selected IANA time zone, an approved set of read sources and one destination. The instruction may include the member's own selection criteria and preferred result format. Each eligible run receives the active saved prompt within the confirmed scope. The prompt stays separate from scheduling and permission.
+- The agent interprets natural-language timing into concrete weekdays and local times and asks about anything material that remains ambiguous. A member can ask for more than one timing rule for the same prompt, or keep those schedules as separate assignments. The preview shows the exact prompt, sources and allowed detail, the concrete schedule and next occurrences, the destination and recipients. A preview runs no scheduled work and sends nothing.
 - A linked member may confirm their own assignment to a supported private destination. Only a current household manager may propose and confirm an assignment for the verified Telegram family group. A group can receive an assignment only under the current authority in BR-TELEGRAM-JOB-POLICY and BR-TELEGRAM-CLOSED-AUDIENCE. A personal agent addresses only its owner under BR-PERSONAL-AGENT-LIMITS.
 - The requester confirms the shown assignment once. This admits future editions within that scope without another per-edition decision. Changing the schedule, time zone, destination, audience, agent, or source scope or detail requires fresh confirmation. The changed version stays disabled until confirmed. A wording edit within the same authorized scope invalidates pending work of the old text and may take effect without another confirmation. Text and model output cannot widen the authorized scope.
 - Each occurrence may only use the data and detail the requester and every current recipient are all allowed to read for that destination. The product checks this before reading and immediately before every send or retry. It discards a prepared result whose evidence or disclosure is no longer current. It stops the assignment when the requester loses authority or the verified audience changes. A different audience requires verification and a new confirmation. Nothing is disclosed about inaccessible sources.
@@ -25,7 +26,9 @@ A recurring request needs durable authority that is specific enough to review be
 
 ## Examples
 
-A manager asks for the group Agenda at 08:00 Europe/Madrid. The preview names the group and shows that a private calendar title is unavailable to that audience. After confirmation the group receives one summary per eligible day and the manager can inspect that result in Agents.
+A member tells their chosen agent to check a public conference programme daily and report the sessions that match their two written criteria. The prompt and criteria remain editable in Agents.
+
+A manager asks the family agent for the group Agenda at 08:00 on weekdays and 10:30 at weekends, Europe/Madrid. Both schedules use the same prompt. After confirmation the group receives one summary per eligible day and the manager can inspect each result in Agents.
 
 ## Exceptions
 
