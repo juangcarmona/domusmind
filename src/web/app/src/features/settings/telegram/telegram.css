@@ -10,18 +10,12 @@
 .telegram-steps { padding-left: var(--lh-space-6); margin: 0; }
 .telegram-steps > li { padding: var(--lh-space-4) 0; border-bottom: 1px solid var(--lh-border); }
 .telegram-form { display: grid; gap: var(--lh-space-3); margin-block: var(--lh-space-4); }
-.telegram-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--lh-space-3); }
-.telegram-check { display: flex; align-items: flex-start; gap: var(--lh-space-2); padding-block: var(--lh-space-2); }
-.telegram-check input { flex: 0 0 auto; margin-top: var(--lh-space-1); }
 .telegram-settings fieldset { min-width: 0; border-color: var(--lh-border); }
-.telegram-settings input:not([type="checkbox"]):not([type="radio"]), .telegram-settings textarea { width: 100%; box-sizing: border-box; background: var(--lh-surface); color: var(--lh-text); border: 1px solid var(--lh-border-strong); border-radius: var(--lh-radius-control); padding: var(--lh-space-2); }
+.telegram-settings input, .telegram-settings select { width: 100%; box-sizing: border-box; background: var(--lh-surface); color: var(--lh-text); border: 1px solid var(--lh-border-strong); border-radius: var(--lh-radius-control); padding: var(--lh-space-2); }
 .telegram-settings :focus-visible { outline: 2px solid var(--lh-focus); outline-offset: 2px; }
-.telegram-options { max-height: 16rem; overflow: auto; }
 .telegram-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lh-space-2); }
 .telegram-notice { color: var(--lh-caution); background: var(--lh-caution-surface); padding: var(--lh-space-3); }
 .telegram-error { color: var(--lh-negative); background: var(--lh-negative-surface); padding: var(--lh-space-3); }
-.telegram-disclosure { border-left: 2px solid var(--lh-border-strong); padding-left: var(--lh-space-3); }
-.telegram-job { padding-block: var(--lh-space-4); border-bottom: 1px solid var(--lh-border); }
 
 .telegram-settings a { color: var(--lh-action); text-decoration: underline; text-underline-offset: 0.15em; }
 
@@ -30,24 +24,11 @@
 .telegram-settings .btn:not(:disabled):hover { background: var(--lh-action-hover); color: var(--lh-on-action); }
 .telegram-settings .btn-secondary:not(:disabled):hover { background: var(--lh-surface-muted); color: var(--lh-text); }
 
-.telegram-check input { width: var(--lh-space-6); height: var(--lh-space-6); }
 .telegram-settings .btn { min-height: var(--lh-control-height); }
 .telegram-settings summary { min-height: var(--lh-space-6); padding-block: var(--lh-space-1); cursor: pointer; }
 
-.telegram-shared-agenda,
-.telegram-existing {
-  padding: 1rem;
-  border: 1px solid var(--border, currentColor);
-  border-radius: 0.75rem;
-  margin-block: 0.75rem;
-}
-
-.telegram-existing > summary {
-  cursor: pointer;
-  min-height: 2rem;
-}
-
-.telegram-shared-agenda input[type="time"] {
-  display: block;
-  max-width: 12rem;
-}
+.telegram-card { padding: var(--lh-space-4); border: 1px solid var(--lh-border); border-radius: var(--lh-radius-control); margin-block: var(--lh-space-3); }
+.telegram-card h3 { margin-top: 0; }
+.telegram-step-done { color: var(--lh-text-muted); }
+.telegram-command { display: block; padding: var(--lh-space-3); background: var(--lh-surface-muted); user-select: all; overflow-wrap: anywhere; }
+.telegram-card input[type="time"] { max-width: 12rem; }
