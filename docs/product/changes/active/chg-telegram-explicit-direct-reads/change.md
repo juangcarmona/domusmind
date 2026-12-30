@@ -8,39 +8,34 @@ operations:
   add: []
   modify:
     - BR-DIRECT-READS-WITHOUT-AGENTS
-    - BR-TELEGRAM-CLOSED-AUDIENCE
     - UC-TELEGRAM-ASK
-    - BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
   remove: []
 ---
 
 ## Problem
 
-The Telegram outage example promises to interpret a natural-language request even when its interpreter is unavailable. The current own-day exception can also disclose a person's private calendar information to the group.
+The Telegram outage example promises to interpret a natural-language request even when its interpreter is unavailable.
 
 ## Intended Product Outcome
 
 Members can open today's Agenda, tomorrow's Agenda and shared lists from explicit Telegram commands or buttons without agents, search or models. For free text requiring interpretation, Telegram states that interpretation is unavailable and shows the direct controls. It applies the same verified group scope and permissions to either route.
 
-A Telegram group receives calendar data only at the level every recipient is authorized to see, even when the owner asks. A one-person conversation continues to follow the personal calendar rule.
-
 ## Rationale
 
-Explicit controls preserve access during an outage without interpreting free text. Group disclosure should depend on authority for the whole audience.
+Explicit controls preserve access during an outage without interpreting free text.
 
 ## Affected Product Areas
 
-Telegram conversations, direct Agenda and shared-list reads, and conversational calendar disclosure.
+Telegram conversations and direct Agenda and shared-list reads.
 
 ## Open Questions
 
-Approve the replacement for the outage example and the removal of the group exception for one's private calendar details.
+None. The owner approved the commands and buttons on 30 December 2026 and rejected a proposed change to the calendars that a member sees in a group: the existing rule stays.
 
 ## Product Acceptance
 
 - With the model unavailable, today's Agenda opens from its command or button, and a free-text request displays the direct controls and explains the outage.
-- Asking about one's own day in a group cannot expose a private calendar title or private event details.
 
 ## Out of Scope
 
-Web Agenda visibility, calendar connections, grant lifetime, Telegram receiver ownership and release.
+The calendars shown when a member asks about their own day, web Agenda visibility, calendar connections, grant lifetime, Telegram receiver ownership and release.
