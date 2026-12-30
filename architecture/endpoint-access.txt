@@ -362,3 +362,9 @@ POST /api/agent/knowledge/home-reference | agent | ADR-0022
 GET /api/knowledge/home-references | member | BR-REMEMBERED-FACTS
 DELETE /api/knowledge/home-references/{id:guid} | member | BR-REMEMBERED-FACTS
 POST /api/agent/knowledge/remembered-facts | agent | ADR-0022
+GET /api/operator-agents/suricata/preparation | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+POST /api/operator-agents/suricata/preparation/proposals | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+POST /api/operator-agents/suricata/preparation/proposals/{id:guid}/confirm | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+GET /api/operator-agents/suricata/preparation/requests/{id:guid} | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+POST /api/operator-agents/suricata/preparation/requests/{id:guid}/cancel | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+POST /api/agent/operation/repository-preparation | agent | BR-OPERATOR-REPOSITORY-PREPARATION

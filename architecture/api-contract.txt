@@ -186,6 +186,10 @@ POST /api/agent/operation/nodes/{nodeId}/changes/proposals -> 200:
 POST /api/agent/operation/nodes/{nodeId}/readings path nodeId: string(uuid)
 POST /api/agent/operation/nodes/{nodeId}/readings body application/json: RequestReadingReadingBody
 POST /api/agent/operation/nodes/{nodeId}/readings -> 200:
+POST /api/agent/operation/repository-preparation -> 200: RepositoryPreparationProgress
+POST /api/agent/operation/repository-preparation -> 401:
+POST /api/agent/operation/repository-preparation -> 403:
+POST /api/agent/operation/repository-preparation -> 409:
 GET /api/agent/shopping/read -> 200: ShoppingReadToolResponse
 POST /api/agent/token body application/json: AgentTokenRequest
 POST /api/agent/token -> 200: AgentTokenResponse
@@ -1025,6 +1029,33 @@ POST /api/operator-agents/suricata/isolated/requests/{id}/cancel -> 401:
 POST /api/operator-agents/suricata/isolated/requests/{id}/cancel -> 403:
 POST /api/operator-agents/suricata/isolated/requests/{id}/cancel -> 404:
 POST /api/operator-agents/suricata/isolated/requests/{id}/cancel -> 409:
+GET /api/operator-agents/suricata/preparation -> 200: RepositoryPreparationProfile
+GET /api/operator-agents/suricata/preparation -> 401:
+GET /api/operator-agents/suricata/preparation -> 403:
+POST /api/operator-agents/suricata/preparation/proposals body application/json: NewRepositoryPreparation
+POST /api/operator-agents/suricata/preparation/proposals -> 200: RepositoryPreparationPreview
+POST /api/operator-agents/suricata/preparation/proposals -> 400:
+POST /api/operator-agents/suricata/preparation/proposals -> 401:
+POST /api/operator-agents/suricata/preparation/proposals -> 403:
+POST /api/operator-agents/suricata/preparation/proposals -> 409:
+POST /api/operator-agents/suricata/preparation/proposals/{id}/confirm path id: string(uuid)
+POST /api/operator-agents/suricata/preparation/proposals/{id}/confirm body application/json: ConfirmRepositoryPreparation
+POST /api/operator-agents/suricata/preparation/proposals/{id}/confirm -> 202: RepositoryPreparationAccepted
+POST /api/operator-agents/suricata/preparation/proposals/{id}/confirm -> 401:
+POST /api/operator-agents/suricata/preparation/proposals/{id}/confirm -> 403:
+POST /api/operator-agents/suricata/preparation/proposals/{id}/confirm -> 404:
+POST /api/operator-agents/suricata/preparation/proposals/{id}/confirm -> 409:
+GET /api/operator-agents/suricata/preparation/requests/{id} path id: string(uuid)
+GET /api/operator-agents/suricata/preparation/requests/{id} -> 200: RepositoryPreparationRequestView
+GET /api/operator-agents/suricata/preparation/requests/{id} -> 401:
+GET /api/operator-agents/suricata/preparation/requests/{id} -> 403:
+GET /api/operator-agents/suricata/preparation/requests/{id} -> 404:
+POST /api/operator-agents/suricata/preparation/requests/{id}/cancel path id: string(uuid)
+POST /api/operator-agents/suricata/preparation/requests/{id}/cancel -> 202:
+POST /api/operator-agents/suricata/preparation/requests/{id}/cancel -> 401:
+POST /api/operator-agents/suricata/preparation/requests/{id}/cancel -> 403:
+POST /api/operator-agents/suricata/preparation/requests/{id}/cancel -> 404:
+POST /api/operator-agents/suricata/preparation/requests/{id}/cancel -> 409:
 POST /api/operator-agents/suricata/requests body application/json: NewOperatorQuestion
 POST /api/operator-agents/suricata/requests -> 202: OperatorQuestionAccepted
 POST /api/operator-agents/suricata/requests -> 400:
@@ -1709,6 +1740,7 @@ ConfirmChangeConfirmBody.changeText?: string
 ConfirmFamilyTimeZoneRequest.timeZoneId?: string
 ConfirmPersonalAgent.acknowledgedScope: boolean
 ConfirmPersonalAgent.revision: string(uuid)
+ConfirmRepositoryPreparation.specificationDigest?: string
 ConfirmTelegramIdentityRequest.challengeId: string(uuid)
 ConnectOutlookAccountRequest.accountDisplayLabel?: string
 ConnectOutlookAccountRequest.authorizationCode?: string
@@ -2369,6 +2401,9 @@ NewOwner.ownerId: string(uuid)
 NewPersonalAgentMessage.requestId: string(uuid)
 NewPersonalAgentMessage.revision: string(uuid)
 NewPersonalAgentMessage.text?: string
+NewRepositoryPreparation.requestId: string(uuid)
+NewRepositoryPreparation.revision: string(uuid)
+NewRepositoryPreparation.text?: string
 NewTrigger.atLocal?: string
 NewTrigger.job?: string
 NewTrigger.sourceModule?: string
@@ -2591,6 +2626,72 @@ ReplaceTelegramAgendaPublicationRequest.expectedTimeZone?: string
 ReplaceTelegramAgendaPublicationRequest.legacyJobId: string(uuid)
 ReplaceTelegramAgendaPublicationRequest.pairingGeneration: integer(int64)
 ReplaceTelegramAgendaPublicationRequest.pairingId: string(uuid)
+RepositoryPreparationAccepted.id: string(uuid)
+RepositoryPreparationAccepted.rootWorkId: string(uuid)
+RepositoryPreparationChangeView.after?: string
+RepositoryPreparationChangeView.before?: string
+RepositoryPreparationChangeView.kind?: string
+RepositoryPreparationChangeView.path?: string
+RepositoryPreparationPreview.confirmed: boolean
+RepositoryPreparationPreview.expiresAt: string(date-time)
+RepositoryPreparationPreview.id: string(uuid)
+RepositoryPreparationPreview.rootWorkId?: string(uuid)
+RepositoryPreparationPreview.scope: RepositoryPreparationScope
+RepositoryPreparationPreview.specificationDigest?: string
+RepositoryPreparationProfile.baseRevision?: string
+RepositoryPreparationProfile.engineVersion?: string
+RepositoryPreparationProfile.nodeId: string(uuid)
+RepositoryPreparationProfile.nodeName?: string
+RepositoryPreparationProfile.ready: boolean
+RepositoryPreparationProfile.repositoryFullName?: string
+RepositoryPreparationProfile.repositoryId?: integer(int64)
+RepositoryPreparationProfile.revision: string(uuid)
+RepositoryPreparationProgress.executionId?: string(uuid)
+RepositoryPreparationProgress.status?: string
+RepositoryPreparationProgressView.observedAt: string(date-time)
+RepositoryPreparationProgressView.receivedAt: string(date-time)
+RepositoryPreparationProgressView.sequence: integer(int64)
+RepositoryPreparationProgressView.state?: string
+RepositoryPreparationRequestView.executionId?: string(uuid)
+RepositoryPreparationRequestView.preview: RepositoryPreparationPreview
+RepositoryPreparationRequestView.processStopped: boolean
+RepositoryPreparationRequestView.progress?: RepositoryPreparationProgressView[]
+RepositoryPreparationRequestView.review: RepositoryPreparationReview
+RepositoryPreparationRequestView.status?: string
+RepositoryPreparationReview.artifactSha256?: string
+RepositoryPreparationReview.changes?: RepositoryPreparationChangeView[]
+RepositoryPreparationReview.testCommand?: string
+RepositoryPreparationReview.testExitCode?: integer(int32)
+RepositoryPreparationReview.testFinishedAt?: string(date-time)
+RepositoryPreparationReview.testOutcome?: string
+RepositoryPreparationReview.testOutputSha256?: string
+RepositoryPreparationReview.testStartedAt?: string(date-time)
+RepositoryPreparationReview.untrackedPaths?: string[]
+RepositoryPreparationReview.unverifiedEngineClaims?: string
+RepositoryPreparationScope.allowedPaths?: string[]
+RepositoryPreparationScope.baseRevision?: string
+RepositoryPreparationScope.capabilitySha256?: string
+RepositoryPreparationScope.engineSha256?: string
+RepositoryPreparationScope.engineVersion?: string
+RepositoryPreparationScope.modelCallsLimit: integer(int32)
+RepositoryPreparationScope.modelName?: string
+RepositoryPreparationScope.nodeId: string(uuid)
+RepositoryPreparationScope.nodeName?: string
+RepositoryPreparationScope.policySha256?: string
+RepositoryPreparationScope.profileRevision: string(uuid)
+RepositoryPreparationScope.question?: string
+RepositoryPreparationScope.repositoryFullName?: string
+RepositoryPreparationScope.repositoryId: integer(int64)
+RepositoryPreparationScope.runtimeSeconds: integer(int32)
+RepositoryPreparationScope.runtimeSha256?: string
+RepositoryPreparationScope.sourceSha256?: string
+RepositoryPreparationScope.testCommand?: string
+RepositoryPreparationScope.testRecipeId?: string
+RepositoryPreparationScope.testRecipeSha256?: string
+RepositoryPreparationScope.tokensLimit: integer(int32)
+RepositoryPreparationScope.workspaceBytes: integer(int64)
+RepositoryPreparationScope.workspaceId: string(uuid)
+RepositoryPreparationScope.workspaceInodes: integer(int32)
 RequestChangeChangeRequestBody.arguments?: map of string
 RequestChangeChangeRequestBody.capabilityId?: string
 RequestChangeChangeRequestBody.confirmationId: string(uuid)
