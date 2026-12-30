@@ -43,6 +43,8 @@ test("the board shows two entries of each person and opens the rest in place, on
   await expect(cell(page, marta).locator(".wg-item-title")).toHaveCount(2);
   await expect(page.locator(".tp-cell--household").getByText(milk)).toBeVisible();
   await expect(page.locator(".tp-member-grid").getByText(milk)).toHaveCount(0);
+  const top = async (selector: string) => (await page.locator(selector).boundingBox())!.y;
+  expect(await top(".tp-cell--household"), "what concerns everyone comes first").toBeLessThan(await top(".tp-member-grid"));
 });
 
 test("each kind of entry is told apart, and what needs attention comes first in the day and in the week", async ({ page }) => {
@@ -110,6 +112,26 @@ test("a new entry starts with the person, the day and the time where it was aske
   await expect(page).toHaveURL(/\/agenda\?/);
 });
 
+test("a day of the week starts something new for that person or for the household", async ({ page }) => {
+  const home = await openHousehold(page);
+  const [day, name, title] = [ownDay(), unique("Marta"), unique("Swimming")];
+  await addPerson(home, name);
+  const label = new Date(`${day}T00:00:00`).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" });
+  await page.goto(`/agenda?date=${day}&mode=week`);
+
+  await page.getByRole("button", { name: `Add for ${name}, ${label}` }).click();
+  await page.locator(".planning-choice-card").filter({ hasText: "Plan" }).click();
+  await expect(page.locator("#plan-form-start-date")).toHaveValue(day);
+  await expect(page.locator("label").filter({ hasText: name }).getByRole("checkbox")).toBeChecked();
+  await page.locator("#plan-form-title").fill(title);
+  await page.getByRole("button", { name: "Schedule", exact: true }).click();
+
+  await expect(page.locator(".wg-row").filter({ hasText: name }).getByText(title)).toBeVisible();
+  await page.getByRole("button", { name: `Add for Household, ${label}` }).click();
+  await page.locator(".planning-choice-card").filter({ hasText: "Plan" }).click();
+  await expect(page.locator("#plan-form-scope")).toHaveValue("Household");
+});
+
 test("an entry opens beside the Agenda on a desktop and over it on a phone", async ({ page }) => {
   const home = await openHousehold(page);
   const [day, title] = [ownDay(), unique("Dentist")];
@@ -150,6 +172,10 @@ test("the month puts each day under its day of the week and counts its entries, 
     const [day, header] = [(await last.boundingBox())!, (await weekday.boundingBox())!];
     expect(Math.abs(day.x + day.width / 2 - header.x - header.width / 2)).toBeLessThan(3);
     await expect(last).toContainText(scope === "/agenda" ? "2" : "+1");
+    await last.click();
+    await expect(page.locator(".agenda-selected-date")).toHaveText(label);
+    await expect(entries(page)).toHaveCount(2);
+    await expect(page.getByRole("tab", { name: "Month", exact: true })).toHaveAttribute("aria-selected", "true");
 
     await page.getByRole("button", { name: "Next month" }).first().click();
     await expect(page.locator(".agenda-date-text")).toHaveText(`February ${year}`);
@@ -176,6 +202,11 @@ test("on a phone a person changes scope, mode and day and creates a Plan without
         await fits();
       }
     }
+
+    await page.goto(`/agenda?date=${day}&mode=week`);
+    const other = page.locator(".pmws-strip button").nth(new Date(`${day}T00:00:00`).getDay() === 1 ? 1 : 0);
+    await other.click();
+    await expect(page.locator(".pmws-selected-date")).toContainText((await other.locator(".pmws-day-num").textContent())!);
 
     await page.goto(`/agenda?date=${day}`);
     await expect(page.locator(".today-board")).toBeVisible();

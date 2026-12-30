@@ -65,3 +65,22 @@ test("a person adds things and reads them without leaving where they are", async
   await expect(page.locator(".li-row").filter({ hasText: item })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/lists/${listId}`));
 });
+
+test("Settings opens on the profile of the person, with their calendars, and repeats no other surface", async ({ page }) => {
+  const home = await openHousehold(page);
+  const me = (await home.send<{ memberId: string; name: string }[]>("GET", `/api/families/${home.familyId}/members`)).find((person) => person.memberId === home.memberId)!;
+  await page.goto("/agenda");
+  await page.getByRole("button", { name: "Open account menu" }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+
+  await expect(page.getByRole("tab", { name: "My profile" })).toHaveAttribute("aria-selected", "true");
+  const panel = page.getByRole("tabpanel");
+  await expect(panel).toContainText(me.name);
+  await expect(panel.getByRole("button", { name: "Connect Outlook" })).toBeInViewport();
+  await expect(panel.getByRole("heading", { name: "Account" })).toBeVisible();
+  await expect(rail(page)).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveText(["My profile", "Household", "People", "Home connections", "Agent operations", "Telegram", "About"]);
+  await page.getByRole("tab", { name: "Household" }).click();
+  await expect(page).toHaveURL(/tab=household/);
+  await expect(panel.getByLabel("Household name")).toBeVisible();
+});

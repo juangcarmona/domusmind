@@ -47,6 +47,9 @@
 .settings-section {
   padding-top: 0.25rem;
 }
+.settings-section + .settings-section {
+  margin-top: 2rem;
+}
 .settings-section-title {
   font-size: 1.1rem;
   font-weight: 600;

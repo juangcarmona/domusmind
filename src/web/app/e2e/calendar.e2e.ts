@@ -234,7 +234,7 @@ test("a dated note is written on its day and read there", async ({ page }) => {
 
 test("before connecting Outlook a person is told that the household will see their events", async ({ page }) => {
   await openHousehold(page);
-  await page.goto("/settings?tab=connectedCalendars");
+  await page.goto("/settings");
 
   await page.getByRole("button", { name: "Connect Outlook" }).click();
 
@@ -246,7 +246,7 @@ test("a private calendar link is shown once and stops working when it is revoked
   const home = await openHousehold(page);
   const [label, title] = [unique("My phone"), unique("Dentist")];
   await schedule(home, title, { time: "17:00" });
-  await page.goto("/settings?tab=connectedCalendars");
+  await page.goto("/settings");
   await page.getByLabel("Subscription name").fill(label);
   await page.getByRole("button", { name: "Create subscription" }).click();
   const field = page.getByLabel("Private calendar URL");
