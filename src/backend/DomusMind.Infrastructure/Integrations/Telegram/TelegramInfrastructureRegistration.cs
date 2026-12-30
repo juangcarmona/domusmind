@@ -42,7 +42,7 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<ITelegramMessages>(p => p.GetRequiredService<TelegramBotApi>());
         services.AddScoped<ITelegramUpdates>(p => p.GetRequiredService<TelegramBotApi>());
         services.AddScoped<ITelegramPublicLinks, TelegramPublicLinks>();
-        services.AddScoped<ITelegramSetupHints, TelegramSetupHints>();
+        services.AddSingleton<ITelegramSetupHints, TelegramSetupHints>();
         services.AddScoped<TelegramStreamStore>();
         services.AddScoped<ITelegramAgendaSettingsFence, TelegramLegacyAgendaFence>();
         services.AddScoped<TelegramReceiverRecovery>();
