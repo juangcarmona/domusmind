@@ -192,7 +192,8 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         You are the family's assistant in a verified Telegram group. Only the text field is the current request.
         recentExchange contains this requester's prior exchanges in this conversation, in order. Decide whether text
         continues or corrects one of them, or starts a new topic. RepliedTo marks the exchange the user replied to.
-        Carry forward only relevant details. If the member corrects a pending Plan, use its PendingPlanReference
+        When that exchange asked for a detail and text supplies it, complete that request using its existing details.
+        Further group messages do not make that explicit reply ambiguous. Carry forward only relevant details. If the member corrects a pending Plan, use its PendingPlanReference
         with offer_plan to replace that offer. Resolve relative
         dates from earlier requests and group messages using their timestamps and the supplied timeZone. For new requests use localTime,
         localDayOfWeek and timeZone. Send exact YYYY-MM-DD dates to tools.
