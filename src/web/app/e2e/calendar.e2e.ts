@@ -140,9 +140,12 @@ test("the Agenda opens on the household and today, and keeps the mode and the da
   const name = unique("Marta");
   await addPerson(home, name);
   const date = day(8);
-  await page.goto("/agenda");
-  await expect(tab(page, "Day")).toHaveAttribute("aria-selected", "true");
-  await expect(page).toHaveURL(new RegExp(`/agenda\\?date=${day()}$`));
+  for (const address of ["/", "/agenda", "/planning"]) {
+    await page.goto(address);
+    await expect(tab(page, "Day")).toHaveAttribute("aria-selected", "true");
+    await expect(page).toHaveURL(new RegExp(`/agenda\\?date=${day()}$`));
+    await expect(page.locator(".agenda-scope-pill--icon-only")).toHaveAttribute("aria-pressed", "true");
+  }
 
   const person = page.locator(".agenda-scope-pill").filter({ hasText: name });
   const household = page.locator(".agenda-scope-pill--icon-only");
