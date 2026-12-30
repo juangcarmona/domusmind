@@ -427,7 +427,7 @@ export default {
     "stable": "Stable"
   },
     "gmail": {
-    "title": "Gmail accounts",
+    "title": "Gmail",
     "description": "Connect your accounts to look up email in a private chat with your Mail agent. Access is read-only and excludes attachment contents.",
     "connect": "Connect an account",
     "disconnect": "Disconnect",
