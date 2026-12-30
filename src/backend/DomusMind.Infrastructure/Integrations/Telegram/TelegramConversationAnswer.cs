@@ -1,0 +1,89 @@
+using System.Data.Common;
+using DomusMind.Agents.Contracts;
+using DomusMind.Application.Abstractions.Integrations.Telegram;
+using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Platform.Contracts;
+
+namespace DomusMind.Infrastructure.Integrations.Telegram;
+
+public sealed class TelegramConversationAnswer(TelegramAudienceContext context, IHouseholdReader household,
+    TimeProvider clock, ITelegramPublicLinks links, ITelegramPlanningWork? work = null, TelegramConversationTools? tools = null)
+{
+    internal async Task<TelegramProducedAnswer?> ProduceAsync(TelegramExecutionRecord row, AuthorizedTelegramRead access, string original, CancellationToken ct)
+    {
+        var settings = await household.GetSettingsAsync(row.FamilyId, ct);
+        var zone = settings?.TimeZoneId is { } zoneId && TimeZoneInfo.TryFindSystemTimeZoneById(zoneId, out var configured)
+            ? configured : access.Scope.TimeZone;
+        var local = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone);
+        var language = settings?.PrimaryLanguageCode ?? "en";
+        if (row.FamilyPromptId is not null)
+            return tools is null ? null : await tools.ConfirmHomeAsync(row, original, ct);
+        if (TelegramDirectCommands.Parse(original, access.Pairing.BotUsername) is { } command)
+        {
+            if (!access.Scope.Allows(TelegramDirectCommands.Capability(command)))
+                return new([language == "es" ? "Esta consulta no está autorizada para el grupo." :
+                    "This read is outside the group's permitted scope."], "DomusMind");
+            var day = DateOnly.FromDateTime(local.DateTime).AddDays(command == TelegramDirectCommand.Tomorrow ? 1 : 0);
+            var question = new TelegramQuestion(TelegramDirectCommands.Capability(command), day, day, false, false, null);
+            try
+            {
+                var projection = await context.ReadAsync(access, question, ct);
+                var agenda = command != TelegramDirectCommand.Lists;
+                var text = agenda ? TelegramAnswerText.RenderAgendaDay(projection) : TelegramAnswerText.Render(projection);
+                var path = agenda ? FormattableString.Invariant($"agenda?date={day:yyyy-MM-dd}") : "lists";
+                var link = links.InboxCaptureUrl is { } url ? new Uri(new Uri(url), path).AbsoluteUri : null;
+                if (link is not null && (agenda || projection.Truncated))
+                    text += agenda ? $"\nAbrir Agenda: {link}" : $"\nAbrir Listas: {link}";
+                return new(TelegramAnswerText.Parts($"{access.RequesterName} · DomusMind · consulta directa", text, link), "DomusMind",
+                    ToolEvidence: [TelegramConversationTools.SharedEvidence(question, projection)]);
+            }
+            catch (Exception error) when (error is TelegramOperationException or TimeoutException
+                || error is DbException { IsTransient: true }
+                || error is InvalidOperationException { InnerException: TimeoutException or DbException { IsTransient: true } })
+            {
+                return new([command == TelegramDirectCommand.Lists ? "Las listas no están disponibles en este momento."
+                    : "La Agenda no está disponible en este momento."], "DomusMind");
+            }
+        }
+        if (access.Grant.AllowInference && work is not null)
+        {
+            var input = new TelegramPlanningInput(new(row.Id, row.FamilyId, row.PairingId),
+                original, local, zone.Id, language, access.RequesterName);
+            if (await work.InterpretWithFactsAsync(input, ct) is { } result && !string.IsNullOrWhiteSpace(result.Plan))
+            {
+                var offer = result.ToolEvidence?.SingleOrDefault(evidence => evidence.Tool is
+                    TelegramToolNames.OfferPlan or TelegramToolNames.OfferShopping or ToolNames.OfferHomeAction);
+                if (offer is not null)
+                    return tools is not null && await tools.PrepareAsync(row, offer, ct) is { } prepared
+                        ? prepared.Answer with
+                        {
+                            FamilyActionRevision = prepared.FamilyActionRevision,
+                            ConversationGrantId = row.GrantId,
+                            FactEvidence = result.FactEvidence,
+                            ToolEvidence = (result.ToolEvidence ?? []).Where(evidence => evidence != offer)
+                                .Concat(prepared.Answer.ToolEvidence ?? []).ToArray(),
+                        }
+                        : new(["I couldn’t prepare that action."], "DomusMind");
+                return new(TelegramAnswerText.Parts("Owl", result.Plan, null), "Owl",
+                    FactEvidence: result.FactEvidence, ToolEvidence: result.ToolEvidence);
+            }
+        }
+
+        return Unavailable(row, access, language);
+    }
+
+    private static TelegramProducedAnswer Unavailable(TelegramExecutionRecord row, AuthorizedTelegramRead access, string language)
+    {
+        var spanish = language == "es";
+        var controls = new List<TelegramInlineButton>();
+        if (access.Scope.Allows("Agenda"))
+            controls.AddRange([Shortcut(spanish ? "Agenda de hoy" : "Today’s Agenda", "t"),
+                Shortcut(spanish ? "Agenda de mañana" : "Tomorrow’s Agenda", "n")]);
+        if (access.Scope.Allows("Lists")) controls.Add(Shortcut(spanish ? "Listas compartidas" : "Shared lists", "l"));
+        return new([spanish ? "Ahora no puedo interpretar el mensaje." : "I can’t interpret that message right now."],
+            "DomusMind", Buttons: controls.Count > 0 ? controls : null);
+
+        TelegramInlineButton Shortcut(string label, string code) => new(label, CallbackData: $"rd:{row.Id:N}{code}");
+    }
+}

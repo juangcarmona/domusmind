@@ -21,7 +21,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
         f.Clock.Now = f.Clock.Now.AddHours(6);
         var lease = await Acquire(f, f.Process.Id);
         var resumed = new TelegramAnswerHarness(f, lease);
-        var question = await resumed.Mention("@fixture_bot ¿Qué toca hoy?", 501);
+        var question = await resumed.Mention("/today@fixture_bot", 501);
         Assert.True(await resumed.Produce(question));
         await resumed.Deliver(question);
         var after = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync();
@@ -188,7 +188,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
         var h = await TelegramAnswerHarness.CreateAsync(f);
-        await h.Mention("@fixture_bot ¿Qué toca hoy?");
+        await h.Mention("/today@fixture_bot");
         f.Clock.Now = f.Clock.Now.AddDays(8);
         var lease = await Acquire(f); Assert.Equal(0, lease.NextOffset);
         await Recover(f, lease);

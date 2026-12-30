@@ -1,3 +1,5 @@
+using DomusMind.Agents.Contracts;
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Modules.Chats.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
@@ -23,13 +25,10 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 public sealed class TelegramReadAnswerPostgreSqlTests
 {
     [TelegramPostgreSqlFact]
-    public async Task FourPositiveSpanishDirectReadsUseOnlySharedSourcesAndEraseBodiesAfterSameGroupDelivery()
+    public async Task Direct_commands_use_shared_sources_and_erase_bodies_after_same_group_delivery()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f);
-        var cases = new[] { ("😀 consulta @fixture_bot agenda de hoy", "Cita compartida"),
-            ("@fixture_bot tareas pendientes de hoy", "Tarea compartida"),
-            ("@fixture_bot qué hay en las listas", "Pan compartido"),
-            ("@fixture_bot quién es responsable de las áreas", "Área compartida") };
+        var cases = new[] { ("/today@fixture_bot", "Cita compartida"), ("/lists@fixture_bot", "Pan compartido") };
         long update = 100;
         foreach (var (question, expected) in cases)
         {
@@ -57,7 +56,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task WhatIsOnTodayRequiresTheRealMentionAndReadsOnlyThePermittedCivilDay()
+    public async Task Today_requires_a_real_command_entity_and_reads_only_the_permitted_civil_day()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync();
         f.Clock.Now = DateTimeOffset.Parse("2026-12-21T23:10:00Z");
@@ -102,7 +101,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync());
         Assert.Empty(f.Messages.Sent);
 
-        var execution = await harness.Mention("Hey, @fixture_bot! ¿Qué toca hoy?", 103);
+        var execution = await harness.Mention("/today@fixture_bot", 103);
         Assert.True(await harness.Produce(execution));
         await harness.Deliver(execution);
         var reply = Assert.Single(f.Messages.Sent);
@@ -191,7 +190,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.True(paused.ConsentCurrent);
         Assert.False(paused.Publishing);
 
-        var execution = await harness.Mention("Hey, @fixture_bot! ¿Qué hay hoy?");
+        var execution = await harness.Mention("/today@fixture_bot");
         Assert.True(await harness.Produce(execution));
         await harness.Deliver(execution);
         var text = Assert.Single(f.Messages.Sent).Text;
@@ -205,17 +204,19 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.Contains("19:30 · Uniforme del gestor (Rutina) · Manager", text);
         Assert.DoesNotContain("CONTROL-DIA-SIGUIENTE", text);
         Assert.DoesNotContain("OWNER-ONLY-EXTERNAL-SENTINEL", text);
-        var purchase = await harness.Mention("@fixture_bot ¿Qué falta por comprar?", 101);
-        Assert.True(await harness.Produce(purchase));
-        await harness.Deliver(purchase);
-        Assert.Contains("Mercado\n• Leche para el desayuno · 2 l", f.Messages.Sent[1].Text);
-
-        var assets = await harness.Mention("@fixture_bot ¿Qué hay en Mis cosas?", 102);
-        Assert.True(await harness.Produce(assets));
-        await harness.Deliver(assets);
-        Assert.Contains("Coche familiar · Vehículo", f.Messages.Sent[2].Text);
-        Assert.DoesNotContain("SYNTHETIC-SERIAL-NOT-DISCLOSED", f.Messages.Sent[2].Text);
-        Assert.DoesNotContain("ARCHIVED-SYNTHETIC-ASSET", f.Messages.Sent[2].Text);
+        await using var readers = f.Services.CreateAsyncScope();
+        var publicScope = readers.ServiceProvider.GetRequiredService<TelegramReadAuthority>();
+        var householdGrant = await db.Set<TelegramReadGrantRecord>().SingleAsync(row => row.ExpiresAtUtc == null);
+        var access = await publicScope.AuthorizeAsync(householdGrant.Id, null, default);
+        Assert.NotNull(access);
+        var projector = readers.ServiceProvider.GetRequiredService<TelegramAudienceContext>();
+        var purchase = await projector.ReadAsync(access, new("Lists", day, day, false, false, null, PendingShopping: true), default);
+        Assert.Contains("Mercado\n• Leche para el desayuno · 2 l", TelegramAnswerText.RenderPendingShopping(purchase));
+        var assets = await projector.ReadAsync(access, new("Assets", day, day, false, false, null), default);
+        var inventory = TelegramAnswerText.RenderAssets(assets, false);
+        Assert.Contains("Coche familiar · Vehículo", inventory);
+        Assert.DoesNotContain("SYNTHETIC-SERIAL-NOT-DISCLOSED", inventory);
+        Assert.DoesNotContain("ARCHIVED-SYNTHETIC-ASSET", inventory);
         Assert.Equal(0, f.Assistant.Calls);
     }
 
@@ -246,10 +247,13 @@ public sealed class TelegramReadAnswerPostgreSqlTests
             await seed.SaveCalendarAsync();
             await seed.SaveListsAsync();
         }
-        var execution = await harness.Mention("@fixture_bot ¿Qué falta por comprar?");
-        Assert.True(await harness.Produce(execution));
-        await harness.Deliver(execution);
-        var reply = Assert.Single(f.Messages.Sent).Text;
+        await using var scope = f.Services.CreateAsyncScope();
+        var grant = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
+        var access = await scope.ServiceProvider.GetRequiredService<TelegramReadAuthority>().AuthorizeAsync(grant.Grant!.Id, null, default);
+        Assert.NotNull(access);
+        var projection = await scope.ServiceProvider.GetRequiredService<TelegramAudienceContext>()
+            .ReadAsync(access, new("Lists", harness.Day, harness.Day, false, false, null, PendingShopping: true), default);
+        var reply = TelegramAnswerText.RenderPendingShopping(projection);
         Assert.Contains("Pendiente de comprar", reply);
         Assert.Contains("Supermercado\n• Leche · 2 l", reply);
         Assert.Contains("Panadería\n• Baguette", reply);
@@ -265,12 +269,12 @@ public sealed class TelegramReadAnswerPostgreSqlTests
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync();
         var harness = await TelegramAnswerHarness.CreateAsync(f, capabilities: ["Agenda"]);
-        var empty = await harness.Mention("@fixture_bot agenda del 2026-12-22");
+        var empty = await harness.Mention("/tomorrow@fixture_bot");
         Assert.True(await harness.Produce(empty));
         await harness.Deliver(empty);
         Assert.Contains("No hay entradas compartidas para este día.", Assert.Single(f.Messages.Sent).Text);
 
-        var unavailable = await harness.Mention("@fixture_bot agenda del 2026-12-22", 101);
+        var unavailable = await harness.Mention("/tomorrow@fixture_bot", 101);
         f.Sql.BeforeRead = sql =>
         {
             if (sql.Contains("calendar_events", StringComparison.OrdinalIgnoreCase))
@@ -287,25 +291,30 @@ public sealed class TelegramReadAnswerPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task InferenceHasEmptyHistoryMinimalSharedContextEffectiveFallbackAndNoWriteTools()
+    public async Task A_scripted_shared_lists_tool_cannot_read_private_unknown_or_other_household_data()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f, true);
-        f.Routes.Targets = [f.Routes.Targets[0], new(Guid.NewGuid(), "Synthetic fallback", "Local", "Ollama", "http://loopback.fixture.invalid", "fallback-model", null)];
-        await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
-        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-        await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
-            new(["Agenda", "Tasks", "Lists", "Areas"], true, [], "Europe/Madrid", 1, true, settings.Disclosures.Revision, true)));
-        f.Assistant.Fallback = true;
-        var id = await h.Mention("@fixture_bot compara las listas de la familia");
-        Assert.True(await h.Produce(id)); await h.Deliver(id);
-        Assert.Equal(1, f.Assistant.Calls); var request = f.Assistant.Last!;
-        Assert.Empty(request.Conversation); Assert.False(request.CanStageProposal); Assert.NotNull(request.ExpectedRouteFingerprint);
-        Assert.Contains("Pan compartido", request.AuthorizedContext);
-        Assert.DoesNotContain("PRIVATE-", request.AuthorizedContext); Assert.DoesNotContain("UNKNOWN-", request.AuthorizedContext);
-        Assert.DoesNotContain("OWNER-ONLY-", request.AuthorizedContext); Assert.DoesNotContain("CROSS-HOUSEHOLD-", request.AuthorizedContext);
-        Assert.DoesNotContain("private@fixture", request.AuthorizedContext); Assert.DoesNotContain("ResourceId", request.AuthorizedContext);
-        var text = string.Join("\n", f.Messages.Sent.Select(x => x.Text));
-        Assert.Contains("Synthetic fallback", text); Assert.Contains("fallback-model", text); Assert.Contains("proveedor alternativo", text);
+        var model = new TelegramFixtureConversation();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
+        var h = await TelegramAnswerHarness.CreateAsync(f, inference: true);
+        model.Script = async (input, ct) =>
+        {
+            await using var scope = f.Services.CreateAsyncScope();
+            var tools = scope.ServiceProvider.GetRequiredService<ITelegramConversationTools>();
+            var response = await tools.InvokeAsync(input.Scope, TelegramToolNames.ReadSharedLists,
+                System.Text.Json.JsonSerializer.SerializeToElement(new { }), ct);
+            Assert.NotNull(response);
+            Assert.Contains("Pan compartido", response.Output);
+            Assert.DoesNotContain("PRIVATE-", response.Output);
+            Assert.DoesNotContain("UNKNOWN-", response.Output);
+            Assert.DoesNotContain("OWNER-ONLY-", response.Output);
+            Assert.DoesNotContain("CROSS-HOUSEHOLD-", response.Output);
+            return new("Synthetic list answer", [], [response.Evidence!]);
+        };
+        var id = await h.Mention("@fixture_bot Synthetic request");
+        Assert.True(await h.Produce(id));
+        await h.Deliver(id);
+        Assert.Contains("Synthetic list answer", Assert.Single(f.Messages.Sent).Text);
+        Assert.Equal(1, model.Calls);
     }
 
     [TelegramPostgreSqlFact]
@@ -316,7 +325,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.True(await h.Produce(id)); await h.Deliver(id);
         Assert.Equal(0, f.Assistant.Calls);
         var text = Assert.Single(f.Messages.Sent).Text;
-        Assert.Contains("No se ha guardado ningún cambio", text);
+        Assert.Contains("no puedo interpretar", text);
         Assert.DoesNotContain("/inbox", text); Assert.DoesNotContain("SECRET-REQUEST-CONTENT", text);
         Assert.DoesNotContain("?", text); Assert.DoesNotContain("token", text, StringComparison.OrdinalIgnoreCase);
         await using var db = f.Open(); Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*)::integer AS \"Value\" FROM inbox.inbox_items").SingleAsync()); Assert.Empty(await db.EventLog.ToListAsync());
@@ -324,26 +333,26 @@ public sealed class TelegramReadAnswerPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task ModelProposalCannotStageOrExecuteAndUnavailableProviderIsHonest()
+    public async Task A_model_outage_displays_controls_and_does_not_change_records()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f, true);
-        f.Assistant.Proposal = new("CreatePlan", null, null, "UNAUTHORIZED-MODEL-WRITE", null, null, null, null, null, null, null, null);
-        var first = await h.Mention("@fixture_bot compara la agenda de hoy");
-        Assert.True(await h.Produce(first)); await h.Deliver(first);
-        Assert.Contains("No se ha guardado ningún cambio", Assert.Single(f.Messages.Sent).Text);
-        Assert.DoesNotContain("/inbox", f.Messages.Sent[0].Text); Assert.DoesNotContain("UNAUTHORIZED-MODEL-WRITE", f.Messages.Sent[0].Text);
-        f.Assistant.Unavailable = true; var second = await h.Mention("@fixture_bot recomienda prioridades para las tareas", 101);
-        Assert.True(await h.Produce(second)); await h.Deliver(second);
-        var text = f.Messages.Sent[^1].Text; Assert.Contains("no está disponible", text);
-        Assert.DoesNotContain("fixture error", text); Assert.DoesNotContain("provider.fixture", text);
-        await using var db = f.Open(); Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*)::integer AS \"Value\" FROM inbox.inbox_items").SingleAsync()); Assert.Equal(2, await db.CalendarEvents.CountAsync());
+        var model = new TelegramFixtureConversation { Script = (_, _) => Task.FromResult<TelegramPlanningReply?>(null) };
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
+        var h = await TelegramAnswerHarness.CreateAsync(f, inference: true);
+        var id = await h.Mention("@fixture_bot Synthetic request");
+        Assert.True(await h.Produce(id));
+        await h.Deliver(id);
+        Assert.Contains("no puedo interpretar", Assert.Single(f.Messages.Sent).Text);
+        Assert.Equal(3, f.Messages.Keyboards.Last().Buttons.Count);
+        await using var db = f.Open();
+        Assert.Equal(2, await db.CalendarEvents.CountAsync());
+        Assert.Empty(await db.EventLog.ToListAsync());
     }
 
     [TelegramPostgreSqlFact]
     public async Task CapabilityResourceAndVisibilityLimitsCannotExpandThroughTheQuestion()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f, false, ["Areas"]);
-        var id = await h.Mention("@fixture_bot listas compartidas");
+        var id = await h.Mention("/lists@fixture_bot");
         Assert.True(await h.Produce(id)); await h.Deliver(id);
         Assert.Contains("no está autorizada", Assert.Single(f.Messages.Sent).Text);
         Assert.DoesNotContain("Pan compartido", f.Messages.Sent[0].Text); Assert.Equal(0, f.Assistant.Calls);
@@ -353,7 +362,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
             new(["Lists"], false, [h.PrivateListId], "Europe/Madrid", 1, false, settings.Disclosures.Revision, true))));
         await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
             new(["Lists"], false, [h.SharedListId], "Europe/Madrid", 1, false, settings.Disclosures.Revision, true)));
-        var second = await h.Mention("@fixture_bot listas compartidas", 101);
+        var second = await h.Mention("/lists@fixture_bot", 101);
         Assert.True(await h.Produce(second)); await h.Deliver(second);
         Assert.Contains("Pan compartido", f.Messages.Sent[^1].Text); Assert.DoesNotContain("PRIVATE-", f.Messages.Sent[^1].Text);
     }

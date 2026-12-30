@@ -68,12 +68,9 @@ public static class PlatformModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddDbContext<PlatformDbContext>(options => PlatformPersistence.Configure(options, connectionString));
         services.AddScoped<WorkQueue>();
-        if (configuration.GetValue<bool>("Telegram:NativePlanningEnabled"))
-        {
-            services.AddSingleton<TelegramPlanningTurns>();
-            services.AddScoped<TelegramPlanning>();
-            services.AddScoped<ITelegramPlanningWork>(sp => sp.GetRequiredService<TelegramPlanning>());
-        }
+        services.AddSingleton<TelegramPlanningTurns>();
+        services.AddScoped<TelegramPlanning>();
+        services.AddScoped<ITelegramPlanningWork>(sp => sp.GetRequiredService<TelegramPlanning>());
         services.AddScoped<IKnowledgeIndexWork, KnowledgeIndexWork>();
         services.AddSingleton<WorkSignal>();
         services.AddSingleton(sp => ActivatorUtilities.CreateInstance<WorkListener>(sp, connectionString ?? string.Empty));
@@ -107,6 +104,7 @@ public static class PlatformModule
         ClaimWork.MapEndpoint(routes);
         HeartbeatWork.MapEndpoint(routes);
         CompleteWork.MapEndpoint(routes);
+        InvokeTelegramTool.MapEndpoint(routes);
         FailWork.MapEndpoint(routes);
         DelegateWork.MapEndpoint(routes);
         ReadChildResult.MapEndpoint(routes);
@@ -213,6 +211,7 @@ public static class PlatformModule
         services.AddScoped<ICommandHandler<HeartbeatWork.Command, CallResult<HeartbeatResponse>>, HeartbeatWork.Handler>();
         services.AddScoped<ICommandHandler<CompleteWork.Command, CallResult<bool>>, CompleteWork.Handler>();
         services.AddScoped<IValidator<CompleteWork.Command>, CompleteWork.Validator>();
+        services.AddScoped<ICommandHandler<InvokeTelegramTool.Command, CallResult<TelegramToolResponse>>, InvokeTelegramTool.Handler>();
         services.AddScoped<ICommandHandler<DelegateWork.Command, CallResult<DelegatedWorkResponse>>, DelegateWork.Handler>();
         services.AddScoped<IValidator<DelegateWork.Command>, DelegateWork.Validator>();
         services.AddScoped<IQueryHandler<ReadChildResult.Query, CallResult<ChildResultResponse>>, ReadChildResult.Handler>();

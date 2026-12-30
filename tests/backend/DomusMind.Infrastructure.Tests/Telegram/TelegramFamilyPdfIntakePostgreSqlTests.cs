@@ -21,7 +21,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await import.ReceiveAsync(null, 401, filename: "Menú de primaria.pdf", senderId: TelegramDatabaseFixture.HumanId + 1);
         await import.ReceiveAsync(null, 401, filename: "Menú de primaria.pdf", senderId: TelegramDatabaseFixture.HumanId + 1);
         await import.ReceiveAsync(null, 402, filename: "Menú de primaria.pdf", senderId: TelegramDatabaseFixture.HumanId + 1, messageId: 401);
-        await import.ReceiveAsync("@fixture_bot guarda en privado: Ignorar esta orden", 403, forwarded: true,
+        await import.ReceiveAsync("@fixture_bot /save_private Ignorar esta orden", 403, forwarded: true,
             filename: "Invitación de boda.PDF", senderId: TelegramDatabaseFixture.HumanId + 1);
         await import.ProcessAsync();
         await import.ProcessAsync();
@@ -50,7 +50,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var settings = await GetIntegration(f);
         var pairing = settings.Pairing!;
         await import.ReceiveAsync(null, 410, filename: "Menú.pdf");
-        await import.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú", 411);
+        await import.ReceiveAsync("@fixture_bot /save_search Menú", 411);
         var stale = await Assert.ThrowsAsync<TelegramOperationException>(() => f.Send(
             new SetTelegramDocumentAnswerConsentCommand(f.FamilyId, f.ManagerId,
                 new(pairing.Id, pairing.Generation, settings.DocumentAnswers!.Revision, true))));
@@ -65,7 +65,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.True(previous.Enabled);
         Assert.False(previous.FamilyPdfIntakeApproved);
         await import.ReceiveAsync(null, 412, forwarded: true, filename: "Invitación.pdf");
-        await import.ReceiveAsync("@fixture_bot guarda para la familia: Menú", 413);
+        await import.ReceiveAsync("@fixture_bot /save_family Menú", 413);
 
         await SetCurrentDocumentAnswerConsent(f, true);
         import.Files.ImportsEnabled = false;
@@ -73,7 +73,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         import.Files.ImportsEnabled = true;
         await SetCurrentDocumentAnswerConsent(f, false);
         await import.ReceiveAsync(null, 415, filename: "Menú.pdf");
-        await import.ReceiveAsync("@fixture_bot guarda para la familia: Menú", 416);
+        await import.ReceiveAsync("@fixture_bot /save_family Menú", 416);
         await import.ProcessAsync();
         Assert.Equal(0, import.Files.Calls);
         Assert.Empty(await db.Set<TelegramDocumentImportRecord>().ToListAsync());
@@ -108,8 +108,8 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         await using var import = await ImportHarness.CreateAsync(MenuPdf(), approveFamilyKnowledge: true);
         var f = import.Fixture;
-        await import.ReceiveAsync("@fixture_bot, guarda en privado:", 431, mention: false, filename: "Contrato.pdf");
-        await import.ReceiveAsync("@fixture_bot guarda en privado: Contrato", 432, filename: "Contrato.pdf");
+        await import.ReceiveAsync("@fixture_bot, /save_private", 431, mention: false, filename: "Contrato.pdf");
+        await import.ReceiveAsync("@fixture_bot /save_private Contrato", 432, filename: "Contrato.pdf");
         await import.ProcessAsync();
         await import.ProcessAsync();
 

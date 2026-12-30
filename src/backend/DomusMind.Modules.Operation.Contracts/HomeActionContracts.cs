@@ -70,5 +70,7 @@ public interface IHomeActions
     Task<HomeConfirmAnswer> CancelAsync(HomeAsker asker, string code, CancellationToken cancellationToken);
 
     /// <summary>The live offers of the asking member, so Chats can show them with Confirm and Cancel.</summary>
+    Task<bool> IsDisclosureCurrentAsync(HomeAsker asker, string code, CancellationToken ct) => Task.FromResult(false);
+
     Task<IReadOnlyList<HomeActionOffer>> PendingAsync(HomeAsker asker, CancellationToken cancellationToken);
 }

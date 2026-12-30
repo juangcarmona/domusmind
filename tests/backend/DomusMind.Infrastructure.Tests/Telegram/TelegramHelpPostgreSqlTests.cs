@@ -17,7 +17,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await harness.ReceiveAsync("@fixture_bot MENÚ-AMBIGUO-SINTÉTICO", 10);
         await harness.ReceiveAsync("@fixture_bot MENÚ-AMBIGUO-SINTÉTICO", 10);
         await harness.ReceiveAsync("@fixture_bot, guarda este menú", 11);
-        await harness.ReceiveAsync("@fixture_bot guarda para la familia:", 12);
+        await harness.ReceiveAsync("@fixture_bot /save_family", 12);
         await harness.ReceiveAsync("@fixture_bot", 13);
         await harness.ReceiveAsync(null, 14);
         await harness.ReceiveAsync("@fixture_bot Menú", 15, mention: false);
@@ -25,7 +25,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await harness.ReceiveAsync("@fixture_bot Menú", 17, senderId: 11110);
         await harness.ReceiveAsync("@fixture_bot Menú", 18, mimeType: "image/png");
         await harness.ReceiveAsync("Menú enero @fixture_bot", 19);
-        await harness.ReceiveAsync("@fixture_bot guarda para la familia: Menú" + new string(' ', 525), 20);
+        await harness.ReceiveAsync("@fixture_bot /save_family Menú" + new string(' ', 525), 20);
 
         await using var db = harness.Fixture.Open();
         var executions = await db.Set<TelegramExecutionRecord>().AsNoTracking().OrderBy(row => row.UpdateId).ToListAsync();
@@ -50,15 +50,15 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.All(harness.Fixture.Messages.Sent, message =>
         {
             Assert.Equal(TelegramDatabaseFixture.ChatId, message.ChatId);
-            Assert.Contains("\n@fixture_bot guarda para la familia:", message.Text);
-            Assert.Contains("\n@fixture_bot guarda en privado:", message.Text);
-            Assert.Contains("\n@fixture_bot guarda y permite buscar para la familia:", message.Text);
+            Assert.Contains("\n@fixture_bot /save_family", message.Text);
+            Assert.Contains("\n@fixture_bot /save_private", message.Text);
+            Assert.Contains("\n@fixture_bot /save_search", message.Text);
             Assert.Contains("requiere habilitar la búsqueda", message.Text);
             Assert.DoesNotContain("MENÚ-AMBIGUO-SINTÉTICO", message.Text);
         });
         Assert.Equal(new long?[] { 10, 11, 12, 13, 19, 20 }, harness.Fixture.Messages.Sent.Select(message => message.Reply));
 
-        await harness.ReceiveAsync("@fixture_bot guarda en privado: Contrato sintético", 21);
+        await harness.ReceiveAsync("@fixture_bot /save_private Contrato sintético", 21);
         await harness.ProcessAsync();
         Assert.Equal(1, harness.Files.Calls);
         var document = await db.Docs().Set<HouseholdDocument>().AsNoTracking().SingleAsync();
@@ -73,7 +73,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         await using var harness = await ImportHarness.CreateAsync();
         harness.Files.ImportsEnabled = false;
-        var help = await harness.Answers.Mention("@fixture_bot ayuda", 20);
+        var help = await harness.Answers.Mention("@fixture_bot /help", 20);
         Assert.True(await harness.Answers.Produce(help));
         harness.Fixture.Messages.Result = new("Uncertain", "synthetic_timeout");
         await harness.Answers.Deliver(help);
@@ -81,21 +81,21 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
         var sent = Assert.Single(harness.Fixture.Messages.Sent);
         Assert.Equal(20, sent.Reply);
-        Assert.Contains("@fixture_bot ¿Qué toca hoy?", sent.Text);
+        Assert.Contains("/today", sent.Text);
         Assert.Contains("@fixture_bot ¿Qué falta por comprar?", sent.Text);
         Assert.Contains("@fixture_bot ¿Qué tenemos en el inventario?", sent.Text);
         Assert.Contains("@fixture_bot ¿Qué dice el menú?", sent.Text);
         var lines = sent.Text.Split('\n');
-        Assert.Contains("@fixture_bot guarda para la familia: Menú de ejemplo", lines);
-        Assert.Contains("@fixture_bot guarda en privado: Título de ejemplo", lines);
-        Assert.Contains("@fixture_bot guarda y permite buscar para la familia: Menú de ejemplo", lines);
+        Assert.Contains("@fixture_bot /save_family Menú de ejemplo", lines);
+        Assert.Contains("@fixture_bot /save_private Título de ejemplo", lines);
+        Assert.Contains("@fixture_bot /save_search Menú de ejemplo", lines);
         Assert.InRange(sent.Text.Length, 1, 1000);
         Assert.Contains("requiere habilitar la búsqueda", sent.Text);
         Assert.Contains("requiere activación", sent.Text);
         Assert.Equal(0, harness.Fixture.Assistant.Calls);
 
         await harness.ReceiveAsync("@fixture_bot guarda este menú", 21);
-        await harness.ReceiveAsync("@fixture_bot guarda para la familia: Menú", 22);
+        await harness.ReceiveAsync("@fixture_bot /save_family Menú", 22);
         await using var db = harness.Fixture.Open();
         var row = await db.Set<TelegramExecutionRecord>().AsNoTracking().SingleAsync(execution => execution.UpdateId == 21);
         Assert.True(await harness.Answers.Produce(row.Id));
