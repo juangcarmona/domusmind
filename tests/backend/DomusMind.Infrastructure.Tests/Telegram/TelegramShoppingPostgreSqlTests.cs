@@ -2,7 +2,6 @@ using DomusMind.Agents.Contracts;
 using DomusMind.Infrastructure.Tests.Documents;
 using System.Data.Common;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Domain.Family;
@@ -404,23 +403,6 @@ public sealed class TelegramShoppingPostgreSqlTests
         {
             await using var db = Fixture.Open();
             return (await db.Set<TelegramExecutionRecord>().SingleAsync(x => x.Id == id)).State;
-        }
-
-        public async Task<string> Offer(string text, long id)
-        {
-            var offer = await Answers.Mention(text.TrimEnd(), id);
-            Assert.True(await Answers.Produce(offer));
-            await Answers.Deliver(offer);
-            var match = Regex.Match(Fixture.Messages.Sent.Last().Text, @"confirma compra ([A-F0-9]{16})");
-            Assert.True(match.Success);
-            return match.Groups[1].Value;
-        }
-
-        public async Task<Guid> Accept(string code, long id, long sender = TelegramDatabaseFixture.HumanId)
-        {
-            await Answers.Process([Update($"@fixture_bot confirma compra {code}", id, sender)]);
-            await using var db = Fixture.Open();
-            return (await db.Set<TelegramExecutionRecord>().SingleAsync(x => x.UpdateId == id)).Id;
         }
 
         public JsonElement Update(string text, long id, long sender = TelegramDatabaseFixture.HumanId, bool mention = true) =>
