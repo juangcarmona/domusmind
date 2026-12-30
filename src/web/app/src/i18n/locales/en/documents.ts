@@ -2,6 +2,9 @@ export default {
   sharing: {"destination": "Document audience", "family": "Family document", "private": "Private document", "automatic": "Family PDFs are indexed automatically. You can ask through Telegram when document answers are enabled for the group.", "wholeFamily": "Everyone in the family, including new members", "restrictHelp": "To restrict sharing, clear the whole-family option and choose the readers. Family administrators retain management access."},
   deletion: {"heading": "Delete document", "warning": "Keep a separate copy if needed. Deletion removes this document and its search evidence. There is no archive or restore action. External provider copies are not deleted.", "confirm": "Delete this document?", "action": "Delete"},
   questions: {
+    reading: "DomusMind is still reading the documents.",
+    partial: "DomusMind could read only part of the documents.",
+    unreadable: "DomusMind could not read the documents. You can open the originals.",
     dateLabel: "Dates consulted: {{dates}}",
     heading: "Questions about documents",
     disclosure: "Ask about your readable indexed PDFs. Your question and relevant excerpts are processed locally.",
@@ -111,7 +114,12 @@ export default {
     textTooLarge: "The extracted text exceeds the index limit.",
     withdrawalUnconfirmed: "The document is out of search. Check its removal from the index when the service is back.",
     pdfRequired: "Choose a PDF with extractable text.",
+    missingPages: "Pages without extractable text: {{pages}}.",
+    retrying: "Reading failed. DomusMind will try again.",
     state: {
+      reading: "DomusMind is reading this version.",
+      partial: "DomusMind could read only part of this version.",
+      unreadable: "The PDF could not be read. The original remains downloadable.",
       no_text: "No extractable text. The original remains downloadable.",
       too_large: "The extracted text exceeds the index limit.",
       disabled: "Not indexed.",

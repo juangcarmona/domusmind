@@ -105,6 +105,28 @@ public sealed class KnowledgeMigrationTests(TestServer server)
     }
 
     [Fact]
+    public async Task Page_coverage_migration_keeps_legacy_sources_and_passages_without_guessing_coverage()
+    {
+        var connection = await server.CreateDatabaseAsync("knowledge_legacy_coverage");
+        await using var db = new KnowledgeDbContext(KnowledgePersistence.Options(connection));
+        await db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>()
+            .MigrateAsync("20261230093815_RememberPrivateHomeReferences");
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO knowledge.sources (id, owning_module, source_id, current_version, state, updated_at)
+            VALUES ('d85343f5-b66b-4555-b3e5-79482d63eee4', 'documents', 'fixture', 'v1', 'published', now());
+            INSERT INTO knowledge.passages (id, source_ref, version, ordinal, place, text, embedding)
+            VALUES (gen_random_uuid(), 'd85343f5-b66b-4555-b3e5-79482d63eee4', 'v1', 0, 'page 1', 'Synthetic text', array_fill(1::real, ARRAY[768])::vector);
+            """);
+        var oldGeneration = await db.Reconciliation.Select(row => row.IndexGeneration).SingleAsync();
+
+        await db.Database.MigrateAsync();
+
+        (await db.Sources.AsNoTracking().SingleAsync()).MissingPages.Should().BeNull();
+        (await db.Passages.AsNoTracking().SingleAsync()).Text.Should().Be("Synthetic text");
+        (await db.Reconciliation.Select(row => row.IndexGeneration).SingleAsync()).Should().NotBe(oldGeneration);
+    }
+
+    [Fact]
     public async Task Upgrading_from_accepted_facts_and_reverting_an_empty_references_table_preserves_the_facts()
     {
         var connection = await server.CreateDatabaseAsync("knowledge");

@@ -1,3 +1,4 @@
+using DomusMind.Modules.Platform.Contracts;
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
@@ -54,7 +55,23 @@ public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IC
                 : [new("documents", "dishwasher-warranty", "v1")]);
     }
 
-    private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false, bool fakeClock = false)
+    private sealed class DocumentLinks(bool allowed) : IDocumentCitationSource, IAgentDocumentAccess
+    {
+        public bool Allowed { get; set; } = allowed;
+
+        public Task<bool> IsCurrentAsync(Guid account, IReadOnlyCollection<AgentDocumentVersion> evidence, CancellationToken ct) =>
+            Task.FromResult(Allowed);
+
+        public Task<IReadOnlyDictionary<PermittedVersion, DocumentCitationTarget>> ResolveAsync(
+            KnowledgeCaller caller, IReadOnlyCollection<PermittedVersion> approved, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<PermittedVersion, DocumentCitationTarget>>(Allowed
+                ? approved.ToDictionary(version => version, version =>
+                    new DocumentCitationTarget(version.SourceId == "boiler-contract" ? "Boiler agreement" : "Dishwasher warranty",
+                        "/documents/8a155d15-4569-407a-9e82-c11b68089d31?revision=1"))
+                : new Dictionary<PermittedVersion, DocumentCitationTarget>());
+    }
+
+    private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false, bool fakeClock = false, bool citationAllowed = true)
     {
         var ledger = await KnowledgeLedgerSupport.CreateLedgerDatabaseAsync(database.ConnectionString);
         var host = await AgentApiHost.StartAsync(
@@ -68,6 +85,9 @@ public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IC
                 if (ledgerUnreadable) services.AddScoped<DomusMind.Modules.Removals.Contracts.IRemovalLedger, UnreadableLedger>();
                 services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>, WordEmbeddings>();
                 services.AddSingleton<IPermittedVersionSource, Permissions>();
+                services.AddSingleton(new DocumentLinks(citationAllowed));
+                services.AddSingleton<IDocumentCitationSource>(sp => sp.GetRequiredService<DocumentLinks>());
+                services.AddSingleton<IAgentDocumentAccess>(sp => sp.GetRequiredService<DocumentLinks>());
             },
             configureApp: async app =>
             {
@@ -190,6 +210,65 @@ public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IC
         var found = await ReadAsync(await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, alice.WorkToken, new SearchKnowledgeRequest("service contract warranty", 5))));
 
         found.Passages.Should().ContainSingle().Which.SourceId.Should().Be("boiler-contract", "the requester may read the boiler contract and not the dishwasher warranty");
+    }
+
+    [Fact]
+    public async Task The_agent_receives_only_current_document_citations()
+    {
+        await using var host = await StartAsync();
+        var (_, _, claim) = await ClaimBeaverPartAsync(host, AgentApiHost.Alice);
+        var found = await ReadAsync(await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, claim.WorkToken,
+            new SearchKnowledgeRequest("boiler", 5))));
+
+        found.Passages.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            DocumentTitle = "Boiler agreement",
+            DocumentUrl = "/documents/8a155d15-4569-407a-9e82-c11b68089d31?revision=1&page=1",
+            Place = "page 1",
+        });
+    }
+
+    [Fact]
+    public async Task The_agent_gets_no_passage_if_the_document_is_restricted_before_citing_it()
+    {
+        await using var host = await StartAsync(citationAllowed: false);
+        var (_, _, claim) = await ClaimBeaverPartAsync(host, AgentApiHost.Alice);
+        var found = await ReadAsync(await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, claim.WorkToken,
+            new SearchKnowledgeRequest("boiler", 5))));
+
+        found.Passages.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_document_answer_is_withheld_after_access_changes_even_after_completion()
+    {
+        await using var host = await StartAsync();
+        var (id, root, child) = await ClaimBeaverPartAsync(host, AgentApiHost.Alice);
+        var found = await ReadAsync(await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, child.WorkToken,
+            new SearchKnowledgeRequest("boiler", 5))));
+        found.Passages.Should().ContainSingle();
+
+        const string answer = "The synthetic agreement renews in March.";
+        var completed = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{id}/complete",
+            root.WorkToken, new CompleteWorkRequest(answer)));
+        completed.StatusCode.Should().Be(HttpStatusCode.OK);
+        var path = $"/api/agent-requests/{id}";
+        var before = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, path, AgentApiHost.Alice));
+        (await before.Content.ReadAsStringAsync()).Should().Contain(answer);
+
+        using var conversations = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, "/api/agent-conversations", AgentApiHost.Alice));
+        var conversation = (await conversations.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>())[0].GetProperty("id").GetGuid();
+        var historyPath = $"/api/agent-conversations/{conversation:D}";
+        using var historyBefore = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, historyPath, AgentApiHost.Alice));
+        (await historyBefore.Content.ReadAsStringAsync()).Should().Contain(answer);
+
+        host.Services.GetRequiredService<DocumentLinks>().Allowed = false;
+
+        var after = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, path, AgentApiHost.Alice));
+        after.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await after.Content.ReadAsStringAsync()).Should().NotContain(answer).And.Contain("document_changed");
+        using var historyAfter = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, historyPath, AgentApiHost.Alice));
+        (await historyAfter.Content.ReadAsStringAsync()).Should().NotContain(answer).And.Contain("document_changed");
     }
 
     [Fact]

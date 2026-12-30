@@ -331,11 +331,17 @@ internal static partial class ToolSet
         foreach (var p in result.Passages)
         {
             var body = p.Text.Length <= MaxPassageText ? p.Text : p.Text[..MaxPassageText] + "...";
-            text.AppendLine($"- [{p.SourceId} {p.Version}, {p.Place}] {body}");
+            var citation = p.DocumentTitle is { } title
+                ? $"{EscapeLinkTitle(title)}, {p.Place}"
+                : $"{p.SourceId} {p.Version}, {p.Place}";
+            text.AppendLine(p.DocumentUrl is { } url ? $"- [{citation}]({url}) {body}" : $"- [{citation}] {body}");
         }
 
         return text.ToString().TrimEnd();
     }
+
+    private static string EscapeLinkTitle(string title) =>
+        title.ReplaceLineEndings(" ").Replace(@"\", @"\\").Replace("[", @"\[").Replace("]", @"\]");
 
     private static string AgendaText(ToolCall<AgendaReadToolResponse> call)
     {

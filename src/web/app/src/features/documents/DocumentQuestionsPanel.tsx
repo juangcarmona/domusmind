@@ -79,6 +79,8 @@ export function DocumentQuestionsPanel({ familyId, selectedPdf }: Props) {
       {error && <p className="documents-error" role="alert">{t(error)}</p>}
       {result?.dateLabel && <p>{t("questions.dateLabel", { dates: result.dateLabel })}</p>}
       {result?.status === "insufficient_evidence" && <p role="status">{t("questions.insufficient")}</p>}
+      {result && (result.status === "reading" || result.status === "partial" || result.status === "unreadable") &&
+        <p role="status">{t(`questions.${result.status}`)}</p>}
       {result?.status === "answered" && (
         <div aria-live="polite">
           <h3>{t("questions.answer")}</h3>

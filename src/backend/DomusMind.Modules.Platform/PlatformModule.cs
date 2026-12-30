@@ -292,6 +292,7 @@ public static class PlatformModule
         services.AddScoped<ICommandHandler<CancelWork.Command, CallResult<bool>>, CancelWork.Handler>();
         services.AddScoped<IQueryHandler<GetAgentRequest.Query, CallResult<AgentRequestResponse>>, GetAgentRequest.Handler>();
         services.AddScoped<IQueryHandler<ChildChatDisclosure.Query, CallResult<ChildChatDisclosure.Disclosure>>, ChildChatDisclosure.Handler>();
+        services.AddScoped<AgentDocumentEvidence>();
         services.AddScoped<IQueryHandler<ReadAgentConversations.List, CallResult<IReadOnlyList<AgentConversationSummary>>>, ReadAgentConversations.Handler>();
         services.AddScoped<IQueryHandler<ReadAgentConversations.Detail, CallResult<AgentConversation>>, ReadAgentConversations.Handler>();
     }
