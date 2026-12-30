@@ -31,7 +31,7 @@ internal sealed class TelegramRecurringAgendaAudience(TelegramSharedAgenda agend
             PersonalCalendars: TelegramPersonalCalendars.BusyTime), ct);
         if (projection.Truncated) return null;
         if ((await ReviewScopeAsync(household, requester, ct))?.Version != scope) return null;
-        return (current.Access, TelegramAnswerText.RenderAgendaDay(projection));
+        return (current.Access, TelegramAnswerText.RenderAgendaDay(projection, byPerson: true));
     }
 
     private async Task<(AuthorizedTelegramRead Access, AgendaAssignmentScope Scope)?> ResolveAsync(Guid household, Guid requester, CancellationToken ct)

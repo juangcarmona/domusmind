@@ -15,7 +15,7 @@ internal sealed class RecurringAgendaAssignments(PlatformDbContext db, WorkQueue
 
     public async Task<IReadOnlyList<RecurringAssignmentSlot>?> ProposeAsync(AgendaAssignmentOffer offer, AgendaAssignmentScope scope, CancellationToken ct)
     {
-        if (scope.PairingId != offer.Pairing || offer.Prompt is not { Length: > 0 and <= 4000 }
+        if (scope.PairingId != offer.Pairing || offer.Prompt is not { Length: > 0 and <= 1800 }
             || string.IsNullOrWhiteSpace(offer.Prompt) || !TriggerTiming.TryZone(offer.TimeZone, out var zone)
             || PreviewRecurringAssignment.Times(offer.Schedule) is not { } week)
             return null;

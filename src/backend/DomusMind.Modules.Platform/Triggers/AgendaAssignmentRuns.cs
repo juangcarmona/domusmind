@@ -26,14 +26,14 @@ internal sealed class AgendaAssignmentRuns(PlatformDbContext db, WorkQueue queue
             Stop(trigger, occurrence, now);
             return;
         }
-        if (IsQuiet(now, scope)) return;
-
         var day = DayOf(occurrence.DueAt, scope);
         if (day != DayOf(now, scope))
         {
             TriggerStore.Close(occurrence, OccurrenceStatuses.DidNotRun, null, OccurrenceCauses.StartWindowPassed, now);
             return;
         }
+
+        if (IsQuiet(now, scope)) return;
 
         occurrence.SourceGranted = occurrence.ExecutionGranted = occurrence.PublicationGranted = true;
         if (!await CanReadAsync(trigger, scope, day, ct))
@@ -129,8 +129,8 @@ internal sealed class AgendaAssignmentRuns(PlatformDbContext db, WorkQueue queue
                 await tx.CommitAsync(ct);
                 return;
             }
-            if (IsQuiet(now, scope)) return;
             day = DayOf(occurrence.DueAt, scope);
+            if (day == DayOf(now, scope) && IsQuiet(now, scope)) return;
             await queue.LockFamilyAdmissionAsync(occurrence.HouseholdId, ct);
             var (dayStart, dayEnd) = DayWindow(day, scope);
             var alreadySent = await (from existing in db.TriggerOccurrences.AsNoTracking()

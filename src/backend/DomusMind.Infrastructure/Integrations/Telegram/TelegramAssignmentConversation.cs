@@ -6,8 +6,8 @@ using DomusMind.Modules.Platform.Contracts;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
-public sealed record TelegramAgendaAssignmentRequest(string Prompt, string TimeZone, TelegramRoutineSchedule[] Schedule);
-public sealed record AgendaAssignmentReview(string Version, string Prompt, string TimeZone, TelegramRoutineSchedule[] Schedule,
+internal sealed record TelegramAgendaAssignmentRequest(string Prompt, string TimeZone, TelegramRoutineSchedule[] Schedule);
+internal sealed record AgendaAssignmentReview(string Version, string Prompt, string TimeZone, TelegramRoutineSchedule[] Schedule,
     string Conversation, IReadOnlyList<string> Recipients, IReadOnlyList<RecurringAssignmentSlot> Next);
 
 public sealed class TelegramAssignmentConversation(IRecurringAgendaAssignments assignments, IRecurringAgendaPublication audience,
@@ -57,8 +57,8 @@ public sealed class TelegramAssignmentConversation(IRecurringAgendaAssignments a
         var body = $"Encargo de Agenda\n{schedule} · {review.TimeZone}\nPróximas fechas: {next}\nGrupo: {review.Conversation}\n"
             + $"Destinatarios: {string.Join(", ", review.Recipients)}\nFuente: Agenda compartida y disponibilidad autorizada por persona.\n\n"
             + review.Prompt + "\n\nConfirma una vez para activar las publicaciones.";
-        var parts = TelegramAnswerText.Parts(agent, body);
-        if (parts.Count != 1 || parts[0].Length < body.Length) return null;
+        var parts = TelegramAnswerText.Parts(agent, body, requireComplete: true);
+        if (parts.Count != 1) return null;
 
         return new(parts, "Owl", OfferExpiresAtUtc: clock.GetUtcNow().UtcDateTime.AddMinutes(15),
             Buttons: [new TelegramInlineButton("Confirmar encargo", CallbackData: $"ra:{row.Id:N}y")],

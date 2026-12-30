@@ -13,37 +13,37 @@ internal sealed class TelegramAgendaAssignmentChannel(TelegramRecurringAgendaAud
         PublicationAudience target, CancellationToken ct)
     {
         if (target.ScopeVersion is not { } version || target.AgendaDay is not { } day
-            || await audience.ReviewScopeAsync(householdId, target.RecipientUserId, ct) is not { } scope
-            || scope.Version != version)
-            return new(DeliveryOutcome.Failed, "assignment_scope_changed");
+            || await audience.ReadForDeliveryAsync(householdId, target.RecipientUserId, version, day, ct) is not { } agenda)
+            return new(DeliveryOutcome.Failed, "agenda_unavailable");
 
-        var reading = await audience.ReadForDeliveryAsync(householdId, target.RecipientUserId, version, day, ct);
-        if (reading is not { } agenda) return new(DeliveryOutcome.Failed, "agenda_unavailable");
+        var body = agenda.Body + (text.Length == 0 ? "" : "\n\n" + text);
+        var parts = TelegramAnswerText.Parts(target.AgentName, body, requireComplete: true);
+        if (parts.Count == 0) return new(DeliveryOutcome.Failed, "agenda_too_large");
 
-        // A single Bot API message is the logical delivery. Reject oversized content rather than truncating the Agenda.
-        var body = target.AgentName + "\n" + agenda.Body + (text.Length == 0 ? "" : "\n\n" + text);
-        if (body.Length > 3500) return new(DeliveryOutcome.Failed, "agenda_too_large");
-
-        using var pacing = await pacer.EnterAsync(agenda.Access.Pairing.BotId, agenda.Access.Pairing.ChatId, ct);
-        if (await audience.ReviewScopeAsync(householdId, target.RecipientUserId, ct) is not { } live || live.Version != version)
-            return new(DeliveryOutcome.Failed, "assignment_scope_changed");
-        var local = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById(live.HouseholdZone));
-        if (TelegramPublicationTiming.IsQuiet(TimeOnly.FromDateTime(local.DateTime), live.QuietStart, live.QuietEnd))
-            return new(DeliveryOutcome.Failed, "quiet_hours");
-        if (await audience.ReadForDeliveryAsync(householdId, target.RecipientUserId, version, day, ct) is not { } refreshed
-            || refreshed.Body != agenda.Body)
-            return new(DeliveryOutcome.Failed, "agenda_changed");
-
-        var result = await messages.SendPlainAsync(refreshed.Access.Pairing.ChatId, body, null, ct);
-        return result.Outcome switch
+        var sent = 0;
+        foreach (var part in parts)
         {
-            "Confirmed" => new(DeliveryOutcome.Delivered),
-            "Rejected" => new(DeliveryOutcome.Failed, result.Reason),
-            _ => new(DeliveryOutcome.Uncertain, result.Reason),
-        };
+            using var pacing = await pacer.EnterAsync(agenda.Access.Pairing.BotId, agenda.Access.Pairing.ChatId, ct);
+            if (await audience.ReadForDeliveryAsync(householdId, target.RecipientUserId, version, day, ct) is not { } refreshed
+                || refreshed.Body != agenda.Body
+                || await audience.ReviewScopeAsync(householdId, target.RecipientUserId, ct) is not { } live || live.Version != version)
+                return new(sent == 0 ? DeliveryOutcome.Failed : DeliveryOutcome.Uncertain, "agenda_or_scope_changed");
+
+            var local = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById(live.HouseholdZone));
+            if (DateOnly.FromDateTime(local.DateTime) != day)
+                return new(sent == 0 ? DeliveryOutcome.Failed : DeliveryOutcome.Uncertain, "agenda_day_ended");
+            if (TelegramPublicationTiming.IsQuiet(TimeOnly.FromDateTime(local.DateTime), live.QuietStart, live.QuietEnd))
+                return new(sent == 0 ? DeliveryOutcome.Failed : DeliveryOutcome.Uncertain, "quiet_hours");
+
+            var result = await messages.SendPlainAsync(refreshed.Access.Pairing.ChatId, part, null, ct);
+            if (result.Outcome != "Confirmed")
+                return new(result.Outcome == "Rejected" && sent == 0 ? DeliveryOutcome.Failed : DeliveryOutcome.Uncertain, result.Reason);
+            sent++;
+        }
+        return new(DeliveryOutcome.Delivered);
     }
 
     // Telegram provides no client idempotency key and the trigger claim is the durable send fence.
-    public Task<DeliveryCheck> CheckAsync(Guid householdId, string deliveryKey, PublicationAudience audience, CancellationToken ct) =>
+    public Task<DeliveryCheck> CheckAsync(Guid householdId, string deliveryKey, PublicationAudience audience, CancellationToken cancellationToken) =>
         Task.FromResult(DeliveryCheck.Unknown);
 }
