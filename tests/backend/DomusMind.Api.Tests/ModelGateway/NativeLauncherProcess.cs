@@ -20,7 +20,7 @@ internal sealed class NativeLauncherProcess : IAsyncDisposable
     private Task<string>? errors;
 
     internal static async Task<NativeLauncherProcess> StartAsync(string engine, string worker, CancellationToken ct,
-        RepositorySourceSnapshot? source = null, string? recipe = null)
+        RepositorySourceSnapshot? source = null, string? recipe = null, NativeApplicationTarget? application = null)
     {
         var host = new NativeLauncherProcess();
         try
@@ -50,7 +50,10 @@ internal sealed class NativeLauncherProcess : IAsyncDisposable
                 workerSha256 = Convert.ToHexStringLower(await SHA256.HashDataAsync(workerFile, ct)),
                 capacityReport = "/run/bastion-storage-capacity.json", storageGuard = "/usr/local/libexec/bastion-storage-guard",
                 repository = source is null ? null : new { version = 1, enabled = true, workspaceId = source.WorkspaceId,
-                    revision = Guid.NewGuid(), sourceFile = Path.Combine(host.Root, "source.json"), testRecipeFile = Path.Combine(host.Root, "recipe.mjs") }
+                    revision = Guid.NewGuid(), sourceFile = Path.Combine(host.Root, "source.json"), testRecipeFile = Path.Combine(host.Root, "recipe.mjs") },
+                application = application is null ? null : new { version = 1, enabled = true, targetId = application.Id, revision = application.Revision,
+                    label = "Disposable application checkout", repositoryDirectory = application.Directory, sourcePath = application.SourcePath,
+                    repositoryFullName = application.RepositoryFullName, repositoryId = application.RepositoryId, baseRevision = application.BaseRevision }
             }), ct);
             File.SetUnixFileMode(config, UnixFileMode.UserRead | UnixFileMode.UserWrite);
             var start = new ProcessStartInfo(workerCopy) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
@@ -150,3 +153,6 @@ internal sealed class NativeLauncherProcess : IAsyncDisposable
         try { await task; } catch (OperationCanceledException) { }
     }
 }
+
+internal sealed record NativeApplicationTarget(Guid Id, Guid Revision, string Directory, string SourcePath,
+    string RepositoryFullName, long RepositoryId, string BaseRevision);

@@ -49,7 +49,9 @@ internal sealed partial class SuricataRuntime : IAsyncDisposable
     public Guid Revision { get; } = Guid.NewGuid();
     public Guid IsolatedRevision { get; } = Guid.NewGuid();
     public Guid RepositoryRevision { get; } = Guid.NewGuid();
+    public Guid ApplicationRevision { get; } = Guid.NewGuid();
     private bool PreparationEnabled => execution?.RepositoryPolicyPath is not null;
+    private bool ApplicationEnabled => execution?.ApplicationPolicyPath is not null;
 
     public static async Task<SuricataRuntime> StartAsync(AgentApiDatabase database, EndpointSetting endpoint, HttpMessageHandler upstream,
         NodeExecutionConfiguration? execution = null, string? nodeBinary = null, Task? firstOrdinaryPoll = null)
@@ -71,6 +73,7 @@ internal sealed partial class SuricataRuntime : IAsyncDisposable
         settings["Platform:Suricata:Revision"] = Revision.ToString();
         if (execution is not null) settings["Platform:Suricata:IsolatedRevision"] = IsolatedRevision.ToString();
         if (PreparationEnabled) settings["Platform:Suricata:RepositoryRevision"] = RepositoryRevision.ToString();
+        if (ApplicationEnabled) settings["Platform:Suricata:ApplicationRevision"] = ApplicationRevision.ToString();
         settings["Platform:Queue:RequestDeadline"] = "00:03:00";
         settings["Agents:Budget:ModelCalls"] = PreparationEnabled ? "12" : "4";
         settings["Agents:Budget:Tokens"] = execution is null ? "8000" : "32000";
@@ -79,6 +82,7 @@ internal sealed partial class SuricataRuntime : IAsyncDisposable
             ["ConnectionStrings:domusmind"] = database.ConnectionString,
             ["Operation:IsolatedDiagnosisEnabled"] = (execution is not null).ToString(),
             ["Operation:RepositoryPreparationEnabled"] = PreparationEnabled.ToString(),
+            ["Operation:RepositoryApplicationEnabled"] = ApplicationEnabled.ToString(),
             ["Operation:RepositoryPreparationModel"] = PreparationEnabled ? endpoint.Models.Single() : "",
             ["Operation:IsolatedDiagnosisModel"] = execution is null ? "" : endpoint.Models.Single() }).Build();
         Core = await AgentApiHost.StartAsync(database, gateway: true, settings: settings, environment: "Development",
@@ -106,6 +110,7 @@ internal sealed partial class SuricataRuntime : IAsyncDisposable
                 Microsoft.Extensions.Options.Options.Create(new OperationOptions())).Handle(new(NodeId), CancellationToken.None)).Token;
             var capabilities = execution is null ? OperatorNodeWork.Readings : OperatorNodeWork.Readings.Append(DomusMind.Node.Protocol.NodeExecutionProtocol.Profile);
             if (PreparationEnabled) capabilities = capabilities.Append(DomusMind.Node.Protocol.RepositoryPreparationProtocol.Profile);
+            if (ApplicationEnabled) capabilities = capabilities.Append(DomusMind.Node.Protocol.RepositoryApplicationProtocol.Profile);
             foreach (var capability in capabilities)
                 await new GrantCapability.Handler(db, TimeProvider.System).Handle(new(NodeId, capability,
                     (await db.Capabilities.SingleAsync(c => c.Id == capability)).DefinitionHash, "isolated-runtime"), CancellationToken.None);
