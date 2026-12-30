@@ -247,7 +247,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         Assert.True((await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId))).ConsentCurrent);
     }
 
-    private static async Task SetHouseholdZone(TelegramDatabaseFixture f, string zone = "Europe/Madrid")
+    internal static async Task SetHouseholdZone(TelegramDatabaseFixture f, string zone = "Europe/Madrid")
     {
         await using var db = f.Open();
         var household = await db.Families.SingleAsync(x => x.Id == DomusMind.Domain.Family.FamilyId.From(f.FamilyId));
@@ -256,7 +256,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         await db.SaveChangesAsync();
     }
 
-    private static async Task<SaveTelegramSharedAgendaCommand> Request(TelegramDatabaseFixture f, bool publish,
+    internal static async Task<SaveTelegramSharedAgendaCommand> Request(TelegramDatabaseFixture f, bool publish,
         string at = "09:00", bool acknowledge = true)
     {
         var current = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
