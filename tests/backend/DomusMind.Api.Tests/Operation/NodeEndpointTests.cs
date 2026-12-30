@@ -226,7 +226,13 @@ public sealed class NodeEndpointTests
         var nodeEndpoints = endpoints.Where(e => e.RoutePattern.RawText!.StartsWith("/node/", StringComparison.Ordinal)).ToArray();
 
         operatorEndpoints.Should().NotBeEmpty("an empty scan would pass vacuously");
-        nodeEndpoints.Select(e => e.RoutePattern.RawText).Should().BeEquivalentTo(NodeRoutes.Enrol, NodeRoutes.Claim, NodeRoutes.Results);
+        nodeEndpoints.Select(e => e.RoutePattern.RawText).Should().BeEquivalentTo(
+            NodeRoutes.Enrol, NodeRoutes.Claim, NodeRoutes.Results,
+            NodeExecutionProtocol.AvailabilityPath, NodeExecutionProtocol.ClaimPath,
+            "/node/execution/v1/{id:guid}/heartbeat", "/node/execution/v1/{id:guid}/events",
+            "/node/execution/v1/{id:guid}/artifact", "/node/execution/v1/{id:guid}/models",
+            "/node/execution/v1/recovery", "/node/execution/v1/recovery/{id:guid}",
+            "/node/execution/v1/{id:guid}/stopped");
         var homeEndpoints = operatorEndpoints.Where(e =>
             e.RoutePattern.RawText!.StartsWith("/api/operation/homes", StringComparison.Ordinal)).ToArray();
         homeEndpoints.Should().NotBeEmpty();
