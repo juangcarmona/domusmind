@@ -84,7 +84,7 @@ internal static class GetMemberAgenda
 
             var items = new List<MemberAgendaItem>();
 
-            // Native events where member is a participant.
+            // The Plans of the person, and the ones for nobody in particular (BR-AGENDA-MEMBER-SCOPE-PLANS).
             // ParticipantIds is stored as JSON, so we load all family events and filter in memory.
             var familyEvents = await _dbContext
                 .Set<CalendarEvent>()
@@ -93,7 +93,7 @@ internal static class GetMemberAgenda
                             e.Status != EventStatus.Cancelled)
                 .ToListAsync(cancellationToken);
 
-            var events = familyEvents.Where(e => e.ParticipantIds.Contains(memberId)).ToList();
+            var events = familyEvents.Where(e => e.ParticipantIds.Count == 0 || e.ParticipantIds.Contains(memberId)).ToList();
 
             foreach (var evt in events)
             {
