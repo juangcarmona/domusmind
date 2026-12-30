@@ -2,6 +2,7 @@ using DomusMind.Api.Auth;
 using DomusMind.Api.Tests.Calendar.Behaviours;
 using DomusMind.Api.Tests.Languages;
 using DomusMind.Modules.Calendar.Integrations;
+using DomusMind.Modules.Calendar.Integrations.Google;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -52,8 +53,18 @@ public sealed class ComposedApp : IAsyncLifetime
             builder.UseSetting("Jwt:SigningKey", "dev-only-signing-key-for-the-end-to-end-test-0001");
             builder.ConfigureServices(services => Registrations = [.. services]);
             builder.UseSetting("ExternalCalendarRefresh:JitterMaxSeconds", "0");
-            // The tests run the refresh themselves. One that starts on its own would read the connected accounts between their steps.
+            // The tests run refresh explicitly so it cannot race simulated account steps.
             builder.UseSetting("ExternalCalendarRefresh:StartupDelaySeconds", "86400");
+            builder.UseSetting("GoogleCalendar:ClientId", "synthetic-calendar-client");
+            builder.UseSetting("GoogleCalendar:ClientSecret", "synthetic-calendar-secret");
+            builder.UseSetting("GoogleCalendar:AllowedRedirectUris:0", GoogleCalendarBehaviours.Callback);
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddHttpClient<GoogleCalendarOAuthClient>()
+                    .ConfigurePrimaryHttpMessageHandler(() => new GoogleCalendarBehaviours.Wire());
+                services.AddHttpClient<GoogleCalendarSnapshotClient>()
+                    .ConfigurePrimaryHttpMessageHandler(() => new GoogleCalendarBehaviours.Wire());
+            });
             // No test calls Microsoft: each one controls its own simulated account.
             builder.ConfigureTestServices(services => services.AddScoped<IExternalCalendarAuthService, SimulatedOutlook>()
                 .AddScoped<IExternalCalendarProviderClient, SimulatedOutlook>());

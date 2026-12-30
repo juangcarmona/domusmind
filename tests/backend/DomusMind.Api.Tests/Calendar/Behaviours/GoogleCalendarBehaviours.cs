@@ -1,0 +1,110 @@
+using System.Net;
+using System.Net.Http.Json;
+using DomusMind.Api.Tests.Guardrails;
+using DomusMind.Contracts.Family;
+using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Calendar.Integrations.Google;
+using Microsoft.AspNetCore.WebUtilities;
+using static DomusMind.Api.Tests.Calendar.Behaviours.OutlookBehaviours;
+
+namespace DomusMind.Api.Tests.Calendar.Behaviours;
+
+[Collection(ComposedAppCollection.Name)]
+public sealed class GoogleCalendarBehaviours(ComposedApp app)
+{
+    internal const string Callback = "https://app.example.test/settings/oauth/google-calendar/callback";
+    private static readonly DateTime Tomorrow = DateTime.UtcNow.Date.AddDays(1).AddHours(10);
+
+    [Fact]
+    public async Task An_adult_connects_selected_Google_calendars_alongside_Outlook_and_controls_the_audience()
+    {
+        var home = await Household.CreateAsync(app);
+        var outlook = new OutlookAccount("Work");
+        outlook.Add("Work", "Outlook meeting", Tomorrow);
+        await SyncedAsync(home, outlook, "Work");
+
+        var baseRoute = Route(home, home.Adult);
+        var authorize = await home.Adult.Client.GetFromJsonAsync<GoogleCalendarAuthorizationResponse>(
+            QueryHelpers.AddQueryString($"{baseRoute}/google/auth-url", "redirectUri", Callback));
+        var state = QueryHelpers.ParseQuery(new Uri(authorize!.AuthorizationUrl).Query)["state"].ToString();
+        Assert.False(string.IsNullOrWhiteSpace(state));
+        var request = new ConnectGoogleCalendarRequest(Guid.NewGuid().ToString("N"), state, Callback, null);
+        var connected = await ReadAsync<ExternalCalendarConnectionDetailResponse>(
+            home.Adult.Client.PostAsJsonAsync($"{baseRoute}/google", request));
+        Assert.Equal("google", connected.Provider);
+        Assert.False(Assert.Single(connected.Feeds).IsSelected);
+        await IsAsync(home.Adult.Client.PostAsJsonAsync($"{baseRoute}/google", request), HttpStatusCode.BadRequest);
+
+        await IsAsync(ConfigureAsync(home, connected, 90, "primary"), HttpStatusCode.OK);
+        Assert.Equal("success", (await SyncAsync(home, connected)).Status);
+        var feed = Assert.Single((await OpenAsync(home, connected)).Feeds);
+        Assert.False(feed.ShareWithHousehold);
+
+        var date = Tomorrow.ToString("yyyy-MM-dd");
+        var agenda = await home.Adult.Client.GetFromJsonAsync<MemberAgendaResponse>(
+            $"/api/families/{home.Id}/members/{home.Adult.MemberId}/agenda?from={date}&to={date}");
+        Assert.Contains(agenda!.Items, item => item.Title == "Google appointment");
+        Assert.Contains(agenda.Items, item => item.Title == "Outlook meeting");
+
+        Assert.DoesNotContain(await SharedTitlesAsync(home, date), title => title == "Google appointment");
+        await IsAsync(home.Adult.Client.PutAsJsonAsync($"{baseRoute}/{connected.ConnectionId}/feeds/{feed.FeedId}/sharing",
+            new CalendarSharingRequest("label", "Personal", true)), HttpStatusCode.NoContent);
+        Assert.Contains("Personal", await SharedTitlesAsync(home, date));
+        await IsAsync(home.Adult.Client.DeleteAsync($"{baseRoute}/{connected.ConnectionId}"), HttpStatusCode.NoContent);
+        Assert.DoesNotContain("Personal", await SharedTitlesAsync(home, date));
+    }
+
+    private static async Task<string[]> SharedTitlesAsync(Household home, string date)
+    {
+        var grid = await home.Manager.Client.GetFromJsonAsync<WeeklyGridResponse>(
+            $"/api/families/{home.Id}/weekly-grid?weekStart={date}");
+        return grid!.Members.Single(member => member.MemberId == home.Adult.MemberId).Cells
+            .SelectMany(cell => cell.Events).Select(item => item.Title).ToArray();
+    }
+
+    internal sealed class Wire : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            object body;
+            switch (request.RequestUri!.AbsolutePath)
+            {
+                case "/token":
+                    var form = QueryHelpers.ParseQuery(await request.Content!.ReadAsStringAsync(ct));
+                    var account = form.TryGetValue("code", out var code) ? code.ToString() : form["refresh_token"].ToString();
+                    body = new
+                    {
+                        access_token = account,
+                        refresh_token = account,
+                        token_type = "Bearer",
+                        scope = $"openid {GoogleCalendarOAuthClient.CalendarListScope} {GoogleCalendarOAuthClient.CalendarEventsScope}",
+                    };
+                    break;
+                case "/v1/userinfo":
+                    var subject = request.Headers.Authorization!.Parameter!;
+                    body = new { sub = subject, email = $"{subject}@example.test", email_verified = true };
+                    break;
+                case "/calendar/v3/users/me/calendarList":
+                    body = new { kind = "calendar#calendarList", items = new[]
+                    {
+                        new { id = "primary", summary = "Google", primary = true, accessRole = "owner" },
+                    } };
+                    break;
+                case "/calendar/v3/calendars/primary/events":
+                    body = new { kind = "calendar#events", timeZone = "UTC", items = new[]
+                    {
+                        new
+                        {
+                            id = "appointment", summary = "Google appointment", status = "confirmed",
+                            start = new { dateTime = Tomorrow }, end = new { dateTime = Tomorrow.AddHours(1) },
+                        },
+                    } };
+                    break;
+                default:
+                    return new HttpResponseMessage(HttpStatusCode.BadRequest);
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
+        }
+    }
+}
