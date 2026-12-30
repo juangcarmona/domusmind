@@ -181,7 +181,7 @@
 .agent-skill-form { margin-block-start: .75rem; }
 .agent-skill-form label { margin-block-end: .375rem; }
 
-.agent-skill-form input, .agent-skill-form select, .agent-skill-form textarea {
+.agent-name-form input, .agent-skill-form input, .agent-skill-form select, .agent-skill-form textarea {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: .5rem;

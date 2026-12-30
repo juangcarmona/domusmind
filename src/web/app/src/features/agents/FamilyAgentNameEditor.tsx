@@ -37,7 +37,7 @@ export function FamilyAgentNameEditor({ id, name, typeName, onSaved }: {
       <input value={text} placeholder={typeName} maxLength={80}
         onChange={event => { setText(event.currentTarget.value); setSaved(false); }} />
     </label>
-    <button type="submit" disabled={sending || (text.trim() || null) === (name ?? null)}>{t("saveFamilyAgentName")}</button>
+    <button className="c-button" type="submit" disabled={sending || (text.trim() || null) === (name ?? null)}>{t("saveFamilyAgentName")}</button>
     {saved && <p role="status">{t("familyAgentNameSaved")}</p>}
     {failed && <p role="alert">{t("familyAgentNameFailed")}</p>}
   </form>;

@@ -160,6 +160,10 @@ for (const width of [393, 1440]) {
         await route.fulfill({ status: 204 });
         return;
       }
+      if (path === "/api/platform/operator-notices") {
+        await route.fulfill({ status: 403 });
+        return;
+      }
       const body = path === "/api/agents"
         ? [{ id: "owl", tools: ["ask_specialist"], delegates: [], canRename: true, displayName }]
         : replies[path];
