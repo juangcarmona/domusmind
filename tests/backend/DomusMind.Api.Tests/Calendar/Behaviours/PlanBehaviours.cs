@@ -104,6 +104,9 @@ public sealed class PlanBehaviours(ComposedApp app)
 
         var after = await PlanAsync(home, id);
         after.Should().BeEquivalentTo(before with { Date = "2027-03-19", Time = "18:30", EndDate = "2027-03-19", EndTime = "19:30" });
+        await SucceedsAsync(MoveAsync(home, id, new("2027-03-20", "09:00", null, null, null, null, null)));
+        (await PlanAsync(home, id)).Should().BeEquivalentTo(before with { Date = "2027-03-20", Time = "09:00" }, "the end is optional");
+        await SucceedsAsync(MoveAsync(home, id, new("2027-03-19", "18:30", "2027-03-19", "19:30", null, null, null)));
         await IsRefusedAsync(RemindAsync(home, id, 30), HttpStatusCode.Conflict);
         await IsRefusedAsync(MoveAsync(home, id, new("2027-03-20", "18:30", "2027-03-20", "18:00", null, null, null)));
         await IsRefusedAsync(MoveAsync(home, id, new("2027-03-20", null, "2027-03-19", null, null, null, null)));
@@ -120,7 +123,12 @@ public sealed class PlanBehaviours(ComposedApp app)
 
         await SucceedsAsync(MoveAsync(home, id, new(Day, "17:00", Day, "18:00", "Dentist - Juanito", "Bring the card", "#C53030")));
 
-        (await PlanAsync(home, id)).Should().BeEquivalentTo(before with { Title = "Dentist - Juanito", Color = "#C53030" });
+        var changed = before with { Title = "Dentist - Juanito", Color = "#C53030", Description = "Bring the card" };
+        (await PlanAsync(home, id)).Should().BeEquivalentTo(changed);
+        await SucceedsAsync(MoveAsync(home, id, new(Day, "17:00", Day, "18:00", "Dentist", null, null)));
+        (await PlanAsync(home, id)).Should().BeEquivalentTo(changed with { Title = "Dentist" }, "the description was not part of the change");
+        await SucceedsAsync(MoveAsync(home, id, new(Day, "17:00", Day, "18:00", "Dentist - Juanito", "", null)));
+        (await PlanAsync(home, id)).Should().BeEquivalentTo(changed with { Description = null });
         await IsRefusedAsync(RemindAsync(home, id, 1440), HttpStatusCode.Conflict);
         await IsRefusedAsync(MoveAsync(home, id, new(Day, "17:00", Day, "18:00", new string('a', 201), null, null)));
     }

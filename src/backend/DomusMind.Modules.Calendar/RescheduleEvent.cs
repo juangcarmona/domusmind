@@ -86,10 +86,11 @@ internal static class RescheduleEvent
             Domain.Calendar.ValueObjects.EventTime newTime;
             try
             {
-                if (string.IsNullOrWhiteSpace(command.EndDate))
-                    throw new CalendarException(CalendarErrorCode.InvalidInput, "A plan must have an end date. Use the same date as the start for single-day events.");
+                var endDate = string.IsNullOrWhiteSpace(command.EndDate) ? null : command.EndDate;
+                if (endDate is null && command.EndTime is not null)
+                    throw new CalendarException(CalendarErrorCode.InvalidInput, "A plan with an end time must have an end date.");
 
-                newTime = CalendarTime.ParseEventTime(command.Date, command.Time, command.EndDate, command.EndTime);
+                newTime = CalendarTime.ParseEventTime(command.Date, command.Time, endDate, command.EndTime);
             }
             catch (Exception ex) when (ex is FormatException or ArgumentException or InvalidOperationException)
             {
@@ -103,7 +104,8 @@ internal static class RescheduleEvent
                     var title = !string.IsNullOrWhiteSpace(command.Title)
                         ? EventTitle.Create(command.Title)
                         : calendarEvent.Title;
-                    calendarEvent.Edit(title, command.Description);
+                    // Without a description the request keeps the one that the plan has. An empty text removes it.
+                    calendarEvent.Edit(title, command.Description ?? calendarEvent.Description);
                 }
                 calendarEvent.Reschedule(newTime);
                 if (command.Color is not null)
@@ -128,15 +130,15 @@ internal static class RescheduleEvent
             await _dbContext.SaveChangesAsync(cancellationToken);
             calendarEvent.ClearDomainEvents();
 
-            var (date, time, endDate, endTime) = CalendarTime.FormatEventTime(newTime);
+            var (newDate, newClock, newEndDate, newEndClock) = CalendarTime.FormatEventTime(newTime);
 
             return new RescheduleEventResponse(
                 command.CalendarEventId,
                 calendarEvent.Title.Value,
-                date,
-                time,
-                endDate,
-                endTime,
+                newDate,
+                newClock,
+                newEndDate,
+                newEndClock,
                 calendarEvent.Status.ToString(),
                 calendarEvent.Color.Value);
         }

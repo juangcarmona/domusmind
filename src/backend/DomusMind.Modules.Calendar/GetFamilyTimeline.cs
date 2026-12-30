@@ -113,7 +113,8 @@ internal static class GetFamilyTimeline
                         e.Color.Value,
                         e.AreaId?.Value,
                         e.ParticipantIds.Select(p => p.Value).ToList(),
-                        participants);
+                        participants,
+                        e.Description);
                 })
                 .ToList();
 

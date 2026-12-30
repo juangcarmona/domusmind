@@ -13,7 +13,8 @@ public sealed record FamilyTimelineEventItem(
     string Color,
     Guid? AreaId,
     IReadOnlyCollection<Guid> ParticipantMemberIds,
-    IReadOnlyCollection<ParticipantProjection> Participants);
+    IReadOnlyCollection<ParticipantProjection> Participants,
+    string? Description);
 
 public sealed record FamilyTimelineListItem(
     Guid ListId,
