@@ -132,6 +132,7 @@ public sealed class TelegramHerdSpecialistLiveTests
             pending.SpecialistExecutionId = specialistId;
             pending.SpecialistSource = "DomusMind";
             pending.SpecialistModel = "synthetic-model";
+            bodies.Forget(id, "result");
             pending.ResultCiphertext = bodies.Protect(id, "result", JsonSerializer.Serialize(
                 new TelegramProducedAnswer(["Synthetic specialist answer"], "Herd · Shepherd")), pending.BodyExpiresAtUtc);
             await seed.SaveChangesAsync();
