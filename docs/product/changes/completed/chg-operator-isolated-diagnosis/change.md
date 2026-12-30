@@ -2,7 +2,7 @@
 id: CHG-OPERATOR-ISOLATED-DIAGNOSIS
 type: product-change
 title: Let the operator request isolated evidence diagnosis
-status: proposed
+status: applied
 base-revision: '2497f9e573d2933801dfedd55c168acdf0f4dc9b'
 operations:
   add:
@@ -37,7 +37,7 @@ One operator explicitly requests an isolated diagnosis on the selected node, usi
 
 ## Rationale
 
-This materializes the owner-approved phase 4 scope of #660 under #656. The owner authorized the phased design, documentation changes and unattended implementation on the shared branch on 29 December 2026. Phase 3's actual CLI/core experiments selected the first bounded adapter candidate. Product apply, acceptance into main and deployment remain separate outcomes.
+This materializes the owner-approved phase 4 scope of #660 under #656. The owner authorized the phased design, documentation changes and unattended implementation on the shared branch on 29 December 2026. Phase 3's actual CLI/core experiments selected the first bounded adapter candidate. The owner preapproved implementing the phased design, including this evidence-only profile, and authorized all work on the separate integration branch. This records that existing authorization; it introduces no repository-write or machine-action permission. Product apply, acceptance into main and deployment remain separate outcomes.
 
 ## Affected Product Areas
 
