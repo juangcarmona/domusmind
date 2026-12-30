@@ -1,3 +1,4 @@
+import { addDays } from "../../utils/dateUtils";
 import { useTranslation } from "react-i18next";
 import type { WeeklyGridResponse, WeeklyGridCell as GridCell } from "../../types";
 import { WeekHeader } from "./WeekHeader";
@@ -59,11 +60,7 @@ export function WeeklyGrid({
       ? (members[0].cells ?? []).map((c) => c.date.slice(0, 10))
       : sharedCells.length > 0
         ? sharedCells.map((c) => c.date.slice(0, 10))
-        : Array.from({ length: 7 }, (_, i) => {
-            const d = new Date(grid.weekStart);
-            d.setDate(d.getDate() + i);
-            return d.toISOString().slice(0, 10);
-          });
+        : Array.from({ length: 7 }, (_, i) => addDays(grid.weekStart.slice(0, 10), i));
 
   // Compute per-day total item count across shared + all member cells
   const dayCounts: Record<string, number> = {};

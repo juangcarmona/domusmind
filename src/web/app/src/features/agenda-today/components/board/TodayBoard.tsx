@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WeeklyGridResponse } from "../../types";
 import {
@@ -54,23 +54,6 @@ export function TodayBoard({
     setExpandedMemberId((prev) => (prev === memberId ? null : memberId));
   }
 
-  // Swipe gesture: left = next day, right = prev day.
-  const touchStartX = useRef<number | null>(null);
-
-  function handleTouchStart(e: React.TouchEvent) {
-    touchStartX.current = e.touches[0].clientX;
-  }
-
-  function handleTouchEnd(e: React.TouchEvent) {
-    if (touchStartX.current === null) return;
-    const dx = e.changedTouches[0].clientX - touchStartX.current;
-    if (Math.abs(dx) > 50) {
-      if (dx < 0) onNextDay();
-      else onPrevDay();
-    }
-    touchStartX.current = null;
-  }
-
   const dateLabel = new Date(selectedDate + "T00:00:00").toLocaleDateString(
     i18n.language,
     { weekday: "long", day: "numeric", month: "long" },
@@ -107,11 +90,7 @@ export function TodayBoard({
   const sharedDisplayState = splitForDisplay(sharedEntries);
 
   return (
-    <div
-      className="today-board"
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-    >
+    <div className="today-board">
       {/* ---- Header with day navigation ---- */}
       <div className="today-board-header">
         {!isMobile ? (

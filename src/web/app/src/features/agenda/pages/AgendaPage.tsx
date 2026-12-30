@@ -1,5 +1,5 @@
 import { CalendarEntrySharingControl } from "../../../components/agenda/CalendarEntrySharingControl";
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef, type TouchEvent } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
@@ -90,6 +90,7 @@ export function AgendaPage() {
   const [externalEntryLoading, setExternalEntryLoading] = useState(false);
 
   const [showAddModal, setShowAddModal] = useState(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [addModalTime, setAddModalTime] = useState<string | undefined>();
 
   const [monthAnchor, setMonthAnchor] = useState<string>(selectedDate);
@@ -233,6 +234,18 @@ export function AgendaPage() {
     if (view === "day") setSelectedDate(addDays(selectedDate, 1));
     else if (view === "week") setSelectedDate(addDays(selectedDate, 7));
     else setMonthAnchor(addMonths(monthAnchor, 1));
+  }
+
+  // On a touch screen, a horizontal swipe goes to the next or the previous day, week or month.
+  function handleTouchEnd(event: TouchEvent) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+    const { clientX, clientY } = event.changedTouches[0];
+    const [dx, dy] = [clientX - start.x, clientY - start.y];
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0) handleNext();
+    else handlePrev();
   }
 
   function handleToday() {
@@ -481,7 +494,11 @@ export function AgendaPage() {
       />
 
       <div className="agenda-body l-surface-body">
-        <div className="agenda-canvas l-surface-content">
+        <div
+          className="agenda-canvas l-surface-content"
+          onTouchStart={(event) => { touchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }}
+          onTouchEnd={handleTouchEnd}
+        >
           {gridLoading && <div className="loading-wrap">{t("loading")}</div>}
           {gridError && <p className="error-msg">{gridError}</p>}
 

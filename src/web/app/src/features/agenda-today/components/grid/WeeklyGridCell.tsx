@@ -1,3 +1,4 @@
+import { sortEntries } from "../../utils/todayPanelHelpers";
 import type { WeeklyGridCell as WeeklyGridCellType } from "../../types";
 import { normalizeCellItems } from "../../utils/calendarEntry";
 import { CalendarEntryItem } from "../shared/CalendarEntryItem";
@@ -10,7 +11,7 @@ interface WeeklyGridCellProps {
 }
 
 export function WeeklyGridCell({ cell, isToday, onItemClick }: WeeklyGridCellProps) {
-  const entries = normalizeCellItems(cell);
+  const entries = sortEntries(normalizeCellItems(cell));
   const hasItems = entries.length > 0;
 
   const classes = [
