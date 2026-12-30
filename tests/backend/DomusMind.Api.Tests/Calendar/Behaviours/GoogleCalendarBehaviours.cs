@@ -24,26 +24,38 @@ public sealed class GoogleCalendarBehaviours(ComposedApp app)
         await SyncedAsync(home, outlook, "Work");
 
         var baseRoute = Route(home, home.Adult);
-        var authorize = await home.Adult.Client.GetFromJsonAsync<GoogleCalendarAuthorizationResponse>(
-            QueryHelpers.AddQueryString($"{baseRoute}/google/auth-url", "redirectUri", Callback));
-        var state = QueryHelpers.ParseQuery(new Uri(authorize!.AuthorizationUrl).Query)["state"].ToString();
-        Assert.False(string.IsNullOrWhiteSpace(state));
-        var request = new ConnectGoogleCalendarRequest(Guid.NewGuid().ToString("N"), state, Callback, null);
-        var connected = await ReadAsync<ExternalCalendarConnectionDetailResponse>(
-            home.Adult.Client.PostAsJsonAsync($"{baseRoute}/google", request));
-        Assert.Equal("google", connected.Provider);
-        Assert.False(Assert.Single(connected.Feeds).IsSelected);
-        await IsAsync(home.Adult.Client.PostAsJsonAsync($"{baseRoute}/google", request), HttpStatusCode.BadRequest);
+        var connections = new List<ExternalCalendarConnectionDetailResponse>();
+        for (var index = 0; index < 3; index++)
+        {
+            var authorize = await home.Adult.Client.GetFromJsonAsync<GoogleCalendarAuthorizationResponse>(
+                QueryHelpers.AddQueryString($"{baseRoute}/google/auth-url", "redirectUri", Callback));
+            var state = QueryHelpers.ParseQuery(new Uri(authorize!.AuthorizationUrl).Query)["state"].ToString();
+            Assert.False(string.IsNullOrWhiteSpace(state));
+            var request = new ConnectGoogleCalendarRequest(Guid.NewGuid().ToString("N"), state, Callback, null);
+            var connection = await ReadAsync<ExternalCalendarConnectionDetailResponse>(
+                home.Adult.Client.PostAsJsonAsync($"{baseRoute}/google", request));
+            Assert.Equal("google", connection.Provider);
+            Assert.False(Assert.Single(connection.Feeds).IsSelected);
+            await IsAsync(home.Adult.Client.PostAsJsonAsync($"{baseRoute}/google", request), HttpStatusCode.BadRequest);
 
-        await IsAsync(ConfigureAsync(home, connected, 90, "primary"), HttpStatusCode.OK);
-        Assert.Equal("success", (await SyncAsync(home, connected)).Status);
-        var feed = Assert.Single((await OpenAsync(home, connected)).Feeds);
+            await IsAsync(ConfigureAsync(home, connection, 90, "primary"), HttpStatusCode.OK);
+            Assert.Equal("success", (await SyncAsync(home, connection)).Status);
+            connections.Add(await OpenAsync(home, connection));
+        }
+
+        Assert.Equal(3, connections.Select(connection => connection.AccountEmail).Distinct().Count());
+        var connected = connections[0];
+        var feed = Assert.Single(connected.Feeds);
         Assert.False(feed.ShareWithHousehold);
+        var failingRefresh = connections[2];
+        Wire.UnavailableAccounts.TryAdd(failingRefresh.AccountEmail, 0);
+        try { Assert.NotEqual("success", (await SyncAsync(home, failingRefresh)).Status); }
+        finally { Wire.UnavailableAccounts.TryRemove(failingRefresh.AccountEmail, out _); }
 
         var date = Tomorrow.ToString("yyyy-MM-dd");
         var agenda = await home.Adult.Client.GetFromJsonAsync<MemberAgendaResponse>(
             $"/api/families/{home.Id}/members/{home.Adult.MemberId}/agenda?from={date}&to={date}");
-        Assert.Contains(agenda!.Items, item => item.Title == "Google appointment");
+        Assert.Equal(3, agenda!.Items.Count(item => item.Title == "Google appointment"));
         Assert.Contains(agenda.Items, item => item.Title == "Outlook meeting");
 
         Assert.DoesNotContain(await SharedTitlesAsync(home, date), title => title == "Google appointment");
@@ -64,6 +76,7 @@ public sealed class GoogleCalendarBehaviours(ComposedApp app)
 
     internal sealed class Wire : HttpMessageHandler
     {
+        internal static System.Collections.Concurrent.ConcurrentDictionary<string, byte> UnavailableAccounts { get; } = new();
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             object body;
@@ -91,6 +104,8 @@ public sealed class GoogleCalendarBehaviours(ComposedApp app)
                     } };
                     break;
                 case "/calendar/v3/calendars/primary/events":
+                    if (UnavailableAccounts.ContainsKey($"{request.Headers.Authorization?.Parameter}@example.test"))
+                        return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
                     body = new { kind = "calendar#events", timeZone = "UTC", items = new[]
                     {
                         new
