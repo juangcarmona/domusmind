@@ -6,6 +6,9 @@ using DomusMind.Api.Tests.ModelGateway;
 using DomusMind.Api.Tests.Platform;
 using DomusMind.Node.Execution;
 using DomusMind.Node.Protocol;
+using DomusMind.Modules.Operation.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Api.Tests.Operation;
 
@@ -53,7 +56,16 @@ public sealed class RepositoryApplicationLiveSmoke(AgentApiDatabase database) : 
             (await File.ReadAllTextAsync(target.FilePath, ct)).Should().Be("export const value = 1;\n");
             var accepted = await runtime.ConfirmApplicationAsync(application, ct);
             var applied = await runtime.WaitForAppliedAsync(application.Id, ct);
-            Console.WriteLine("Application outcome: " + applied.Status + "; stopped=" + applied.ProcessStopped + "; observed=" + applied.Observation?.Outcome);
+            Console.WriteLine("Application outcome: " + applied.Status + "; stopped=" + applied.ProcessStopped + "; observed=" + applied.Observation?.Outcome + "; execution=" + applied.ExecutionId);
+            if (applied.Status != "Succeeded")
+            {
+                await using var diagnostic = runtime.Core.Services.CreateAsyncScope();
+                var operation = diagnostic.ServiceProvider.GetRequiredService<OperationDbContext>();
+                Console.WriteLine("Application execution metadata: " + JsonSerializer.Serialize(await operation.Executions.AsNoTracking()
+                    .Select(e => new { e.ProfileId, e.State, e.Generation, e.CreatedAt, e.NotAfter, e.LastSequence, e.ProcessStopped }).ToArrayAsync(ct)));
+                Console.WriteLine("Application availability metadata: " + JsonSerializer.Serialize(await operation.Nodes.AsNoTracking()
+                    .Select(n => new { n.ApplicationReady, n.ApplicationSeenAt, n.RepositoryReady }).ToArrayAsync(ct)));
+            }
             applied.Status.Should().Be("Succeeded"); applied.ProcessStopped.Should().BeTrue(); applied.Observation!.Outcome.Should().Be("applied");
             (await File.ReadAllTextAsync(target.FilePath, ct)).Should().Be(application.Scope.After);
             (await File.ReadAllTextAsync(Path.Combine(target.Root, ".git", "HEAD"), ct)).Should().Be(target.BaseRevision + "\n");
@@ -74,7 +86,11 @@ public sealed class RepositoryApplicationLiveSmoke(AgentApiDatabase database) : 
                 File.SetUnixFileMode(metadata, UnixFileMode.UserRead | UnixFileMode.UserWrite);
             }
         }
-        finally { Console.WriteLine("Native application metadata: " + runtime.NativeNodeMetadata); }
+        finally
+        {
+            try { await runtime.KillNodeAsync(); } catch (InvalidOperationException) { }
+            Console.WriteLine("Native application metadata: " + runtime.NativeNodeMetadata);
+        }
     }
     private static string Required(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : throw new InvalidOperationException(name + " is required.");
     private sealed class ApplicationLiveFactAttribute : FactAttribute

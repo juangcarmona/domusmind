@@ -52,7 +52,7 @@ internal static class RequestRepositoryApplication
                 || await applications.CurrentAsync(id, p.RootId, p.MemberId, nodeId, plan.ProfileRevision, plan.SpecificationDigest, ct) is not { } confirmed
                 || confirmed.WorkNotAfter != deadline) return new("Refused", null);
             if (tx is not null) await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({"execution-node:" + nodeId.ToString()}))", ct);
-            var now = clock.GetUtcNow(); var until = now.AddSeconds(RepositoryApplicationProtocol.MaximumRuntimeSeconds);
+            var now = clock.GetUtcNow(); var until = now.AddSeconds(RepositoryApplicationProtocol.DeliverySeconds);
             if (deadline < until) until = deadline;
             var execution = new NodeExecution { Id = Guid.NewGuid(), RootWorkId = p.RootId, RootGeneration = p.Generation, OwnerId = p.MemberId,
                 TargetNodeId = nodeId, ExecutorNodeId = nodeId, ProfileId = RepositoryApplicationProtocol.Profile,
@@ -61,7 +61,7 @@ internal static class RequestRepositoryApplication
             var busy = await db.Executions.AnyAsync(e => e.ExecutorNodeId == nodeId && (e.State == ExecutionState.Queued && e.NotAfter > now
                 || e.State == ExecutionState.Claimed || e.State == ExecutionState.Starting || e.State == ExecutionState.Running
                 || e.State == ExecutionState.Unknown && !e.ProcessStopped), ct);
-            if (await access.EnrollmentAsync(nodeId, ct) is null || busy || until <= now) execution.Refuse(now);
+            if (await access.EnrollmentAsync(nodeId, ct, requireFresh: false) is null || busy || until <= now) execution.Refuse(now);
             db.Executions.Add(execution); await db.SaveChangesAsync(ct); if (tx is not null) await tx.CommitAsync(ct);
             return new(execution.State.ToString(), execution.Id);
         }

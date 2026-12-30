@@ -32,7 +32,8 @@ internal static class ReportApplicationAvailability
                 || b.Target is not null && !RepositoryApplicationRules.Target(b.Target)) throw new OperationException(OperationCodes.ArgumentNotAllowed);
             var node = await GrantCheck.EnabledNodeAsync(db, command.NodeId, ct);
             node.ApplicationReady = b.Ready; node.ApplicationPolicyHash = b.PolicyHash.Length == 64 ? b.PolicyHash : null;
-            node.ApplicationTargetJson = b.Target is null ? null : JsonSerializer.Serialize(b.Target, RepositoryApplicationJson.Default.RepositoryApplicationTarget);
+            // A transport/runtime outage is not a new enrollment. Preserve identity for already confirmed work.
+            if (b.Target is not null) node.ApplicationTargetJson = JsonSerializer.Serialize(b.Target, RepositoryApplicationJson.Default.RepositoryApplicationTarget);
             node.ApplicationSeenAt = clock.GetUtcNow(); node.LastSeenAt = node.ApplicationSeenAt;
             await db.SaveChangesAsync(ct); return Done.Instance;
         }

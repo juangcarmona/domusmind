@@ -9,6 +9,21 @@ namespace DomusMind.Api.Tests.Operation;
 public sealed partial class OperationMigrationPostgreSqlTests
 {
     [Fact]
+    public async Task A_transient_unavailable_report_does_not_revoke_confirmed_permission_but_changed_policy_does()
+    {
+        await using var world = await PreparationWorld.CreateAsync(); await world.EnableApplicationAsync();
+        var preview = await world.ProposeApplicationAsync(Guid.NewGuid());
+        await world.ConfirmApplicationAsync(preview.Id, preview.SpecificationDigest); var p = await world.ClaimAsync();
+        await world.ApplicationUnavailableAsync();
+        (await world.DeriveAsync(p)).Principal.Should().NotBeNull();
+        (await world.RequestApplicationAsync(p)).Status.Should().Be("Queued");
+        (await world.ClaimApplicationNodeAsync()).Should().BeNull("an unavailable node cannot receive an offer");
+        (await world.RequestApplicationAsync(p)).Status.Should().Be("Queued", "temporary unavailability does not consume the confirmed application");
+        await world.ApplicationUnavailableAsync(new string('f', 64));
+        (await world.DeriveAsync(p)).Principal.Should().BeNull();
+    }
+
+    [Fact]
     public async Task One_application_confirmation_queues_one_model_free_root_and_cannot_restart_a_completed_preparation()
     {
         await using var world = await PreparationWorld.CreateAsync(); await world.EnableApplicationAsync();

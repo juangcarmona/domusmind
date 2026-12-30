@@ -65,6 +65,12 @@ public sealed partial class OperationMigrationPostgreSqlTests
             await new ReportApplicationAvailability.Handler(operation, Clock).Handle(new(Profiles.Value!.NodeId,
                 new(1, true, RepositoryApplicationProtocol.Profile, ApplicationPolicy, ApplicationTarget)), default);
         }
+        internal async Task ApplicationUnavailableAsync(string? policy = null)
+        {
+            await using var operation = Operation();
+            await new ReportApplicationAvailability.Handler(operation, Clock).Handle(new(Profiles.Value!.NodeId,
+                new(1, false, RepositoryApplicationProtocol.Profile, policy ?? ApplicationPolicy, null)), default);
+        }
         internal async Task<RepositoryApplicationPreview> ProposeApplicationAsync(Guid id)
         {
             await using var scope = new PreparationScope(this);

@@ -43,9 +43,10 @@ internal static class ClaimRepositoryApplication
             var enrollment = await applications.EnrollmentAsync(command.NodeId, ct);
             var plan = await db.RepositoryApplications.AsNoTracking().SingleAsync(p => p.RootWorkId == e.RootWorkId, ct);
             var scope = ApplicationPreview.View(plan).Scope;
-            if (!e.IsTerminal && (enrollment is null || scope.BeforeSha256 != enrollment.Target.CurrentSha256
-                || !await ExecutionAuthority.IsCurrentAsync(e, authority, leases, diagnoses, ct))) e.Refuse(now);
-            var claimed = e.Claim(now, TimeSpan.FromSeconds(15)); await db.SaveChangesAsync(ct);
+            var current = await ExecutionAuthority.IsCurrentAsync(e, authority, leases, diagnoses, ct);
+            if (!e.IsTerminal && (!current
+                || enrollment is not null && scope.BeforeSha256 != enrollment.Target.CurrentSha256)) e.Refuse(now);
+            var claimed = enrollment is not null && e.Claim(now, TimeSpan.FromSeconds(15)); await db.SaveChangesAsync(ct);
             if (claimed && !await ExecutionAuthority.IsCurrentAsync(e, authority, leases, diagnoses, ct))
             { e.RefuseUndeliveredClaim(clock.GetUtcNow()); await db.SaveChangesAsync(ct); claimed = false; }
             if (tx is not null) await tx.CommitAsync(ct);

@@ -25,8 +25,8 @@ internal sealed class OperatorApplicationAccess(OperationDbContext db, IOptionsM
         if (!await PermittedAsync(nodeId, ct)) return null;
         var node = await db.Nodes.AsNoTracking().SingleAsync(n => n.Id == nodeId, ct);
         var now = clock.GetUtcNow();
-        if (!node.ApplicationReady || !RepositoryWorkspaceRules.Hex(node.ApplicationPolicyHash, 64) || node.ApplicationTargetJson is null
-            || requireFresh && (node.ApplicationSeenAt is not { } seen || seen > now
+        if (!RepositoryWorkspaceRules.Hex(node.ApplicationPolicyHash, 64) || node.ApplicationTargetJson is null
+            || requireFresh && (!node.ApplicationReady || node.ApplicationSeenAt is not { } seen || seen > now
                 || now - seen >= TimeSpan.FromSeconds(NodeExecutionProtocol.ReadinessSeconds))) return null;
         try
         {

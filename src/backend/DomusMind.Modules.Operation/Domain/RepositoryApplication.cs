@@ -47,7 +47,7 @@ internal sealed class RepositoryApplication : IAggregateRoot
         if (ConfirmedAt is not null) return ApplicationConfirmation.AlreadyConfirmed;
         var instant = Instant(now);
         if (instant < CreatedAt || instant >= ExpiresAt) return ApplicationConfirmation.Refused;
-        ConfirmedAt = instant; WorkNotAfter = instant.AddSeconds(30); Revision++;
+        ConfirmedAt = instant; WorkNotAfter = instant.AddSeconds(60); Revision++;
         _events.Add(new RepositoryApplicationConfirmed(Id, RootWorkId, OwnerAccountId, NodeId, ProfileRevision,
             SpecificationDigest, WorkNotAfter.Value, instant.UtcDateTime));
         return ApplicationConfirmation.Confirmed;

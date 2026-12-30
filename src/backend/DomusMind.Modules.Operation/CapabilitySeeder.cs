@@ -38,6 +38,7 @@ internal static class CapabilitySeeder
         new(RepositoryApplicationProtocol.Profile, CapabilityKind.Execution, [],
             $"linux-x64|operation={RepositoryApplicationProtocol.Operation}|engine=none|model=none|network=none"
             + $"|file-bytes={RepositoryApplicationProtocol.MaximumFileBytes}|runtime={RepositoryApplicationProtocol.MaximumRuntimeSeconds}"
+            + $"|delivery={RepositoryApplicationProtocol.DeliverySeconds}|work={RepositoryApplicationProtocol.WorkSeconds}"
             + $"|retained={RepositoryApplicationProtocol.MaximumRetained}|confirmation=exact-artifact|receipt=observed-after-v1|retry=never")
     ];
 

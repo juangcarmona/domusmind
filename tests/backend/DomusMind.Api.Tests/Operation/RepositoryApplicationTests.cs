@@ -17,14 +17,14 @@ public sealed class RepositoryApplicationTests
         application.ClearDomainEvents();
         application.Confirm(application.OwnerAccountId, application.NodeId, application.ProfileRevision, application.SpecificationDigest, Now.AddTicks(7))
             .Should().Be(ApplicationConfirmation.Confirmed);
-        application.WorkNotAfter.Should().Be(Now.AddSeconds(30));
+        application.WorkNotAfter.Should().Be(Now.AddSeconds(60));
         var e = application.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<RepositoryApplicationConfirmed>().Subject;
         e.OccurredAtUtc.Ticks.Should().Be(application.ConfirmedAt!.Value.UtcTicks);
         JsonSerializer.Serialize(e).Should().NotContain("private before and after");
         application.ClearDomainEvents();
         application.Confirm(application.OwnerAccountId, application.NodeId, application.ProfileRevision, application.SpecificationDigest, Now.AddHours(1))
             .Should().Be(ApplicationConfirmation.AlreadyConfirmed);
-        application.WorkNotAfter.Should().Be(Now.AddSeconds(30));
+        application.WorkNotAfter.Should().Be(Now.AddSeconds(60));
         application.DomainEvents.Should().BeEmpty();
     }
 

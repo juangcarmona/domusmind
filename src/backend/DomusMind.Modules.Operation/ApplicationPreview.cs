@@ -16,7 +16,8 @@ internal static class ApplicationPreview
         return new(prepared.Preparation.Id, artifact.ExecutionId, prepared.Preparation.ArtifactSha256!, enrollment.NodeId,
             enrollment.NodeName, profile.Revision, t.TargetId, t.Revision, t.Label, t.RepositoryFullName, t.RepositoryId, t.BaseRevision,
             t.SourcePath, change.BeforeSha256!, change.AfterSha256!, change.Before!, change.After!, RepositoryApplicationProtocol.Operation,
-            enrollment.PolicyHash, t.RuntimeSha256, capabilityHash, RepositoryApplicationProtocol.MaximumRuntimeSeconds, RepositoryApplicationProtocol.MaximumFileBytes);
+            enrollment.PolicyHash, t.RuntimeSha256, capabilityHash, RepositoryApplicationProtocol.DeliverySeconds,
+            RepositoryApplicationProtocol.MaximumRuntimeSeconds, RepositoryApplicationProtocol.MaximumFileBytes);
     }
     internal static string Digest(Guid id, Guid rootId, Guid owner, DateTimeOffset expiresAt, string scopeJson) =>
         OperationHash.Sha256($"repository-application-v1|{id:N}|{rootId:N}|{owner:N}|{expiresAt.UtcTicks - expiresAt.UtcTicks % 10}|{scopeJson}");

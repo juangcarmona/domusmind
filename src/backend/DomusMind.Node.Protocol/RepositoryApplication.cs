@@ -11,6 +11,8 @@ public static class RepositoryApplicationProtocol
     public const int MaximumFileBytes = 16384;
     public const int MaximumRetained = 32;
     public const int MaximumRuntimeSeconds = 10;
+    public const int DeliverySeconds = 30;
+    public const int WorkSeconds = 60;
     public const string StagingDirectoryName = ".domusmind-application";
 }
 

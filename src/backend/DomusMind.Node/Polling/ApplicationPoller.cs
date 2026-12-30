@@ -26,7 +26,11 @@ internal sealed class ApplicationPoller(NodeConfig config, ExecutionCoreClient c
             {
                 NodeLog.ExecutionPollFailed(logger, ex.GetType().Name);
                 using var unavailable = new CancellationTokenSource(TimeSpan.FromSeconds(3));
-                try { await core.AdvertiseApplicationAsync(new(1, false, RepositoryApplicationProtocol.Profile, "", null), unavailable.Token); }
+                try
+                {
+                    var policy = NodeApplicationPolicyLoader.Load(settings.ApplicationPolicyPath, settings.LauncherUserId);
+                    await core.AdvertiseApplicationAsync(new(1, false, RepositoryApplicationProtocol.Profile, policy.Hash, null), unavailable.Token);
+                }
                 catch (Exception e) when (e is IOException or HttpRequestException or OperationCanceledException) { }
             }
             try { await Task.Delay(backoff.Next(++failures), clock, ct); }

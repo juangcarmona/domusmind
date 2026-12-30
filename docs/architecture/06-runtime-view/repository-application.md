@@ -22,6 +22,8 @@ Application has its own reviewed execution capability, disabled installation fla
 
 The host invokes one typed no-argument application function derived from confirmed work. Application work has no model authority; both the node model endpoint and Core's work model route refuse it. The CLI never receives an application function or target authority.
 
+Confirmation bounds the root work to 60 seconds. Its execution has a 30-second delivery/completion window; the local effect remains independently bounded to 10 seconds before commitment. A transient unavailable report preserves the last enrolled identity for already confirmed work, while new previews and confirmations require fresh readiness. The current policy digest and central grant still bind continuation; missing or changed policy is not treated as an outage. Node claim rechecks current readiness and the exact prior file state before delivery. Readiness alone cannot revoke permission or authorize an effect.
+
 ## Node and privileged-helper flow
 
 The existing outbound mTLS node and durable execution state are extended with the third closed profile. Separate versioned application availability/claim/recovery/receipt routes cannot select diagnosis or preparation work. Node-local policy binds the one target GUID and is checked afresh. A persisted node intent precedes the helper request; replay only reconciles. Ordinary readings remain independent.

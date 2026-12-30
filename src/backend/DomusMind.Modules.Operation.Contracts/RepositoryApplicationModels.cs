@@ -10,7 +10,7 @@ public sealed record RepositoryApplicationScope(Guid PreparationId, Guid Prepara
     Guid NodeId, string NodeName, Guid ProfileRevision, Guid TargetId, Guid TargetRevision, string TargetLabel,
     string RepositoryFullName, long RepositoryId, string BaseRevision, string SourcePath, string BeforeSha256, string AfterSha256,
     string Before, string After, string Operation, string PolicySha256, string RuntimeSha256, string CapabilitySha256,
-    int RuntimeSeconds, int MaximumFileBytes);
+    int DeliverySeconds, int RuntimeSeconds, int MaximumFileBytes);
 public sealed record RepositoryApplicationPreview(Guid Id, string SpecificationDigest, DateTimeOffset ExpiresAt,
     RepositoryApplicationScope Scope, bool Confirmed, Guid? RootWorkId);
 public sealed record RepositoryApplicationAccepted(Guid Id, Guid RootWorkId);
