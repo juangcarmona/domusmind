@@ -60,13 +60,42 @@ public sealed class ApplicationLauncherTests
         var (_, binding) = ApplicationInstallationTests.Prepare(ApplicationInstallation.Load(fixture.Config)!);
         var id = Guid.NewGuid();
         ApplicationLauncher.Unresolved(fixture.Config, target).Should().BeFalse();
+        var unstarted = Guid.NewGuid();
+        using (var journal = ExecutionJournal.Open(ApplicationRecords.JournalRoot(fixture.Config), unstarted)) journal.Reserve(new string('a', 64), 1);
+        (await RecoverAsync(fixture.Config, unstarted)).State.Should().Be("Refused");
+        ApplicationLauncher.Unresolved(fixture.Config, target).Should().BeFalse();
         using (var journal = ExecutionJournal.Open(ApplicationRecords.JournalRoot(fixture.Config), id)) journal.Reserve(new string('a', 64), 1);
-        ApplicationLauncher.Unresolved(fixture.Config, target).Should().BeTrue();
         await ApplicationRecords.IntentAsync(fixture.Config, new(1, id, 1, new string('a', 64), binding, target, DateTimeOffset.UtcNow), default);
         await ApplicationRecords.RecoverAsync(fixture.Config, id, default);
         ApplicationLauncher.Unresolved(fixture.Config, target).Should().BeTrue();
         ApplicationLauncher.Unresolved(fixture.Config, target with { Revision = Guid.NewGuid() }).Should().BeFalse();
         using var replay = ExecutionJournal.Open(ApplicationRecords.JournalRoot(fixture.Config), id);
         replay.Reserve(new string('a', 64), 1).Should().BeFalse();
+    }
+
+    [ApplicationFileFact]
+    public async Task Recovery_of_an_execution_that_never_started_refuses_durably_without_blocking_any_target()
+    {
+        using var fixture = new ApplicationInstallationTests.Target();
+        var target = ApplicationInstallation.Load(fixture.Config)!.Target;
+        var id = Guid.NewGuid();
+        var first = await RecoverAsync(fixture.Config, id);
+        first.State.Should().Be("Refused"); first.ProcessStopped.Should().BeTrue(); first.Body.Should().BeNull();
+        ApplicationRecords.Intent(fixture.Config, id).Should().BeNull();
+        ApplicationLauncher.Unresolved(fixture.Config, target).Should().BeFalse();
+        ApplicationLauncher.Unresolved(fixture.Config, target with { Revision = Guid.NewGuid() }).Should().BeFalse();
+        (await RecoverAsync(fixture.Config, id)).Should().Be(first);
+        using var journal = ExecutionJournal.Open(ApplicationRecords.JournalRoot(fixture.Config), id);
+        journal.Reserve(new string('a', 64), 1).Should().BeFalse();
+        ApplicationRecords.RefusedBeforeEffect(journal).Should().BeTrue();
+    }
+
+    private static async Task<LocalExecutionMessage> RecoverAsync(LauncherConfiguration config, Guid id)
+    {
+        using var stream = new MemoryStream();
+        await using var channel = new ExecutionChannel(stream);
+        await ApplicationLauncher.HandleAsync(config, channel, new(1, "recover", id, 1, RepositoryApplicationProtocol.Profile), default);
+        stream.Position = 0;
+        return JsonSerializer.Deserialize((await channel.ReadAsync(default))!, LocalExecutionJson.Default.LocalExecutionMessage)!;
     }
 }
