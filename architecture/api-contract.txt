@@ -772,6 +772,17 @@ PUT /api/families/{familyId}/settings/time-zone body application/json: ConfirmFa
 PUT /api/families/{familyId}/settings/time-zone -> 200:
 GET /api/families/{familyId}/telegram path familyId: string(uuid)
 GET /api/families/{familyId}/telegram -> 200: TelegramIntegrationStatus
+GET /api/families/{familyId}/telegram/assistance path familyId: string(uuid)
+GET /api/families/{familyId}/telegram/assistance -> 200: TelegramAssistance
+GET /api/families/{familyId}/telegram/assistance -> 401:
+GET /api/families/{familyId}/telegram/assistance -> 403:
+PUT /api/families/{familyId}/telegram/assistance path familyId: string(uuid)
+PUT /api/families/{familyId}/telegram/assistance body application/json: SetTelegramAssistanceRequest
+PUT /api/families/{familyId}/telegram/assistance -> 200: TelegramMutationResult
+PUT /api/families/{familyId}/telegram/assistance -> 401:
+PUT /api/families/{familyId}/telegram/assistance -> 403:
+PUT /api/families/{familyId}/telegram/assistance -> 409:
+PUT /api/families/{familyId}/telegram/assistance -> 503:
 PUT /api/families/{familyId}/telegram/audience path familyId: string(uuid)
 PUT /api/families/{familyId}/telegram/audience body application/json: AttestTelegramAudienceRequest
 PUT /api/families/{familyId}/telegram/audience body text/json: AttestTelegramAudienceRequest
@@ -2929,6 +2940,10 @@ SetItemTemporalResponse.reminder?: string(date-time)
 SetItemTemporalResponse.repeat?: string
 SetItemTemporalResponse.updatedAtUtc: string(date-time)
 SetReminderRequest.atItsOwnTime: boolean
+SetTelegramAssistanceRequest.allow: boolean
+SetTelegramAssistanceRequest.disclosureRevision?: string
+SetTelegramAssistanceRequest.pairingGeneration: integer(int64)
+SetTelegramAssistanceRequest.pairingId: string(uuid)
 SetupStatusResponse.isInitialized: boolean
 ShoppingPendingToolItem.list?: string
 ShoppingPendingToolItem.name?: string
@@ -3002,6 +3017,11 @@ SyncMemberExternalCalendarConnectionsResponse.skippedConnectionCount: integer(in
 SyncMemberExternalCalendarConnectionsResponse.status?: string
 TaskDetails.areaId?: string(uuid)
 TaskDetails.description?: string
+TelegramAssistance.allowed: boolean
+TelegramAssistance.disclosureRevision?: string
+TelegramAssistance.models?: TelegramProviderDisclosure[]
+TelegramAssistance.reason?: string
+TelegramAssistance.timeZone?: string
 TelegramBindingModel.id: string(uuid)
 TelegramBindingModel.isOwn: boolean
 TelegramBindingModel.personId: string(uuid)
@@ -3105,16 +3125,12 @@ TelegramReadGrantModel.resourceIds?: string(uuid)[]
 TelegramReadSettings.canManage: boolean
 TelegramReadSettings.disclosures: TelegramReadDisclosures
 TelegramReadSettings.grant: TelegramReadGrantModel
-TelegramResourceOption.capabilities?: string[]
-TelegramResourceOption.id: string(uuid)
-TelegramResourceOption.label?: string
 TelegramSetupInfo.botAdministrator?: boolean
 TelegramSetupInfo.botUsername?: string
 TelegramSetupInfo.problem?: string
 TelegramSetupInfo.receiverConnected: boolean
-TelegramSetupInfo.resources?: TelegramResourceOption[]
-TelegramSetupInfo.resourcesTruncated: boolean
 TelegramSetupInfo.suggestedChatId?: string
+TelegramSetupInfo.suggestedChatTitle?: string
 TelegramSharedAgendaSettings.assistantAllowed: boolean
 TelegramSharedAgendaSettings.atLocal?: string
 TelegramSharedAgendaSettings.consentCurrent: boolean

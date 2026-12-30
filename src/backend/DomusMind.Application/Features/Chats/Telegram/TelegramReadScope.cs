@@ -6,6 +6,9 @@ public sealed record TelegramReadScope(IReadOnlyList<string> Capabilities, bool 
     IReadOnlyList<Guid> ResourceIds, TimeZoneInfo TimeZone)
 {
     public static readonly string[] SupportedCapabilities = ["Agenda", "Tasks", "Lists", "Areas"];
+
+    /// <summary>What a household shares with its verified group, under one consent.</summary>
+    public static readonly string[] HouseholdCapabilities = ["Agenda", "Tasks", "Lists", "Areas", "Assets"];
     public bool Allows(string capability) => Capabilities.Contains(capability, StringComparer.Ordinal);
     public static TelegramReadScope? Parse(TelegramReadGrantRecord grant)
     {
@@ -14,7 +17,7 @@ public sealed record TelegramReadScope(IReadOnlyList<string> Capabilities, bool 
             var capabilities = JsonSerializer.Deserialize<string[]>(grant.CapabilitiesJson) ?? [];
             var resources = JsonSerializer.Deserialize<string[]>(grant.ResourceIdsJson) ?? [];
             var all = resources.Length == 1 && resources[0] == "*";
-            if (capabilities.Length is < 1 or > 4 || capabilities.Distinct().Count() != capabilities.Length
+            if (capabilities.Length is < 1 or > 5 || capabilities.Distinct().Count() != capabilities.Length
                 || capabilities.Any(x => !SupportedCapabilities.Contains(x) && !(x == "Assets" && grant.ExpiresAtUtc is null)) || resources.Length is < 1 or > 100
                 || !TimeZoneInfo.TryFindSystemTimeZoneById(grant.ReadTimeZone, out var zone) || !zone.HasIanaId) return null;
             if (grant.ExpiresAtUtc is null && (grant.DisclosedHerdRevision is not null || !all
