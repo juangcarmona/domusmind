@@ -676,21 +676,19 @@ GET /api/families/{familyId}/members/{memberId}/external-calendar-connections ->
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google path familyId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google path memberId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google body application/json: ConnectGoogleCalendarRequest
-POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google body text/json: ConnectGoogleCalendarRequest
-POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google body application/*+json: ConnectGoogleCalendarRequest
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 201: ExternalCalendarConnectionDetailResponse
-POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 400: ProblemDetails
-POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 401: ProblemDetails
-POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 403: ProblemDetails
-POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 409: ProblemDetails
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 400:
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 401:
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 403:
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 409:
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/google -> 503:
 GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url path familyId: string(uuid)
 GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url path memberId: string(uuid)
 GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url query redirectUri?: string
 GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url -> 200: GoogleCalendarAuthorizationResponse
-GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url -> 400: ProblemDetails
-GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url -> 401: ProblemDetails
-GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url -> 403: ProblemDetails
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url -> 400:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url -> 401:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url -> 403:
 GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/google/auth-url -> 503:
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook path familyId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook path memberId: string(uuid)
