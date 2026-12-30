@@ -36,6 +36,7 @@ public sealed class IsolatedSuricataLiveSmoke(AgentApiDatabase database) : IClas
         try
         {
             await runtime.WaitForExecutorAsync(ct);
+            var unchanged = await IsolatedHostFingerprint.ReadAsync(ct);
             var positiveId = await runtime.SubmitIsolatedAsync("Describe brevemente las tres lecturas originales y sus límites, sin hacer cálculos ni operaciones adicionales.", ct);
             await first.Arrived.Task.WaitAsync(TimeSpan.FromSeconds(25), ct);
             var pending = await runtime.ReadIsolatedAsync(positiveId, ct);
@@ -59,10 +60,19 @@ public sealed class IsolatedSuricataLiveSmoke(AgentApiDatabase database) : IClas
             positive.Status.Should().Be("completed", positive.OutcomeCode);
             positive.Execution!.State.Should().Be("Succeeded");
             positive.Execution.ProcessStopped.Should().BeTrue();
+            positive.Execution.TargetNodeId.Should().Be(runtime.NodeId);
+            positive.Execution.ExecutorNodeId.Should().Be(runtime.NodeId);
+            positive.Execution.EngineVersion.Should().Be(NodeExecutionProtocol.EngineVersion);
             positive.Execution.Interpretation.Should().NotBeNullOrWhiteSpace();
             var facts = JsonSerializer.Deserialize(positive.Execution.EvidenceJson!, NodeExecutionJson.Default.NodeResultArray)!;
             facts.Should().HaveCount(3).And.OnlyContain(f => f.Status == NodeResultStatus.Succeeded
                 && f.Source.StartsWith("node:" + runtime.NodeName + "/", StringComparison.Ordinal) && f.ObservedAt >= runtime.StartedAt);
+            facts.Select(f => f.Source).Should().BeEquivalentTo(new[] { "memory", "load", "uptime" }
+                .Select(capability => "node:" + runtime.NodeName + "/" + capability));
+            facts.Should().OnlyContain(f => f.ObservedAt <= DateTimeOffset.UtcNow && f.Policy.Hash.Length == 64);
+            (await runtime.EvidenceAsync(positiveId, ct)).ReadOnly.Should().BeTrue();
+            (await IsolatedHostFingerprint.ReadAsync(ct)).Should().BeEquivalentTo(unchanged,
+                "the isolated engine has only the evidence/relay mounts and cannot change host configuration or shared source");
             var calls = (await GatewayHost.ModelCallsAsync(database)).Where(r => Equals(r["item_id"], positiveId)).ToArray();
             calls.Length.Should().BeInRange(2, 4);
             calls.Should().OnlyContain(r => Equals(r["status"], "ok") && Equals(r["endpoint_kind"], "Local") && Equals(r["is_stub"], false));
