@@ -59,7 +59,7 @@ responses, so they are not evidence of the composed system:
 | `agent-skills` | Skill draft submission and independently checked proposals |
 | `archived-sections` | Agents, automations, private requests and child chat disclosure |
 | `calendar-sharing` | Calendar sharing label and per-event override |
-| `document-synopsis` | Reading and editing a document description |
+| `document-synopsis` | Reading and editing a document description and seeing which pages lack searchable text |
 | `family-storage-settings` | Family storage visibility, household name and icon |
 | `home-classification` | Home classification review and confirmation in Chats |
 | `home-inventory` | Inventory and quantity for one home |

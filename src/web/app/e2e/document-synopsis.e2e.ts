@@ -49,3 +49,22 @@ test("a stale revision never displays its old description", async ({ page }) => 
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.getByText(original.text)).toHaveCount(0);
 });
+
+
+for (const [device, viewport] of [
+  ["desktop", { width: 1440, height: 900 }],
+  ["phone", { width: 393, height: 852 }],
+] as const) {
+  test(`a reader sees which PDF pages could not be read on a ${device}`, async ({ page }, testInfo) => {
+    await page.setViewportSize(viewport);
+    let read = 0;
+    await page.route("**/api/families/*/documents/*/index", request => request.fulfill({
+      json: ++read === 1 ? { state: "reading", fileRevision: 1 } : { state: "partial", fileRevision: 1, missingPages: [2, 4] },
+    }));
+    await page.goto(`${fixture}?readiness`);
+    await expect(page.getByRole("status")).toHaveText("DomusMind está leyendo esta versión.");
+    await expect(page.getByRole("status")).toHaveText("DomusMind solo pudo leer parte de esta versión. Páginas sin texto extraíble: 2, 4.");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await testInfo.attach(`document-readiness-${device}`, { body: await page.screenshot(), contentType: "image/png" });
+  });
+}

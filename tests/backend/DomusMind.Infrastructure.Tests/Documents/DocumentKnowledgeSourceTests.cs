@@ -1,3 +1,4 @@
+using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Modules.Documents;
 using DomusMind.Modules.Knowledge.Contracts;
@@ -9,7 +10,7 @@ public sealed partial class DocumentContentIndexPilotTests
     [DocumentQuestionPostgreSqlFact]
     public async Task Native_knowledge_only_opens_the_current_admitted_revision_and_preserves_afforded_scope()
     {
-        await using var pilot = await Pilot.CreateAsync();
+        await using var pilot = await Pilot.CreateAsync(MemberRole.Child);
         var ct = CancellationToken.None;
         var pdf = MenuPdf("Menu fixture for the native knowledge index.");
         var document = await pilot.CreatePdf(pdf, ct);
@@ -29,6 +30,7 @@ public sealed partial class DocumentContentIndexPilotTests
         Assert.Equal(document.Title, citation.Value.Title);
         Assert.Equal($"/documents/{document.Id:D}?revision=1", citation.Value.RevisionUrl);
         Assert.Empty(await source.ResolveAsync(new KnowledgeCaller(pilot.Reader), [version], ct));
+        Assert.Empty(await source.ResolveAsync(new KnowledgeCaller(Guid.NewGuid()), [version], ct));
         await using var opened = await source.OpenAsync(version.SourceId, version.Version, ct);
         Assert.NotNull(opened);
         using var buffer = new MemoryStream();
