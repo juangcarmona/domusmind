@@ -70,4 +70,4 @@ Repeating a confirmation returns the recorded result. Confirming after expiry ch
 
 ## Boundaries
 
-Delivery of the receipt has its own outcome (TERM-TELEGRAM-DELIVERY-OUTCOME). A Plan or List Item keeps its own lifecycle afterwards. Unlike an Inbox proposal, an offer cannot wait for another day or be decided by another member.
+Delivery of the receipt has its own outcome (TERM-TELEGRAM-DELIVERY-OUTCOME). A Plan or List Item keeps its own lifecycle afterwards. An offer cannot wait for another day or be decided by another member.

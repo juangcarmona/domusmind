@@ -16,7 +16,7 @@ A read-only result produced and sent to the paired family group for one eligible
 
 ## Distinguish From
 
-It is not a household record mutation, Inbox approval, Calendar reminder definition or task-producing Routine. Approval of a publication scope is not approval of any household action.
+It is not a household record mutation, Calendar reminder definition or task-producing Routine. Approval of a publication scope is not approval of any household action.
 
 ## Usage
 

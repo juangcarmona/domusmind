@@ -2,7 +2,7 @@
 
 <!-- pdac-scope: cited -->
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:a0d33bd4c999af299bd54a2f0e93693ed91c31a95278c5f3dac713b221bab11f" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:712cd316aac1fd24611302e73d6ea6188ac716501d36a7ecad9072f8bfc9d0c4" -->
 
 - [x] Add per-file metadata, migration/backfill, upload/replacement intent and retryable background generation.
 - [x] Add current-policy reads and version-checked manager editing.

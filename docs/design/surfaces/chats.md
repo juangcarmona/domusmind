@@ -48,4 +48,4 @@ Format assistant replies as Markdown with readable headings, emphasis, lists, li
 
 Only participants can find, read or post to a private group. A rejected request does not reveal the title or message content. The page does not show member details for a thread the current member cannot access.
 
-<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
+<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:41ed2d8b4404d6b6fb176112dc2780c6d7fe38aec6db902ffded845ce899a287" -->

@@ -7,7 +7,7 @@
 One closed, private family group can ask the paired bot household questions and receive explicitly enabled read-only publications. This is the behavior defined by CHG-TELEGRAM-FAMILY-GROUP; this specification does not attest implementation or deployment. Web Chats remains a separate persistent conversation surface.
 
 <!-- pdac:cite id="BC-CHATS" digest="sha256:56a79a7a76080762e20f98d9c47790bc67f39b07f176df4bcdadb89f287b0f19" -->
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:a0d33bd4c999af299bd54a2f0e93693ed91c31a95278c5f3dac713b221bab11f" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:712cd316aac1fd24611302e73d6ea6188ac716501d36a7ecad9072f8bfc9d0c4" -->
 <!-- pdac-drift ids="BC-CHATS, CON-PRODUCT-CURRENT-SCOPE, FR-TELEGRAM-CONVERSATIONS, FR-TELEGRAM-HOUSEHOLD-ACTIONS, FR-TELEGRAM-REMINDERS, FR-TELEGRAM-NOTICES" summary="Purpose covers questions and publications in one family group; the model adds household changes, reminders and notices there, and other private Telegram conversations with the bot" -->
 
 ## Requirements
@@ -103,21 +103,6 @@ Answers SHALL use existing authorized Agenda, Tasks, Lists and Areas reads, inte
 - **GIVEN** an integration can read only selected children's agenda
 - **WHEN** it is asked about household Tasks or Lists
 - **THEN** it refuses the broader operation until separately accepted scope and explicitly issued authority permit it
-
-### Requirement: Preserve authenticated Inbox decisions
-
-Telegram requests to change household records SHALL direct the person to authenticated Inbox capture and normal proposal review. Telegram message bodies SHALL NOT be copied automatically, proposals SHALL NOT be staged automatically, and neither a group acknowledgement nor a job grant SHALL approve or execute household changes. Existing web Chat proposal behavior remains unchanged.
-
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
-<!-- pdac:cite id="SB-TELEGRAM-ACTION-TO-INBOX" digest="sha256:0e597f4ff74f248446f30da58e00fedb23b5ee573c6b1ccf6e367b2464a148b8" -->
-<!-- pdac:cite id="BR-INBOX-REVIEW-AND-EXECUTION" digest="sha256:b0f9a8b3e92e4a4e3f60a358ddd8263bae3221eb878f29abbd027349d249c6ca" -->
-<!-- pdac-drift ids="FR-TELEGRAM-HOUSEHOLD-ACTIONS, BR-FAMILY-ACTION-CONFIRMATION, FR-TELEGRAM-REPLY, SB-TELEGRAM-ACTION-TO-INBOX" summary="Spec sends every change to Inbox, although the running bot already confirms shopping changes and a member's own Plans in the group; in the model the member finishes it in the same conversation, at once with Undo or with one confirmation (#459, #460, #461)" -->
-
-#### Scenario: A request to create a Plan creates no record
-
-- **WHEN** an eligible person mentions the bot and asks to add a Plan
-- **THEN** the answer directs them to authenticated Inbox capture
-- **AND** no Plan, proposal or copied Telegram body is created automatically
 
 ### Requirement: Enable each scoped publication explicitly
 

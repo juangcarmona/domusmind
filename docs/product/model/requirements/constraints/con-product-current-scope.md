@@ -39,7 +39,7 @@ This list sets boundaries and grants no behaviour. Household documents, agent me
 
 Agenda keeps its household and member scopes and its Day, Week and Month views.
 
-Inbox is not part of the product, and its stored records are not shown or used. Chats is not messaging between people and not a place for personal notes.
+Chats is not messaging between people and not a place for personal notes.
 
 Outside the current product:
 

@@ -26,7 +26,7 @@ The [complete Structured Behaviour assessment](engineering-e2e-assessment.md) re
 | Navigate from Agenda to Lists with the shared shell retained | [Moving from the Agenda to Lists keeps the shell](product/model/behaviours/sb-web-navigate-agenda-to-lists.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Create and update a household Plan on a phone and verify its Agenda projection | [What matters today?](product/model/journeys/jrn-product-what-matters-today.md); [See the household Agenda](product/model/use-cases/uc-agenda-view-household-agenda.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Assign a recipe to a meal slot, request the shared shopping list, and verify its ingredients and Agenda projection | [Plan the week](product/model/journeys/jrn-meals-plan-the-week.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
-| Retire the Inbox entry point, refuse legacy Inbox reads and writes, and save a dated Agenda note that persists after a reload | [Conversation access](product/model/business-rules/br-chat-member-access.md); [Calendar](product/model/domain/bounded-contexts/bc-calendar.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
+| Send an address that no longer exists to the Agenda, and save a dated Agenda note that persists after a reload | [Conversation access](product/model/business-rules/br-chat-member-access.md); [Calendar](product/model/domain/bounded-contexts/bc-calendar.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Reopen a private agent conversation and see the original request after reload | [Conversation access](product/model/business-rules/br-chat-member-access.md); [Ask an agent](product/model/use-cases/uc-chat-ask-assistant.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Capture a reusable list item, check and uncheck it, and observe a live item update across two browser sessions | [Reuse a list](product/model/journeys/jrn-lists-reuse-a-list.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 
@@ -53,7 +53,7 @@ OIDC provider, are in `tests/backend/DomusMind.Api.Tests/Family/Behaviours`.
 
 The browser scenario completes onboarding and desktop navigation, exercises
 Plan creation and editing at 390px phone width, then covers dated Agenda
-notes, the retired Inbox entry point, private agent conversation history, meal planning and shared list reuse. It
+notes, private agent conversation history, meal planning and shared list reuse. It
 checks that the document does not overflow horizontally at phone width.
 
 The other specs in the job run against the web app with controlled API
