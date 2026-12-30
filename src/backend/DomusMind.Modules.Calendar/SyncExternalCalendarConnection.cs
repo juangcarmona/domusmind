@@ -111,6 +111,12 @@ internal static class SyncExternalCalendarConnection
             {
                 return await ExecuteSyncAsync(connection, leaseId.Value, command, cancellationToken);
             }
+            catch (CalendarException ex) when (ex.Code == CalendarErrorCode.ConnectionAuthExpired)
+            {
+                // The connection already says that the person has to connect the account again.
+                syncException = ex;
+                throw;
+            }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 syncException = ex;
@@ -166,6 +172,7 @@ internal static class SyncExternalCalendarConnection
             _ = leaseId;
             var now = DateTime.UtcNow;
             connection.MarkSyncing(now);
+            await _dbContext.SaveChangesAsync(cancellationToken);
 
             var accessToken = await _authService.GetAccessTokenAsync(connection.Id.Value, cancellationToken);
             if (accessToken is null)
@@ -291,7 +298,9 @@ internal static class SyncExternalCalendarConnection
                     ((e.EndsAtUtc == null || e.EndsAtUtc <= e.StartsAtUtc)
                         ? e.StartsAtUtc >= windowStart : e.EndsAtUtc > windowStart),
                     cancellationToken);
-            bool useInitialSync = feed.LastDeltaToken is null || needsPrivacyRecovery;
+            // The provider reports changes only inside the dates of the last full load, so a window that falls behind is loaded again.
+            var windowFellBehind = feed.WindowEndUtc is not { } loadedUntil || windowEnd - loadedUntil > TimeSpan.FromDays(1);
+            bool useInitialSync = feed.LastDeltaToken is null || needsPrivacyRecovery || windowFellBehind;
             string syncMode = needsPrivacyRecovery ? "privacy-recovery" : useInitialSync ? "initial" : "delta";
 
             _logger.LogInformation(
@@ -338,9 +347,10 @@ internal static class SyncExternalCalendarConnection
                     entry.UpdatedAtUtc = now;
                     deleted++;
                 }
+
+                feed.RecordSyncWindow(windowStart, windowEnd, now);
             }
 
-            feed.RecordSyncWindow(windowStart, windowEnd, now);
             feed.RecordDeltaToken(result.Cursor, now);
 
             feed.RecordSuccessfulSync(now);

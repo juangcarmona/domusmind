@@ -84,7 +84,7 @@ internal static class GetMemberAgenda
 
             var items = new List<MemberAgendaItem>();
 
-            // Native events where member is a participant.
+            // The Plans of the person, and the ones for nobody in particular (BR-AGENDA-MEMBER-SCOPE-PLANS).
             // ParticipantIds is stored as JSON, so we load all family events and filter in memory.
             var familyEvents = await _dbContext
                 .Set<CalendarEvent>()
@@ -93,7 +93,7 @@ internal static class GetMemberAgenda
                             e.Status != EventStatus.Cancelled)
                 .ToListAsync(cancellationToken);
 
-            var events = familyEvents.Where(e => e.ParticipantIds.Contains(memberId)).ToList();
+            var events = familyEvents.Where(e => e.ParticipantIds.Count == 0 || e.ParticipantIds.Contains(memberId)).ToList();
 
             foreach (var evt in events)
             {
@@ -125,23 +125,15 @@ internal static class GetMemberAgenda
             }
 
             // External calendar entries
-            var activeConnectionIds = await _dbContext
+            var feedsByConnection = await _dbContext
                 .Set<ExternalCalendarConnection>()
                 .AsNoTracking()
+                .Include(c => c.Feeds)
                 .Where(c => c.MemberId == memberId && c.Status != ExternalCalendarConnectionStatus.Disconnected)
-                .Select(c => c.Id.Value)
                 .ToListAsync(cancellationToken);
 
-            if (activeConnectionIds.Count > 0)
+            if (feedsByConnection.Count > 0)
             {
-                // Load feeds for these connections
-                var feedsByConnection = await _dbContext
-                    .Set<ExternalCalendarConnection>()
-                    .AsNoTracking()
-                    .Include(c => c.Feeds)
-                    .Where(c => activeConnectionIds.Contains(c.Id.Value))
-                    .ToListAsync(cancellationToken);
-
                 var selectedFeedIds = feedsByConnection
                     .SelectMany(c => c.Feeds.Where(f => f.IsSelected).Select(f => f.Id))
                     .ToHashSet();

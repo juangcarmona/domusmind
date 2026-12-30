@@ -74,7 +74,7 @@ export function AgendaPage() {
   const modeParam = searchParams.get("mode");
   const view: AgendaView = VALID_MODES.includes(modeParam as AgendaView)
     ? (modeParam as AgendaView)
-    : isHousehold ? "day" : "week";
+    : "day";
 
   // A Plan shows the list that is linked to it.
   useEffect(() => {
@@ -212,9 +212,8 @@ export function AgendaPage() {
   }
 
   function handleScopeChange(newScope: "household" | string) {
-    const targetView = newScope !== "household" ? "week" : view;
     const params = new URLSearchParams();
-    if (targetView !== "day") params.set("mode", targetView);
+    if (view !== "day") params.set("mode", view);
     params.set("date", selectedDate);
     const qs = params.toString() ? `?${params.toString()}` : "";
     if (newScope === "household") {

@@ -46,7 +46,7 @@ internal sealed class ExternalCalendarRefreshWorker : BackgroundService
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                _logger.LogError("ExternalCalendarRefreshWorker encountered an error in the main loop.");
+                _logger.LogError(ex, "ExternalCalendarRefreshWorker encountered an error in the main loop.");
             }
 
             await Task.Delay(TimeSpan.FromSeconds(_options.WorkerCycleSeconds), stoppingToken);
@@ -55,7 +55,7 @@ internal sealed class ExternalCalendarRefreshWorker : BackgroundService
         _logger.LogInformation("ExternalCalendarRefreshWorker stopped");
     }
 
-    private async Task ProcessDueConnectionsAsync(CancellationToken cancellationToken)
+    internal async Task ProcessDueConnectionsAsync(CancellationToken cancellationToken)
     {
         using var scope = _scopeFactory.CreateScope();
         var dbContext = scope.ServiceProvider
@@ -82,7 +82,7 @@ internal sealed class ExternalCalendarRefreshWorker : BackgroundService
             // within a batch and avoid thundering-herd when multiple connections are due.
             // JitterMaxSeconds governs the full connection-schedule jitter; this is
             // intentionally capped at 5 s to keep batch processing responsive.
-            var batchJitterMs = _rng.Next(0, 5_001);
+            var batchJitterMs = _rng.Next(0, Math.Min(5, _options.JitterMaxSeconds) * 1000 + 1);
             if (batchJitterMs > 0)
                 await Task.Delay(batchJitterMs, cancellationToken);
 
@@ -120,7 +120,7 @@ internal sealed class ExternalCalendarRefreshWorker : BackgroundService
                         (c.SyncLeaseId == null || c.SyncLeaseExpiresAtUtc <= now))
             .OrderBy(c => c.NextScheduledSyncUtc.HasValue)
             .ThenBy(c => c.NextScheduledSyncUtc)
-            .ThenBy(c => c.Id.Value)
+            .ThenBy(c => c.Id)
             .Take(batchSize);
     }
 }

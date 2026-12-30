@@ -113,14 +113,12 @@ export function PlanCrudForm({
     setSubmitting(true);
     setError(null);
 
-    // Domain invariant: every plan must span a range (DayRange or Range).
-    if (!endDate) {
-      setError(tPlans("form.endDateRequired"));
-      setSubmitting(false);
-      return;
-    }
+    // The end is optional: a start time without an end time on the same day is a Plan with no end.
+    const hasNoEnd = !!startTime && !endTime && endDate === startDate;
+    const planEndTime = startTime ? endTime || undefined : undefined;
+    const planEndDate = hasNoEnd ? undefined : endDate || (planEndTime ? startDate : undefined);
 
-    if (endDate && startTime && !endTime) {
+    if (planEndDate && startTime && !endTime) {
       setError(tPlans("form.endTimeRequired"));
       setSubmitting(false);
       return;
@@ -137,8 +135,8 @@ export function PlanCrudForm({
           title: title.trim(),
           date: startDate,
           time: startTime || undefined,
-          endDate: endDate,
-          endTime: endTime || undefined,
+          endDate: planEndDate,
+          endTime: planEndTime,
           description: description.trim() || undefined,
           color,
           areaId: selectedAreaId || null,
@@ -163,10 +161,10 @@ export function PlanCrudForm({
       await domusmindApi.rescheduleEvent(eventId, {
         date: startDate,
         time: startTime || undefined,
-        endDate: endDate,
-        endTime: endTime || undefined,
+        endDate: planEndDate,
+        endTime: planEndTime,
         title: title.trim(),
-        description: description.trim() || null,
+        description: description.trim(),
         color,
       });
 
@@ -184,6 +182,20 @@ export function PlanCrudForm({
 
       setSubmitting(false);
       await Promise.resolve(onSuccess());
+    } catch (err) {
+      setError((err as { message?: string }).message ?? tCommon("failed"));
+      setSubmitting(false);
+    }
+  }
+
+  /** Takes the Plan out of active planning for good; it stays in history. */
+  async function cancelPlan(id: string) {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await calendarApi.cancelEvent(id);
+      await Promise.resolve(onSuccess());
+      onCancel();
     } catch (err) {
       setError((err as { message?: string }).message ?? tCommon("failed"));
       setSubmitting(false);
@@ -235,7 +247,6 @@ export function PlanCrudForm({
       className="form-control"
       value={endDate}
       onChange={setEndDate}
-      required
     />
     <input
       id="plan-form-end-time"
@@ -304,7 +315,8 @@ export function PlanCrudForm({
             )}
           </>
         )}
-        {areas.length > 0 ? (
+        {/* The area is chosen when the Plan is created; it cannot be changed afterwards. */}
+        {mode === "create" && areas.length > 0 ? (
           <div className="inline-form">
             <div className="form-group" style={{ flex: 1 }}>
               <label htmlFor="plan-form-area">{tAreas("areaLabel")}</label>
@@ -359,10 +371,23 @@ export function PlanCrudForm({
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
-        {error && <p className="error-msg">{error}</p>}
         {mode === "edit" && eventId && (
           <EventChecklistSection eventId={eventId} familyId={familyId} />
         )}
+
+        {mode === "edit" && eventId && (
+          <div className="task-form-close">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              disabled={submitting}
+              onClick={() => { if (window.confirm(tPlans("confirmCancel"))) void cancelPlan(eventId); }}
+            >
+              {tPlans("cancelEvent")}
+            </button>
+          </div>
+        )}
+        {error && <p className="error-msg">{error}</p>}
         <div className="modal-footer">
           <button type="button" className="btn btn-ghost" onClick={onCancel}>
             {tCommon("cancel")}

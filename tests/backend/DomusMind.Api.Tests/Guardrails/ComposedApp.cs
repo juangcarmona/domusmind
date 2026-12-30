@@ -1,7 +1,10 @@
 using DomusMind.Api.Auth;
+using DomusMind.Api.Tests.Calendar.Behaviours;
 using DomusMind.Api.Tests.Languages;
+using DomusMind.Modules.Calendar.Integrations;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -48,6 +51,10 @@ public sealed class ComposedApp : IAsyncLifetime
             builder.UseSetting("BootstrapAdmin:DisplayName", "Synthetic Administrator");
             builder.UseSetting("Jwt:SigningKey", "dev-only-signing-key-for-the-end-to-end-test-0001");
             builder.ConfigureServices(services => Registrations = [.. services]);
+            builder.UseSetting("ExternalCalendarRefresh:JitterMaxSeconds", "0");
+            // No test calls Microsoft: each one controls its own simulated account.
+            builder.ConfigureTestServices(services => services.AddScoped<IExternalCalendarAuthService, SimulatedOutlook>()
+                .AddScoped<IExternalCalendarProviderClient, SimulatedOutlook>());
         });
         _ = Services;
     }

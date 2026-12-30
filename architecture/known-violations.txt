@@ -9,18 +9,12 @@ anonymous-refusal | POST /api/access/accept | #574 | the test host does not regi
 
 access-refusal | DELETE /api/events/{id:guid}/participants/{memberId:guid}: a child, on a parent's Plan | #460 | the role of the caller is not checked
 access-refusal | DELETE /api/events/{id:guid}/reminders/{minutesBefore:int}: a child, on a parent's Plan | #460 | the role of the caller is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: a child | #563 | the query fails on PostgreSQL before the owner could be checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: an adult who is no manager, on a child's account | #563 | the query fails on PostgreSQL before the owner could be checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: another adult | #563 | the query fails on PostgreSQL before the owner could be checked
 access-refusal | POST /api/events/{id:guid}/cancel: a child, on a parent's Plan | #460 | the role of the caller is not checked
 access-refusal | POST /api/events/{id:guid}/participants: a child, on a parent's Plan | #460 | the role of the caller is not checked
-access-refusal | POST /api/events/{id:guid}/participants: a participant from another household | #567 | the household of a participant is not checked
 access-refusal | POST /api/events/{id:guid}/reminders: a child, on a parent's Plan | #460 | the role of the caller is not checked
 access-refusal | POST /api/events/{id:guid}/reschedule: a child, on a parent's Plan | #460 | the role of the caller is not checked
 access-refusal | POST /api/events: a child, for a parent | #459 | the role of the caller is not checked
-access-refusal | POST /api/events: a participant from another household | #567 | the household of a participant is not checked
 
-access-admission | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: the owner | #563 | the query for imported entries cannot run on PostgreSQL
 
 household-boundary-unproven | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | POST /api/families/{familyId:guid}/documents/pdf | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven

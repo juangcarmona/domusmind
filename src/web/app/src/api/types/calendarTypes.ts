@@ -68,6 +68,7 @@ export interface FamilyTimelineEventItem {
   status: string;
   color: string;
   areaId: string | null;
+  description?: string | null;
   participantMemberIds: string[];
   participants: ParticipantProjection[];
   date?: string;
@@ -94,7 +95,8 @@ export interface RescheduleEventRequest {
   endDate?: string;
   endTime?: string;
   title?: string;
-  description?: string | null;
+  /** Left out, the Plan keeps its description. An empty text removes it. */
+  description?: string;
   color?: string;
 }
 
