@@ -97,11 +97,15 @@ each engine's setup and execution after the tools were installed.
 | Stryker.NET | 4 min 48 s | 71 | 54 | 71 | 36.22% |
 | StrykerJS | 44 s | 91 | 102 | 313 | 17.98% |
 
-The backend unit runs did not catch removal of the archived-list check in
-`SharedList.AddItem`. The API behaviour tests are outside the pilot's scope.
+Removing the archived-list check in `SharedList.AddItem` survived the
+selected unit tests. The API behaviour test `An_archived_list_refuses_a_new_item`
+passed on the baseline and with that single change. The handler also checks
+that the list is active before it calls the aggregate, so this survivor
+identifies a gap in independently testing the aggregate safeguard. The API
+behaviour tests are outside the pilot's .NET score.
+
 The web runs did not catch refreshing the detail of a list that is no longer
-being viewed. Both findings identify specific assertions to check in
-subsequent runs.
+being viewed. The pilot makes that missing assertion concrete.
 
 Use these commands in a disposable worktree with the pinned tools.
 
