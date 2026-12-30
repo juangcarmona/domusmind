@@ -85,6 +85,7 @@ export function AgendaPage() {
   const privateMemberId = householdMember?.isCurrentUser ? householdMember.memberId : undefined;
   const [loadedGrid, setGrid] = useState<{ data: WeeklyGridResponse; scope?: string } | null>(null);
   const grid = loadedGrid && loadedGrid.scope === privateMemberId ? loadedGrid.data : null;
+  const gridRequest = useRef(0);
   const [gridLoading, setGridLoading] = useState(false);
   const [gridError, setGridError] = useState<string | null>(null);
 
@@ -125,6 +126,7 @@ export function AgendaPage() {
   const fetchGrid = useCallback(
     async (weekStart: string) => {
       if (!familyId) return;
+      const requestId = ++gridRequest.current;
       setGridLoading(true);
       setGridError(null);
       try {
@@ -166,12 +168,13 @@ export function AgendaPage() {
           ...cell,
           meals: mealsByDate.get(cell.date.slice(0, 10)) ?? [],
         }));
-        setGrid({ data, scope: privateMemberId });
+        if (requestId === gridRequest.current) setGrid({ data, scope: privateMemberId });
       } catch (err) {
+        if (requestId !== gridRequest.current) return;
         const apiErr = err as Partial<ApiError>;
         setGridError(apiErr.message ?? t("error"));
       } finally {
-        setGridLoading(false);
+        if (requestId === gridRequest.current) setGridLoading(false);
       }
     },
     [familyId, privateMemberId, mealPlanWeekStarts, t, tMeals],
