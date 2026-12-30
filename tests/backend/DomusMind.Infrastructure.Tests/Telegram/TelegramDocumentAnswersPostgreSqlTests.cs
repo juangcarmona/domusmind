@@ -212,51 +212,49 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     public async Task Revoking_an_unquoted_source_during_composition_suppresses_the_whole_reply()
     {
         if (!OperatingSystem.IsLinux()) return;
-        TelegramDatabaseFixture f = null!;
+        var index = new GroupAnswerIndex();
+        var model = new TelegramFixtureConversation();
+        await using var import = await CreateAnswerHarness(index, new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
+        var f = import.Fixture;
         Guid withheld = default;
-        var herd = new GroupAnswerHerd(async input =>
+        await EnableDocumentToolAsync(import, model, async () =>
         {
-            Assert.Equal(2, input.Evidence.Count);
+            Assert.Equal(2, index.LastScope.Count);
             await f.Send(new RevokeDocumentTelegramSearch.Command(f.FamilyId, f.ManagerId, withheld));
-            return ExtractiveAnswer(input.Evidence[0].Id, "Lunes: lentejas");
         });
-        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
-        f = import.Fixture;
-        await SetCurrentDocumentAnswerConsent(f, true);
-        await ImportIndexedDocument(import, 210, "Menu de referencia", shared: true);
-        withheld = await ImportIndexedDocument(import, 211, "Otra referencia", shared: true);
+        await ImportIndexedDocument(import, 210, "Reference menu", shared: true);
+        withheld = await ImportIndexedDocument(import, 211, "Second reference", shared: true);
         var before = f.Messages.Sent.Count;
 
-        var id = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 212);
-        Assert.False(await import.Answers.Produce(id));
+        var id = await import.Answers.Mention("@fixture_bot Synthetic request", 212);
+        Assert.True(await import.Answers.Produce(id));
         await import.Answers.Deliver(id);
         Assert.Equal(before, f.Messages.Sent.Count);
-        Assert.Single(herd.Inputs);
+        Assert.Equal(1, model.Calls);
     }
 
     [TelegramPostgreSqlFact]
     public async Task Deleting_a_document_during_composition_suppresses_the_reply_even_if_its_index_remains()
     {
         if (!OperatingSystem.IsLinux()) return;
-        TelegramDatabaseFixture f = null!;
+        var model = new TelegramFixtureConversation();
+        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(),
+            new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
+        var f = import.Fixture;
         DocumentId deleted = default;
-        var herd = new GroupAnswerHerd(async input =>
+        await EnableDocumentToolAsync(import, model, async () =>
         {
             await using var db = f.Open();
             Assert.Equal(1, await db.Docs().Set<HouseholdDocument>().Where(document => document.Id == deleted).ExecuteDeleteAsync());
-            return ExtractiveAnswer(Assert.Single(input.Evidence).Id, "Lunes: lentejas");
         });
-        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
-        f = import.Fixture;
-        await SetCurrentDocumentAnswerConsent(f, true);
-        deleted = new(await ImportIndexedDocument(import, 216, "Menu que se retira", shared: true));
+        deleted = new(await ImportIndexedDocument(import, 216, "Reference to remove", shared: true));
         var before = f.Messages.Sent.Count;
 
-        var id = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 217);
-        Assert.False(await import.Answers.Produce(id));
+        var id = await import.Answers.Mention("@fixture_bot Synthetic request", 217);
+        Assert.True(await import.Answers.Produce(id));
         await import.Answers.Deliver(id);
         Assert.Equal(before, f.Messages.Sent.Count);
-        Assert.Single(herd.Inputs);
+        Assert.Equal(1, model.Calls);
     }
 
     [TelegramPostgreSqlFact]
@@ -320,7 +318,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         });
     }
 
-    private static async Task EnableDocumentToolAsync(ImportHarness import, TelegramFixtureConversation model)
+    private static async Task EnableDocumentToolAsync(ImportHarness import, TelegramFixtureConversation model, Func<Task>? afterRead = null)
     {
         var f = import.Fixture;
         await SetCurrentDocumentAnswerConsent(f, true);
@@ -336,6 +334,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             Assert.NotNull(result);
             Assert.NotNull(result.Evidence);
             using var output = JsonDocument.Parse(result.Output);
+            if (afterRead is not null) await afterRead();
             return new(string.Join("\n", output.RootElement.GetProperty("parts").EnumerateArray().Select(part => part.GetString())),
                 [], [result.Evidence]);
         };
