@@ -66,10 +66,10 @@ public static class KnowledgeModule
         services.AddScoped<HomeReferenceFacts>();
         services.AddScoped<IRememberedHomeReadTarget>(sp => sp.GetRequiredService<HomeReferenceFacts>());
         services.AddSingleton<IPrivateRequestContextFilter, HomeReferenceStatements>();
-        services.AddScoped<IQueryHandler<ManageHomeReferences.Recall, HomeReferenceToolResponse>, ManageHomeReferences.Handler>();
-        services.AddScoped<ICommandHandler<ManageHomeReferences.Remember, HomeReferenceToolResponse>, ManageHomeReferences.Handler>();
-        services.AddScoped<IQueryHandler<ManageHomeReferences.List, IReadOnlyList<RememberedHomeReferenceView>?>, ManageHomeReferences.Handler>();
-        services.AddScoped<ICommandHandler<ManageHomeReferences.Remove, bool>, ManageHomeReferences.Handler>();
+        services.AddScoped<IQueryHandler<RecallHomeReference.Query, HomeReferenceToolResponse>, RecallHomeReference.Handler>();
+        services.AddScoped<ICommandHandler<RememberHomeReference.Command, HomeReferenceToolResponse>, RememberHomeReference.Handler>();
+        services.AddScoped<IQueryHandler<ListHomeReferences.Query, IReadOnlyList<RememberedHomeReferenceView>?>, ListHomeReferences.Handler>();
+        services.AddScoped<ICommandHandler<ForgetHomeReference.Command, bool>, ForgetHomeReference.Handler>();
         return services;
     }
 
@@ -108,7 +108,10 @@ public static class KnowledgeModule
     public static IEndpointRouteBuilder MapKnowledgeEndpoints(this IEndpointRouteBuilder routes)
     {
         SearchKnowledge.MapEndpoint(routes);
-        ManageHomeReferences.MapEndpoints(routes);
+        RecallHomeReference.MapEndpoint(routes);
+        RememberHomeReference.MapEndpoint(routes);
+        ListHomeReferences.MapEndpoint(routes);
+        ForgetHomeReference.MapEndpoint(routes);
         RecordMemory.MapEndpoint(routes);
         ListMemory.MapEndpoint(routes);
         ReadMemory.MapEndpoint(routes);
