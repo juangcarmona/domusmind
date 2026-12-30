@@ -9,7 +9,7 @@ namespace DomusMind.Node.Executor;
 /// <summary>Administrator-owned installation mapping. None of these paths exists in the node's request protocol.</summary>
 internal sealed record LauncherConfiguration(int Version, bool Enabled, uint NodeUserId, string SocketPath, string StateDirectory,
     string EngineBinary, string WorkerBinary, string WorkerSha256, string CapacityReport, string StorageGuard,
-    RepositoryLauncherConfiguration? Repository = null)
+    RepositoryLauncherConfiguration? Repository = null, ApplicationLauncherConfiguration? Application = null)
 {
     [SupportedOSPlatform("linux")]
     internal static LauncherConfiguration? Load(string path)
@@ -22,6 +22,7 @@ internal sealed record LauncherConfiguration(int Version, bool Enabled, uint Nod
             return value is not null && value.Version == 1 && value.NodeUserId is not (0 or 10000)
                 && new[] { value.SocketPath, value.StateDirectory, value.EngineBinary, value.WorkerBinary, value.CapacityReport, value.StorageGuard }.All(SafePath)
                 && PathsFitUnixSockets(value) && (value.Repository is null || value.Repository.Valid())
+                && (value.Application is null || value.Application.Valid())
                 && value.WorkerSha256 is { Length: 64 } && value.WorkerSha256.All(char.IsAsciiHexDigit) ? value : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
