@@ -32,7 +32,7 @@ None.
 ## Main Flow
 
 1. The person gives the household a name.
-2. DomusMind creates the household with a stable identity and no pets or relationships yet, and makes the person who created it its first manager (decided: Q-0022).
+2. DomusMind creates the household with a stable identity and no pets yet, and makes the person who created it its first manager (decided: Q-0022).
 
 ## Alternative Flows
 
@@ -41,6 +41,7 @@ None known.
 ## Failure Conditions
 
 - The name is empty: the household is not created and a validation error is shown (observed: scenario "Household creation fails with an empty name").
+- The household is already set up: the setup is refused.
 
 ## Postconditions
 

@@ -16,8 +16,8 @@ verification:
   - scenario-ref: SB-FAMILY-MANAGER-DISABLES-ACCESS
   - scenario-ref: SB-FAMILY-MANAGER-ENABLES-ACCESS
   - scenario-ref: SB-FAMILY-PET-ACCESS-REJECTED
-  - scenario: A manager tries to disable their own access and the product rejects it
-  - scenario: An invited person with a mismatched or unverified provider email cannot accept
+  - scenario-ref: SB-FAMILY-MANAGER-KEEPS-OWN-ACCESS
+  - scenario-ref: SB-FAMILY-INVITATION-OTHER-EMAIL-REJECTED
   - scenario-ref: SB-FAMILY-ACCEPT-ACCESS-INVITATION
   - scenario-ref: SB-FAMILY-REVOKE-ACCESS-INVITATION
   - scenario-ref: SB-FAMILY-REPLACE-ACCESS-INVITATION

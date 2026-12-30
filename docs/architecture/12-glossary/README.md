@@ -48,7 +48,7 @@ The Calendar aggregate `CalendarEvent` is the implementation of the household pl
 
 The `Family` aggregate and the family identifier that scopes every module's data implement the household boundary.
 
-<!-- pdac:cite id="TERM-HOUSEHOLD" digest="sha256:87493c2e4c72087ed204e99a656f157b648b7f2b5ad636e825bb6edd90716f76" -->
+<!-- pdac:cite id="TERM-HOUSEHOLD" digest="sha256:a42c633025c7d5d8a7bb22541eb6a91f4fe73e1818dac182428130f53a812a5b" -->
 
 Imported external calendar entries are stored as read-only `ExternalCalendarEntry` records outside the `CalendarEvent` aggregate.
 

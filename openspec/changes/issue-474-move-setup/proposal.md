@@ -6,7 +6,7 @@
 
 Move Setup from the shared layer projects under ADR-0023, ADR-0024, ADR-0025 and ADR-0026 while retaining first-run behavior.
 
-<!-- pdac:cite id="FR-OIDC-SIGN-IN-AND-BOOTSTRAP" digest="sha256:9a2dd38816a792f40fc66f1d9e5d89cbe1b379dc00c725678ed2491cd52e842b" -->
+<!-- pdac:cite id="FR-OIDC-SIGN-IN-AND-BOOTSTRAP" digest="sha256:3ab944362ab7ed19b3f89a6e8259795f6675fbcc42b42e9abd61b8ae5d090f7e" -->
 
 ## What changes
 

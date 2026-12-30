@@ -34,7 +34,7 @@ Production installations SHALL use one operator-configured OIDC provider. DomusM
 Only the installation operator SHALL complete first-run setup and designate the first administrator's email. The designated person SHALL claim administration only after OIDC sign-in with a matching provider-verified email. Setup SHALL NOT create a household; the existing household creation flow follows separately.
 
 <!-- pdac:cite id="UC-INITIALIZE-INSTALLATION" digest="sha256:382547406d8978827eaef1cbebf68477dd5a988b65c45f35b44cda7e602f9b5c" -->
-<!-- pdac:cite id="FR-OIDC-SIGN-IN-AND-BOOTSTRAP" digest="sha256:9a2dd38816a792f40fc66f1d9e5d89cbe1b379dc00c725678ed2491cd52e842b" -->
+<!-- pdac:cite id="FR-OIDC-SIGN-IN-AND-BOOTSTRAP" digest="sha256:3ab944362ab7ed19b3f89a6e8259795f6675fbcc42b42e9abd61b8ae5d090f7e" -->
 
 #### Scenario: Visitor cannot claim an installation
 

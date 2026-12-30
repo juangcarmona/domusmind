@@ -13,6 +13,7 @@ verification:
   - scenario-ref: "SB-FAMILY-FUTURE-BIRTH-DATE-REJECTED"
   - scenario-ref: "SB-FAMILY-MEMBER-UPDATES-OWN-DETAILS"
   - scenario-ref: "SB-FAMILY-NON-MANAGER-OWN-ROLE-REJECTED"
+  - scenario-ref: "SB-FAMILY-LAST-MANAGER-STAYS"
 uses-terms:
   - TERM-MEMBER
   - TERM-MANAGER
@@ -25,6 +26,8 @@ provenance:
 ## Requirement
 
 The product MUST let a manager update a person's full name, role and optional birth date, and MUST let a person who is not a manager update their own full name and birth date (decided: Q-0023). It MUST reject an update by a person who is not a manager to someone else's details or to their own role (observed: openspec/specs/family/spec.md, Member Core Details Update; decided: Q-0023), and MUST reject a birth date that is not in the past.
+
+The product MUST keep a manager with active access in every household (BR-FAMILY-KEEPS-A-MANAGER).
 
 ## Rationale
 

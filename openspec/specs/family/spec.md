@@ -26,17 +26,17 @@ A household SHALL be created with a name as the only required input.
 
 On creation, the household receives a stable, unique identifier that never changes. The person who creates it is added as its first manager. The household starts with no pets or relationships.
 
-<!-- pdac:cite id="FR-FAMILY-CREATE-HOUSEHOLD" digest="sha256:8259a48f65b5d686938dfafadf21a74b76f15ce51047e2881fc5ec38904e1550" -->
+<!-- pdac:cite id="FR-FAMILY-CREATE-HOUSEHOLD" digest="sha256:d3ca78fed31163198c1299fac1db34f446506af3c795ea414ae4bdb5b83acd31" -->
 
-<!-- pdac:cite id="UC-FAMILY-CREATE-HOUSEHOLD" digest="sha256:d79fa3c1d0ad710640ec508b6ea112a666ba571d4d4aa4c803811eb3e260c84f" -->
+<!-- pdac:cite id="UC-FAMILY-CREATE-HOUSEHOLD" digest="sha256:d6c3c3a149f917925a84f5782b243f061c71d54e946b0a0413bbb1902a62fb11" -->
 
 <!-- pdac:cite id="BR-FAMILY-HOUSEHOLD-NAME-REQUIRED" digest="sha256:3504ade28734b53d8d9d302bc629955c1501531e1dfa0623647020b63ff1e435" -->
 
-<!-- pdac:cite id="BR-FAMILY-PERSON-UNIQUE-IN-HOUSEHOLD" digest="sha256:3f0596b6442473217955638b2a9fb8792fcaedb11444ae99d1bb7fde6dc27ec4" -->
+<!-- pdac:cite id="BR-FAMILY-PERSON-UNIQUE-IN-HOUSEHOLD" digest="sha256:9f6b5cdd233bb934c0fb71ef999c5d0e108ba1882cd9b2fe931d6b4206028349" -->
 
-<!-- pdac:cite id="TERM-HOUSEHOLD" digest="sha256:87493c2e4c72087ed204e99a656f157b648b7f2b5ad636e825bb6edd90716f76" -->
+<!-- pdac:cite id="TERM-HOUSEHOLD" digest="sha256:a42c633025c7d5d8a7bb22541eb6a91f4fe73e1818dac182428130f53a812a5b" -->
 
-<!-- pdac:cite id="SB-FAMILY-HOUSEHOLD-CREATED" digest="sha256:1cf2fc581b8c12c785168444da9715949845d2fa1a079ddc54b21a8827566c64" -->
+<!-- pdac:cite id="SB-FAMILY-HOUSEHOLD-CREATED" digest="sha256:17443dd7aec46a3478b49b37c95163a5b61e27bb5700edd115381545ce00d787" -->
 
 <!-- pdac:cite id="SB-FAMILY-HOUSEHOLD-EMPTY-NAME-REJECTED" digest="sha256:bf57d00fcf2852ff88ba981166339cbb2114e7bd2cf93d3a68f156db689f04b2" -->
 
@@ -65,13 +65,13 @@ Valid roles are: `Adult`, `Child`, `Pet`. Only an adult may be designated as a m
 
 Optional inputs: birth date, notes.
 
-<!-- pdac:cite id="FR-FAMILY-ADD-MEMBER" digest="sha256:1294e656772c13fe0e8d8b8bb56d09efe6ffcd20cdd352e542b6ad6c96a00059" -->
+<!-- pdac:cite id="FR-FAMILY-ADD-MEMBER" digest="sha256:e35569701cf8271897f123d720c066a2cc6f836a413a467a2f5b3cd04e02f42b" -->
 
-<!-- pdac:cite id="UC-FAMILY-ADD-MEMBER" digest="sha256:d352cbec06451a5b905c06fc15363baa2a770d93f112a301dea00929135d1f8f" -->
+<!-- pdac:cite id="UC-FAMILY-ADD-MEMBER" digest="sha256:f3c262cebc23ed2a85198a8416af437500e5fbd04f3282220ed44f8dd0c7a718" -->
 
 <!-- pdac:cite id="BR-FAMILY-PERSON-NEEDS-NAME-AND-ROLE" digest="sha256:656ea11d4202921e61a0e7475f50b82df70d9960eb3f767c47b26f6300fb550a" -->
 
-<!-- pdac:cite id="BR-FAMILY-PERSON-UNIQUE-IN-HOUSEHOLD" digest="sha256:3f0596b6442473217955638b2a9fb8792fcaedb11444ae99d1bb7fde6dc27ec4" -->
+<!-- pdac:cite id="BR-FAMILY-PERSON-UNIQUE-IN-HOUSEHOLD" digest="sha256:9f6b5cdd233bb934c0fb71ef999c5d0e108ba1882cd9b2fe931d6b4206028349" -->
 
 <!-- pdac:cite id="TERM-MEMBER" digest="sha256:6b2abffcb7d53ec82da1f9f1f0ef2bc8dfe4ffd3fff37e45b0c9382b81f40e1a" -->
 
@@ -132,11 +132,11 @@ A household SHALL be able to remove an existing member.
 
 A removed member cannot participate in new relationships. Removing a member does not cascade into other contexts — those contexts reference by ID and must handle identity resolution independently.
 
-<!-- pdac:cite id="BR-FAMILY-OWNS-HOUSEHOLD-STRUCTURE" digest="sha256:063379cd34cc983d03c1d12919164e3908c4584dffa4afc08907b0f5449dbac5" -->
+<!-- pdac:cite id="BR-FAMILY-OWNS-HOUSEHOLD-STRUCTURE" digest="sha256:0bead891867d1046432ceaf4bc7fc6fa237109c390e9a22b066109c009e5bab9" -->
 
-<!-- pdac:cite id="BR-FAMILY-MANAGERS-ADMINISTER" digest="sha256:30c81e45dccad3cf83e793889e39e979c6e0d753ecf7fed1f41fd9c06f6cd0df" -->
+<!-- pdac:cite id="BR-FAMILY-MANAGERS-ADMINISTER" digest="sha256:b559b29c946a267df467b3fc87139518e275336309057743ed27072a4c96be2f" -->
 
-<!-- pdac:cite id="BC-FAMILY" digest="sha256:1b48c9a4b2eba0dfb34314f7afbe1b5801e4f8c41e0ab5a586a9e7da57f7ee4f" -->
+<!-- pdac:cite id="BC-FAMILY" digest="sha256:f47f348c87f368e4a3d46c89283bd61b72a986caf2e7fa91b11552280c6a7adb" -->
 
 #### Scenario: A member is removed from the household
 
@@ -153,17 +153,17 @@ A household manager SHALL be able to update a member's full name, role, and opti
 
 Members may edit their own profile details through a separate profile update path.
 
-<!-- pdac:cite id="FR-FAMILY-UPDATE-MEMBER-DETAILS" digest="sha256:70f4398cbff6667b04a7eba73866734a1534e15e49e72bfd1f034e415b8288fc" -->
+<!-- pdac:cite id="FR-FAMILY-UPDATE-MEMBER-DETAILS" digest="sha256:d50bf52d1b242668c5313a846da83e6a47f8ffe9386c4f4aa7e6a7007187140b" -->
 
-<!-- pdac:cite id="UC-FAMILY-UPDATE-MEMBER-DETAILS" digest="sha256:92f23ecfe017412c989248ea46ce2ec45929c8d67ec422db4cf3d36aa792fb6e" -->
+<!-- pdac:cite id="UC-FAMILY-UPDATE-MEMBER-DETAILS" digest="sha256:da7f2e44fa00c1af820d79b2dfba0ba19525a82ba5be8f73a40bc1d2b5781b11" -->
 
-<!-- pdac:cite id="BR-FAMILY-MANAGERS-ADMINISTER" digest="sha256:30c81e45dccad3cf83e793889e39e979c6e0d753ecf7fed1f41fd9c06f6cd0df" -->
+<!-- pdac:cite id="BR-FAMILY-MANAGERS-ADMINISTER" digest="sha256:b559b29c946a267df467b3fc87139518e275336309057743ed27072a4c96be2f" -->
 
 <!-- pdac:cite id="BR-FAMILY-BIRTH-DATE-IN-PAST" digest="sha256:c25c71fbb27dfc096b85fd80d24bef2910fb48f95d6315fee2dbdcfa7d5e9565" -->
 
-<!-- pdac:cite id="ACT-HOUSEHOLD-MANAGER" digest="sha256:9e4e0dad11e4c8cb94efdebca7ef64b3dd6c21db313e05dbadaaf7f3807075fd" -->
+<!-- pdac:cite id="ACT-HOUSEHOLD-MANAGER" digest="sha256:2b12345d06148d65a44319b22a1b34f2986212208aec7da8ab001286a5e50e4f" -->
 
-<!-- pdac:cite id="TERM-MANAGER" digest="sha256:a6debc0d573e79f332ebb681bdaa81c3dbe9616b2301579d004ac2e0d5c4f55b" -->
+<!-- pdac:cite id="TERM-MANAGER" digest="sha256:f68f7d3f93d8b40927d44ce2c672892748250ac2b32bb8f15f8ee62e9c20e791" -->
 
 <!-- pdac:cite id="SB-FAMILY-MANAGER-UPDATES-MEMBER" digest="sha256:bb4775801d4e1c3dd9c4e44799d2e527d5ef1234d96ca3a0c4150223e5d1c7f1" -->
 
@@ -212,13 +212,13 @@ A member SHALL be able to update their own optional contact details: preferred n
 
 Managers may also update any member's profile details.
 
-<!-- pdac:cite id="FR-FAMILY-UPDATE-MEMBER-PROFILE" digest="sha256:419440e8bcc608a59676f0c052ac846a101b07ff3a405544918164a9d3dc1394" -->
+<!-- pdac:cite id="FR-FAMILY-UPDATE-MEMBER-PROFILE" digest="sha256:9c2ca19313e0446941609fb7f2b8fec7622667b338ed59657bf185fc64f554a5" -->
 
-<!-- pdac:cite id="UC-FAMILY-UPDATE-MEMBER-DETAILS" digest="sha256:92f23ecfe017412c989248ea46ce2ec45929c8d67ec422db4cf3d36aa792fb6e" -->
+<!-- pdac:cite id="UC-FAMILY-UPDATE-MEMBER-DETAILS" digest="sha256:da7f2e44fa00c1af820d79b2dfba0ba19525a82ba5be8f73a40bc1d2b5781b11" -->
 
 <!-- pdac:cite id="TERM-MEMBER-PROFILE" digest="sha256:4f9eca4718b2c44620f39092dfda4752c728803b678fd3b138b1148ef16ea728" -->
 
-<!-- pdac:cite id="ACT-HOUSEHOLD-MEMBER" digest="sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445" -->
+<!-- pdac:cite id="ACT-HOUSEHOLD-MEMBER" digest="sha256:a6b0bcf2d9cd68b28c38b891eaef6de48318e15e1752dd8b28e59f0e28969eab" -->
 
 <!-- pdac:cite id="SB-FAMILY-MEMBER-UPDATES-OWN-PROFILE" digest="sha256:3da1acb0e59ff82769e4a1e2fb2ec20b48c1634627b17e53d44f7890b3b51e70" -->
 
@@ -262,7 +262,7 @@ Rules:
 <!-- pdac:cite id="UC-FAMILY-MANAGE-INVITATION" digest="sha256:05454d9ba1eddb527901ff4b00f47d7f02e60be1543ba00838f42c32a09f5e29" -->
 <!-- pdac:cite id="BR-OIDC-IDENTITY-BOUND-TO-ACCESS" digest="sha256:6c34260aff83b573ced0b3f499f0d119fff78dd623b71b901d0db73f0b6a712a" -->
 
-<!-- pdac:cite id="FR-FAMILY-MANAGE-MEMBER-ACCESS" digest="sha256:8f212abe93106982250378c2a8efb7026a2016c779277f008bc6e40a5353c7e6" -->
+<!-- pdac:cite id="FR-FAMILY-MANAGE-MEMBER-ACCESS" digest="sha256:3a10e989eac419ec2cb54c3aaf27b4fa0127438210dc5c881345566e36fec666" -->
 <!-- pdac:cite id="LC-MEMBER-ACCESS" digest="sha256:269f3f6a625fafe2c95a6f09a5970ce14c74ce53cc82df7e9d9b6e6f7e6e3034" -->
 <!-- pdac:cite id="SB-FAMILY-ACCEPT-ACCESS-INVITATION" digest="sha256:1f4b4bbffcc58618f9514438d64e929520731cfd4ec3b9a142e92b398dfa8d28" -->
 <!-- pdac:cite id="SB-FAMILY-REVOKE-ACCESS-INVITATION" digest="sha256:00bee891da3ca28a5bad85eb473169ad6e029a02610a341fdb06497284c01eef" -->
@@ -274,7 +274,7 @@ Rules:
 
 <!-- pdac:cite id="UC-FAMILY-ENABLE-MEMBER-ACCESS" digest="sha256:9b11a6d17c359c8d206298a4e0e760012b71bcbd67c248cf56f6db7d32134bd3" -->
 
-<!-- pdac:cite id="BR-FAMILY-MANAGERS-ADMINISTER" digest="sha256:30c81e45dccad3cf83e793889e39e979c6e0d753ecf7fed1f41fd9c06f6cd0df" -->
+<!-- pdac:cite id="BR-FAMILY-MANAGERS-ADMINISTER" digest="sha256:b559b29c946a267df467b3fc87139518e275336309057743ed27072a4c96be2f" -->
 
 <!-- pdac:cite id="BR-FAMILY-MANAGER-KEEPS-OWN-ACCESS" digest="sha256:faa4e77941164ccae0e3a5ad45d8ba3ec3712a2d6b0179c8a4cbbb0352f41b1d" -->
 
@@ -282,7 +282,7 @@ Rules:
 
 <!-- pdac:cite id="TERM-MEMBER-ACCESS" digest="sha256:0070e81c6cc9c4e9bf23c261719710c20db7563eaf584782092918ca26137de7" -->
 
-<!-- pdac:cite id="ACT-HOUSEHOLD-MANAGER" digest="sha256:9e4e0dad11e4c8cb94efdebca7ef64b3dd6c21db313e05dbadaaf7f3807075fd" -->
+<!-- pdac:cite id="ACT-HOUSEHOLD-MANAGER" digest="sha256:2b12345d06148d65a44319b22a1b34f2986212208aec7da8ab001286a5e50e4f" -->
 
 <!-- pdac:cite id="SB-FAMILY-MANAGER-PROVISIONS-ACCESS" digest="sha256:0ef10ae6003bf66194ba59688b5d01866afa82e2689446f18ff19d2cb1efc21d" -->
 
@@ -381,7 +381,7 @@ Pets in V1:
 - may be added as event participants (e.g. vet appointments)
 - appear in the member directory as a distinct group after adults and children
 
-<!-- pdac:cite id="FR-FAMILY-REGISTER-PET" digest="sha256:b8c358e73810cc515d425504148ec62318245b1a6bcf1b320267fd5e8b16c104" -->
+<!-- pdac:cite id="FR-FAMILY-REGISTER-PET" digest="sha256:6851c0ed8fbf051ffe8c879b515309b2190c095c1ff5de3f3506b1319a31cc33" -->
 
 <!-- pdac:cite id="UC-FAMILY-REGISTER-PET" digest="sha256:004a2cdf0e5d6371a6a491cab790e79ad12ba3a3b7563366f6b646f3ac743958" -->
 
@@ -434,11 +434,11 @@ A household SHALL be able to define a structural relationship between two of its
 
 Relationships connect two distinct members of the same household. Relationship types and management behavior remain deferred with this V1.1 capability.
 
-<!-- pdac:cite id="BC-FAMILY" digest="sha256:1b48c9a4b2eba0dfb34314f7afbe1b5801e4f8c41e0ab5a586a9e7da57f7ee4f" -->
+<!-- pdac:cite id="BC-FAMILY" digest="sha256:f47f348c87f368e4a3d46c89283bd61b72a986caf2e7fa91b11552280c6a7adb" -->
 
-<!-- pdac:cite id="BR-FAMILY-MANAGERS-ADMINISTER" digest="sha256:30c81e45dccad3cf83e793889e39e979c6e0d753ecf7fed1f41fd9c06f6cd0df" -->
+<!-- pdac:cite id="BR-FAMILY-MANAGERS-ADMINISTER" digest="sha256:b559b29c946a267df467b3fc87139518e275336309057743ed27072a4c96be2f" -->
 
-<!-- pdac:cite id="BR-FAMILY-OWNS-HOUSEHOLD-STRUCTURE" digest="sha256:063379cd34cc983d03c1d12919164e3908c4584dffa4afc08907b0f5449dbac5" -->
+<!-- pdac:cite id="BR-FAMILY-OWNS-HOUSEHOLD-STRUCTURE" digest="sha256:0bead891867d1046432ceaf4bc7fc6fa237109c390e9a22b066109c009e5bab9" -->
 
 #### Scenario: A relationship is assigned between two members
 
@@ -480,7 +480,7 @@ The directory is ordered: Adults first, then Children, then Pets. Within each gr
 
 The directory includes server-computed access flags. Clients must not re-derive permission or access state from raw fields.
 
-<!-- pdac:cite id="FR-FAMILY-MEMBER-DIRECTORY" digest="sha256:543c87a84a5ed1f97abdb2f19498adcc5b43b68f2a491e96681e9313bb8d5f36" -->
+<!-- pdac:cite id="FR-FAMILY-MEMBER-DIRECTORY" digest="sha256:6eacb1986f1af75371d26117e534f1e8d4d2fb69f2c72e680e637b416cdb2215" -->
 
 <!-- pdac:cite id="UC-FAMILY-VIEW-MEMBER-DIRECTORY" digest="sha256:d176dcfdbbfc80a27ec30322a6051462125b0c85b7f231a1ddc59ba96502d631" -->
 
@@ -488,7 +488,7 @@ The directory includes server-computed access flags. Clients must not re-derive 
 
 <!-- pdac:cite id="TERM-MEMBER-DIRECTORY" digest="sha256:f93bcde0d68fc37932221b95b153b602d3a68ac3b72c119f0d277518a3c7de0f" -->
 
-<!-- pdac:cite id="ACT-HOUSEHOLD-MEMBER" digest="sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445" -->
+<!-- pdac:cite id="ACT-HOUSEHOLD-MEMBER" digest="sha256:a6b0bcf2d9cd68b28c38b891eaef6de48318e15e1752dd8b28e59f0e28969eab" -->
 
 #### Scenario: Directory entries are shown in the defined order
 
@@ -551,11 +551,11 @@ The Family context SHALL be the sole owner of household structure.
 
 No other context may create, modify, or remove members, pets, or relationships. Other contexts reference family entities by ID only. Cross-context reactions happen through domain events.
 
-<!-- pdac:cite id="FR-FAMILY-IDENTITY-BOUNDARY" digest="sha256:0cc09f6a5c86dffaa94214e9272fad2e47097d70df0f8a058d42aa8909a4f6f6" -->
+<!-- pdac:cite id="FR-FAMILY-IDENTITY-BOUNDARY" digest="sha256:2640b3eb92bc77c3f26ae03223d98342397d54a6b56d89aa6af3dc5db488e3e0" -->
 
-<!-- pdac:cite id="BR-FAMILY-OWNS-HOUSEHOLD-STRUCTURE" digest="sha256:063379cd34cc983d03c1d12919164e3908c4584dffa4afc08907b0f5449dbac5" -->
+<!-- pdac:cite id="BR-FAMILY-OWNS-HOUSEHOLD-STRUCTURE" digest="sha256:0bead891867d1046432ceaf4bc7fc6fa237109c390e9a22b066109c009e5bab9" -->
 
-<!-- pdac:cite id="BC-FAMILY" digest="sha256:1b48c9a4b2eba0dfb34314f7afbe1b5801e4f8c41e0ab5a586a9e7da57f7ee4f" -->
+<!-- pdac:cite id="BC-FAMILY" digest="sha256:f47f348c87f368e4a3d46c89283bd61b72a986caf2e7fa91b11552280c6a7adb" -->
 
 #### Scenario: Cross-context activity does not change household identity
 
