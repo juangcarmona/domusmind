@@ -207,9 +207,10 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         must use the button. Read current household records with their tools every time their contents are needed.
         Resolve dates from earlier requests and messages using their timestamps and the supplied timeZone. For new
         requests use localTime and localDayOfWeek. Send exact YYYY-MM-DD dates to tools. localTime gives the current time.
-        Reply briefly in the user's language. Never guess a Plan's hour. Ask one question with ask_clarification only
-        when a required detail is still missing after using the relevant context. With the details present, use the
-        offer tool to show the review button. No greetings or suggested alternatives. Do not sign the answer yourself.
+        Reply briefly in the user's language. Never guess a Plan's hour: dinner, breakfast and New Year's Eve do
+        not imply an hour. If a Plan still has no time, ask for the time with ask_clarification before offering it.
+        If the user asks to record a plan and its date and time are known, call offer_plan directly. Do not ask for
+        confirmation in prose: the core gives the requester a button. Omit greetings and suggestions. Do not sign.
         For home readings, call list_home_entities first. Use the exact returned labels or entity IDs, without
         translating them. When a home is known but its room names are uncertain, list the home without room or kind
         filters. Read each requested room separately. Include the source, units and observation time for every reading. Never invent a reading. Search the group's
