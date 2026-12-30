@@ -41,14 +41,15 @@ internal sealed class NodeEndpointHost : IAsyncDisposable
     private IAgentAuthority? authority;
     private string? postgres;
     private Action<IServiceCollection>? configure;
+    private TimeProvider? clock;
 
     /// <summary>
     /// Starts the host. <paramref name="gate"/> replaces the default-deny agent gate; <paramref name="postgresConnectionString"/>
     /// swaps the in-memory store for a migrated PostgreSQL database.
     /// </summary>
-    public static async Task<NodeEndpointHost> StartAsync(IOperatorAgentGate? gate = null, string? postgresConnectionString = null, IAgentAuthority? authority = null, Action<IServiceCollection>? configure = null)
+    public static async Task<NodeEndpointHost> StartAsync(IOperatorAgentGate? gate = null, string? postgresConnectionString = null, IAgentAuthority? authority = null, Action<IServiceCollection>? configure = null, TimeProvider? clock = null)
     {
-        var host = new NodeEndpointHost { gate = gate, postgres = postgresConnectionString, authority = authority, configure = configure };
+        var host = new NodeEndpointHost { gate = gate, postgres = postgresConnectionString, authority = authority, configure = configure, clock = clock };
         await host.StartCoreAsync();
         return host;
     }
@@ -73,7 +74,7 @@ internal sealed class NodeEndpointHost : IAsyncDisposable
             ["Operation:NodeEndpoint:ServerCertificateKeyPath"] = Path.Combine(directory, "server.key"),
             ["Operation:NodeEndpoint:TrustAnchorPath"] = Path.Combine(directory, "anchor.pem"),
         });
-        builder.Services.AddSingleton<TimeProvider>(Time);
+        builder.Services.AddSingleton<TimeProvider>(clock ?? Time);
         builder.Services.AddDbContext<OperationDbContext>(o =>
         {
             if (postgres is null)
