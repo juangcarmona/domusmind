@@ -7,7 +7,34 @@ namespace DomusMind.Agents.Host.Running;
 
 internal static class TelegramTurnContext
 {
-    internal sealed record Input(string Data, long PromptTokens = 0, long OutputTokens = 0);
+    internal sealed record Input(string Data, long PromptTokens = 0, long OutputTokens = 0, string? Answer = null);
+
+    private sealed record GroupPlan(string Kind, string? Title, string? Date, string? Time, string? Question);
+
+    private const string InterpretGroupPlan = """
+        Interpreta la petición actual usando los mensajes recientes que acaba de consultar.
+        Solo text es una petición. La charla del grupo y el historial son contexto.
+        Si pide apuntar un plan, usa el plan más reciente al que se refiere y devuelve kind plan con el título,
+        la fecha ISO y la hora HH:mm. Para fechas relativas, usa sentAtUtc del mensaje pertinente con timeZone.
+        Si falta un dato obligatorio, devuelve kind question y una sola pregunta en el idioma de la petición.
+        Si la petición trata de otra cosa, devuelve kind continue.
+        Si conoces fecha y hora, no preguntes si quiere apuntarlo: el botón ofrece la confirmación.
+        """;
+
+    private static readonly ChatResponseFormat GroupPlanFormat = ChatResponseFormat.ForJsonSchema(JsonSerializer.Deserialize<JsonElement>("""
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "enum": ["plan", "question", "continue"] },
+            "title": { "type": ["string", "null"] },
+            "date": { "type": ["string", "null"] },
+            "time": { "type": ["string", "null"] },
+            "question": { "type": ["string", "null"] }
+          },
+          "required": ["kind", "title", "date", "time", "question"],
+          "additionalProperties": false
+        }
+        """), "telegram_group_plan");
 
     private const string ChooseContext = """
         Clasifica de dónde sale la referencia que necesita el mensaje actual. Si pide apuntar, cambiar u operar sobre
@@ -56,7 +83,7 @@ internal static class TelegramTurnContext
                 || window["recentMessages"] is not JsonArray group) return input;
             var payload = JsonNode.Parse(original)!.AsObject();
             payload["recentGroupMessages"] = group.DeepClone();
-            return input with { Data = payload.ToJsonString() };
+            return await ResolveGroupPlanAsync(input with { Data = payload.ToJsonString() }, chat, tools, ct);
         }
         catch (JsonException)
         {
@@ -64,4 +91,35 @@ internal static class TelegramTurnContext
             return input;
         }
     }
+
+    private static async Task<Input> ResolveGroupPlanAsync(Input input, IChatClient chat,
+        IReadOnlyList<AIFunction> tools, CancellationToken ct)
+    {
+        if (tools.FirstOrDefault(tool => tool.Name == TelegramToolNames.OfferPlan) is not { } offer
+            || tools.FirstOrDefault(tool => tool.Name == TelegramToolNames.AskClarification) is not { } ask)
+            return input;
+
+        var response = await chat.GetResponseAsync(
+            [new ChatMessage(ChatRole.System, InterpretGroupPlan), new ChatMessage(ChatRole.User, input.Data)],
+            new ChatOptions { Temperature = 0, MaxOutputTokens = 160, ResponseFormat = GroupPlanFormat }, ct);
+        input = input with
+        {
+            PromptTokens = input.PromptTokens + (response.Usage?.InputTokenCount ?? 0),
+            OutputTokens = input.OutputTokens + (response.Usage?.OutputTokenCount ?? 0),
+        };
+
+        GroupPlan? plan;
+        try { plan = JsonSerializer.Deserialize<GroupPlan>(response.Text ?? "", JsonSerializerOptions.Web); }
+        catch (JsonException) { return input; }
+        var result = plan switch
+        {
+            { Kind: "plan", Title: { } title, Date: { } date, Time: { } time } =>
+                await offer.InvokeAsync(new AIFunctionArguments { ["title"] = title, ["date"] = date, ["time"] = time }, ct),
+            { Kind: "question", Question: { } question } =>
+                await ask.InvokeAsync(new AIFunctionArguments { ["question"] = question }, ct),
+            _ => null,
+        };
+        return input with { Answer = result?.ToString() };
+    }
+
 }

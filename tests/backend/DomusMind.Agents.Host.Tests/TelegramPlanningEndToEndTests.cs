@@ -87,8 +87,16 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                     request.GetProperty("temperature").GetDouble().Should().Be(0);
                     if (liveModel) return ForwardAsync(request, modelName, cancellationToken);
                     var current = data.RootElement.GetProperty("text").GetString();
-                    if (request.TryGetProperty("response_format", out _))
+                    if (request.TryGetProperty("response_format", out var responseFormat))
                     {
+                        if (responseFormat.GetProperty("json_schema").GetProperty("name").GetString() == "telegram_group_plan")
+                        {
+                            current.Should().Be("@fixture_bot apúntalo");
+                            data.RootElement.GetProperty("recentGroupMessages").GetRawText()
+                                .Should().Contain("GROUP-CONTEXT-SENTINEL").And.NotContain("OLDEST-MESSAGE-SENTINEL");
+                            return Task.FromResult(ScriptedModel.Text(modelName,
+                                JsonSerializer.Serialize(new { kind = "plan", title = "Cena en Toledo", date, time = "19:00", question = (string?)null })));
+                        }
                         var openOffers = data.RootElement.GetProperty("openOffers");
                         if (current == "@fixture_bot apúntalo") openOffers.EnumerateArray().Should().BeEmpty();
                         var source = current == "@fixture_bot apúntalo" ? "group"
@@ -120,18 +128,12 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                     if (current == "@fixture_bot no, a las 22:00")
                         history.Should().Contain(turn => turn.GetProperty("OfferState").GetString() == "open"
                             && turn.GetProperty("Answer").GetString()!.Contains("21:30"));
-                    if (current == "@fixture_bot apúntalo")
-                    {
-                        data.RootElement.GetProperty("groupMessagesSinceExchange").GetBoolean().Should().BeTrue();
-                        history.Should().Contain(turn => turn.GetProperty("OfferState").GetString() == "confirmed");
-                        data.RootElement.GetProperty("recentGroupMessages").GetRawText()
-                            .Should().Contain("GROUP-CONTEXT-SENTINEL").And.NotContain("OLDEST-MESSAGE-SENTINEL");
-                    }
+                    current.Should().NotBe("@fixture_bot apúntalo", "the structured decision must resolve the plan using recent messages");
                     if (current == "@fixture_bot ¿qué hora es?")
                         return Task.FromResult(ScriptedModel.Text(modelName, "Son las 18:00."));
                     var next = JsonSerializer.Serialize(new
                     {
-                        title = current == "@fixture_bot apúntalo" ? "Reserva de prueba" : current == "20:15" ? "Ensayo de violín" : "Cena en Almorox",
+                        title = current == "20:15" ? "Ensayo de violín" : "Cena en Almorox",
                         date, time = current == "21:30, si" ? "21:30" : current == "20:15" ? "20:15"
                             : current == "@fixture_bot no, a las 22:00" ? "22:00" : "19:00",
                         replacesPendingPlan = current == "@fixture_bot no, a las 22:00"
@@ -308,7 +310,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
             }
             (await trip.CountAsync("SELECT count(*) FROM telegram_recent_messages")).Should().Be(100);
             var lookedBack = await ReplyAsync(111, Sender, "@fixture_bot apúntalo");
-            lookedBack!.Value.Text.Should().Contain("19:00").And.Contain("Consulté los mensajes recientes.");
+            lookedBack!.Value.Text.Should().Contain("19:00").And.Contain("Toledo").And.Contain("Consulté los mensajes recientes.");
             chat.Buttons.Should().Contain(button => button.CallbackData != null && button.CallbackData.StartsWith("fa:"));
             var otherTopic = await ReplyAsync(112, Sender, "@fixture_bot ¿qué hora es?");
             otherTopic!.Value.Text.Should().NotContain("Almorox");
