@@ -1,4 +1,4 @@
-"""Run actual .NET processes over one synthetic PostgreSQL schema; never contacts Telegram."""
+"""Run actual .NET processes over one synthetic PostgreSQL database; never contacts Telegram."""
 import concurrent.futures
 import json
 import os
@@ -20,7 +20,7 @@ def invoke(*arguments):
 
 
 prepared = invoke("prepare")
-environment["RECEIVER_PROBE_DB"] = environment["DOMUSMIND_TEST_POSTGRES"] + ";SearchPath=" + prepared["schema"]
+environment["RECEIVER_PROBE_DB"] = environment["DOMUSMIND_TEST_POSTGRES"] + ";Database=" + prepared["database"]
 now = "2026-12-14T03:01:01Z"
 owners = [str(uuid.uuid4()), str(uuid.uuid4())]
 try:

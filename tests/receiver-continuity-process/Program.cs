@@ -4,7 +4,8 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.DependencyInjection;
-using DomusMind.Modules.Chats.Contracts;
+using DomusMind.Modules.Family;
+using DomusMind.Modules.ModelGateway.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.BackgroundJobs.Telegram;
@@ -13,6 +14,7 @@ using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Infrastructure.Tests.Telegram;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -23,19 +25,15 @@ if (args[0] == "prepare")
     var fixture = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
     var harness = await TelegramAnswerHarness.CreateAsync(fixture);
     await harness.Mention("@fixture_bot ¿Qué toca hoy?");
-    var settings = await fixture.Query(new GetTelegramReadSettingsQuery(fixture.FamilyId, fixture.ManagerId));
-    var job = await fixture.Send(new CreateTelegramPublicationCommand(fixture.FamilyId, fixture.ManagerId,
-        new("Synthetic Agenda", settings.Grant!.Id, true, [], "Europe/Madrid", "09:00", "22:00", "08:00")));
-    await fixture.Send(new EnableTelegramPublicationCommand(fixture.FamilyId, fixture.ManagerId, job.Id,
-        new(1, settings.Disclosures.Revision, true)));
+    await fixture.SummaryAsync();
     await using var opened = fixture.Open();
     var connection = new NpgsqlConnectionStringBuilder(opened.Database.GetDbConnection().ConnectionString);
     var preparedPair = await opened.Set<TelegramPairingRecord>().SingleAsync();
     var preparedJob = await opened.Set<TelegramPublicationJobRecord>().SingleAsync();
     Console.WriteLine(JsonSerializer.Serialize(new { generation = preparedPair.Generation, jobRevision = preparedJob.Revision,
-        occurrence = preparedJob.LocalDateFence, schema = connection.SearchPath, owner = harness.Lease.OwnerId,
+        occurrence = preparedJob.LocalDateFence, database = connection.Database, owner = harness.Lease.OwnerId,
         epoch = harness.Lease.Epoch, cursor = 101, pairing = (await opened.Set<TelegramPairingRecord>().SingleAsync()).Id }));
-    return; // Caller owns this synthetic schema until its explicit cleanup.
+    return; // Caller owns this synthetic database until its explicit cleanup.
 }
 var clock = new AdjustableTelegramClock { Now = DateTimeOffset.Parse(args[2]) };
 var owner = Guid.Parse(args[1]);
@@ -56,6 +54,10 @@ else if (args[0] == "resume")
     services.AddApplication();
     services.AddScoped(_ => new DomusMindDbContext(options));
     services.AddScoped<IDomusMindDbContext>(p => p.GetRequiredService<DomusMindDbContext>());
+    var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        { ["ConnectionStrings:domusmind"] = connectionString }).Build();
+    services.AddFamilyModule();
+    services.AddFamilyPersistence(configuration);
     services.AddScoped<IFamilyAuthorizationService, FamilyAuthorizationService>();
     services.AddScoped<IAuthUserRepository, AuthUserRepository>();
     services.AddScoped<ICommandDispatcher, CommandDispatcher>();
@@ -65,7 +67,7 @@ else if (args[0] == "resume")
     services.AddScoped<ITelegramStreamEvidence>(p => p.GetRequiredService<TelegramStreamStore>());
     services.AddScoped<TelegramUpdateProcessor>();
     services.AddSingleton<ITelegramBotApi>(new FakeTelegramApi());
-    services.AddSingleton<IAssistantProviderRouteStore>(new FakeTelegramRoutes());
+    services.AddSingleton<IModelsInUse>(new FakeModelsInUse());
     services.AddSingleton<ITelegramPublicLinks>(new FakeTelegramLinks());
     services.AddSingleton<ITelegramSetupHints>(new FakeTelegramSetupHints());
     services.AddSingleton<ITelegramTransientBodies, TelegramTransientBodies>();
@@ -90,9 +92,14 @@ else if (args[0] == "resume")
 }
 else if (args[0] == "cleanup")
 {
-    var schema = new NpgsqlConnectionStringBuilder(connectionString).SearchPath ?? "";
-    if (!System.Text.RegularExpressions.Regex.IsMatch(schema, "^telegram_[a-f0-9]{32}$"))
-        throw new InvalidOperationException("Only synthetic fixture schemas may be removed.");
-    await db.Database.ExecuteSqlRawAsync($"DROP SCHEMA \"{schema}\" CASCADE");
+    var connection = new NpgsqlConnectionStringBuilder(connectionString);
+    var database = connection.Database ?? "";
+    if (!System.Text.RegularExpressions.Regex.IsMatch(database, "^domusmind_t_[a-f0-9]{32}$"))
+        throw new InvalidOperationException("Only synthetic fixture databases may be removed.");
+    connection.Database = "postgres";
+    await using var admin = new NpgsqlConnection(connection.ConnectionString);
+    await admin.OpenAsync();
+    await using var drop = new NpgsqlCommand($"DROP DATABASE \"{database}\" WITH (FORCE)", admin);
+    await drop.ExecuteNonQueryAsync();
 }
 else throw new InvalidOperationException("Unknown probe operation.");
