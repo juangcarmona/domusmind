@@ -21,7 +21,7 @@ export interface DailySummary {
 }
 export interface DailySummaryRequest {
   pairingId: string; pairingGeneration: number; expectedGrantRevision: number | null; expectedJobRevision: number | null;
-  disclosureRevision: string; expectedTimeZone: string; consentToSharedAgenda: false; publish: boolean; atLocal: string;
+  disclosureRevision: string; expectedTimeZone: string; publish: boolean; atLocal: string;
 }
 export interface Snapshot { familyId: string; integration: Integration; setup: Setup; assistance: Assistance; daily: DailySummary }
 export type Run = <T>(operation: () => Promise<T>) => Promise<T | undefined>;
