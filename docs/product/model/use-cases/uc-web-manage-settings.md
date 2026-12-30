@@ -25,7 +25,7 @@ The person finds all configuration in one calm place, Settings, without these co
 
 ## Trigger
 
-The person opens Settings from the navigation, the account menu, or a link from the Agenda when calendar setup is missing or sync needs attention (observed: settings.md, Entry Points).
+The person opens Settings from the navigation, the account menu, or a link from the Agenda when a calendar has to be connected again (observed: settings.md, Entry Points).
 
 ## Preconditions
 
@@ -33,9 +33,9 @@ The person is signed in to their household.
 
 ## Main Flow
 
-1. The person opens Settings; it opens on Profile, showing their identity, account details and calendar connections (observed: web-app spec, Settings Surface).
-2. From Profile the person edits their own profile (UC-FAMILY-UPDATE-MEMBER-DETAILS) or reviews and manages their Outlook connections (UC-CALENDAR-VIEW-EXTERNAL-CALENDAR-CONNECTIONS, UC-CALENDAR-CONNECT-OUTLOOK).
-3. The person switches to Household, where household settings are configured (UC-FAMILY-CONFIGURE-HOUSEHOLD-SETTINGS) (observed: settings.md, Information Architecture). The Preferences section is reserved and empty in the baseline (decided: Q-0054).
+1. The person opens Settings; it opens on My profile, with who they are, their calendar connections, their private calendar links and their account.
+2. From My profile the person manages their Outlook connections (UC-CALENDAR-VIEW-EXTERNAL-CALENDAR-CONNECTIONS, UC-CALENDAR-CONNECT-OUTLOOK) and their links (UC-CALENDAR-MANAGE-SUBSCRIPTIONS).
+3. The person changes to another section: Household (UC-FAMILY-CONFIGURE-HOUSEHOLD-SETTINGS), People (UC-FAMILY-UPDATE-MEMBER-DETAILS), Home connections, Agent operations, Telegram or About.
 4. DomusMind saves each change in place and shows the result without leaving Settings (inferred).
 
 ## Alternative Flows
@@ -50,4 +50,4 @@ The person is signed in to their household.
 
 ## Postconditions
 
-Changes apply where they belong: profile to the person, household settings to everyone, connections to the person's own Agenda (inferred). The Preferences section is reserved and empty until it is defined (decided: Q-0054; settings.md, "personal defaults and future settings seams").
+Changes apply where they belong: profile to the person, household settings to everyone, connections to the person's own Agenda (inferred).

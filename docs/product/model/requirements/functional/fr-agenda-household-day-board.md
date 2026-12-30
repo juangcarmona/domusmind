@@ -8,8 +8,7 @@ derived-from:
   - "BR-AGENDA-ENTRY-PRIORITY-ORDER"
   - "BR-AGENDA-LIST-ITEMS-HOUSEHOLD-ROW"
 verification:
-  - scenario: "Ana has five entries today; her collapsed row shows the two highest-priority entries and \"+3\"; tapping it expands the row in place and collapses any other expanded row (observed: agenda.md, Household + Day = Board)."
-  - scenario: "A list item due today appears in the shared household row, not in any person's row (observed: agenda.md, scope placement rules)."
+  - scenario-ref: SB-AGENDA-BOARD-OPENS-ONE-PERSON
 uses-terms:
   - "TERM-AGENDA"
   - "TERM-AGENDA-SCOPE"
@@ -23,7 +22,7 @@ provenance:
 
 ## Requirement
 
-In Household scope and Day mode the product MUST show a board: a shared row with household plans, unassigned tasks and projected list items, then one row per person, with entries in priority order, including eligible imported calendar entries for that person. A collapsed row MUST show at most two entries and summarize the rest as "+N", expanding in place with only one row expanded at a time (observed: agenda.md).
+In Household scope and Day mode the product MUST show a board: a shared row with household plans, unassigned tasks and projected list items, then one row per person, with entries in priority order, including eligible imported calendar entries for that person. The shared row MUST come first and show all its entries. A collapsed row of a person MUST show at most two entries and summarize the rest as "+N", expanding in place with only one row expanded at a time (observed: agenda.md).
 
 ## Rationale
 

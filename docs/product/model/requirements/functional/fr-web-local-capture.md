@@ -9,7 +9,8 @@ derived-from:
   - "UC-AREAS-CREATE-WORK-FROM-AREA"
   - "CON-PRODUCT-SEPARATE-AXES"
 verification:
-  - scenario: "A person on the Agenda adds a plan, a person in a list adds an item, and a person inspecting an Area adds a task for it; none of them is taken to a separate page (inferred from web-app spec, Inspector and Modal Usage)."
+  - scenario-ref: SB-WEB-CAPTURE-STAYS-LOCAL
+  - scenario-ref: SB-AGENDA-ADD-IN-CONTEXT
 uses-terms:
   - "TERM-PLAN"
   - "TERM-TASK"
