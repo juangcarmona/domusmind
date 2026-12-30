@@ -109,7 +109,8 @@ internal static class GetExternalCalendarEntry
             var providerLabel = ExternalCalendarProviderNames.ToProviderLabel(connection.Provider);
 
             var zone = (await _household.GetSettingsAsync(query.FamilyId, cancellationToken))?.TimeZoneId;
-            var times = ExternalEntryTimes.For(entry.StartsAtUtc, entry.EndsAtUtc, entry.IsAllDay, zone);
+            var bounds = ExternalCalendarDisclosure.ReaderBounds(entry);
+            var times = ExternalEntryTimes.For(bounds.Start, bounds.End, entry.IsAllDay, zone);
 
             var reducedTitle = ExternalCalendarDisclosure.ReducedTitle(entry, feed);
             var busyOnly = reducedTitle is not null;

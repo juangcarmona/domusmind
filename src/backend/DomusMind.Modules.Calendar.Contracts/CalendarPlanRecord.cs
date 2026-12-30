@@ -37,7 +37,10 @@ public sealed record CalendarPlanOption(Guid Id, string Name);
 
 public sealed record CalendarTimelineNoteRecord(Guid Id, string Text, DateOnly Date, DateTime CreatedAtUtc);
 
-/// <summary>A read-only entry imported from a member's external calendar, with the labels the weekly grid shows.</summary>
+/// <summary>
+/// A read-only entry imported from a member's external calendar, with an exclusive end.
+/// All-day bounds are dates in the provider calendar, represented at UTC midnight.
+/// </summary>
 public sealed record ExternalCalendarEntryRecord(
     Guid Id,
     Guid MemberId,

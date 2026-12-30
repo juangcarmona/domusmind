@@ -19,7 +19,7 @@ internal static class ExternalCalendarDisclosure
             : entry.StartsAtUtc >= start;
     }
 
-    internal static (DateTime Start, DateTime? End) DisplayBounds(ExternalCalendarEntry entry)
+    internal static (DateTime Start, DateTime? End) ReaderBounds(ExternalCalendarEntry entry)
     {
         if (!entry.IsAllDay || entry.Provider != ExternalCalendarProviderNames.Google ||
             !TimeZoneInfo.TryFindSystemTimeZoneById(entry.OriginalTimezone ?? "", out var zone))
@@ -27,10 +27,7 @@ internal static class ExternalCalendarDisclosure
 
         DateTime DateLabel(DateTime instant) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(instant, zone))
             .ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var start = DateLabel(entry.StartsAtUtc);
-        // Google end.date is exclusive; the weekly Agenda cell uses an inclusive last day.
-        var lastDay = entry.EndsAtUtc is { } end ? DateLabel(end).AddDays(-1) : start;
-        return (start, lastDay > start ? lastDay : start);
+        return (DateLabel(entry.StartsAtUtc), entry.EndsAtUtc is { } end ? DateLabel(end) : null);
     }
 
     internal static string? ReducedTitle(ExternalCalendarEntry entry, ExternalCalendarFeed feed)

@@ -46,14 +46,15 @@ internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalen
                 var feed = connection.Feeds.First(f => f.Id == e.FeedId && f.IsSelected);
                 var reducedTitle = ExternalCalendarDisclosure.ReducedTitle(e, feed);
                 var busyOnly = reducedTitle is not null;
-                var display = ExternalCalendarDisclosure.DisplayBounds(e);
-                return new ExternalCalendarEntryRecord(e.Id, connection.MemberId.Value, reducedTitle ?? e.Title, display.Start,
-                    display.End, e.IsAllDay, busyOnly ? "busy" : e.Status, busyOnly ? null : e.Location,
+                var bounds = ExternalCalendarDisclosure.ReaderBounds(e);
+                return new ExternalCalendarEntryRecord(e.Id, connection.MemberId.Value, reducedTitle ?? e.Title, bounds.Start,
+                    bounds.End, e.IsAllDay, busyOnly ? "busy" : e.Status, busyOnly ? null : e.Location,
                     busyOnly ? null : e.OpenInProviderUrl,
                     busyOnly ? null : feed.CalendarName,
                     busyOnly ? null : ExternalCalendarProviderNames.ToProviderLabel(connection.Provider));
             })
-            .Where(entry => entry.StartsAtUtc < endExclusiveUtc && (entry.EndsAtUtc ?? entry.StartsAtUtc) >= startUtc)
+            .Where(entry => entry.StartsAtUtc < endExclusiveUtc &&
+                (entry.EndsAtUtc is { } end && end > entry.StartsAtUtc ? end > startUtc : entry.StartsAtUtc >= startUtc))
             .ToArray();
     }
 

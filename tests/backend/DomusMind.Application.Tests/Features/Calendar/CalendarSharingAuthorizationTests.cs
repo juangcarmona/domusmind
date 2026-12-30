@@ -109,21 +109,31 @@ public sealed class CalendarSharingAuthorizationTests
     }
 
     [Fact]
-    public void GoogleAllDayPresentationUsesTheSourceDateAndExclusiveEnd()
+    public async Task GoogleAllDayReaderKeepsTheExclusiveEndAndDetailShowsTheLastDay()
     {
-        var entry = new ExternalCalendarEntry
-        {
-            Provider = ExternalCalendarProviderNames.Google,
-            IsAllDay = true,
-            OriginalTimezone = "Europe/Madrid",
-            StartsAtUtc = new DateTime(2026, 3, 28, 23, 0, 0, DateTimeKind.Utc),
-            EndsAtUtc = new DateTime(2026, 3, 29, 22, 0, 0, DateTimeKind.Utc),
-        };
+        var (db, family, member, _, _, entryId, user) = await Seed(ExternalCalendarProvider.Google);
+        var owner = new SharingHousehold(family, member, user);
+        var entry = await db.Set<ExternalCalendarEntry>().SingleAsync();
+        entry.IsAllDay = true;
+        entry.OriginalTimezone = "Europe/Madrid";
+        entry.StartsAtUtc = new DateTime(2026, 3, 28, 23, 0, 0, DateTimeKind.Utc);
+        entry.EndsAtUtc = new DateTime(2026, 3, 30, 22, 0, 0, DateTimeKind.Utc);
+        await db.SaveChangesAsync();
 
-        var (start, end) = ExternalCalendarDisclosure.DisplayBounds(entry);
+        var ct = CancellationToken.None;
+        var first = new DateOnly(2026, 3, 29);
+        var end = first.AddDays(2);
+        var reader = new CalendarExternalEntryReader(db);
+        var record = Assert.Single(await reader.GetEntriesAsync([member], first, end, ct, privateOwner: member));
+        Assert.Equal(first.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), record.StartsAtUtc);
+        Assert.Equal(end.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), record.EndsAtUtc);
+        Assert.Empty(await reader.GetEntriesAsync([member], end, end.AddDays(1), ct, privateOwner: member));
 
-        Assert.Equal(new DateTime(2026, 3, 29, 0, 0, 0, DateTimeKind.Utc), start);
-        Assert.Equal(start, end);
+        var detail = await new GetExternalCalendarEntry.Handler(db, new StubCalendarAuthorizationService(), owner)
+            .Handle(new(family, member, entryId, user), ct);
+        Assert.Equal(("2026-03-29", "2026-03-30"), (detail.Date, detail.EndDate));
+        Assert.Null(detail.Time);
+        Assert.Null(detail.EndTime);
     }
 
     private static async Task<(CalendarDbContext Db, Guid Family, Guid Member, Guid Connection, Guid Feed, Guid Entry, Guid User)> Seed(

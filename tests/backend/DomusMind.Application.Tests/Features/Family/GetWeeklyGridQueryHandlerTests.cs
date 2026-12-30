@@ -268,6 +268,36 @@ public sealed class GetWeeklyGridQueryHandlerTests
     }
 
     [Fact]
+    public async Task GoogleAllDayEventAppearsInBothDaysOfTheWebAgenda()
+    {
+        await using var db = CreateDb();
+        var family = FamilyId.New();
+        var member = MemberId.New();
+        db.Set<Domain.Family.Family>().Add(MakeFamily(family, (member, "Alice")));
+        var connectionId = ExternalCalendarConnectionId.New();
+        var now = DateTime.UtcNow;
+        var connection = ExternalCalendarConnection.Connect(connectionId, family, member,
+            ExternalCalendarProvider.Google, "account", "owner@example.test", null, null, now);
+        var feed = MakeFeed(connectionId, now, selected: true);
+        feed.SetHouseholdVisibility(true, now);
+        var day = new DateOnly(2026, 3, 30);
+        var entry = MakeExternalEntry(connectionId, feed.Id, day, now, provider: ExternalCalendarProviderNames.Google);
+        entry.IsAllDay = true;
+        entry.OriginalTimezone = "Europe/Madrid";
+        entry.StartsAtUtc = new DateTime(2026, 3, 29, 22, 0, 0, DateTimeKind.Utc);
+        entry.EndsAtUtc = new DateTime(2026, 3, 31, 22, 0, 0, DateTimeKind.Utc);
+        TestCalendar.For(db).Set<ExternalCalendarConnection>().Add(connection);
+        TestCalendar.For(db).Set<ExternalCalendarFeed>().Add(feed);
+        TestCalendar.For(db).Set<ExternalCalendarEntry>().Add(entry);
+        await db.SaveAllAsync();
+
+        var grid = await BuildHandler(db).Handle(new GetWeeklyGridQuery(family.Value, day, Guid.NewGuid()), CancellationToken.None);
+        var cells = grid.Members.Single(row => row.MemberId == member.Value).Cells
+            .SelectMany(cell => cell.Events.Where(item => item.EventId == entry.Id).Select(item => (cell.Date, item.EndDate)));
+        cells.Should().Equal(("2026-03-30", "2026-03-31"), ("2026-03-31", "2026-03-31"));
+    }
+
+    [Fact]
     public async Task Handle_ImportedExternalEvent_AppearsInCorrectMemberCellAsReadOnly()
     {
         var db = CreateDb();
@@ -865,13 +895,14 @@ public sealed class GetWeeklyGridQueryHandlerTests
         Guid feedId,
         DateOnly date,
         DateTime now,
-        string title = "External Event")
+        string title = "External Event",
+        string provider = ExternalCalendarProviderNames.Microsoft)
         => new()
         {
             Id = Guid.NewGuid(),
             ConnectionId = connectionId.Value,
             FeedId = feedId,
-            Provider = "microsoft",
+            Provider = provider,
             ProviderSensitivity = "normal",
             ExternalEventId = Guid.NewGuid().ToString(),
             Title = title,
