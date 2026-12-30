@@ -82,6 +82,13 @@ internal sealed class AgendaAssignmentRuns(PlatformDbContext db, WorkQueue queue
             && await CurrentAsync(trigger, ct) is { CanUseModel: true };
     }
 
+    internal async Task<bool> StopIfUnauthorizedAsync(WorkTrigger trigger, TriggerOccurrence occurrence, DateTimeOffset now, CancellationToken ct)
+    {
+        if (await CurrentAsync(trigger, ct) is not null) return false;
+        Stop(trigger, occurrence, now);
+        return true;
+    }
+
     internal static void Complete(TriggerOccurrence occurrence, WorkItem? work, DateTimeOffset now)
     {
         var answer = work?.Status == WorkStatus.Completed ? AgentRequestPayload.AnswerOf(work.Outcome)?.Trim() : null;
