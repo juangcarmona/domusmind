@@ -34,7 +34,7 @@ public sealed class MemoryRulesTests(TestServer server)
     {
         await using var w = await MemoryWorld.CreateAsync(server);
 
-        var outcome = await w.Entries.RecordAsync(MemoryWorld.SessionA, new RecordMemoryRequest(type, audience, body, w.InDays(days), null), CancellationToken.None);
+        var outcome = await w.Entries.RecordAsync(MemoryWorld.Actor(MemoryWorld.SessionA), new RecordMemoryRequest(type, audience, body, w.InDays(days), null), CancellationToken.None);
 
         outcome.Failure.Should().Be(Failure.Invalid);
         outcome.Code.Should().Be(code);
@@ -45,7 +45,7 @@ public sealed class MemoryRulesTests(TestServer server)
     {
         await using var w = await MemoryWorld.CreateAsync(server);
 
-        var outcome = await w.Entries.RecordAsync(MemoryWorld.SessionA,
+        var outcome = await w.Entries.RecordAsync(MemoryWorld.Actor(MemoryWorld.SessionA),
             new RecordMemoryRequest(MemoryTypes.Result, "household", new string('x', MemoryEntries.MaxBodyLength + 1), w.InDays(5), null), CancellationToken.None);
 
         outcome.Code.Should().Be("memory.body_too_long");
@@ -56,7 +56,7 @@ public sealed class MemoryRulesTests(TestServer server)
     {
         await using var w = await MemoryWorld.CreateAsync(server);
 
-        var outcome = await w.Entries.RecordAsync("somebody", new RecordMemoryRequest(MemoryTypes.Result, "household", "text", w.InDays(5), null), CancellationToken.None);
+        var outcome = await w.Entries.RecordAsync(MemoryWorld.Actor("somebody"), new RecordMemoryRequest(MemoryTypes.Result, "household", "text", w.InDays(5), null), CancellationToken.None);
 
         outcome.Code.Should().Be("memory.owner_invalid");
     }
@@ -66,7 +66,7 @@ public sealed class MemoryRulesTests(TestServer server)
     {
         await using var w = await MemoryWorld.CreateAsync(server);
 
-        var half = await w.Entries.RecordAsync(MemoryWorld.SessionA,
+        var half = await w.Entries.RecordAsync(MemoryWorld.Actor(MemoryWorld.SessionA),
             new RecordMemoryRequest(MemoryTypes.Result, "household", "text", w.InDays(5), new MemorySourceRef("agenda", "", "v1")), CancellationToken.None);
 
         half.Code.Should().Be("memory.source_incomplete");
@@ -78,10 +78,10 @@ public sealed class MemoryRulesTests(TestServer server)
         await using var w = await MemoryWorld.CreateAsync(server);
         var note = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.PrivateNote, MemoryWorld.SessionA, "Try the second supplier first.");
 
-        var own = await w.Reader.ReadAsync(MemoryWorld.SessionA, note.Id, CancellationToken.None);
-        var other = await w.Reader.ReadAsync(MemoryWorld.SessionB, note.Id, CancellationToken.None);
-        var member = await w.Reader.ReadAsync(MemoryWorld.AliceActor, note.Id, CancellationToken.None);
-        var listedForOther = await w.Reader.ListAsync(MemoryWorld.SessionB, null, CancellationToken.None);
+        var own = await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.SessionA), note.Id, CancellationToken.None);
+        var other = await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.SessionB), note.Id, CancellationToken.None);
+        var member = await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.AliceActor), note.Id, CancellationToken.None);
+        var listedForOther = await w.Reader.ListAsync(MemoryWorld.Actor(MemoryWorld.SessionB), null, CancellationToken.None);
 
         own.Value!.Body.Should().Be("Try the second supplier first.");
         other.Failure.Should().Be(Failure.NotFound);
@@ -95,9 +95,9 @@ public sealed class MemoryRulesTests(TestServer server)
         await using var w = await MemoryWorld.CreateAsync(server);
         var entry = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, MemoryWorld.SessionB, "Context for B.");
 
-        (await w.Reader.ReadAsync(MemoryWorld.SessionB, entry.Id, CancellationToken.None)).IsOk.Should().BeTrue();
-        (await w.Reader.ReadAsync(MemoryWorld.SessionA, entry.Id, CancellationToken.None)).IsOk.Should().BeTrue();
-        (await w.Reader.ReadAsync(MemoryWorld.SessionC, entry.Id, CancellationToken.None)).Failure.Should().Be(Failure.NotFound);
+        (await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.SessionB), entry.Id, CancellationToken.None)).IsOk.Should().BeTrue();
+        (await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.SessionA), entry.Id, CancellationToken.None)).IsOk.Should().BeTrue();
+        (await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.SessionC), entry.Id, CancellationToken.None)).Failure.Should().Be(Failure.NotFound);
     }
 
     [Theory]
@@ -120,7 +120,7 @@ public sealed class MemoryRulesTests(TestServer server)
         await using var w = await MemoryWorld.CreateAsync(server);
         var proposal = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.Decision, "household", "Book the cheaper boiler service.");
 
-        var accepted = await w.Entries.AcceptAsync(MemoryWorld.Alice, proposal.Id, proposal.Version, CancellationToken.None);
+        var accepted = await w.Entries.AcceptAsync(MemoryWorld.Actor(MemoryWorld.AliceActor), proposal.Id, proposal.Version, CancellationToken.None);
 
         accepted.Value.Should().BeEquivalentTo(new { State = MemoryEntryStates.Accepted, AcceptedVersion = proposal.Version, AcceptedBy = MemoryWorld.AliceActor });
     }
@@ -131,10 +131,10 @@ public sealed class MemoryRulesTests(TestServer server)
         await using var w = await MemoryWorld.CreateAsync(server);
         var proposal = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.Result, "household", "The quote is 420 euros.");
 
-        var outcome = await w.Entries.AcceptAsync(MemoryWorld.Brian, proposal.Id, proposal.Version, CancellationToken.None);
+        var outcome = await w.Entries.AcceptAsync(MemoryWorld.Actor(MemoryWorld.BrianActor, "Child"), proposal.Id, proposal.Version, CancellationToken.None);
 
         outcome.Failure.Should().Be(Failure.Forbidden);
-        (await w.Reader.ReadAsync(MemoryWorld.AliceActor, proposal.Id, CancellationToken.None)).Value!.State.Should().Be(MemoryEntryStates.Proposal);
+        (await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.AliceActor), proposal.Id, CancellationToken.None)).Value!.State.Should().Be(MemoryEntryStates.Proposal);
     }
 
     [Fact]
@@ -142,9 +142,9 @@ public sealed class MemoryRulesTests(TestServer server)
     {
         await using var w = await MemoryWorld.CreateAsync(server);
         var proposal = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.Decision, "household", "Book the cheaper boiler service.");
-        await w.Entries.EditAsync(MemoryWorld.SessionA, proposal.Id, "Book the boiler service with the longer warranty.", CancellationToken.None);
+        await w.Entries.EditAsync(MemoryWorld.Actor(MemoryWorld.SessionA), proposal.Id, "Book the boiler service with the longer warranty.", CancellationToken.None);
 
-        var outcome = await w.Entries.AcceptAsync(MemoryWorld.Alice, proposal.Id, proposal.Version, CancellationToken.None);
+        var outcome = await w.Entries.AcceptAsync(MemoryWorld.Actor(MemoryWorld.AliceActor), proposal.Id, proposal.Version, CancellationToken.None);
 
         outcome.Failure.Should().Be(Failure.Conflict);
     }
@@ -154,9 +154,9 @@ public sealed class MemoryRulesTests(TestServer server)
     {
         await using var w = await MemoryWorld.CreateAsync(server);
         var proposal = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.Decision, "household", "Book the cheaper boiler service.");
-        await w.Entries.AcceptAsync(MemoryWorld.Alice, proposal.Id, proposal.Version, CancellationToken.None);
+        await w.Entries.AcceptAsync(MemoryWorld.Actor(MemoryWorld.AliceActor), proposal.Id, proposal.Version, CancellationToken.None);
 
-        var edited = await w.Entries.EditAsync(MemoryWorld.SessionA, proposal.Id, "Book the boiler service with the longer warranty.", CancellationToken.None);
+        var edited = await w.Entries.EditAsync(MemoryWorld.Actor(MemoryWorld.SessionA), proposal.Id, "Book the boiler service with the longer warranty.", CancellationToken.None);
 
         edited.Value.Should().BeEquivalentTo(new { State = MemoryEntryStates.Proposal, Version = proposal.Version + 1, AcceptedVersion = (int?)null, AcceptedBy = (string?)null });
     }
@@ -168,8 +168,8 @@ public sealed class MemoryRulesTests(TestServer server)
         var decision = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.Decision, "household", "Book the cheaper boiler service.");
         var context = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Context.");
 
-        (await w.Entries.EditAsync(MemoryWorld.SessionB, decision.Id, "Changed.", CancellationToken.None)).Failure.Should().Be(Failure.NotFound);
-        (await w.Entries.EditAsync(MemoryWorld.SessionA, context.Id, "Changed.", CancellationToken.None)).Code.Should().Be("memory.type_not_editable");
+        (await w.Entries.EditAsync(MemoryWorld.Actor(MemoryWorld.SessionB), decision.Id, "Changed.", CancellationToken.None)).Failure.Should().Be(Failure.NotFound);
+        (await w.Entries.EditAsync(MemoryWorld.Actor(MemoryWorld.SessionA), context.Id, "Changed.", CancellationToken.None)).Code.Should().Be("memory.type_not_editable");
     }
 
     [Fact]
@@ -178,7 +178,7 @@ public sealed class MemoryRulesTests(TestServer server)
         await using var w = await MemoryWorld.CreateAsync(server);
         var context = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Context.");
 
-        var outcome = await w.Entries.AcceptAsync(MemoryWorld.Alice, context.Id, context.Version, CancellationToken.None);
+        var outcome = await w.Entries.AcceptAsync(MemoryWorld.Actor(MemoryWorld.AliceActor), context.Id, context.Version, CancellationToken.None);
 
         outcome.Code.Should().Be("memory.type_not_acceptable");
     }
@@ -191,8 +191,8 @@ public sealed class MemoryRulesTests(TestServer server)
         var kept = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Long lived.", days: 90);
         w.Clock.Advance(TimeSpan.FromDays(3));
 
-        var read = await w.Reader.ReadAsync(MemoryWorld.SessionA, entry.Id, CancellationToken.None);
-        var listed = await w.Reader.ListAsync(MemoryWorld.SessionA, null, CancellationToken.None);
+        var read = await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.SessionA), entry.Id, CancellationToken.None);
+        var listed = await w.Reader.ListAsync(MemoryWorld.Actor(MemoryWorld.SessionA), null, CancellationToken.None);
 
         read.Failure.Should().Be(Failure.NotFound);
         listed.Select(e => e.Id).Should().Equal(kept.Id);
@@ -219,11 +219,11 @@ public sealed class MemoryRulesTests(TestServer server)
         await using var w = await MemoryWorld.CreateAsync(server);
         w.Agenda.Current["swimming-lesson"] = "v1";
         var note = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Swimming is on Mondays.", source: SwimmingNote);
-        (await w.Reader.ReadAsync(MemoryWorld.SessionA, note.Id, CancellationToken.None)).Value!.Body.Should().NotBeNull();
+        (await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.SessionA), note.Id, CancellationToken.None)).Value!.Body.Should().NotBeNull();
 
         w.Agenda.Current["swimming-lesson"] = "v2";
-        var read = await w.Reader.ReadAsync(MemoryWorld.SessionA, note.Id, CancellationToken.None);
-        var listed = await w.Reader.ListAsync(MemoryWorld.SessionA, null, CancellationToken.None);
+        var read = await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.SessionA), note.Id, CancellationToken.None);
+        var listed = await w.Reader.ListAsync(MemoryWorld.Actor(MemoryWorld.SessionA), null, CancellationToken.None);
 
         read.Value.Should().BeEquivalentTo(new { State = MemoryEntryStates.CheckAgain, Body = (string?)null });
         listed.Single().Body.Should().BeNull();
@@ -238,7 +238,7 @@ public sealed class MemoryRulesTests(TestServer server)
         var note = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Swimming is on Mondays.", source: SwimmingNote);
         w.Agenda.Current.Remove("swimming-lesson");
 
-        var read = await w.Reader.ReadAsync(MemoryWorld.SessionA, note.Id, CancellationToken.None);
+        var read = await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.SessionA), note.Id, CancellationToken.None);
 
         read.Value!.State.Should().Be(MemoryEntryStates.CheckAgain);
     }
@@ -250,7 +250,7 @@ public sealed class MemoryRulesTests(TestServer server)
         w.Agenda.Current["swimming-lesson"] = "v1";
         var note = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Swimming is on Mondays.", source: SwimmingNote);
 
-        var read = await w.Reader.ReadAsync(MemoryWorld.SessionA, note.Id, CancellationToken.None);
+        var read = await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.SessionA), note.Id, CancellationToken.None);
 
         read.Value.Should().BeEquivalentTo(new { State = MemoryEntryStates.Accepted, Body = "Swimming is on Mondays." });
     }
@@ -263,9 +263,9 @@ public sealed class MemoryRulesTests(TestServer server)
         var note = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Swimming is on Mondays.", source: SwimmingNote);
         w.Agenda.Fail = true;
 
-        var down = await w.Reader.ReadAsync(MemoryWorld.SessionA, note.Id, CancellationToken.None);
+        var down = await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.SessionA), note.Id, CancellationToken.None);
         w.Agenda.Fail = false;
-        var back = await w.Reader.ReadAsync(MemoryWorld.SessionA, note.Id, CancellationToken.None);
+        var back = await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.SessionA), note.Id, CancellationToken.None);
 
         down.Value!.Body.Should().BeNull();
         back.Value!.Body.Should().Be("Swimming is on Mondays.");
@@ -277,7 +277,7 @@ public sealed class MemoryRulesTests(TestServer server)
         await using var w = await MemoryWorld.CreateAsync(server);
         var note = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "From a module nobody can check.", source: new MemorySourceRef("contacts", "plumber", "v1"));
 
-        var read = await w.Reader.ReadAsync(MemoryWorld.SessionA, note.Id, CancellationToken.None);
+        var read = await w.Reader.ReadAsync(MemoryWorld.Actor(MemoryWorld.SessionA), note.Id, CancellationToken.None);
 
         read.Value!.Body.Should().BeNull();
     }
@@ -289,8 +289,8 @@ public sealed class MemoryRulesTests(TestServer server)
         await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.Result, "household", "The quote is 420 euros.");
         await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.Decision, "household", "Book the cheaper service.");
 
-        var all = await w.Reader.ListAsync(MemoryWorld.AliceActor, null, CancellationToken.None);
-        var results = await w.Reader.ListAsync(MemoryWorld.AliceActor, MemoryTypes.Result, CancellationToken.None);
+        var all = await w.Reader.ListAsync(MemoryWorld.Actor(MemoryWorld.AliceActor), null, CancellationToken.None);
+        var results = await w.Reader.ListAsync(MemoryWorld.Actor(MemoryWorld.AliceActor), MemoryTypes.Result, CancellationToken.None);
 
         all.Should().HaveCount(2);
         results.Should().ContainSingle().Which.Type.Should().Be(MemoryTypes.Result);
@@ -304,10 +304,11 @@ public sealed class MemoryRulesTests(TestServer server)
         var shared = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Two.");
         var secret = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.PrivateNote, MemoryWorld.SessionA, "Three.");
 
-        (await w.Entries.WithdrawAsync(MemoryWorld.SessionB, mine.Id, CancellationToken.None)).Failure.Should().Be(Failure.Forbidden);
-        (await w.Entries.WithdrawAsync(MemoryWorld.SessionA, mine.Id, CancellationToken.None)).IsOk.Should().BeTrue();
-        (await w.Entries.WithdrawAsync(MemoryWorld.BrianActor, shared.Id, CancellationToken.None)).IsOk.Should().BeTrue();
-        (await w.Entries.WithdrawAsync(MemoryWorld.BrianActor, secret.Id, CancellationToken.None)).Failure.Should().Be(Failure.NotFound);
+        (await w.Entries.WithdrawAsync(MemoryWorld.Actor(MemoryWorld.SessionB), mine.Id, CancellationToken.None)).Failure.Should().Be(Failure.Forbidden);
+        (await w.Entries.WithdrawAsync(MemoryWorld.Actor(MemoryWorld.SessionA), mine.Id, CancellationToken.None)).Failure.Should().Be(Failure.Forbidden);
+        (await w.Entries.WithdrawAsync(MemoryWorld.Actor(MemoryWorld.AliceActor), mine.Id, CancellationToken.None)).IsOk.Should().BeTrue();
+        (await w.Entries.WithdrawAsync(MemoryWorld.Actor(MemoryWorld.BrianActor), shared.Id, CancellationToken.None)).IsOk.Should().BeTrue();
+        (await w.Entries.WithdrawAsync(MemoryWorld.Actor(MemoryWorld.BrianActor), secret.Id, CancellationToken.None)).Failure.Should().Be(Failure.NotFound);
         (await w.Db.MemoryEntries.CountAsync()).Should().Be(1);
     }
 }

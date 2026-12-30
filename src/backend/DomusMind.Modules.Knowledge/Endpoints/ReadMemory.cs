@@ -42,9 +42,8 @@ internal static class ReadMemory
 
     internal sealed class Handler(MemoryActorResolver actors, MemoryReader reader) : IQueryHandler<Query, Outcome<MemoryView>>
     {
-        public async Task<Outcome<MemoryView>> Handle(Query query, CancellationToken cancellationToken) =>
-            await actors.ResolveAsync(query.Work, cancellationToken) is { } actor
-                ? await OutcomeHttp.WhenOpen(() => reader.ReadAsync(actor, query.Id, cancellationToken))
-                : OutcomeHttp.NoActor<MemoryView>();
+        public Task<Outcome<MemoryView>> Handle(Query query, CancellationToken cancellationToken) =>
+            actors.RunAsync(query.Work, AgentMemoryAccess.Read,
+                actor => reader.ReadAsync(actor, query.Id, cancellationToken), cancellationToken);
     }
 }

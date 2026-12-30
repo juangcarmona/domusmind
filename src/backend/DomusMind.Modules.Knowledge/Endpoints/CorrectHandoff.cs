@@ -32,9 +32,8 @@ internal static class CorrectHandoff
 
     internal sealed class Handler(MemoryActorResolver actors, HandoffSender sender) : ICommandHandler<Command, Outcome<HandoffSealed>>
     {
-        public async Task<Outcome<HandoffSealed>> Handle(Command command, CancellationToken cancellationToken) =>
-            await actors.ResolveAsync(command.Work, cancellationToken) is { } actor
-                ? await OutcomeHttp.WhenOpen(() => sender.CorrectAsync(actor, command.Id, command.Request, cancellationToken))
-                : OutcomeHttp.NoActor<HandoffSealed>();
+        public Task<Outcome<HandoffSealed>> Handle(Command command, CancellationToken cancellationToken) =>
+            actors.RunAsync(command.Work, AgentMemoryAccess.WriteHandoff,
+                actor => sender.CorrectAsync(actor, command.Id, command.Request, cancellationToken), cancellationToken);
     }
 }

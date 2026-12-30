@@ -41,9 +41,8 @@ internal static class WithdrawMemory
 
     internal sealed class Handler(MemoryActorResolver actors, MemoryEntries entries) : ICommandHandler<Command, Outcome<bool>>
     {
-        public async Task<Outcome<bool>> Handle(Command command, CancellationToken cancellationToken) =>
-            await actors.ResolveAsync(command.Work, cancellationToken) is { } actor
-                ? await OutcomeHttp.WhenOpen(() => entries.WithdrawAsync(actor, command.Id, cancellationToken))
-                : OutcomeHttp.NoActor<bool>();
+        public Task<Outcome<bool>> Handle(Command command, CancellationToken cancellationToken) =>
+            actors.RunAsync(command.Work, AgentMemoryAccess.Write,
+                actor => entries.WithdrawAsync(actor, command.Id, cancellationToken), cancellationToken);
     }
 }

@@ -1,9 +1,9 @@
 using DomusMind.Modules.Knowledge.Infrastructure;
 using DomusMind.Modules.Knowledge.RememberedFacts;
-using Microsoft.EntityFrameworkCore.Migrations;
-using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql;
 
 namespace DomusMind.Knowledge.Tests;
 
@@ -15,6 +15,7 @@ public sealed class KnowledgeMigrationTests(TestServer server)
         ["handoff_entries", "handoff_receipts", "handoffs", "index_embedding_profile", "memory_entries", "passages", "reconciliation_state", "remembered_facts", "remembered_home_references", "sources"];
 
     private const string AcceptedFactsMigration = "20261230083925_StoreAcceptedRememberedFacts";
+    private const string ReferencesMigration = "20261230093815_RememberPrivateHomeReferences";
 
     private async Task<(string Connection, KnowledgeDbContext Db)> MigratedAsync()
     {
@@ -87,12 +88,14 @@ public sealed class KnowledgeMigrationTests(TestServer server)
     }
 
     [Fact]
-    public async Task Migrating_down_removes_the_tables_and_up_again_restores_them()
+    public async Task Migrations_before_the_household_boundary_can_still_round_trip()
     {
-        var (connection, db) = await MigratedAsync();
-        await using var _ = db;
+        var connection = await server.CreateDatabaseAsync("knowledge_round_trip");
+        await using var db = new KnowledgeDbContext(KnowledgePersistence.Options(connection));
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync(ReferencesMigration);
 
-        await db.Database.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync("0");
+        await migrator.MigrateAsync("0");
         (await Sql.ColumnAsync(connection, "SELECT table_name FROM information_schema.tables WHERE table_schema = 'knowledge' AND table_name <> '__EFMigrationsHistory'"))
             .Should().BeEmpty();
 
@@ -118,7 +121,7 @@ public sealed class KnowledgeMigrationTests(TestServer server)
         db.Set<RememberedFact>().Add(fact);
         await db.SaveChangesAsync();
 
-        await db.Database.MigrateAsync();
+        await migrations.MigrateAsync(ReferencesMigration);
         (await Sql.ScalarAsync<string>(connection, "SELECT to_regclass('knowledge.remembered_home_references')::text"))
             .Should().Be("knowledge.remembered_home_references");
         (await db.Set<RememberedFact>().AsNoTracking().SingleAsync()).Statement.Should().Be(fact.Statement);
@@ -132,8 +135,9 @@ public sealed class KnowledgeMigrationTests(TestServer server)
     [Fact]
     public async Task Downgrade_refuses_to_discard_a_remembered_reference()
     {
-        var (_, db) = await MigratedAsync();
-        await using var _ = db;
+        var connection = await server.CreateDatabaseAsync("knowledge_references_downgrade");
+        await using var db = new KnowledgeDbContext(KnowledgePersistence.Options(connection));
+        await db.GetService<IMigrator>().MigrateAsync(ReferencesMigration);
         var id = Guid.NewGuid();
         db.Set<RememberedHomeReference>().Add(new()
         {

@@ -12,52 +12,68 @@ internal sealed class MemoryEntries(KnowledgeDbContext db, TimeProvider clock, I
 {
     public const int MaxBodyLength = 8000;
 
-    public async Task<Outcome<MemoryView>> RecordAsync(string owner, RecordMemoryRequest request, CancellationToken cancellationToken)
+    public async Task<Outcome<MemoryView>> RecordAsync(MemoryActor owner, RecordMemoryRequest request, CancellationToken cancellationToken)
     {
         if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
         var now = clock.GetUtcNow();
-        if (Check(owner, request, now) is { } code) return Outcome<MemoryView>.Fail(Failure.Invalid, code);
+        if (Check(owner.Name, request, now) is { } code) return Outcome<MemoryView>.Fail(Failure.Invalid, code);
         if (request.Source is { } source && await SourceIsRemovedAsync(source, cancellationToken))
             return Outcome<MemoryView>.Fail(Failure.Conflict, "memory.source_removed");
 
         var entry = new MemoryEntry
         {
-            Id = MemoryEntryId.New(), Type = request.Type, Owner = owner, Audience = request.Audience,
+            Id = MemoryEntryId.New(), Type = request.Type, HouseholdId = owner.HouseholdId, Owner = owner.Name, Audience = request.Audience,
             SourceModule = request.Source?.Module, SourceRecordId = request.Source?.RecordId, SourceVersion = request.Source?.Version,
             State = MemoryTypes.NeedsAcceptance(request.Type) ? MemoryEntryStates.Proposal : MemoryEntryStates.Accepted,
             Version = 1, CreatedAt = now, ExpiresAt = request.ExpiresAt, Body = request.Body.Trim(),
         };
+        if (!await owner.IsCurrentAsync(cancellationToken)) return Outcome<MemoryView>.Fail(Failure.NotFound, "memory.not_found");
+        if (!await MemoryReader.CanReadSourceAsync(owner, entry, cancellationToken))
+            return Outcome<MemoryView>.Fail(Failure.NotFound, "memory.not_found");
         db.MemoryEntries.Add(entry);
         await db.SaveChangesAsync(cancellationToken);
         return Outcome<MemoryView>.Ok(MemoryAccess.ToView(entry));
     }
 
-    public async Task<Outcome<MemoryView>> EditAsync(string owner, Guid id, string body, CancellationToken cancellationToken)
+    public async Task<Outcome<MemoryView>> EditAsync(MemoryActor owner, Guid id, string body, CancellationToken cancellationToken)
     {
         if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
         var now = clock.GetUtcNow();
-        var entry = await FindAsync(id, now, cancellationToken);
-        if (entry is null || entry.Owner != owner) return Outcome<MemoryView>.Fail(Failure.NotFound, "memory.not_found");
+        var entry = await FindAsync(owner.HouseholdId, id, now, cancellationToken);
+        if (entry is null || entry.Owner != owner.Name || !await MemoryReader.CanReadSourceAsync(owner, entry, cancellationToken)) return Outcome<MemoryView>.Fail(Failure.NotFound, "memory.not_found");
         if (!MemoryTypes.NeedsAcceptance(entry.Type)) return Outcome<MemoryView>.Fail(Failure.Invalid, "memory.type_not_editable");
         if (BodyProblem(body) is { } code) return Outcome<MemoryView>.Fail(Failure.Invalid, code);
 
         // An edit is a new proposal: the exact version that was accepted is gone (BR-MEMORY-IS-NOT-AUTHORITY).
-        entry.Body = body.Trim();
-        entry.Version++;
+        if (!await owner.IsCurrentAsync(cancellationToken)) return Outcome<MemoryView>.Fail(Failure.NotFound, "memory.not_found");
+        var nextBody = body.Trim();
+        var nextVersion = entry.Version + 1;
+        var updated = await db.MemoryEntries
+            .Where(e => e.Id == entry.Id && e.Version == entry.Version && e.State == entry.State)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.Body, nextBody)
+                .SetProperty(e => e.Version, nextVersion)
+                .SetProperty(e => e.State, e => e.State == MemoryEntryStates.CheckAgain
+                    ? MemoryEntryStates.CheckAgain : MemoryEntryStates.Proposal)
+                .SetProperty(e => e.AcceptedVersion, (int?)null)
+                .SetProperty(e => e.AcceptedBy, (string?)null), cancellationToken);
+        if (updated != 1) return Outcome<MemoryView>.Fail(Failure.Conflict, "memory.version_not_current");
+
+        entry.Body = nextBody;
+        entry.Version = nextVersion;
         if (entry.State != MemoryEntryStates.CheckAgain) entry.State = MemoryEntryStates.Proposal;
         entry.AcceptedVersion = null;
         entry.AcceptedBy = null;
-        await db.SaveChangesAsync(cancellationToken);
+        db.Entry(entry).State = EntityState.Detached;
         return Outcome<MemoryView>.Ok(MemoryAccess.ToView(entry));
     }
 
-    public async Task<Outcome<MemoryView>> AcceptAsync(Guid member, Guid id, int version, CancellationToken cancellationToken)
+    public async Task<Outcome<MemoryView>> AcceptAsync(MemoryActor actor, Guid id, int version, CancellationToken cancellationToken)
     {
         if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
-        var actor = MemoryActors.Member(member);
-        var entry = await FindAsync(id, clock.GetUtcNow(), cancellationToken);
-        if (entry is null || !MemoryAccess.MayRead(entry, actor)) return Outcome<MemoryView>.Fail(Failure.NotFound, "memory.not_found");
-        if (!await authority.MayAcceptAsync(member, cancellationToken)) return Outcome<MemoryView>.Fail(Failure.Forbidden, "memory.acceptance_not_permitted");
+        var entry = await FindAsync(actor.HouseholdId, id, clock.GetUtcNow(), cancellationToken);
+        if (entry is null || !MemoryAccess.MayRead(entry, actor) || !await MemoryReader.CanReadSourceAsync(actor, entry, cancellationToken)) return Outcome<MemoryView>.Fail(Failure.NotFound, "memory.not_found");
+        if (!await MayAcceptAsync(actor, entry, cancellationToken)) return Outcome<MemoryView>.Fail(Failure.Forbidden, "memory.acceptance_not_permitted");
         if (!MemoryTypes.NeedsAcceptance(entry.Type)) return Outcome<MemoryView>.Fail(Failure.Invalid, "memory.type_not_acceptable");
 
         await recheck.ApplyAsync([entry], cancellationToken);
@@ -65,20 +81,38 @@ internal sealed class MemoryEntries(KnowledgeDbContext db, TimeProvider clock, I
         if (entry.State != MemoryEntryStates.Proposal) return Outcome<MemoryView>.Fail(Failure.Conflict, "memory.not_a_proposal");
         if (entry.Version != version) return Outcome<MemoryView>.Fail(Failure.Conflict, "memory.version_not_current");
 
+        if (!await MemoryReader.CanReadSourceAsync(actor, entry, cancellationToken)) return Outcome<MemoryView>.Fail(Failure.NotFound, "memory.not_found");
+        if (!await MayAcceptAsync(actor, entry, cancellationToken)) return Outcome<MemoryView>.Fail(Failure.Forbidden, "memory.acceptance_not_permitted");
+        var updated = await db.MemoryEntries
+            .Where(e => e.Id == entry.Id && e.Version == version && e.State == MemoryEntryStates.Proposal)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.State, MemoryEntryStates.Accepted)
+                .SetProperty(e => e.AcceptedVersion, (int?)version)
+                .SetProperty(e => e.AcceptedBy, actor.Name), cancellationToken);
+        if (updated != 1) return Outcome<MemoryView>.Fail(Failure.Conflict, "memory.version_not_current");
+
         entry.State = MemoryEntryStates.Accepted;
-        entry.AcceptedVersion = entry.Version;
-        entry.AcceptedBy = actor;
-        await db.SaveChangesAsync(cancellationToken);
+        entry.AcceptedVersion = version;
+        entry.AcceptedBy = actor.Name;
+        db.Entry(entry).State = EntityState.Detached;
         return Outcome<MemoryView>.Ok(MemoryAccess.ToView(entry));
     }
 
-    /// <summary>The owner may withdraw its entry; a household member may withdraw any entry they can read.</summary>
-    public async Task<Outcome<bool>> WithdrawAsync(string actor, Guid id, CancellationToken cancellationToken)
+    private async Task<bool> MayAcceptAsync(MemoryActor actor, MemoryEntry entry, CancellationToken cancellationToken) =>
+        entry.Audience == MemoryActors.Household
+            ? await actor.IsCurrentAdultAsync(cancellationToken)
+            : actor.IsMember && await actor.IsCurrentAsync(cancellationToken)
+                && await authority.MayAcceptAsync(actor.AccountId, cancellationToken);
+
+    /// <summary>Shared entries require adult authority. Other entries keep their existing withdrawal rules.</summary>
+    public async Task<Outcome<bool>> WithdrawAsync(MemoryActor actor, Guid id, CancellationToken cancellationToken)
     {
         if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
-        var entry = await FindAsync(id, clock.GetUtcNow(), cancellationToken);
-        if (entry is null || !MemoryAccess.MayRead(entry, actor)) return Outcome<bool>.Fail(Failure.NotFound, "memory.not_found");
-        if (entry.Owner != actor && !MemoryActors.IsMember(actor)) return Outcome<bool>.Fail(Failure.Forbidden, "memory.withdrawal_not_permitted");
+        var entry = await FindAsync(actor.HouseholdId, id, clock.GetUtcNow(), cancellationToken);
+        if (entry is null || !MemoryAccess.MayRead(entry, actor) || !await MemoryReader.CanReadSourceAsync(actor, entry, cancellationToken)) return Outcome<bool>.Fail(Failure.NotFound, "memory.not_found");
+        if (entry.Audience == MemoryActors.Household
+            ? !await actor.IsCurrentAdultAsync(cancellationToken)
+            : !await actor.IsCurrentAsync(cancellationToken) || (entry.Owner != actor.Name && !actor.IsMember)) return Outcome<bool>.Fail(Failure.Forbidden, "memory.withdrawal_not_permitted");
 
         // The ledger is written first (ADR-0027 decision 3): if the entry row comes back with an older backup, the next reconciliation
         // removes it again. The identity is retired because an entry id is never reused. The record names the entry and carries no text.
@@ -96,10 +130,10 @@ internal sealed class MemoryEntries(KnowledgeDbContext db, TimeProvider clock, I
     public Task<int> PurgeExpiredAsync(CancellationToken cancellationToken) =>
         MemoryAccess.PurgeExpiredAsync(db, clock.GetUtcNow(), cancellationToken);
 
-    private async Task<MemoryEntry?> FindAsync(Guid id, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<MemoryEntry?> FindAsync(Guid householdId, Guid id, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var entryId = new MemoryEntryId(id);
-        var entry = await db.MemoryEntries.FirstOrDefaultAsync(e => e.Id == entryId, cancellationToken);
+        var entry = await db.MemoryEntries.FirstOrDefaultAsync(e => e.Id == entryId && e.HouseholdId == householdId && !e.LegacyUnscoped, cancellationToken);
         return entry is null || MemoryAccess.IsExpired(entry, now) ? null : entry;
     }
 
