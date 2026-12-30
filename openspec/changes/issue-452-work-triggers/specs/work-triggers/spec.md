@@ -122,7 +122,7 @@ A result SHALL be a draft until a person chooses to publish that occurrence and 
 
 The family Telegram publication schedules, the calendar refresh and routines SHALL keep their own authority, fences and occurrence keys. A work trigger SHALL NOT read, change or replace them.
 
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:690014c78686b72d837eb4bdb6f8d971ce44e0f4af64bc2e367d8a715b6ac6c3" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:96c52a338a4e85ba77c7c400dc4d2b8cf1b88cd63028f55b9f42938e8ef2949a" -->
 
 #### Scenario: Agenda schedule unchanged
 
