@@ -180,6 +180,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
         {
             ["Telegram:ApplicationBaseUrl"] = "https://fixture.invalid",
             ["Telegram:ShoppingConfirmationEnabled"] = "true",
+            ["Telegram:RecoverVerifiedAudienceAfterRestart"] = memory ? "true" : "false",
             ["Platform:Triggers:TickInterval"] = "00:00:00.250",
         }, services =>
         {
