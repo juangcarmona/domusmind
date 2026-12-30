@@ -26,6 +26,8 @@ public static class ModelGatewayModule
         services.AddScoped<IModelAnswers, ModelAnswers>();
         services.AddScoped<ILocalEmbeddings, LocalEmbeddings>();
         services.AddScoped<ILocalDocumentModel, LocalDocumentModel>();
+        services.AddScoped<WorkChatCompletion>();
+        services.AddScoped<IWorkChatCompletion>(sp => sp.GetRequiredService<WorkChatCompletion>());
         services.AddScoped<ICommandHandler<ChatCompletion.Command, GatewayResult>, ChatCompletion.Handler>();
         services.AddScoped<IValidator<ChatCompletion.Command>, ChatCompletion.Validator>();
         return services;
