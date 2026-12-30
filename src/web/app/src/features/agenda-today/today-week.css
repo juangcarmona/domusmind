@@ -58,6 +58,21 @@
   gap: 0.2rem;
   background: var(--surface);
 }
+.wg-cell-add {
+  flex: 1;
+  min-height: 1.25rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: transparent;
+  cursor: pointer;
+  z-index: 1;
+}
+.wg-cell-add:hover,
+.wg-cell-add:focus-visible {
+  color: var(--primary);
+}
+
 .wg-cell--empty {
   background: color-mix(in srgb, var(--bg) 60%, var(--surface));
   position: relative;

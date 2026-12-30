@@ -137,29 +137,6 @@ export function TodayBoard({
         </div>
       </div>
 
-      {/* ---- No members yet ---- */}
-      {members.length === 0 && (
-        <p className="today-board-empty">{t("day.noMembers")}</p>
-      )}
-
-      {/* ---- Compact member snapshot grid (one cell per person) ---- */}
-      {actorMembers.length > 0 && (
-        <div className="tp-member-grid">
-          {memberEntries.map(({ member, entries }) => (
-            <TodayMemberCell
-              key={member.memberId}
-              memberId={member.memberId}
-              name={member.name}
-              entries={entries}
-              isExpanded={expandedMemberId === member.memberId}
-              onToggle={() => handleMemberToggle(member.memberId)}
-              onMemberClick={onMemberClick}
-              onItemClick={onItemClick}
-            />
-          ))}
-        </div>
-      )}
-
       {/* ---- Household section divider ---- */}
       <div className="tp-section-divider" aria-hidden="true">
         <span className="tp-section-label">{t("day.household")}</span>
@@ -204,6 +181,29 @@ export function TodayBoard({
           )}
         </div>
       </div>
+
+      {/* ---- No members yet ---- */}
+      {members.length === 0 && (
+        <p className="today-board-empty">{t("day.noMembers")}</p>
+      )}
+
+      {/* ---- Compact member snapshot grid (one cell per person) ---- */}
+      {actorMembers.length > 0 && (
+        <div className="tp-member-grid">
+          {memberEntries.map(({ member, entries }) => (
+            <TodayMemberCell
+              key={member.memberId}
+              memberId={member.memberId}
+              name={member.name}
+              entries={entries}
+              isExpanded={expandedMemberId === member.memberId}
+              onToggle={() => handleMemberToggle(member.memberId)}
+              onMemberClick={onMemberClick}
+              onItemClick={onItemClick}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

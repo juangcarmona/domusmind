@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { dayLabel } from "../../utils/dateUtils";
 import { useAppSelector } from "../../../../store/hooks";
 import type { WeeklyGridMember } from "../../types";
 import { WeeklyGridCell } from "./WeeklyGridCell";
@@ -6,10 +8,13 @@ import { MemberAvatar } from "../../../settings/components/avatar/MemberAvatar";
 interface WeeklyGridRowProps {
   member: WeeklyGridMember;
   today: string; // ISO date string
+  /** Starts something new for a person, or for the household, on a day. */
+  onAdd?: (date: string, memberId?: string) => void;
   onItemClick?: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
 }
 
-export function WeeklyGridRow({ member, today, onItemClick }: WeeklyGridRowProps) {
+export function WeeklyGridRow({ member, today, onAdd, onItemClick }: WeeklyGridRowProps) {
+  const { t, i18n } = useTranslation("agenda");
   const householdMember = useAppSelector((s) =>
     s.household.members.find((m) => m.memberId === member.memberId),
   );
@@ -31,6 +36,8 @@ export function WeeklyGridRow({ member, today, onItemClick }: WeeklyGridRowProps
           key={cell.date}
           cell={cell}
           isToday={cell.date.slice(0, 10) === today}
+          onAdd={onAdd && (() => onAdd(cell.date.slice(0, 10), member.memberId))}
+          addLabel={t("addFor", { name: displayName, date: dayLabel(cell.date, i18n.language) })}
           onItemClick={onItemClick}
         />
       ))}
