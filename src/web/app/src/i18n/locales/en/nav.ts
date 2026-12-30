@@ -4,7 +4,6 @@ export default {
   documents: "Documents",
   areas: "Areas",
   agenda: "Agenda",
-  inbox: "Inbox",
   chats: "Chats",
   agents: "Agents",
   lists: "Lists",

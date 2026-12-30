@@ -49,7 +49,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
             await using var db = f.Open(); var row = await db.Set<TelegramExecutionRecord>().SingleAsync(x => x.Id == id);
             Assert.Equal("Confirmed", row.State); Assert.Null(row.InputCiphertext); Assert.Null(row.ResultCiphertext);
             Assert.All(await db.Set<TelegramDeliveryPartRecord>().Where(x => x.ExecutionId == id).ToListAsync(), x => Assert.Equal("Confirmed", x.State));
-            Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT count(*)::integer AS \"Value\" FROM chats.chat_messages").SingleAsync()); Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*)::integer AS \"Value\" FROM inbox.inbox_items").SingleAsync()); Assert.Empty(await db.EventLog.ToListAsync());
+            Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT count(*)::integer AS \"Value\" FROM chats.chat_messages").SingleAsync()); Assert.Empty(await db.EventLog.ToListAsync());
         }
         Assert.Equal(0, f.Assistant.Calls);
         Assert.All(f.Messages.Sent, x => { Assert.Equal(TelegramDatabaseFixture.ChatId, x.ChatId); Assert.Equal(20, x.Reply); });
@@ -328,7 +328,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.Contains("no puedo interpretar", text);
         Assert.DoesNotContain("/inbox", text); Assert.DoesNotContain("SECRET-REQUEST-CONTENT", text);
         Assert.DoesNotContain("?", text); Assert.DoesNotContain("token", text, StringComparison.OrdinalIgnoreCase);
-        await using var db = f.Open(); Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*)::integer AS \"Value\" FROM inbox.inbox_items").SingleAsync()); Assert.Empty(await db.EventLog.ToListAsync());
+        await using var db = f.Open(); Assert.Empty(await db.EventLog.ToListAsync());
         Assert.Equal(1, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*)::integer AS \"Value\" FROM tasks.household_tasks").SingleAsync());
     }
 

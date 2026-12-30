@@ -33,6 +33,5 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         await ButtonReply(resumed, 414, "Añadir productos");
         Assert.Equal("Milk", Assert.Single(await scenario.Items(weekly)).Name.Value);
         Assert.Equal("Eggs", Assert.Single(await scenario.Items(party)).Name.Value);
-        Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*)::integer AS \"Value\" FROM inbox.inbox_items").SingleAsync());
     }
 }
