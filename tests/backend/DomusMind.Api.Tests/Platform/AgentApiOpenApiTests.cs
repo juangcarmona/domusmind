@@ -19,6 +19,7 @@ public sealed class AgentApiOpenApiTests(AgentApiDatabase database) : IClassFixt
             "/api/agent/token", "/api/agent/work/claim", "/api/agent/work/{id}/heartbeat",
             "/api/agent/work/{id}/complete",
             "/api/agent/work/{id}/telegram-tools", "/api/agent/work/{id}/fail",
+            "/api/agent/work/{id}/gmail/search", "/api/agent/work/{id}/gmail/thread",
             "/api/agent/work/{id}/delegate", "/api/agent/work/{id}/delegations/{key}",
             "/api/agent/work/{id}/skills/{skill}/proposals", "/api/agent/work/{id}/skills/auto-activation",
             "/api/agent/work/{id}/operator-notices");
