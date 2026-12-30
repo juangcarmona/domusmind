@@ -6,7 +6,7 @@ public sealed record GroupDocumentSearchScope(Guid FamilyId, Guid PairingId, lon
 
 public sealed record GroupDocumentPassage(DocumentContentPassageModel Passage, GroupDocumentEvidence Evidence);
 
-public enum GroupDocumentIndexStatus { NoKnownIssue, NoExtractableText, Unavailable, Pending }
+public enum GroupDocumentIndexStatus { NoKnownIssue, NoExtractableText, Partial, Unavailable, Pending }
 
 public sealed record DocumentEvidenceExcerpt(string Id, string Text);
 

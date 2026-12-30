@@ -37,7 +37,17 @@ public interface IIndexableVersionSource
 }
 
 /// <summary>A matching passage. Every passage names its source, version and place.</summary>
-public sealed record SearchPassage(string OwningModule, string SourceId, string Version, string Place, string Text, double Score);
+public sealed record SearchPassage(string OwningModule, string SourceId, string Version, string Place, string Text, double Score,
+    string? DocumentTitle = null, string? DocumentUrl = null);
+
+public sealed record DocumentCitationTarget(string Title, string RevisionUrl);
+
+/// <summary>Resolves metadata for exact source versions that the requester may still read.</summary>
+public interface IDocumentCitationSource
+{
+    Task<IReadOnlyDictionary<PermittedVersion, DocumentCitationTarget>> ResolveAsync(
+        KnowledgeCaller caller, IReadOnlyCollection<PermittedVersion> approved, CancellationToken cancellationToken);
+}
 
 /// <summary>
 /// The answer of a search. When <see cref="MeaningAvailable"/> is false the embedding model could not answer and

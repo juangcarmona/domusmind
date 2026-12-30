@@ -1,3 +1,4 @@
+using DomusMind.Modules.Platform.Contracts;
 using System.Data.Common;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
@@ -48,6 +49,8 @@ public static class DocumentsModule
             services.AddHostedService<FamilyFilesWorker>();
         services.AddScoped<DocumentAccess>();
         services.AddScoped<DocumentKnowledgeSource>();
+        services.AddScoped<IAgentDocumentAccess>(provider => provider.GetRequiredService<DocumentKnowledgeSource>());
+        services.AddScoped<IDocumentCitationSource>(provider => provider.GetRequiredService<DocumentKnowledgeSource>());
         services.AddScoped<IPermittedVersionSource>(provider => provider.GetRequiredService<DocumentKnowledgeSource>());
         services.AddScoped<IDocumentContentSource>(provider => provider.GetRequiredService<DocumentKnowledgeSource>());
         services.AddScoped<ISourceVersions>(provider => provider.GetRequiredService<DocumentKnowledgeSource>());

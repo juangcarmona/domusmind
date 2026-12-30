@@ -68,7 +68,8 @@ public sealed partial class KnowledgeRemovalEndToEndTests
     }
 
     private static WebApplicationFactory<DomusMind.Api.Auth.ProductionOriginBoundary> StartHost(string core, string ledger, string? documents = null,
-        DomusMind.Modules.ModelGateway.Contracts.ILocalDocumentModel? localDocumentModel = null) =>
+        DomusMind.Modules.ModelGateway.Contracts.ILocalDocumentModel? localDocumentModel = null,
+        Action<IServiceCollection>? configure = null) =>
         new WebApplicationFactory<DomusMind.Api.Auth.ProductionOriginBoundary>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
@@ -94,6 +95,7 @@ public sealed partial class KnowledgeRemovalEndToEndTests
                 if (localDocumentModel is not null)
                     services.Replace(ServiceDescriptor.Singleton<DomusMind.Modules.ModelGateway.Contracts.ILocalDocumentModel>(localDocumentModel));
                 if (documents is null) services.AddSingleton<IPermittedVersionSource, PermitsEverything>();
+                configure?.Invoke(services);
             });
         });
 

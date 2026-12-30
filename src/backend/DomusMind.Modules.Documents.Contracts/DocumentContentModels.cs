@@ -1,6 +1,6 @@
 namespace DomusMind.Modules.Documents.Contracts;
 
-public sealed record DocumentContentIndexModel(string State, int? FileRevision, bool Retryable = false);
+public sealed record DocumentContentIndexModel(string State, int? FileRevision, bool Retryable = false, IReadOnlyList<int>? MissingPages = null);
 
 public sealed record DocumentContentPassageModel(Guid DocumentId, string Title, int FileRevision,
     int StartPage, int EndPage, string Text);

@@ -151,7 +151,7 @@ internal sealed class RemovalWorld : IAsyncDisposable
         var db = scope.ServiceProvider.GetRequiredService<KnowledgeDbContext>();
         db.MemoryEntries.Add(new MemoryEntry
         {
-            Id = MemoryEntryId.New(), Type = MemoryTypes.SessionContext, Owner = MemoryWorld.AliceActor, Audience = MemoryActors.Household,
+            Id = MemoryEntryId.New(), HouseholdId = MemoryWorld.Household, Type = MemoryTypes.SessionContext, Owner = MemoryWorld.AliceActor, Audience = MemoryActors.Household,
             SourceModule = Documents, SourceRecordId = sourceId, SourceVersion = "v1", State = MemoryEntryStates.Accepted,
             Version = 1, CreatedAt = DateTimeOffset.UtcNow, ExpiresAt = DateTimeOffset.UtcNow.AddDays(30), Body = body,
         });

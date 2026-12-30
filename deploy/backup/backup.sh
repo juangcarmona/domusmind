@@ -24,7 +24,7 @@ trap cleanup EXIT
 dump_database() {
   local database="$1" target="$2"
   log "Dumping database $database"
-  pg sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$1"' sh "$database" > "$target"
+  pg sh -c 'pg_dump -U "$POSTGRES_USER" -Fc --exclude-table-data=public.telegram_recent_messages --exclude-table-data=public.telegram_memory_notices "$1"' sh "$database" > "$target"
   [ -s "$target" ] || { echo "The dump of $database is empty." >&2; exit 1; }
 }
 

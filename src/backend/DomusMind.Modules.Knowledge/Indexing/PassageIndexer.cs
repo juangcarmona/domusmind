@@ -14,7 +14,7 @@ namespace DomusMind.Modules.Knowledge.Indexing;
 /// </summary>
 internal sealed class PassageIndexer(KnowledgeDbContext db, PassageEmbedder embedder, TimeProvider clock, IKnowledgeReadGate gate)
 {
-    public async Task IndexAsync(string owningModule, string sourceId, string version, IReadOnlyList<PassageDraft> passages, CancellationToken cancellationToken)
+    public async Task IndexAsync(string owningModule, string sourceId, string version, IReadOnlyList<PassageDraft> passages, CancellationToken cancellationToken, int[]? missingPages = null)
     {
         // A removal recorded a moment ago must already be applied: a retired identity is refused even before its first publication.
         if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
@@ -57,6 +57,7 @@ internal sealed class PassageIndexer(KnowledgeDbContext db, PassageEmbedder embe
                 await db.Passages.Where(p => p.SourceRef == source.Id).ExecuteDeleteAsync(cancellationToken);
             }
 
+            source.MissingPages = missingPages;
             for (var i = 0; i < passages.Count; i++)
             {
                 var passage = new Passage

@@ -56,7 +56,7 @@ public sealed partial class TelegramConversationTools
         };
     }
 
-    internal async Task<StagedOffer?> PrepareAsync(TelegramExecutionRecord row, TelegramToolEvidence chosen, CancellationToken ct)
+    internal async Task<StagedOffer?> PrepareAsync(TelegramExecutionRecord row, TelegramToolEvidence chosen, TelegramConversationText copy, CancellationToken ct)
     {
         if (await AccessAsync(row, ct) is not { } access) return null;
         if (chosen.Tool == ToolNames.OfferHomeAction && homeActions is not null
@@ -101,7 +101,9 @@ public sealed partial class TelegramConversationTools
         forOffer.IsFamilyPolicyRequest = policy;
         forOffer.ProcessOwnerId = row.ProcessOwnerId;
         forOffer.BodyExpiresAtUtc = row.BodyExpiresAtUtc;
-        if (await shopping.OfferAgentAsync(forOffer, intent, row.GrantId, ct) is not { } offerAnswer) return null;
+        var replaces = chosen.Tool == TelegramToolNames.OfferPlan
+            ? chosen.Data.Deserialize<TelegramPlanOffer>(Wire)?.ReplacesPendingPlan : null;
+        if (await shopping.OfferAgentAsync(forOffer, intent, row.GrantId, copy.ReplacedOfferUnavailable, ct, replaces) is not { } offerAnswer) return null;
         return new(offerAnswer with { IsFamilyPolicyOffer = policy }, forOffer.GrantRevision);
     }
 

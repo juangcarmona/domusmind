@@ -3,6 +3,11 @@ import { useTranslation } from "react-i18next";
 import { documentsContentApi, type DocumentContentIndex } from "./documentsContentApi";
 import { documentError } from "./documentsApi";
 
+function shouldPoll(index: DocumentContentIndex, automatic: boolean) {
+  return index.state === "pending" || index.state === "reading"
+    || automatic && (index.state === "unavailable" || index.state === "failed" && index.retryable);
+}
+
 export function DocumentIndexPanel({ familyId, documentId, automatic = false }: { familyId: string; documentId: string; automatic?: boolean }) {
   const { t } = useTranslation("documents");
   const [index, setIndex] = useState<DocumentContentIndex>();
@@ -22,7 +27,7 @@ export function DocumentIndexPanel({ familyId, documentId, automatic = false }: 
 
   useEffect(() => {
     if (busy || !index || index.fileRevision === null
-      || !(index.state === "pending" || automatic && index.state === "unavailable")) return;
+      || !shouldPoll(index, automatic)) return;
     const controller = new AbortController();
     const { signal } = controller;
     const revision = index.fileRevision;
@@ -37,7 +42,7 @@ export function DocumentIndexPanel({ familyId, documentId, automatic = false }: 
             : await documentsContentApi.refresh(familyId, documentId, revision, signal);
           if (signal.aborted) return;
           setIndex(result);
-          if ((result.state === "pending" || automatic && result.state === "unavailable") && (automatic || ++attempts < 10)) poll();
+          if (shouldPoll(result, automatic) && (automatic || ++attempts < 10)) poll();
         } catch (reason) {
           if (!signal.aborted) setError(documentError(reason));
         }
@@ -50,7 +55,7 @@ export function DocumentIndexPanel({ familyId, documentId, automatic = false }: 
       window.clearTimeout(timer);
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the effect must not re-run when the omitted dependency changes; owner: juangcarmona; review: 2027-03-31
-  }, [busy, index?.state, index?.fileRevision, familyId, documentId, automatic]);
+  }, [busy, index?.state, index?.retryable, index?.fileRevision, familyId, documentId, automatic]);
 
   async function setIndexed(enabled: boolean) {
     if (acting.current) return;
@@ -71,7 +76,11 @@ export function DocumentIndexPanel({ familyId, documentId, automatic = false }: 
     <section className="documents-panel" aria-label={t("index.heading")}>
       <h2>{t("index.heading")}</h2>
       <p>{t(automatic ? "sharing.automatic" : "index.description")}</p>
-      {index && <p role="status">{t(`index.state.${index.state}`)}</p>}
+      {index && <p role="status">
+        {t(index.state === "failed" && index.retryable ? "index.retrying" : `index.state.${index.state}`)}
+        {index.state === "partial" && index.missingPages?.length
+          ? ` ${t("index.missingPages", { pages: index.missingPages.join(", ") })}` : null}
+      </p>}
       {error && <p className="documents-error" role="alert">{t(error)}</p>}
       {!automatic && index && index.state !== "unavailable" && (
         <div className="documents-actions">

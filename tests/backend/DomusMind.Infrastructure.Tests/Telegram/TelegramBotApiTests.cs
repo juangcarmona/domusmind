@@ -116,6 +116,28 @@ public sealed class TelegramBotApiTests
     }
 
     [Fact]
+    public async Task Interactive_question_replies_to_the_requester_with_selective_force_reply_and_bold()
+    {
+        const long chat = -1001234567890;
+        await using var send = new WireFixture("""
+            {"ok":true,"result":{"message_id":45,"chat":{"id":-1001234567890}}}
+            """);
+        var result = await send.Client.SendInteractiveAsync(chat, "¿A qué hora en Almorox?", 20,
+            null, [new(15, 7)], true, default);
+        Assert.Equal("Confirmed", result.Outcome);
+        using var wire = System.Text.Json.JsonDocument.Parse(send.Handler.Body!);
+        var markup = wire.RootElement.GetProperty("reply_markup");
+        Assert.True(markup.GetProperty("force_reply").GetBoolean());
+        Assert.True(markup.GetProperty("selective").GetBoolean());
+        Assert.Equal(20, wire.RootElement.GetProperty("reply_parameters").GetProperty("message_id").GetInt64());
+        Assert.False(wire.RootElement.TryGetProperty("parse_mode", out _));
+        var entity = wire.RootElement.GetProperty("entities")[0];
+        Assert.Equal("bold", entity.GetProperty("type").GetString());
+        Assert.Equal(15, entity.GetProperty("offset").GetInt32());
+        Assert.Equal(7, entity.GetProperty("length").GetInt32());
+    }
+
+    [Fact]
     public async Task Native_buttons_and_retirement_use_Telegram_wire_shapes()
     {
         const long chat = -1001234567890;
