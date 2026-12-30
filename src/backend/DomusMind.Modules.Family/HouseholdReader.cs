@@ -72,7 +72,8 @@ internal sealed class HouseholdReader(FamilyDbContext db) : IHouseholdReader, IH
 
     public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken cancellationToken) =>
         db.Set<FamilyAggregate>().AsNoTracking().Where(f => f.Id == FamilyId.From(familyId))
-            .Select(f => new HouseholdSettings(f.TimeZoneId, f.FirstDayOfWeek, f.PrimaryLanguageCode, f.DateFormatPreference))
+            .Select(f => new HouseholdSettings(f.TimeZoneId, f.FirstDayOfWeek, f.PrimaryLanguageCode, f.DateFormatPreference)
+                { QuietHours = new QuietHours(f.QuietHoursStart, f.QuietHoursEnd) })
             .SingleOrDefaultAsync(cancellationToken);
 
     private static HouseholdMember Map(FamilyMember member) => new(member.Id.Value, member.Name.Value,
