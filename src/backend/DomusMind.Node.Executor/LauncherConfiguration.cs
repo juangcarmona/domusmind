@@ -8,7 +8,8 @@ namespace DomusMind.Node.Executor;
 
 /// <summary>Administrator-owned installation mapping. None of these paths exists in the node's request protocol.</summary>
 internal sealed record LauncherConfiguration(int Version, bool Enabled, uint NodeUserId, string SocketPath, string StateDirectory,
-    string EngineBinary, string WorkerBinary, string WorkerSha256, string CapacityReport, string StorageGuard)
+    string EngineBinary, string WorkerBinary, string WorkerSha256, string CapacityReport, string StorageGuard,
+    RepositoryLauncherConfiguration? Repository = null)
 {
     [SupportedOSPlatform("linux")]
     internal static LauncherConfiguration? Load(string path)
@@ -20,7 +21,7 @@ internal sealed record LauncherConfiguration(int Version, bool Enabled, uint Nod
             var value = JsonSerializer.Deserialize(File.ReadAllBytes(path), LauncherConfigurationJson.Default.LauncherConfiguration);
             return value is not null && value.Version == 1 && value.NodeUserId is not (0 or 10000)
                 && new[] { value.SocketPath, value.StateDirectory, value.EngineBinary, value.WorkerBinary, value.CapacityReport, value.StorageGuard }.All(SafePath)
-                && PathsFitUnixSockets(value)
+                && PathsFitUnixSockets(value) && (value.Repository is null || value.Repository.Valid())
                 && value.WorkerSha256 is { Length: 64 } && value.WorkerSha256.All(char.IsAsciiHexDigit) ? value : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
@@ -32,7 +33,7 @@ internal sealed record LauncherConfiguration(int Version, bool Enabled, uint Nod
     internal static bool PathsFitUnixSockets(LauncherConfiguration value) => Encoding.UTF8.GetByteCount(value.SocketPath) <= 100
         && Encoding.UTF8.GetByteCount(Path.Combine(value.StateDirectory, new string('0', 32), "model.sock")) <= 100;
 
-    private static bool SafePath(string? path) => path is { Length: > 0 and <= 240 } && Path.IsPathFullyQualified(path)
+    internal static bool SafePath(string? path) => path is { Length: > 0 and <= 240 } && Path.IsPathFullyQualified(path)
         && path.All(c => !char.IsControl(c) && c != ',') && Path.GetFullPath(path) == path;
 }
 

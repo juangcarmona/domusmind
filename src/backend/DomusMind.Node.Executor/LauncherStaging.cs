@@ -30,7 +30,7 @@ internal static class LauncherStaging
         return directory;
     }
 
-    private static async Task CopyAsync(string source, string destination, string expectedHash, long maximum, CancellationToken ct)
+    internal static async Task CopyAsync(string source, string destination, string expectedHash, long maximum, CancellationToken ct)
     {
         await using var input = File.OpenRead(source);
         if (input.Length is <= 0 || input.Length > maximum) throw new IOException("Installed artifact is not bounded.");
@@ -54,7 +54,7 @@ internal static class LauncherStaging
             | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
     }
 
-    private static FileStream Create(string path) => new(path, new FileStreamOptions
+    internal static FileStream Create(string path) => new(path, new FileStreamOptions
     {
         Mode = FileMode.CreateNew, Access = FileAccess.ReadWrite, Share = FileShare.None,
         UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite
