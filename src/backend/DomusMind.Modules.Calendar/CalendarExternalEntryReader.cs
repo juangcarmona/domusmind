@@ -27,9 +27,14 @@ internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalen
         var startUtc = start.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var endExclusiveUtc = endExclusive.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
+        // A provider day can start or end on an adjacent UTC date.
+        var googleAllDayStart = startUtc > DateTime.MinValue.AddDays(1) ? startUtc.AddDays(-1) : DateTime.MinValue;
+        var googleAllDayEnd = endExclusiveUtc < DateTime.MaxValue.AddDays(-1) ? endExclusiveUtc.AddDays(1) : DateTime.MaxValue;
         var entries = await db.Set<ExternalCalendarEntry>().AsNoTracking()
             .Where(e => selectedFeedIds.Contains(e.FeedId) && !e.IsDeleted
-                     && e.StartsAtUtc < endExclusiveUtc && (e.EndsAtUtc == null || e.EndsAtUtc >= startUtc))
+                     && ((e.StartsAtUtc < endExclusiveUtc && (e.EndsAtUtc == null || e.EndsAtUtc >= startUtc)) ||
+                         (e.Provider == ExternalCalendarProviderNames.Google && e.IsAllDay &&
+                          e.StartsAtUtc < googleAllDayEnd && (e.EndsAtUtc == null || e.EndsAtUtc >= googleAllDayStart))))
             .ToListAsync(cancellationToken);
 
         return entries
@@ -41,12 +46,14 @@ internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalen
                 var feed = connection.Feeds.First(f => f.Id == e.FeedId && f.IsSelected);
                 var reducedTitle = ExternalCalendarDisclosure.ReducedTitle(e, feed);
                 var busyOnly = reducedTitle is not null;
-                return new ExternalCalendarEntryRecord(e.Id, connection.MemberId.Value, reducedTitle ?? e.Title, e.StartsAtUtc,
-                    e.EndsAtUtc, e.IsAllDay, busyOnly ? "busy" : e.Status, busyOnly ? null : e.Location,
+                var display = ExternalCalendarDisclosure.DisplayBounds(e);
+                return new ExternalCalendarEntryRecord(e.Id, connection.MemberId.Value, reducedTitle ?? e.Title, display.Start,
+                    display.End, e.IsAllDay, busyOnly ? "busy" : e.Status, busyOnly ? null : e.Location,
                     busyOnly ? null : e.OpenInProviderUrl,
                     busyOnly ? null : feed.CalendarName,
                     busyOnly ? null : ExternalCalendarProviderNames.ToProviderLabel(connection.Provider));
             })
+            .Where(entry => entry.StartsAtUtc < endExclusiveUtc && (entry.EndsAtUtc ?? entry.StartsAtUtc) >= startUtc)
             .ToArray();
     }
 
