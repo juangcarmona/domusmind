@@ -244,6 +244,23 @@ POST /api/agent/work/{id}/fail -> 400:
 POST /api/agent/work/{id}/fail -> 401:
 POST /api/agent/work/{id}/fail -> 403:
 POST /api/agent/work/{id}/fail -> 409:
+POST /api/agent/work/{id}/gmail/search path id: string(uuid)
+POST /api/agent/work/{id}/gmail/search body application/json: GmailSearchRequest
+POST /api/agent/work/{id}/gmail/search -> 200: GmailSearchResponse
+POST /api/agent/work/{id}/gmail/search -> 400:
+POST /api/agent/work/{id}/gmail/search -> 401:
+POST /api/agent/work/{id}/gmail/search -> 403:
+POST /api/agent/work/{id}/gmail/search -> 404:
+POST /api/agent/work/{id}/gmail/search -> 409:
+POST /api/agent/work/{id}/gmail/thread path id: string(uuid)
+POST /api/agent/work/{id}/gmail/thread body application/json: GmailReadRequest
+POST /api/agent/work/{id}/gmail/thread -> 200: GmailThreadEvidence
+POST /api/agent/work/{id}/gmail/thread -> 400:
+POST /api/agent/work/{id}/gmail/thread -> 401:
+POST /api/agent/work/{id}/gmail/thread -> 403:
+POST /api/agent/work/{id}/gmail/thread -> 404:
+POST /api/agent/work/{id}/gmail/thread -> 409:
+POST /api/agent/work/{id}/gmail/thread -> 503:
 POST /api/agent/work/{id}/heartbeat path id: string(uuid)
 POST /api/agent/work/{id}/heartbeat -> 200: HeartbeatResponse
 POST /api/agent/work/{id}/heartbeat -> 401:
@@ -1128,6 +1145,27 @@ POST /api/operator-agents/suricata/requests/{id}/cancel -> 401:
 POST /api/operator-agents/suricata/requests/{id}/cancel -> 403:
 POST /api/operator-agents/suricata/requests/{id}/cancel -> 404:
 POST /api/operator-agents/suricata/requests/{id}/cancel -> 409:
+GET /api/personal/gmail/connections -> 200: GmailMailboxResponse[]
+GET /api/personal/gmail/connections -> 401:
+GET /api/personal/gmail/connections -> 403:
+POST /api/personal/gmail/connections body application/json: ConnectGmailRequest
+POST /api/personal/gmail/connections -> 200: GmailMailboxResponse
+POST /api/personal/gmail/connections -> 400:
+POST /api/personal/gmail/connections -> 401:
+POST /api/personal/gmail/connections -> 403:
+POST /api/personal/gmail/connections -> 409:
+POST /api/personal/gmail/connections -> 503:
+GET /api/personal/gmail/connections/auth-url query redirectUri?: string
+GET /api/personal/gmail/connections/auth-url -> 200: GmailAuthorizationResponse
+GET /api/personal/gmail/connections/auth-url -> 400:
+GET /api/personal/gmail/connections/auth-url -> 401:
+GET /api/personal/gmail/connections/auth-url -> 403:
+GET /api/personal/gmail/connections/auth-url -> 503:
+DELETE /api/personal/gmail/connections/{id} path id: string(uuid)
+DELETE /api/personal/gmail/connections/{id} -> 204:
+DELETE /api/personal/gmail/connections/{id} -> 401:
+DELETE /api/personal/gmail/connections/{id} -> 403:
+DELETE /api/personal/gmail/connections/{id} -> 404:
 GET /api/platform/operator-notices -> 200: OperatorNoticeResponse[]
 GET /api/platform/operator-notices -> 401:
 GET /api/platform/operator-notices -> 403:
@@ -1780,6 +1818,9 @@ ConfirmPersonalAgent.revision: string(uuid)
 ConfirmRepositoryApplication.specificationDigest?: string
 ConfirmRepositoryPreparation.specificationDigest?: string
 ConfirmTelegramIdentityRequest.challengeId: string(uuid)
+ConnectGmailRequest.authorizationCode?: string
+ConnectGmailRequest.redirectUri?: string
+ConnectGmailRequest.state?: string
 ConnectGoogleCalendarRequest.accountDisplayLabel?: string
 ConnectGoogleCalendarRequest.authorizationCode?: string
 ConnectGoogleCalendarRequest.redirectUri?: string
@@ -2159,6 +2200,30 @@ GetSkillProposalStatusProposalStatus.id: string(uuid)
 GetSkillProposalStatusProposalStatus.outcome?: string
 GetSkillProposalStatusProposalStatus.rollback: SkillRollbackPoint
 GetSkillProposalStatusProposalStatus.status?: string
+GmailAuthorizationResponse.authorizationUrl?: string
+GmailMailboxResponse.address?: string
+GmailMailboxResponse.connectionId: string(uuid)
+GmailMailboxSearch.address?: string
+GmailMailboxSearch.connectionId: string(uuid)
+GmailMailboxSearch.coverage?: string
+GmailMailboxSearch.nextPageToken?: string
+GmailMailboxSearch.threads?: GmailThreadEvidence[]
+GmailMessageEvidence.date?: string(date-time)
+GmailMessageEvidence.labels?: string[]
+GmailMessageEvidence.sender?: string
+GmailMessageEvidence.subject?: string
+GmailMessageEvidence.text?: string
+GmailMessageEvidence.url?: string
+GmailReadRequest.connectionId: string(uuid)
+GmailReadRequest.threadId?: string
+GmailSearchRequest.connectionId?: string(uuid)
+GmailSearchRequest.pageToken?: string
+GmailSearchRequest.query?: string
+GmailSearchResponse.mailboxes?: GmailMailboxSearch[]
+GmailThreadEvidence.messages?: GmailMessageEvidence[]
+GmailThreadEvidence.partial: boolean
+GmailThreadEvidence.threadId?: string
+GmailThreadEvidence.url?: string
 GoogleCalendarAuthorizationResponse.authorizationUrl?: string
 GrantCapabilityGrantRequest.reviewedDefinitionHash?: string
 GrantChange.execution?: boolean
