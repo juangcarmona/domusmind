@@ -233,7 +233,9 @@ public sealed class NodeEndpointTests
             "/node/execution/v1/{id:guid}/artifact", "/node/execution/v1/{id:guid}/models",
             "/node/execution/v1/recovery", "/node/execution/v1/recovery/{id:guid}",
             "/node/execution/v1/{id:guid}/stopped", ClaimRepositoryPreparation.Path,
-            "/node/preparation/v1/{id:guid}/artifact", "/node/preparation/v1/recovery", "/node/preparation/v1/recovery/{id:guid}");
+            "/node/preparation/v1/{id:guid}/artifact", "/node/preparation/v1/recovery", "/node/preparation/v1/recovery/{id:guid}",
+            ReportApplicationAvailability.Path, ClaimRepositoryApplication.Path, "/node/application/v1/{id:guid}/receipt",
+            "/node/application/v1/recovery", "/node/application/v1/recovery/{id:guid}");
         var homeEndpoints = operatorEndpoints.Where(e =>
             e.RoutePattern.RawText!.StartsWith("/api/operation/homes", StringComparison.Ordinal)).ToArray();
         homeEndpoints.Should().NotBeEmpty();

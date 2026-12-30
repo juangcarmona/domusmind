@@ -23,7 +23,8 @@ internal static class ConfirmRepositoryApplication
             return Results.Accepted($"/api/operator-agents/suricata/application/requests/{value.Id}", value);
         }, OperationCodes.ApplicationChanged)).RequireAuthorization("PlatformOperator").WithTags("Operator agents")
         .AddEndpointFilter(async (call, next) => { call.HttpContext.Response.Headers.CacheControl = "no-store"; return await next(call); })
-        .Produces<RepositoryApplicationAccepted>(StatusCodes.Status202Accepted).Produces(StatusCodes.Status403Forbidden)
+        .Produces<RepositoryApplicationAccepted>(StatusCodes.Status202Accepted).Produces(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status401Unauthorized).Produces(StatusCodes.Status403Forbidden)
         .Produces(StatusCodes.Status404NotFound).Produces(StatusCodes.Status409Conflict);
     internal sealed record Command(Guid Id, string ShownDigest) : ICommand<RepositoryApplicationAccepted>;
     internal sealed class Handler(ICurrentUser user, IRepositoryApplicationProfile profile, OperatorApplicationAccess access,

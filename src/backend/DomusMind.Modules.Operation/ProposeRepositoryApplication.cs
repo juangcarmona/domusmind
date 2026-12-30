@@ -20,7 +20,8 @@ internal static class ProposeRepositoryApplication
             await OperationHttp.Run(async () => Results.Ok(await commands.Dispatch(new Command(body), ct)), OperationCodes.ApplicationChanged))
         .RequireAuthorization("PlatformOperator").WithTags("Operator agents")
         .AddEndpointFilter(async (call, next) => { call.HttpContext.Response.Headers.CacheControl = "no-store"; return await next(call); })
-        .Produces<RepositoryApplicationPreview>().Produces(StatusCodes.Status403Forbidden).Produces(StatusCodes.Status409Conflict);
+        .Produces<RepositoryApplicationPreview>().Produces(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden).Produces(StatusCodes.Status409Conflict);
     internal sealed record Command(NewRepositoryApplication Body) : ICommand<RepositoryApplicationPreview>;
     internal sealed class Handler(ICurrentUser user, IRepositoryApplicationProfile profile, OperatorApplicationAccess access,
         ApplicationPreparationEvidence evidence, OperationDbContext db, RepositoryMutation mutations, IEventLogWriter events, TimeProvider clock)

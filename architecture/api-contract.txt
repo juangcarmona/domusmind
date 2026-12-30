@@ -187,6 +187,10 @@ POST /api/agent/operation/nodes/{nodeId}/changes/proposals -> 200:
 POST /api/agent/operation/nodes/{nodeId}/readings path nodeId: string(uuid)
 POST /api/agent/operation/nodes/{nodeId}/readings body application/json: RequestReadingReadingBody
 POST /api/agent/operation/nodes/{nodeId}/readings -> 200:
+POST /api/agent/operation/repository-application -> 200: RepositoryApplicationProgress
+POST /api/agent/operation/repository-application -> 401:
+POST /api/agent/operation/repository-application -> 403:
+POST /api/agent/operation/repository-application -> 409:
 POST /api/agent/operation/repository-preparation -> 200: RepositoryPreparationProgress
 POST /api/agent/operation/repository-preparation -> 401:
 POST /api/agent/operation/repository-preparation -> 403:
@@ -1027,6 +1031,34 @@ DELETE /api/operation/nodes/{nodeId}/grants/{capabilityId} -> 200:
 GET /api/operator-agents/suricata -> 200: OperatorSuricataProfile
 GET /api/operator-agents/suricata -> 401:
 GET /api/operator-agents/suricata -> 403:
+GET /api/operator-agents/suricata/application/profile -> 200: RepositoryApplicationProfile
+GET /api/operator-agents/suricata/application/profile -> 401:
+GET /api/operator-agents/suricata/application/profile -> 403:
+POST /api/operator-agents/suricata/application/proposals body application/json: NewRepositoryApplication
+POST /api/operator-agents/suricata/application/proposals -> 200: RepositoryApplicationPreview
+POST /api/operator-agents/suricata/application/proposals -> 400:
+POST /api/operator-agents/suricata/application/proposals -> 401:
+POST /api/operator-agents/suricata/application/proposals -> 403:
+POST /api/operator-agents/suricata/application/proposals -> 409:
+POST /api/operator-agents/suricata/application/proposals/{id}/confirm path id: string(uuid)
+POST /api/operator-agents/suricata/application/proposals/{id}/confirm body application/json: ConfirmRepositoryApplication
+POST /api/operator-agents/suricata/application/proposals/{id}/confirm -> 202: RepositoryApplicationAccepted
+POST /api/operator-agents/suricata/application/proposals/{id}/confirm -> 400:
+POST /api/operator-agents/suricata/application/proposals/{id}/confirm -> 401:
+POST /api/operator-agents/suricata/application/proposals/{id}/confirm -> 403:
+POST /api/operator-agents/suricata/application/proposals/{id}/confirm -> 404:
+POST /api/operator-agents/suricata/application/proposals/{id}/confirm -> 409:
+GET /api/operator-agents/suricata/application/requests/{id} path id: string(uuid)
+GET /api/operator-agents/suricata/application/requests/{id} -> 200: RepositoryApplicationRequestView
+GET /api/operator-agents/suricata/application/requests/{id} -> 401:
+GET /api/operator-agents/suricata/application/requests/{id} -> 403:
+GET /api/operator-agents/suricata/application/requests/{id} -> 404:
+POST /api/operator-agents/suricata/application/requests/{id}/cancel path id: string(uuid)
+POST /api/operator-agents/suricata/application/requests/{id}/cancel -> 202:
+POST /api/operator-agents/suricata/application/requests/{id}/cancel -> 401:
+POST /api/operator-agents/suricata/application/requests/{id}/cancel -> 403:
+POST /api/operator-agents/suricata/application/requests/{id}/cancel -> 404:
+POST /api/operator-agents/suricata/application/requests/{id}/cancel -> 409:
 GET /api/operator-agents/suricata/isolated -> 200: OperatorSuricataProfile
 GET /api/operator-agents/suricata/isolated -> 401:
 GET /api/operator-agents/suricata/isolated -> 403:
@@ -1762,6 +1794,7 @@ ConfirmChangeConfirmBody.changeText?: string
 ConfirmFamilyTimeZoneRequest.timeZoneId?: string
 ConfirmPersonalAgent.acknowledgedScope: boolean
 ConfirmPersonalAgent.revision: string(uuid)
+ConfirmRepositoryApplication.specificationDigest?: string
 ConfirmRepositoryPreparation.specificationDigest?: string
 ConfirmTelegramIdentityRequest.challengeId: string(uuid)
 ConnectOutlookAccountRequest.accountDisplayLabel?: string
@@ -2423,6 +2456,10 @@ NewOwner.ownerId: string(uuid)
 NewPersonalAgentMessage.requestId: string(uuid)
 NewPersonalAgentMessage.revision: string(uuid)
 NewPersonalAgentMessage.text?: string
+NewRepositoryApplication.artifactSha256?: string
+NewRepositoryApplication.preparationId: string(uuid)
+NewRepositoryApplication.requestId: string(uuid)
+NewRepositoryApplication.revision: string(uuid)
 NewRepositoryPreparation.requestId: string(uuid)
 NewRepositoryPreparation.revision: string(uuid)
 NewRepositoryPreparation.text?: string
@@ -2648,6 +2685,54 @@ ReplaceTelegramAgendaPublicationRequest.expectedTimeZone?: string
 ReplaceTelegramAgendaPublicationRequest.legacyJobId: string(uuid)
 ReplaceTelegramAgendaPublicationRequest.pairingGeneration: integer(int64)
 ReplaceTelegramAgendaPublicationRequest.pairingId: string(uuid)
+RepositoryApplicationAccepted.id: string(uuid)
+RepositoryApplicationAccepted.rootWorkId: string(uuid)
+RepositoryApplicationObservation.observedAt: string(date-time)
+RepositoryApplicationObservation.observedBaseRevision?: string
+RepositoryApplicationObservation.observedSha256?: string
+RepositoryApplicationObservation.operationFinished: boolean
+RepositoryApplicationObservation.outcome?: string
+RepositoryApplicationPreview.confirmed: boolean
+RepositoryApplicationPreview.expiresAt: string(date-time)
+RepositoryApplicationPreview.id: string(uuid)
+RepositoryApplicationPreview.rootWorkId?: string(uuid)
+RepositoryApplicationPreview.scope: RepositoryApplicationScope
+RepositoryApplicationPreview.specificationDigest?: string
+RepositoryApplicationProfile.nodeId: string(uuid)
+RepositoryApplicationProfile.nodeName?: string
+RepositoryApplicationProfile.ready: boolean
+RepositoryApplicationProfile.revision: string(uuid)
+RepositoryApplicationProgress.executionId?: string(uuid)
+RepositoryApplicationProgress.status?: string
+RepositoryApplicationRequestView.executionId?: string(uuid)
+RepositoryApplicationRequestView.observation: RepositoryApplicationObservation
+RepositoryApplicationRequestView.preview: RepositoryApplicationPreview
+RepositoryApplicationRequestView.processStopped: boolean
+RepositoryApplicationRequestView.status?: string
+RepositoryApplicationScope.after?: string
+RepositoryApplicationScope.afterSha256?: string
+RepositoryApplicationScope.artifactSha256?: string
+RepositoryApplicationScope.baseRevision?: string
+RepositoryApplicationScope.before?: string
+RepositoryApplicationScope.beforeSha256?: string
+RepositoryApplicationScope.capabilitySha256?: string
+RepositoryApplicationScope.deliverySeconds: integer(int32)
+RepositoryApplicationScope.maximumFileBytes: integer(int32)
+RepositoryApplicationScope.nodeId: string(uuid)
+RepositoryApplicationScope.nodeName?: string
+RepositoryApplicationScope.operation?: string
+RepositoryApplicationScope.policySha256?: string
+RepositoryApplicationScope.preparationExecutionId: string(uuid)
+RepositoryApplicationScope.preparationId: string(uuid)
+RepositoryApplicationScope.profileRevision: string(uuid)
+RepositoryApplicationScope.repositoryFullName?: string
+RepositoryApplicationScope.repositoryId: integer(int64)
+RepositoryApplicationScope.runtimeSeconds: integer(int32)
+RepositoryApplicationScope.runtimeSha256?: string
+RepositoryApplicationScope.sourcePath?: string
+RepositoryApplicationScope.targetId: string(uuid)
+RepositoryApplicationScope.targetLabel?: string
+RepositoryApplicationScope.targetRevision: string(uuid)
 RepositoryPreparationAccepted.id: string(uuid)
 RepositoryPreparationAccepted.rootWorkId: string(uuid)
 RepositoryPreparationChangeView.after?: string

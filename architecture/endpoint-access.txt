@@ -370,3 +370,10 @@ POST /api/operator-agents/suricata/preparation/proposals/{id:guid}/confirm | ope
 GET /api/operator-agents/suricata/preparation/requests/{id:guid} | operator | BR-OPERATOR-REPOSITORY-PREPARATION
 POST /api/operator-agents/suricata/preparation/requests/{id:guid}/cancel | operator | BR-OPERATOR-REPOSITORY-PREPARATION
 POST /api/agent/operation/repository-preparation | agent | BR-OPERATOR-REPOSITORY-PREPARATION
+
+GET /api/operator-agents/suricata/application/profile | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+POST /api/operator-agents/suricata/application/proposals | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+POST /api/operator-agents/suricata/application/proposals/{id:guid}/confirm | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+GET /api/operator-agents/suricata/application/requests/{id:guid} | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+POST /api/operator-agents/suricata/application/requests/{id:guid}/cancel | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+POST /api/agent/operation/repository-application | agent | BR-OPERATOR-ARTIFACT-APPLICATION

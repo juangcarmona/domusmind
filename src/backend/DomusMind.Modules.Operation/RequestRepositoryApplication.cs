@@ -28,7 +28,7 @@ internal static class RequestRepositoryApplication
         return Results.Ok(result);
     }).RequireAuthorization(AgentWorkAccess.Policy).WithTags("OperationAgent")
         .WithMetadata(new AgentToolRequirement(RepositoryApplicationWork.Tool)).Produces<RepositoryApplicationProgress>()
-        .Produces(StatusCodes.Status403Forbidden).Produces(StatusCodes.Status409Conflict);
+        .Produces(StatusCodes.Status401Unauthorized).Produces(StatusCodes.Status403Forbidden).Produces(StatusCodes.Status409Conflict);
     internal sealed record Command(AgentPrincipal Agent) : ICommand<RepositoryApplicationProgress>;
     internal sealed class Handler(OperationDbContext db, OperatorApplicationAccess access, IWorkLeases leases,
         IAgentAuthority authority, IRepositoryApplicationAuthority applications, TimeProvider clock) : ICommandHandler<Command, RepositoryApplicationProgress>

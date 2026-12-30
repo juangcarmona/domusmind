@@ -13,7 +13,7 @@ internal static class GetRepositoryApplicationProfile
         async (IQueryDispatcher queries, CancellationToken ct) => await OperationHttp.Run(async () => Results.Ok(await queries.Dispatch(new Query(), ct))))
         .RequireAuthorization("PlatformOperator").WithTags("Operator agents")
         .AddEndpointFilter(async (call, next) => { call.HttpContext.Response.Headers.CacheControl = "no-store"; return await next(call); })
-        .Produces<RepositoryApplicationProfile>().Produces(StatusCodes.Status403Forbidden);
+        .Produces<RepositoryApplicationProfile>().Produces(StatusCodes.Status401Unauthorized).Produces(StatusCodes.Status403Forbidden);
     internal sealed record Query : IQuery<RepositoryApplicationProfile>;
     internal sealed class Handler(ICurrentUser user, IRepositoryApplicationProfile profile, OperatorApplicationAccess access,
         IRepositoryOperatorProfile reviewProfile, OperatorRepositoryAccess review) : IQueryHandler<Query, RepositoryApplicationProfile>

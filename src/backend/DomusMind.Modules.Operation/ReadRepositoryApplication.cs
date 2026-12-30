@@ -18,7 +18,8 @@ internal static class ReadRepositoryApplication
         async (Guid id, IQueryDispatcher queries, CancellationToken ct) => await OperationHttp.Run(async () => Results.Ok(await queries.Dispatch(new Query(id), ct))))
         .RequireAuthorization("PlatformOperator").WithTags("Operator agents")
         .AddEndpointFilter(async (call, next) => { call.HttpContext.Response.Headers.CacheControl = "no-store"; return await next(call); })
-        .Produces<RepositoryApplicationRequestView>().Produces(StatusCodes.Status403Forbidden).Produces(StatusCodes.Status404NotFound);
+        .Produces<RepositoryApplicationRequestView>().Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden).Produces(StatusCodes.Status404NotFound);
     internal sealed record Query(Guid Id) : IQuery<RepositoryApplicationRequestView>;
     internal sealed class Handler(ICurrentUser user, IRepositoryApplicationProfile profile, OperatorApplicationAccess access,
         ApplicationPreparationEvidence evidence, OperationDbContext db, IRepositoryApplicationWork work,
