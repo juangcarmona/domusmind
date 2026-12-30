@@ -70,6 +70,10 @@ test("review escapes source and separates witnessed tests from claims, then hide
   await expect(page.getByRole("region", { name: "Unverified engine claims", exact: true })).toContainText("<script>");
   await expect(page.locator(".repository-preparation img, .repository-preparation script")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /apply/i })).toHaveCount(0);
+  state.ready = false;
+  await expect(page.getByText("The node is unavailable for new preparations.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Captured files", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Change to prepare")).toBeDisabled();
   state.allowed = false;
   await expect(page.getByRole("alert")).toContainText("Private data is hidden.");
   await expect(page.getByRole("region", { name: "Captured files", exact: true })).toHaveCount(0);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../../auth/AuthProvider";
@@ -23,6 +23,7 @@ function PrivatePreparation({ owner }: { owner: string }) {
   return <QueryClientProvider client={client}><PreparationScreen owner={owner} /></QueryClientProvider>;
 }
 function PreparationScreen({ owner }: { owner: string }) {
+  const client = useQueryClient();
   const { i18n } = useTranslation();
   const es = i18n.resolvedLanguage?.startsWith("es") ?? false;
   const [params, setParams] = useSearchParams();
@@ -31,6 +32,12 @@ function PreparationScreen({ owner }: { owner: string }) {
   const turn = useQuery({ queryKey: ["repository-preparation", owner, profile.data?.revision, profile.data?.nodeId, id], enabled: !!id && profile.isSuccess,
     queryFn: ({ signal }) => api.read(id!, signal), refetchInterval: query => !query.state.data || preparationPending(query.state.data) || query.state.data.status === "AwaitingConfirmation" ? 1000 : false });
   const failed = profile.isError || !!id && turn.isError;
+  useEffect(() => {
+    if (profile.isError) {
+      void client.cancelQueries({ predicate: query => query.queryKey[0] === "repository-preparation" && query.queryKey[2] !== "profile" });
+      client.removeQueries({ predicate: query => query.queryKey[0] === "repository-preparation" && query.queryKey[2] !== "profile" });
+    }
+  }, [client, profile.isError]);
   const current = turn.data;
   const scope = current?.preview.scope;
   return <div className="chats-page personal-agent-chat repository-preparation">
@@ -44,6 +51,7 @@ function PreparationScreen({ owner }: { owner: string }) {
           {!profile.data.ready && <p role="status">{es ? "El nodo no está disponible para nuevas preparaciones." : "The node is unavailable for new preparations."}</p>}
           {current && scope && <article className="chats-message">
             <p>{scope.question}</p><p role="status">{current.status}</p>
+            {current.executionId && <p>{es ? "Ejecución" : "Execution"}: <code>{current.executionId}</code></p>}
             {current.status === "Unknown" && <p>{es ? "El resultado es incierto. No se volverá a ejecutar automáticamente." : "The result is uncertain. It will not run again automatically."}</p>}
             {!current.processStopped && <p>{es ? "La parada del proceso aún no está confirmada." : "Process termination is not confirmed yet."}</p>}
             <h2>{es ? "Alcance de esta preparación" : "Scope of this preparation"}</h2>
@@ -54,6 +62,9 @@ function PreparationScreen({ owner }: { owner: string }) {
             <ul>{scope.allowedPaths.map(path => <li key={path}><code>{path}</code></li>)}</ul>
             <p>{es ? "Confirmación válida hasta" : "Confirmation valid until"}: <time dateTime={current.preview.expiresAt}>{current.preview.expiresAt}</time></p>
             <PreparationActions key={current.preview.id} turn={current} ready={profile.data.ready} es={es} refresh={() => { void turn.refetch(); }} />
+            {current.progress.length > 0 && <details><summary>{es ? "Progreso observado" : "Observed progress"}</summary>
+              <ol>{current.progress.map(event => <li key={event.sequence}>{event.state} · <time dateTime={event.observedAt}>{event.observedAt}</time></li>)}</ol>
+            </details>}
             {current.review && <PreparationReview review={current.review} es={es} />}
           </article>}
           <PreparationComposer key={`${profile.data.nodeId}:${profile.data.revision}`} revision={profile.data.revision}
