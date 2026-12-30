@@ -2,7 +2,6 @@ using DomusMind.Modules.Documents.Contracts;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Domain.Family;
@@ -11,8 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, TelegramAudiencePolicy audience,
-    IDocumentGroupSearch search, ITelegramPublicLinks links, IDocumentStorage storage, TelegramAccess access,
-    IHerdDocumentAnswersClient? herd = null, IDocumentAnswerComposer? composer = null)
+    IDocumentGroupSearch search, ITelegramPublicLinks links, IDocumentStorage storage, TelegramAccess access)
 {
     internal const string Producer = "DomusMind · Documentos";
     public const string ComposedProducer = "Herd · Documentos";
@@ -20,10 +18,9 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
 
     public static bool IsComposedProducer(string producer) => producer is ComposedProducer or NativeComposedProducer;
 
-    private string AnswerProducer => composer is null ? ComposedProducer : NativeComposedProducer;
     public bool Enabled => storage.IsEnabled;
     public static long ConsentRevision(TelegramPairingRecord pairing) => TelegramDocumentAnswerConsent.CurrentRevision(pairing);
-    public bool Available => Enabled && (composer?.IsAvailable ?? herd is not null);
+    public bool Available => Enabled;
 
     private string FormatCitations(string heading, IEnumerable<DocumentContentPassageModel> passages)
     {
