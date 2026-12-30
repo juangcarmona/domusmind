@@ -63,6 +63,8 @@ public sealed class RoundTripTests(AgentApiDatabase coreDatabase, AgentsDatabase
         await trip.StartHostAsync();
         await trip.WaitForStatusAsync(id, "completed");
 
+        // The core status and the host run record are committed separately.
+        await WaitForRunAsync(id, "completed");
         var runs = await agentsDatabase.RunsAsync();
 
         var run = runs.Should().ContainSingle(r => (Guid)r["item_id"]! == id).Subject;
