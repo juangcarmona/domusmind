@@ -32,7 +32,7 @@ internal static class ReadHome
                 // A tool that is not granted is refused with an empty 403, whether or not the tool exists.
                 if (!principal.MayUse(ToolNames.ReadHome)) return Results.StatusCode(StatusCodes.Status403Forbidden);
                 if (!await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)) return Results.Conflict();
-                var reading = await dispatcher.Dispatch(new Query(principal, body.Room, body.Kind, body.Home, body.EntityId), cancellationToken);
+                var reading = await dispatcher.Dispatch(new Query(principal, body.Room, body.Kind, body.Home, body.EntityId, body.RememberedReferenceId), cancellationToken);
                 return await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)
                     ? Results.Ok(reading)
                     : Results.Conflict();
@@ -46,7 +46,7 @@ internal static class ReadHome
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict);
 
-    internal sealed record Query(AgentPrincipal Agent, string? Room, string? Kind, string? Home, string? EntityId = null) : IQuery<HomeReadToolResponse>;
+    internal sealed record Query(AgentPrincipal Agent, string? Room, string? Kind, string? Home, string? EntityId = null, Guid? RememberedReferenceId = null) : IQuery<HomeReadToolResponse>;
 
     internal static bool ValidTarget(string? room, string? kind, string? home, string? entityId) =>
         (entityId is { Length: > 0 and <= 255 } && !string.IsNullOrWhiteSpace(entityId)
@@ -57,23 +57,44 @@ internal static class ReadHome
     internal sealed class Validator : IValidator<Query>
     {
         public Task<ValidationResult> Validate(Query instance, CancellationToken cancellationToken) =>
-            Task.FromResult(!ValidTarget(instance.Room, instance.Kind, instance.Home, instance.EntityId)
-                ? ValidationResult.Failure("home.question_invalid")
-                : ValidationResult.Success());
+            Task.FromResult(IsValid(instance) ? ValidationResult.Success() : ValidationResult.Failure("home.question_invalid"));
+
+        private static bool IsValid(Query query) => query.RememberedReferenceId is { } reference
+            ? reference != Guid.Empty && query is { Room: null, Kind: null, Home: null, EntityId: null }
+            : ValidTarget(query.Room, query.Kind, query.Home, query.EntityId);
     }
 
-    internal sealed class Handler(IUserFamilyAccessReader households, IHomeConversations homes) : IQueryHandler<Query, HomeReadToolResponse>
+    internal sealed class Handler(IUserFamilyAccessReader households, IHomeConversations homes,
+        IPrivateAgentRequests? requests = null, IRememberedHomeReadTarget? references = null) : IQueryHandler<Query, HomeReadToolResponse>
     {
         public async Task<HomeReadToolResponse> Handle(Query query, CancellationToken cancellationToken)
         {
             // The principal's member is the account behind the request. Its household is read from the core, not from the agent.
             if (await households.GetFamilyIdForUserAsync(query.Agent.MemberId, cancellationToken) is not { } family)
-                return new("Unavailable", null, nameof(HomeUnavailableReason.NotAvailable), null);
+                return Unavailable();
 
-            var answer = await homes.ReadAsync(new HomeAsker(family, query.Agent.MemberId, HomeChannel.WebChats), new HomeReadQuestion(query.Room, query.Kind, query.Home, query.EntityId), cancellationToken);
+            HomeReadQuestion question = new(query.Room, query.Kind, query.Home, query.EntityId);
+            if (query.RememberedReferenceId is { } reference)
+            {
+                if (references is null || requests is null || await requests.ReadAsync(query.Agent, cancellationToken) is not { } request
+                    || request.FamilyId != family
+                    || await references.ResolveAsync(family, query.Agent.MemberId, reference, cancellationToken) is not { } target)
+                    return Unavailable();
+
+                question = new(null, null, EntityId: target.EntityId, ConnectionId: target.ConnectionId);
+            }
+
+            var answer = await homes.ReadAsync(new HomeAsker(family, query.Agent.MemberId, HomeChannel.WebChats), question, cancellationToken);
+            if (query.RememberedReferenceId is { } used && references is not null &&
+                await references.ResolveAsync(family, query.Agent.MemberId, used, cancellationToken) is null)
+                return Unavailable();
+
             return new(answer.Outcome.ToString(), answer.Reading is { } r
                     ? new HomeReadingDto(r.Home, r.Room, r.Kind, r.Value, r.Unit, r.Source, r.ObservedAt, (long)r.Age.TotalSeconds) : null,
                 answer.Reason?.ToString(), answer.Homes);
         }
+
+        private static HomeReadToolResponse Unavailable() =>
+            new("Unavailable", null, nameof(HomeUnavailableReason.NotAvailable), null);
     }
 }

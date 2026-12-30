@@ -235,7 +235,7 @@ jobs:
           exit 1
 
       - name: Run the selected browser journeys
-        run: npm run test:e2e -- e2e/household-onboarding.e2e.ts e2e/lists.e2e.ts e2e/tasks.e2e.ts e2e/areas.e2e.ts e2e/meals.e2e.ts e2e/people.e2e.ts e2e/calendar.e2e.ts e2e/agenda.e2e.ts e2e/web-app.e2e.ts e2e/calendar-connections.e2e.ts e2e/archived-sections.e2e.ts e2e/homes-management.e2e.ts e2e/agent-skills.e2e.ts e2e/personal-agent-drafts.e2e.ts e2e/calendar-sharing.e2e.ts e2e/document-synopsis.e2e.ts e2e/family-storage-settings.e2e.ts e2e/home-classification.e2e.ts e2e/home-inventory.e2e.ts e2e/home-room-batch.e2e.ts
+        run: npm run test:e2e -- e2e/household-onboarding.e2e.ts e2e/lists.e2e.ts e2e/tasks.e2e.ts e2e/areas.e2e.ts e2e/meals.e2e.ts e2e/people.e2e.ts e2e/calendar.e2e.ts e2e/agenda.e2e.ts e2e/web-app.e2e.ts e2e/calendar-connections.e2e.ts e2e/archived-sections.e2e.ts e2e/homes-management.e2e.ts e2e/agent-skills.e2e.ts e2e/personal-agent-drafts.e2e.ts e2e/calendar-sharing.e2e.ts e2e/document-synopsis.e2e.ts e2e/family-storage-settings.e2e.ts e2e/home-classification.e2e.ts e2e/home-inventory.e2e.ts e2e/home-room-batch.e2e.ts e2e/remembered-home-references.e2e.ts
         working-directory: src/web/app
         env:
           CI: 'true'

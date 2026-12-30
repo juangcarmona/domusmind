@@ -14,7 +14,7 @@ internal sealed class HomeConversations(Func<OperationDbContext> contextFactory,
 
     public async Task<HomeReadAnswer> ReadAsync(HomeAsker asker, HomeReadQuestion question, CancellationToken cancellationToken)
     {
-        var result = await reader.ReadAsync(new HomeCaller(asker.FamilyId, asker.UserId), null, question.Room, question.Kind, cancellationToken, question.Home, question.EntityId);
+        var result = await reader.ReadAsync(new HomeCaller(asker.FamilyId, asker.UserId), null, question.Room, question.Kind, cancellationToken, question.Home, question.EntityId, question.ConnectionId);
         return result.Status switch
         {
             HomeReadStatus.Available => new(HomeReadOutcome.Available, new HomeReading(result.HomeName!, result.Room!, result.Kind!, result.Value!,

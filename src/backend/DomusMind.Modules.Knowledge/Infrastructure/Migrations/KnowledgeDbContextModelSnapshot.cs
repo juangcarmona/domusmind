@@ -20,7 +20,7 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("knowledge")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
@@ -444,6 +444,42 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_remembered_fact_consent", "NOT requires_consent OR (subject_member_id IS NOT NULL AND approved_by_account_id IS NOT NULL)");
                         });
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Knowledge.RememberedFacts.RememberedHomeReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyId", "AccountId", "Kind")
+                        .IsUnique();
+
+                    b.ToTable("remembered_home_references", "knowledge");
                 });
 
             modelBuilder.Entity("DomusMind.Modules.Knowledge.Domain.HandoffEntry", b =>

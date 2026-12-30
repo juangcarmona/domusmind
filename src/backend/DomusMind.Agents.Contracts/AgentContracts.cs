@@ -44,6 +44,8 @@ public static class ToolNames
 
     /// <summary>Reads a sensor, device state or presence of a home opened to the requester's household (BR-HOME-ACCESS). The core derives the member and household.</summary>
     public const string ReadHome = "read_home";
+    public const string RecallHomeReference = "recall_home_reference";
+    public const string RememberHomeReference = "remember_home_reference";
     public const string ListHomeEntities = "list_home_entities";
     public const string InspectHomeSetup = "inspect_home_setup";
     public const string ProposeHomeClassification = "propose_home_classification";
@@ -54,7 +56,10 @@ public static class ToolNames
 
 /// <summary>Request body of <c>read_home</c>: one room and one kind of reading. It names no member, household or home identity; the core derives them.</summary>
 public sealed record HomeReadToolRequest(string? Room, string? Kind, string? Home,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EntityId = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EntityId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? RememberedReferenceId = null);
+
+public sealed record HomeReferenceToolResponse(string Status, string? Home = null, Guid? ReferenceId = null);
 
 public sealed record HomeEntitiesToolRequest(string? Home, string? Room, string? Kind, int Offset = 0);
 public sealed record HomeEntityToolItem(string Home, string Room, string Kind, string EntityId);

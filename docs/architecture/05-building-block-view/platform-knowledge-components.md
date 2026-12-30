@@ -63,6 +63,10 @@ flowchart TB
 
 Agents call the typed core tools under a live work token. The remembered-facts tool searches the topic of an accepted fact after filtering by the request's current audience. A private Chats request can read the member's own personal facts and family facts. Verified Telegram family planning can read family facts. Results exclude expired and removed entries. An old match contributes only a confirmation flag. The native Telegram planner consults facts after interpreting the proposed Agenda action, and the delivery adapter resolves the same fact versions just before sending its reminders.
 
+Agents call typed tools through the core. Gecko's private home reference tools derive the family and account from the live Chats request. Only the original member-authored statement can teach the reference. Earlier teaching statements are excluded from model context so the agent must consult the current fact.
+
+A private home reference holds the account, family, source request, confirmation time and exact catalogue identity. The recall tool returns a fact reference. The home-reading tool resolves the exact device from it, then checks the reference and the current home disclosure around the live read. Undo writes to the removal ledger before clearing the fact. The Chats list and Undo run without a model.
+
 ## Built in #448
 
 Assemblies: `DomusMind.Modules.Knowledge` (+ `.Contracts`) with schema `knowledge` in the core database and its own `KnowledgeDbContext`; `DomusMind.Modules.Removals` (+ `.Contracts`) with the ledger in a separate database `removals`, its own role and `RemovalsDbContext` ([ADR-0027](../09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md) decision 1). `Program.cs` registers, migrates (core, Languages, Platform, ModelGateway, Removals, Knowledge) and maps both. Neither module has a controller.

@@ -106,6 +106,13 @@ internal sealed partial class RemovalReconciler(
         // enforces it when it answers which versions a caller may read, so it never blocks the source here (ADR-0027 amendment 1).
         if (record.MemberId is not null) return;
 
+        if (record.SourceKind == RememberedHomeReference.RemovalKind)
+        {
+            if (Guid.TryParse(record.SourceId, out var fact))
+                await db.Set<RememberedHomeReference>().Where(entry => entry.Id == fact).ExecuteDeleteAsync(cancellationToken);
+            return;
+        }
+
         if (record.SourceKind == RememberedFact.RemovalKind)
         {
             if (Guid.TryParse(record.SourceId, out var factId))

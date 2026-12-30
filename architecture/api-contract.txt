@@ -105,6 +105,16 @@ POST /api/agent/home/setup -> 401:
 POST /api/agent/home/setup -> 403:
 POST /api/agent/home/setup -> 404:
 POST /api/agent/home/setup -> 409:
+GET /api/agent/knowledge/home-reference -> 200: HomeReferenceToolResponse
+GET /api/agent/knowledge/home-reference -> 401:
+GET /api/agent/knowledge/home-reference -> 403:
+GET /api/agent/knowledge/home-reference -> 404:
+GET /api/agent/knowledge/home-reference -> 409:
+POST /api/agent/knowledge/home-reference -> 200: HomeReferenceToolResponse
+POST /api/agent/knowledge/home-reference -> 401:
+POST /api/agent/knowledge/home-reference -> 403:
+POST /api/agent/knowledge/home-reference -> 404:
+POST /api/agent/knowledge/home-reference -> 409:
 POST /api/agent/knowledge/remembered-facts body application/json: RecallRememberedFactsRequest
 POST /api/agent/knowledge/remembered-facts -> 200: RecallRememberedFactsResponse
 POST /api/agent/knowledge/remembered-facts -> 400:
@@ -838,6 +848,15 @@ POST /api/home/classification-offers/{id}/confirm path id: string(uuid)
 POST /api/home/classification-offers/{id}/confirm -> 200: HomeClassificationOffersReview
 POST /api/home/classification-offers/{id}/confirm -> 404:
 POST /api/home/classification-offers/{id}/confirm -> 409:
+GET /api/knowledge/home-references -> 200: RememberedHomeReferenceView[]
+GET /api/knowledge/home-references -> 401:
+GET /api/knowledge/home-references -> 403:
+GET /api/knowledge/home-references -> 503:
+DELETE /api/knowledge/home-references/{id} path id: string(uuid)
+DELETE /api/knowledge/home-references/{id} -> 204:
+DELETE /api/knowledge/home-references/{id} -> 401:
+DELETE /api/knowledge/home-references/{id} -> 403:
+DELETE /api/knowledge/home-references/{id} -> 404:
 GET /api/knowledge/memory query type?: string
 GET /api/knowledge/memory -> 200: MemoryView[]
 GET /api/knowledge/memory -> 400:
@@ -2077,6 +2096,7 @@ HomeEntityToolItem.room?: string
 HomeReadToolRequest.entityId?: string
 HomeReadToolRequest.home?: string
 HomeReadToolRequest.kind?: string
+HomeReadToolRequest.rememberedReferenceId?: string(uuid)
 HomeReadToolRequest.room?: string
 HomeReadToolResponse.homes?: string[]
 HomeReadToolResponse.outcome?: string
@@ -2090,6 +2110,9 @@ HomeReadingDto.room?: string
 HomeReadingDto.source?: string
 HomeReadingDto.unit?: string
 HomeReadingDto.value?: string
+HomeReferenceToolResponse.home?: string
+HomeReferenceToolResponse.referenceId?: string(uuid)
+HomeReferenceToolResponse.status?: string
 HomeSetupEntityToolItem.actionStatus?: string
 HomeSetupEntityToolItem.entityId?: string
 HomeSetupEntityToolItem.kind?: string
@@ -2413,6 +2436,10 @@ RegisterHomeConnectionBody.homeId: string(uuid)
 RegisterHomeConnectionBody.name?: string
 RegisterNodeRegisterRequest.name?: string
 RememberedFactToolItem.statement?: string
+RememberedHomeReferenceView.confirmedAt: string(date-time)
+RememberedHomeReferenceView.home?: string
+RememberedHomeReferenceView.id: string(uuid)
+RememberedHomeReferenceView.kind?: string
 RemoveEventParticipantResponse.calendarEventId: string(uuid)
 RemoveEventParticipantResponse.memberId: string(uuid)
 RemoveRecipeIngredientResponse.ingredientCount: integer(int32)

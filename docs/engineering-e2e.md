@@ -62,6 +62,7 @@ responses, so they are not evidence of the composed system:
 | --- | --- |
 | `agent-skills` | Skill draft submission and independently checked proposals |
 | `archived-sections` | Agents, automations, private requests and child chat disclosure |
+| `remembered-home-references` | Review and undo a private boiler reference on desktop and phone |
 | `calendar-sharing` | Calendar sharing label and per-event override |
 | `document-synopsis` | Reading and editing a document description |
 | `family-storage-settings` | Family storage visibility, household name and icon |

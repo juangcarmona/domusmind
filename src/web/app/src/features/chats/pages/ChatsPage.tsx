@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAppSelector } from "../../../store/hooks";
 import { chatsApi, type ChatMessage, type ChatThread } from "../../../api/chatsApi";
 import { ManagedConversations } from "../agents/ManagedConversations";
 import { HomeCameras } from "../homes/HomeCameras";
 import { AgentRequestPanel } from "../agents/AgentRequestPanel";
+import { RememberedHomeReferences } from "../homes/RememberedHomeReferences";
 import "./chats.css";
 
 export function ChatsPage() {
@@ -15,6 +16,7 @@ export function ChatsPage() {
   const children = member?.isManager ? members.filter(row => row.role === "Child" && row.hasAccount) : [];
   const { t } = useTranslation("agents");
   const frame = useRef<HTMLDivElement>(null);
+  const [params, setParams] = useSearchParams();
   const [view, setView] = useState<"chat" | "notices" | "cameras" | "managed">("chat");
 
   useEffect(() => {
@@ -37,29 +39,44 @@ export function ChatsPage() {
   }, []);
 
   const canAsk = familyId && (member?.role === "Adult" || member?.role === "Child");
-  const showNotices = view === "notices" || (!!member && !canAsk);
-  return <div ref={frame} className={`chats-page chats-page--${view}`}>
+  const showRemembered = !!canAsk && params.get("remembered") === "1";
+  const showNotices = !showRemembered && (view === "notices" || (!!member && !canAsk));
+
+  function toggleRemembered() {
+    setView("chat");
+    setParams(previous => {
+      const updated = new URLSearchParams(previous);
+      if (showRemembered) updated.delete("remembered");
+      else updated.set("remembered", "1");
+      return updated;
+    });
+  }
+
+  return <div ref={frame} className={`chats-page chats-page--${showRemembered ? "remembered" : view}`}>
     <header className="chats-header">
       <h1>Chats</h1>
       <div className="chats-header-actions">
         <Link to="/agents/owl">{t("directory")}</Link>
-        {familyId && <button className="chats-secondary chats-notice-toggle" type="button" aria-controls="chat-notices"
+        {canAsk && <button className="chats-secondary" type="button" aria-pressed={showRemembered}
+          onClick={toggleRemembered}>{t(showRemembered ? "backToChat" : "homeReferences.title")}</button>}
+        {!showRemembered && familyId && <button className="chats-secondary chats-notice-toggle" type="button" aria-controls="chat-notices"
           aria-pressed={view === "notices"} onClick={() => setView(value => value === "notices" ? "chat" : "notices")}>
           {t(view === "notices" ? "backToChat" : "notices")}
         </button>}
-        {children.length > 0 && <button className="chats-secondary chat-manager-toggle" type="button"
+        {!showRemembered && children.length > 0 && <button className="chats-secondary chat-manager-toggle" type="button"
           aria-pressed={view === "managed"} onClick={() => setView(value => value === "managed" ? "chat" : "managed")}>
           {t(view === "managed" ? "backToChat" : "conversation.childChats")}
         </button>}
-        {familyId && member && <button className="chats-secondary chat-camera-toggle" type="button"
+        {!showRemembered && familyId && member && <button className="chats-secondary chat-camera-toggle" type="button"
           aria-pressed={view === "cameras"} onClick={() => setView(value => value === "cameras" ? "chat" : "cameras")}>
           {t(view === "cameras" ? "backToChat" : "camera.title")}
         </button>}
       </div>
     </header>
     {canAsk && <AgentRequestPanel key={`${member.memberId}:${member.role}`} child={member.role === "Child"} />}
-    {view === "managed" && children.length > 0 && <ManagedConversations key={familyId} children={children} />}
-    {view === "cameras" && familyId && member && <HomeCameras key={familyId} familyId={familyId} />}
+    {showRemembered && <RememberedHomeReferences key={member.memberId} />}
+    {!showRemembered && view === "managed" && children.length > 0 && <ManagedConversations key={familyId} children={children} />}
+    {!showRemembered && view === "cameras" && familyId && member && <HomeCameras key={familyId} familyId={familyId} />}
     {familyId && <div className="chat-notices" id="chat-notices" hidden={!showNotices}>
       {showNotices && <Notices key={familyId} familyId={familyId} />}
     </div>}
