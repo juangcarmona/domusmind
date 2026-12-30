@@ -154,6 +154,10 @@ POST /api/agent/operation/diagnosis -> 200: NodeDiagnosisResponse
 POST /api/agent/operation/diagnosis -> 401:
 POST /api/agent/operation/diagnosis -> 403:
 POST /api/agent/operation/diagnosis -> 409:
+POST /api/agent/operation/isolated-diagnosis -> 200: IsolatedNodeDiagnosisResponse
+POST /api/agent/operation/isolated-diagnosis -> 401:
+POST /api/agent/operation/isolated-diagnosis -> 403:
+POST /api/agent/operation/isolated-diagnosis -> 409:
 GET /api/agent/operation/nodes -> 200:
 POST /api/agent/operation/nodes/{nodeId}/changes path nodeId: string(uuid)
 POST /api/agent/operation/nodes/{nodeId}/changes body application/json: RequestChangeChangeRequestBody
@@ -958,6 +962,26 @@ DELETE /api/operation/nodes/{nodeId}/grants/{capabilityId} -> 200:
 GET /api/operator-agents/suricata -> 200: OperatorSuricataProfile
 GET /api/operator-agents/suricata -> 401:
 GET /api/operator-agents/suricata -> 403:
+GET /api/operator-agents/suricata/isolated -> 200: OperatorSuricataProfile
+GET /api/operator-agents/suricata/isolated -> 401:
+GET /api/operator-agents/suricata/isolated -> 403:
+POST /api/operator-agents/suricata/isolated/requests body application/json: NewOperatorQuestion
+POST /api/operator-agents/suricata/isolated/requests -> 202: OperatorQuestionAccepted
+POST /api/operator-agents/suricata/isolated/requests -> 400:
+POST /api/operator-agents/suricata/isolated/requests -> 401:
+POST /api/operator-agents/suricata/isolated/requests -> 403:
+POST /api/operator-agents/suricata/isolated/requests -> 409:
+GET /api/operator-agents/suricata/isolated/requests/{id} path id: string(uuid)
+GET /api/operator-agents/suricata/isolated/requests/{id} -> 200: OperatorIsolatedQuestionView
+GET /api/operator-agents/suricata/isolated/requests/{id} -> 401:
+GET /api/operator-agents/suricata/isolated/requests/{id} -> 403:
+GET /api/operator-agents/suricata/isolated/requests/{id} -> 404:
+POST /api/operator-agents/suricata/isolated/requests/{id}/cancel path id: string(uuid)
+POST /api/operator-agents/suricata/isolated/requests/{id}/cancel -> 202:
+POST /api/operator-agents/suricata/isolated/requests/{id}/cancel -> 401:
+POST /api/operator-agents/suricata/isolated/requests/{id}/cancel -> 403:
+POST /api/operator-agents/suricata/isolated/requests/{id}/cancel -> 404:
+POST /api/operator-agents/suricata/isolated/requests/{id}/cancel -> 409:
 POST /api/operator-agents/suricata/requests body application/json: NewOperatorQuestion
 POST /api/operator-agents/suricata/requests -> 202: OperatorQuestionAccepted
 POST /api/operator-agents/suricata/requests -> 400:
@@ -2148,6 +2172,8 @@ InviteMemberRequest.name?: string
 InviteMemberRequest.role?: string
 InviteMemberRequest.temporaryPassword?: string
 InviteMemberRequest.username?: string
+IsolatedNodeDiagnosisResponse.executionId?: string(uuid)
+IsolatedNodeDiagnosisResponse.status?: string
 JsonNode.options: JsonNodeOptions
 JsonNode.parent: JsonNode
 JsonNode.root: JsonNode
@@ -2328,6 +2354,27 @@ OccurrenceView.retryOf?: string(uuid)
 OccurrenceView.status?: string
 OccurrenceView.triggerId: string(uuid)
 OpenHomeOpenBody.disclosureRevision?: string
+OperatorIsolatedQuestionView.execution: OperatorNodeExecutionState
+OperatorIsolatedQuestionView.id: string(uuid)
+OperatorIsolatedQuestionView.outcomeCode?: string
+OperatorIsolatedQuestionView.question?: string
+OperatorIsolatedQuestionView.status?: string
+OperatorNodeExecutionProgress.observedAt: string(date-time)
+OperatorNodeExecutionProgress.receivedAt: string(date-time)
+OperatorNodeExecutionProgress.sequence: integer(int64)
+OperatorNodeExecutionProgress.state?: string
+OperatorNodeExecutionState.engineVersion?: string
+OperatorNodeExecutionState.evidenceJson?: string
+OperatorNodeExecutionState.executorNodeId: string(uuid)
+OperatorNodeExecutionState.id: string(uuid)
+OperatorNodeExecutionState.interpretation?: string
+OperatorNodeExecutionState.leaseUntil?: string(date-time)
+OperatorNodeExecutionState.processStopped: boolean
+OperatorNodeExecutionState.progress?: OperatorNodeExecutionProgress[]
+OperatorNodeExecutionState.state?: string
+OperatorNodeExecutionState.stopConfirmedAt?: string(date-time)
+OperatorNodeExecutionState.stopRequested: boolean
+OperatorNodeExecutionState.targetNodeId: string(uuid)
 OperatorNoticeRequest.digest?: string
 OperatorNoticeRequest.kind?: string
 OperatorNoticeRequest.reach?: string

@@ -349,3 +349,8 @@ POST /api/operator-agents/suricata/requests | operator | BR-OPERATOR-NODE-DIAGNO
 GET /api/operator-agents/suricata/requests/{id:guid} | operator | BR-OPERATOR-NODE-DIAGNOSIS
 POST /api/operator-agents/suricata/requests/{id:guid}/cancel | operator | BR-OPERATOR-NODE-DIAGNOSIS
 POST /api/agent/operation/diagnosis | agent | BR-OPERATOR-NODE-DIAGNOSIS
+GET /api/operator-agents/suricata/isolated | operator | BR-OPERATOR-ISOLATED-DIAGNOSIS
+POST /api/operator-agents/suricata/isolated/requests | operator | BR-OPERATOR-ISOLATED-DIAGNOSIS
+GET /api/operator-agents/suricata/isolated/requests/{id:guid} | operator | BR-OPERATOR-ISOLATED-DIAGNOSIS
+POST /api/operator-agents/suricata/isolated/requests/{id:guid}/cancel | operator | BR-OPERATOR-ISOLATED-DIAGNOSIS
+POST /api/agent/operation/isolated-diagnosis | agent | BR-OPERATOR-ISOLATED-DIAGNOSIS
