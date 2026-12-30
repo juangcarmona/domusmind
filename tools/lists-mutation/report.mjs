@@ -46,7 +46,7 @@ function readCitations(root, file, paths) {
 export function readMeasurement(directory, engine, root = process.cwd(), paths = productPaths(root)) {
   const status = readOptional(join(directory, engine.id + '.status'));
   const [exit, seconds] = status?.trim().split(/\s+/).map(Number) ?? [];
-  const report = readOptional(join(directory, engine.id + '.json'));
+  const report = exit === 0 ? readOptional(join(directory, engine.id + '.json')) : null;
   const count = { Killed: 0, Survived: 0, NoCoverage: 0, Timeout: 0, CompileError: 0, RuntimeError: 0 };
   const survivors = [];
   if (report) {
@@ -67,7 +67,7 @@ export function readMeasurement(directory, engine, root = process.cwd(), paths =
   const complete = exit === 0 && Boolean(report);
   const score = complete && measured > 0 ? (100 * detected / measured).toFixed(2) + '%' : '—';
   const outcome = complete ? 'Complete' : [124, 137].includes(exit) ? 'Timed out' : 'Incomplete';
-  return { ...engine, outcome, seconds, score, count, survivors };
+  return { ...engine, outcome, seconds, score, count, survivors, complete };
 }
 
 function page(content) {
@@ -88,12 +88,13 @@ export function renderReport(directory, { repository, revision, runUrl, date, ro
   const paths = productPaths(root);
   const reports = engines.map((engine) => readMeasurement(directory, engine, root, paths));
   const run = runUrl ? ` · <a href="${html(runUrl)}">Workflow run</a>` : '';
+  const measured = (complete, count) => complete ? count : '—';
   return page(`<p><time>${html(date)}</time> · <a href="${github}/commit/${revision}"><code>${revision.slice(0, 8)}</code></a>${run}</p>
 <p>The score is advisory. Elapsed time includes preparation and execution by each mutation engine.</p>
 <div class="table"><table><thead><tr><th>Engine and tests</th><th>Result</th><th>Seconds</th><th>Score</th><th>Killed</th><th>Survived</th><th>Uncovered</th><th>Timeouts</th><th>Errors</th></tr></thead><tbody>
-${reports.map(({ title, tests, outcome, seconds, score, count }) => `<tr><th scope="row">${html(title)}<br><small>${html(tests)}</small></th><td>${outcome}</td><td>${seconds ?? '—'}</td><td>${score}</td><td>${count.Killed}</td><td>${count.Survived}</td><td>${count.NoCoverage}</td><td>${count.Timeout}</td><td>${count.CompileError + count.RuntimeError}</td></tr>`).join('\n')}
+${reports.map(({ title, tests, outcome, seconds, score, count, complete }) => `<tr><th scope="row">${html(title)}<br><small>${html(tests)}</small></th><td>${outcome}</td><td>${seconds ?? '—'}</td><td>${score}</td><td>${measured(complete, count.Killed)}</td><td>${measured(complete, count.Survived)}</td><td>${measured(complete, count.NoCoverage)}</td><td>${measured(complete, count.Timeout)}</td><td>${measured(complete, count.CompileError + count.RuntimeError)}</td></tr>`).join('\n')}
 </tbody></table></div>
-${reports.map(({ title, survivors }) => `<h2>${html(title)} survivors</h2>${survivors.length === 0 ? '<p>No survivors recorded.</p>' : `<div class="table"><table><thead><tr><th>Source</th><th>Change</th><th>Cited rules and behaviours</th></tr></thead><tbody>${survivors.map(({ path, line, mutatorName, replacement, citations }) => {
+${reports.map(({ title, survivors, complete }) => `<h2>${html(title)} survivors</h2>${!complete ? '<p>Report data are unavailable.</p>' : survivors.length === 0 ? '<p>No survivors recorded.</p>' : `<div class="table"><table><thead><tr><th>Source</th><th>Change</th><th>Cited rules and behaviours</th></tr></thead><tbody>${survivors.map(({ path, line, mutatorName, replacement, citations }) => {
     return `<tr><td><a href="${source(path, line)}">${html(path)}:${line}</a></td><td>${html(mutatorName)}<br><code>${html(replacement)}</code></td><td>${citations.map(({ id, path: artifact }) => artifact ? `<a href="${source(artifact)}">${id}</a>` : id).join('<br>') || 'No rule or behaviour cited'}</td></tr>`;
   }).join('\n')}</tbody></table></div>`}`).join('\n')}`);
 }

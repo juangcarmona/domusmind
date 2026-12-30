@@ -101,7 +101,7 @@ The web runs did not catch refreshing the detail of a list that is no longer
 being viewed. Both findings identify specific assertions to check in
 subsequent runs.
 
-Run locally in a disposable worktree with the pinned tools:
+Use these commands in a disposable worktree with the pinned tools.
 
 ```sh
 dotnet tool restore

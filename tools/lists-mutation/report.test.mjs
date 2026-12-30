@@ -26,7 +26,7 @@ test('survivors link to their source and the rules cited by that source file', (
   write(`${scope}/SharedList.citations.yml`, 'citations:\n  - id: BR-LISTS-REORDER-FULL-SET\n  - id: FR-LISTS-EDIT\n');
   write('dotnet.status', '0 140\n');
   write('web.status', '124 300\n');
-  write('web.json', JSON.stringify({ files: {} }));
+  write('web.json', '{"files":');
   write('dotnet.json', JSON.stringify({
     files: {
       [join(root, scope, 'SharedList.cs')]: {
@@ -46,6 +46,7 @@ test('survivors link to their source and the rules cited by that source file', (
   assert.doesNotMatch(report, /<bad>/);
   assert.match(report, /<td>33\.33%<\/td>/);
   assert.match(report, /<td>Timed out<\/td><td>300<\/td><td>—<\/td>/);
+  assert.match(report, /Report data are unavailable/);
 });
 
 test('the site uses the latest available report and preserves it when a build has no mutation artifact', (t) => {
