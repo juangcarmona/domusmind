@@ -62,6 +62,8 @@ function PreparationScreen({ owner }: { owner: string }) {
             <ul>{scope.allowedPaths.map(path => <li key={path}><code>{path}</code></li>)}</ul>
             <p>{es ? "Confirmación válida hasta" : "Confirmation valid until"}: <time dateTime={current.preview.expiresAt}>{current.preview.expiresAt}</time></p>
             <PreparationActions key={current.preview.id} turn={current} ready={profile.data.ready} es={es} refresh={() => { void turn.refetch(); }} />
+            {["AwaitingConfirmation", "Expired"].includes(current.status) && <button type="button" onClick={() => setParams({})}>
+              {es ? "Descartar vista previa" : "Discard preview"}</button>}
             {current.progress.length > 0 && <details><summary>{es ? "Progreso observado" : "Observed progress"}</summary>
               <ol>{current.progress.map(event => <li key={event.sequence}>{event.state} · <time dateTime={event.observedAt}>{event.observedAt}</time></li>)}</ol>
             </details>}

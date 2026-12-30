@@ -87,4 +87,8 @@ test("an uncertain proposal retries its exact identity without automatic retry",
   await page.getByRole("button", { name: "Recover request", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Scope of this preparation" })).toBeVisible();
   expect(state.proposals).toHaveLength(2); expect(state.proposals[1]).toEqual(state.proposals[0]); expect(state.confirms).toBe(0);
+  await page.getByRole("button", { name: "Discard preview", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Confirm this preparation", exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Change to prepare")).toBeEnabled();
+  expect(state.confirms).toBe(0);
 });
