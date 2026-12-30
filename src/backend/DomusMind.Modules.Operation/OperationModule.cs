@@ -47,6 +47,8 @@ public static class OperationModule
         services.AddOptions<OperationOptions>().Bind(configuration.GetSection(OperationOptions.Section));
         services.TryAddSingleton(TimeProvider.System);
         services.AddAuthorization();
+        services.AddOptions<NodeOperatorOptions>().Bind(configuration.GetSection(NodeOperatorOptions.Section));
+        services.AddOptions<AuthorizationOptions>().Configure<IOptions<NodeOperatorOptions>>(NodeOperatorPolicy.Configure);
         services.AddOptions<OperationHomeOperatorOptions>().Bind(configuration.GetSection(OperationHomeOperatorOptions.Section));
         services.AddOptions<AuthorizationOptions>().Configure<IOptions<OperationHomeOperatorOptions>>(OperationHomeOperatorPolicy.Configure);
         services.AddSingleton<IStartupFilter, NodeBoundaryStartupFilter>();
