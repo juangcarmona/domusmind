@@ -19,6 +19,7 @@ internal sealed class KnowledgeSourceConfiguration : IEntityTypeConfiguration<Kn
         builder.Property(x => x.SourceId).HasColumnName("source_id").HasMaxLength(128).IsRequired();
         builder.Property(x => x.CurrentVersion).HasColumnName("current_version").HasMaxLength(64).IsRequired();
         builder.Property(x => x.State).HasColumnName("state").HasMaxLength(16).IsRequired();
+        builder.Property(x => x.MissingPages).HasColumnName("missing_pages");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
         builder.HasIndex(x => new { x.OwningModule, x.SourceId }).IsUnique().HasDatabaseName("ux_sources_module_source");
     }

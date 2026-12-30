@@ -19,7 +19,7 @@ internal sealed class KnowledgeIndexDiscovery(KnowledgeDbContext db, IKnowledgeR
         var generation = await db.Reconciliation.AsNoTracking().Select(r => r.IndexGeneration).SingleAsync(ct);
         var indexed = (await db.Sources.AsNoTracking().Select(source => new
             {
-                source.OwningModule, source.SourceId, source.CurrentVersion, source.State,
+                source.OwningModule, source.SourceId, source.CurrentVersion, source.State, HasCoverage = source.MissingPages != null,
             }).ToListAsync(ct))
             .ToDictionary(source => (source.OwningModule, source.SourceId));
 
@@ -28,7 +28,7 @@ internal sealed class KnowledgeIndexDiscovery(KnowledgeDbContext db, IKnowledgeR
             foreach (var version in await source.IndexableVersionsAsync(ct))
             {
                 if (indexed.TryGetValue((version.OwningModule, version.SourceId), out var previous) &&
-                    (previous.State != KnowledgeSourceStates.Published || previous.CurrentVersion == version.Version))
+                    (previous.State != KnowledgeSourceStates.Published || previous.CurrentVersion == version.Version && previous.HasCoverage))
                     continue;
 
                 await queue.EnqueueAsync(new KnowledgeIndexTarget(version.OwningModule, version.SourceId,

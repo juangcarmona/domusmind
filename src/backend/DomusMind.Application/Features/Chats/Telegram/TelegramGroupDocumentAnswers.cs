@@ -92,6 +92,7 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             {
                 GroupDocumentIndexStatus.Pending => "Hay documentos compartidos cuya búsqueda de contenido aún está en preparación. Puedes abrirlos en DomusMind mientras tanto.",
                 GroupDocumentIndexStatus.Unavailable => "La búsqueda de contenido de algunos documentos compartidos no está disponible. Puedes abrirlos en DomusMind.",
+                GroupDocumentIndexStatus.Partial => "DomusMind solo pudo leer parte de los documentos compartidos. Puedes abrir los originales en DomusMind.",
                 GroupDocumentIndexStatus.NoExtractableText => "Hay documentos compartidos sin texto extraíble. Puedes abrir los originales en DomusMind.",
                 _ => compose ? AbsenceText(resolved.DateLabel)
                     : "No encontré contenido en los documentos que se pueden consultar en este grupo.",

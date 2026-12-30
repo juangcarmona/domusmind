@@ -136,6 +136,10 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("current_version");
 
+                    b.Property<int[]>("MissingPages")
+                        .HasColumnType("integer[]")
+                        .HasColumnName("missing_pages");
+
                     b.Property<string>("OwningModule")
                         .IsRequired()
                         .HasMaxLength(64)
