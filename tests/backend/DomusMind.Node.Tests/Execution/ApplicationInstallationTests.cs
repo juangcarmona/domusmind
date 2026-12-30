@@ -14,6 +14,44 @@ public sealed class ApplicationFileFactAttribute : FactAttribute
 public sealed class ApplicationInstallationTests
 {
     [ApplicationFileFact]
+    public async Task Missing_durable_receipt_after_a_real_effect_recovers_as_unknown_even_when_the_bytes_match()
+    {
+        using var fixture = new Target();
+        var installation = ApplicationInstallation.Load(fixture.Config)!;
+        var (artifact, binding) = Prepare(installation);
+        var id = Guid.NewGuid();
+        await ApplicationRecords.IntentAsync(fixture.Config, new(1, id, 1, new string('a', 64), binding, installation.Target, DateTimeOffset.UtcNow), default);
+        var effect = await ApplicationFileReplace.RunAsync(fixture.Config, installation, id, 1, binding, artifact, () => true, default);
+        effect.Outcome.Should().Be("applied");
+        // Cut point: the target changed, but the caller never persisted the effect's receipt.
+        var writtenAt = File.GetLastWriteTimeUtc(fixture.File);
+        var recovered = await ApplicationRecords.RecoverAsync(fixture.Config, id, default);
+        recovered!.Outcome.Should().Be("unknown");
+        recovered.ObservedSha256.Should().Be(binding.AfterSha256);
+        (await ApplicationRecords.RecoverAsync(fixture.Config, id, default)).Should().Be(recovered);
+        File.GetLastWriteTimeUtc(fixture.File).Should().Be(writtenAt);
+        File.ReadAllText(fixture.File).Should().Be("export const value = 2;\n");
+    }
+
+    [ApplicationFileFact]
+    public async Task Durable_receipts_cannot_change_or_bind_a_different_artifact()
+    {
+        using var fixture = new Target();
+        var installation = ApplicationInstallation.Load(fixture.Config)!;
+        var (artifact, binding) = Prepare(installation);
+        var id = Guid.NewGuid();
+        await ApplicationRecords.IntentAsync(fixture.Config, new(1, id, 1, new string('a', 64), binding, installation.Target, DateTimeOffset.UtcNow), default);
+        var effect = await ApplicationFileReplace.RunAsync(fixture.Config, installation, id, 1, binding, artifact, () => true, default);
+        await FluentActions.Awaiting(() => ApplicationRecords.ReceiptAsync(fixture.Config, effect with { ArtifactSha256 = new string('f', 64) }, default))
+            .Should().ThrowAsync<InvalidDataException>();
+        await ApplicationRecords.ReceiptAsync(fixture.Config, effect, default);
+        await ApplicationRecords.ReceiptAsync(fixture.Config, effect, default);
+        await FluentActions.Awaiting(() => ApplicationRecords.ReceiptAsync(fixture.Config, effect with { Outcome = "unknown" }, default))
+            .Should().ThrowAsync<IOException>();
+        ApplicationRecords.Receipt(fixture.Config, id).Should().Be(effect);
+    }
+
+    [ApplicationFileFact]
     public async Task The_fixed_replacement_changes_only_the_enrolled_file_and_observes_its_after_state()
     {
         using var fixture = new Target();

@@ -29,9 +29,16 @@ public sealed record RepositoryApplicationReceipt(int Version, Guid ExecutionId,
     string Outcome, bool OperationFinished, DateTimeOffset ObservedAt);
 public sealed record RepositoryApplicationReceiptUpload(long Generation, RepositoryApplicationReceipt Receipt);
 public sealed record RepositoryApplicationReceiptAccepted(bool ReceiptAttached);
+public sealed record RepositoryApplicationIntent(int Version, Guid ExecutionId, long Generation, string SpecificationDigest,
+    RepositoryApplicationBinding Binding, RepositoryApplicationTarget Target, DateTimeOffset CreatedAt);
 
 public static class RepositoryApplicationRules
 {
+    public static bool Binding(RepositoryApplicationBinding? b) => b is not null && b.PreparationExecutionId != Guid.Empty
+        && b.TargetId != Guid.Empty && b.TargetRevision != Guid.Empty && RepositoryWorkspaceRules.Hex(b.ArtifactSha256, 64)
+        && RepositoryWorkspaceRules.Hex(b.RuntimeSha256, 64) && RepositoryWorkspaceRules.Hex(b.BeforeSha256, 64)
+        && RepositoryWorkspaceRules.Hex(b.AfterSha256, 64) && b.BeforeSha256 != b.AfterSha256;
+
     public static bool Eligible(RepositoryPreparationArtifact? artifact) => RepositoryArtifactRules.Valid(artifact)
         && artifact!.Changes is [ { Kind: "modified", Before: not null, After: not null } ]
         && artifact.UntrackedPaths.Length == 0 && artifact.Test.Outcome == "exited" && artifact.Test.ExitCode == 0;
@@ -68,4 +75,5 @@ public static class RepositoryApplicationRules
 [JsonSerializable(typeof(RepositoryApplicationReceipt))]
 [JsonSerializable(typeof(RepositoryApplicationReceiptUpload))]
 [JsonSerializable(typeof(RepositoryApplicationReceiptAccepted))]
+[JsonSerializable(typeof(RepositoryApplicationIntent))]
 public sealed partial class RepositoryApplicationJson : JsonSerializerContext;
