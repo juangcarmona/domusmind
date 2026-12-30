@@ -51,7 +51,7 @@ clients receive a separate read-only projection. Household Assets is accepted
 intent without a backend module. The diagrams above focus on the original core
 context and omit these assistant-provider exchanges. The applied Telegram definition adds an external group audience and separately scoped publication authority. The accepted Telegram architecture below assigns ownership for implementation; the pairing and identity foundation is implemented, while ingress, answers and publications remain pending. No live Telegram connection is claimed. The accepted definition goes further than this context: see [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:712cd316aac1fd24611302e73d6ea6188ac716501d36a7ecad9072f8bfc9d0c4" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:092339e3eb642e334d1235333ded06064b5b8a0facb10276149d0d06c6f1de90" -->
 
 ## Technical Context
 
