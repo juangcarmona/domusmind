@@ -48,8 +48,6 @@ uncited-rule | BR-WEB-LOOKUP | #574 | no test cites the rule
 drift | docs/architecture/02-constraints/README.md CON-PRODUCT-NO-MAGIC-AUTOMATION | #574 | the document has a drift marker
 drift | docs/architecture/08-crosscutting-concepts/telegram-safety-and-delivery.md BR-TELEGRAM-JOB-POLICY | #574 | the document has a drift marker
 drift | docs/architecture/08-crosscutting-concepts/telegram-safety-and-delivery.md FR-TELEGRAM-REPLY | #574 | the document has a drift marker
-drift | openspec/changes/archive/2026-12-14-issue-392-product-change/proposal.md BC-CHATS CON-PRODUCT-CURRENT-SCOPE CON-PRODUCT-NO-MAGIC-AUTOMATION CON-PRODUCT-NON-GOALS CON-PRODUCT-PHASED-ROADMAP | #574 | the document has a drift marker
-drift | openspec/changes/archive/2026-12-26-withdrawn-nextcloud-storage/proposal.md BR-DOCUMENT-WHO-MAY-ASK FR-DOCUMENTS-SCREEN | #574 | the document has a drift marker
 drift | openspec/changes/issue-394-proposal/design.md BR-TELEGRAM-CLOSED-AUDIENCE BR-TELEGRAM-DELIVERY BR-TELEGRAM-JOB-POLICY QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
 drift | openspec/changes/issue-394-proposal/proposal.md FR-TELEGRAM-PUBLICATION FR-TELEGRAM-REPLY | #574 | the document has a drift marker
 drift | openspec/changes/issue-395-proposal/design.md BR-TELEGRAM-CLOSED-AUDIENCE | #574 | the document has a drift marker
