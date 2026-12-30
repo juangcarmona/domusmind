@@ -92,6 +92,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                         if (responseFormat.GetProperty("json_schema").GetProperty("name").GetString() == "telegram_group_plan")
                         {
                             current.Should().Be("@fixture_bot apúntalo");
+                            data.RootElement.TryGetProperty("recentExchange", out _).Should().BeFalse();
                             var group = data.RootElement.GetProperty("recentGroupMessages");
                             group.GetArrayLength().Should().BeInRange(98, 100);
                             group.GetRawText().Should().Contain("GROUP-CONTEXT-SENTINEL").And.NotContain("OLDEST-MESSAGE-SENTINEL");
