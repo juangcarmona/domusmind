@@ -1,7 +1,8 @@
+using DomusMind.Domain.Operation.Events;
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Domain.Operation;
-using DomusMind.Domain.Operation.Events;
+using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Persistence;

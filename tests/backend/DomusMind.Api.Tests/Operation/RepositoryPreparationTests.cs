@@ -1,6 +1,7 @@
+using DomusMind.Domain.Operation.Events;
 using System.Text.Json;
 using DomusMind.Domain.Operation;
-using DomusMind.Domain.Operation.Events;
+using DomusMind.Modules.Operation.Contracts;
 
 namespace DomusMind.Api.Tests.Operation;
 

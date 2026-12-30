@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Application.Abstractions.Persistence;
+using IEventLogWriter = DomusMind.Application.Abstractions.Persistence.IEventLogWriter;
 using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Node.Protocol;
 using Microsoft.AspNetCore.Builder;

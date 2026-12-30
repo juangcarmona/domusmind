@@ -64,14 +64,33 @@ public sealed class PlatformModuleTests
     [Fact]
     public void The_module_has_no_controller_and_names_no_core_namespace()
     {
-        var forbidden = new[] { "ControllerBase", "[ApiController]", "DomusMind.Infrastructure", "DomusMind.Domain", "DomusMind.Application.Features", "IDomusMindDbContext" };
-
         var offenders = ModuleSources()
             .Where(f => !f.Contains("/Migrations/", StringComparison.Ordinal))
-            .Where(f => forbidden.Any(t => File.ReadAllText(f).Contains(t, StringComparison.Ordinal)))
+            .Where(f => HasForbiddenCoreReference(File.ReadAllText(f)))
             .ToArray();
 
         offenders.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("using DomusMind.Domain.Abstractions;", false)]
+    [InlineData("using DomusMind.Modules.Operation.Contracts;", false)]
+    [InlineData("using Confirmed = DomusMind.Domain.Operation.Events.RepositoryPreparationConfirmed;", false)]
+    [InlineData("using DomusMind.Domain.Operation;", true)]
+    [InlineData("using DomusMind.Domain.Family;", true)]
+    [InlineData("IDomusMindDbContext core", true)]
+    [InlineData("using DomusMind.Infrastructure.Persistence;", true)]
+    public void Core_reference_scan_allows_only_shared_domain_abstractions(string source, bool forbidden) =>
+        HasForbiddenCoreReference(source).Should().Be(forbidden);
+
+    private static bool HasForbiddenCoreReference(string source)
+    {
+        source = System.Text.RegularExpressions.Regex.Replace(source, @"\bDomusMind\.Domain\.Abstractions\b", "SharedDomainAbstractions");
+        // The event is exported by Operation.Contracts; its legacy domain namespace is not its physical assembly.
+        source = System.Text.RegularExpressions.Regex.Replace(source,
+            @"\bDomusMind\.Domain\.Operation\.Events\.RepositoryPreparationConfirmed\b", "OperationContractEvent");
+        return new[] { "ControllerBase", "[ApiController]", "DomusMind.Infrastructure", "DomusMind.Domain", "DomusMind.Application.Features", "IDomusMindDbContext" }
+            .Any(t => source.Contains(t, StringComparison.Ordinal));
     }
 
     [Fact]

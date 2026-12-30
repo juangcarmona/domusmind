@@ -1,6 +1,6 @@
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Application.Abstractions.Persistence;
+using IEventLogWriter = DomusMind.Application.Abstractions.Persistence.IEventLogWriter;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Domain.Operation;
 using DomusMind.Modules.Operation.Contracts;

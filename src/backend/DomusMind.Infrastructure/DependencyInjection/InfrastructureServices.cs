@@ -58,6 +58,8 @@ public static class InfrastructureServices
         services.AddHostedService<McpConfirmedWriteCleanupService>();
         services.AddScoped<IFamilyTimeZoneSetupLock, FamilyTimeZoneSetupLock>();
         services.AddScoped<IAssetMutationLock, AssetMutationLock>();
+        services.AddScoped<DomusMind.Modules.Operation.Contracts.IRepositoryPreparationEventTransactions,
+            DomusMind.Infrastructure.Operation.RepositoryPreparationEventTransactions>();
         var dataProtection = services.AddDataProtection();
         var keyPath = configuration["DataProtection:KeysPath"];
         if (!string.IsNullOrWhiteSpace(keyPath))

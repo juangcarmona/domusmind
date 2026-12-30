@@ -1,7 +1,7 @@
+using RepositoryPreparationConfirmed = DomusMind.Domain.Operation.Events.RepositoryPreparationConfirmed;
 using System.Text.Json;
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Domain.Operation.Events;
 using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Platform.Queue;
 

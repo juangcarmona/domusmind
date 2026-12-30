@@ -165,7 +165,7 @@ public sealed partial class OperationMigrationPostgreSqlTests
             {
                 core = world.Core(); Operation = world.Operation(); platform = world.Platform();
                 Access = new(Operation, world.Options, world.Clock);
-                Mutations = new(Operation, core);
+                Mutations = new(Operation, new DomusMind.Infrastructure.Operation.RepositoryPreparationEventTransactions(core));
                 Queue = new WorkQueue(platform, world.Clock, Microsoft.Extensions.Options.Options.Create(new WorkQueueOptions()),
                     Microsoft.Extensions.Options.Options.Create(new AgentBudgetOptions()));
                 PreparationAuthority = new(Operation, world.Profiles, Access, new ConfirmedRepositoryPreparations(Operation));

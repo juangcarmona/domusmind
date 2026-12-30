@@ -1,7 +1,8 @@
+using RepositoryPreparationConfirmed = DomusMind.Domain.Operation.Events.RepositoryPreparationConfirmed;
 using System.Data.Common;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Domain.Abstractions;
-using DomusMind.Domain.Operation.Events;
+using DomusMind.Modules.Operation.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Platform.Persistence;

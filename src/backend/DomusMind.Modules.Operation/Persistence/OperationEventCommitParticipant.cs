@@ -1,5 +1,5 @@
 using System.Data.Common;
-using DomusMind.Application.Abstractions.Persistence;
+using IEventLogCommitParticipant = DomusMind.Application.Abstractions.Persistence.IEventLogCommitParticipant;
 using DomusMind.Domain.Abstractions;
 using DomusMind.Domain.Operation;
 using Microsoft.EntityFrameworkCore;

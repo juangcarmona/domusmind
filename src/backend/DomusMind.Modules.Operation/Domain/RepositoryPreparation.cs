@@ -1,5 +1,6 @@
-using DomusMind.Domain.Abstractions;
 using DomusMind.Domain.Operation.Events;
+using DomusMind.Domain.Abstractions;
+using DomusMind.Modules.Operation.Contracts;
 
 namespace DomusMind.Domain.Operation;
 
