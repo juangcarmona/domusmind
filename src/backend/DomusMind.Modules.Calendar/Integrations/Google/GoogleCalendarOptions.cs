@@ -8,11 +8,12 @@ internal sealed class GoogleCalendarOptions
     public string? ClientSecret { get; set; }
     public string[] AllowedRedirectUris { get; set; } = [];
 
-    internal bool IsConfigured => ClientId is not null || ClientSecret is not null || AllowedRedirectUris.Length > 0;
+    internal bool IsConfigured => !string.IsNullOrWhiteSpace(ClientId) || !string.IsNullOrWhiteSpace(ClientSecret)
+        || AllowedRedirectUris.Any(uri => !string.IsNullOrWhiteSpace(uri));
 
     internal bool IsValid() => !IsConfigured ||
         (!string.IsNullOrWhiteSpace(ClientId) && !string.IsNullOrWhiteSpace(ClientSecret)
-            && AllowedRedirectUris.Length > 0 && AllowedRedirectUris.All(ValidCallback));
+            && AllowedRedirectUris.Any(ValidCallback) && AllowedRedirectUris.All(uri => string.IsNullOrWhiteSpace(uri) || ValidCallback(uri)));
 
     internal bool AllowsCallback(string callback) =>
         IsConfigured && AllowedRedirectUris.Contains(callback, StringComparer.Ordinal) && ValidCallback(callback);

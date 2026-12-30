@@ -255,6 +255,16 @@ Never restore the core databases with a cluster-level or point-in-time method; d
 
 The upgrade installs the published SDLC 0.24.0 daily-maintenance workflow through the managed upgrade route. Manual `housekeeping: true, dry_run: true` inspection retains native coverage evidence without requesting recovery. Repository variables control activation; existing completion, Product Change and recovery authority are preserved. The adopted provider check records bundled ProductShape 0.26.1 separately from the direct toolchain.
 
+## Google Calendar configuration
+
+Configure a dedicated delegated OAuth web client with Google Calendar API enabled. Set
+`GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET` and
+`GOOGLE_CALENDAR_REDIRECT_URI` in the deployment environment. The redirect must be
+the exact DomusMind HTTPS URL ending in `/settings/oauth/google-calendar/callback`.
+DomusMind encrypts the refresh token and consent verifier with ASP.NET Core Data Protection.
+Preserve the application’s existing key store across restarts. An empty Google Calendar
+configuration leaves the connection flow unavailable.
+
 ## Telegram operator activation
 
 The optional [Telegram runbook](../deploy/README-telegram.md), [Compose overlay](../deploy/telegram.override.yml) and [protected configuration example](../deploy/telegram.env.example) implement the accepted API-hosted receiver/publication placement. The redacting Compose checker runs in Lighthouse foundation verification. Enabling the operator flag grants no household authority; actual pairing, own proofs, manager audience/permission and separate job enablement remain application controls. Installed health, connected bot acceptance and genuine device receipt must be recorded separately.
