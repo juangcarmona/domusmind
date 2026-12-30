@@ -1,12 +1,11 @@
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Modules.Chats.Contracts;
 using DomusMind.Modules.Family.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record AuthorizedTelegramRead(TelegramPairingRecord Pairing, TelegramReadGrantRecord Grant,
-    TelegramReadScope Scope, AssistantProviderRoute Route, string RouteFingerprint, string? RequesterName, bool AllowsHerd = false, Guid? RequesterUserId = null);
+    TelegramReadScope Scope, string? RequesterName, bool AllowsHerd = false, Guid? RequesterUserId = null);
 
 public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess access, IHouseholdReader household,
     TelegramAudiencePolicy audience, TelegramReadDisclosurePolicy disclosures, TimeProvider clock)
@@ -42,13 +41,13 @@ public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess
             if (!await audience.IsSafeAsync(p.Id, ct)) return null;
         }
         catch (UnauthorizedAccessException) { return null; }
-        var disclosure = await disclosures.ReadAsync(p.FamilyId, ct);
-        if (grant.DisclosedRouteRevision != disclosure.Model.Revision || disclosure.Model.InboxCaptureUrl is null) return null;
+        var disclosure = await disclosures.ReadAsync(ct);
+        if (grant.DisclosedRouteRevision != disclosure.Revision || disclosure.InboxCaptureUrl is null) return null;
         if (!await db.Set<TelegramReadGrantRecord>().AnyAsync(x => x.Id == grant.Id && x.Revision == grant.Revision
             && x.RevokedAtUtc == null && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime), ct)) return null;
         if (!await db.Set<TelegramPairingRecord>().AnyAsync(x => x.Id == p.Id && x.State == "Verified"
             && x.Generation == p.Generation && x.Revision == p.Revision && x.EvidenceEpoch == p.EvidenceEpoch, ct)) return null;
-        return new(p, grant, scope, disclosure.Route, disclosure.Fingerprint, requester,
-            grant.DisclosedHerdRevision is not null && grant.DisclosedHerdRevision == disclosure.Model.HerdDisclosureRevision, requesterUser);
+        return new(p, grant, scope, requester,
+            grant.DisclosedHerdRevision is not null && grant.DisclosedHerdRevision == disclosure.HerdDisclosureRevision, requesterUser);
     }
 }

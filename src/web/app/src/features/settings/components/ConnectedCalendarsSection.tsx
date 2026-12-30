@@ -36,6 +36,8 @@ export function ConnectedCalendarsSection() {
   const [disconnecting, setDisconnecting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [configuring, setConfiguring] = useState(false);
+  const [syncingAll, setSyncingAll] = useState(false);
+  const [syncAllResult, setSyncAllResult] = useState<{ done: number; total: number } | null>(null);
 
   useEffect(() => {
     if (family && myMember) {
@@ -81,6 +83,23 @@ export function ConnectedCalendarsSection() {
     }
   }
 
+  async function handleSyncAll() {
+    if (!family || !myMember) return;
+    setSyncingAll(true);
+    setSyncAllResult(null);
+    setError(null);
+    try {
+      const result = await externalCalendarApi.syncAllConnections(family.familyId, myMember.memberId);
+      setSyncAllResult({ done: result.acceptedConnectionCount, total: result.requestedConnectionCount });
+    } catch {
+      setError(t("connectedCalendars.syncError"));
+    } finally {
+      // Each connection keeps showing its own state, so one that failed is not hidden by the result of all.
+      await dispatch(fetchConnections({ familyId: family.familyId, memberId: myMember.memberId }));
+      setSyncingAll(false);
+    }
+  }
+
   async function handleDisconnect(connectionId: string) {
     if (!family || !myMember) return;
     if (!window.confirm(t("connectedCalendars.disconnectConfirm"))) return;
@@ -113,6 +132,7 @@ export function ConnectedCalendarsSection() {
     detail: ExternalCalendarConnectionDetail,
     selectedIds: Set<string>,
     forwardHorizonDays: number,
+    scheduledRefreshEnabled: boolean,
   ) {
     if (!family || !myMember) return;
     setConfiguring(true);
@@ -130,7 +150,7 @@ export function ConnectedCalendarsSection() {
               isSelected: selectedIds.has(c.calendarId),
             })),
             forwardHorizonDays,
-            scheduledRefreshEnabled: detail.scheduledRefreshEnabled,
+            scheduledRefreshEnabled,
             scheduledRefreshIntervalMinutes: detail.scheduledRefreshIntervalMinutes,
           },
         }),
@@ -171,6 +191,15 @@ export function ConnectedCalendarsSection() {
         <p className="settings-loading">{tCommon("loading")}</p>
       )}
 
+      {connections.length > 1 && (
+        <div className="calendar-connection-actions">
+          <button className="btn btn-secondary btn-sm" type="button" disabled={syncingAll} onClick={() => void handleSyncAll()}>
+            {syncingAll ? t("connectedCalendars.syncing") : t("connectedCalendars.syncAll")}
+          </button>
+          {syncAllResult && <span role="status">{t("connectedCalendars.syncAllResult", syncAllResult)}</span>}
+        </div>
+      )}
+
       {connections.length > 0 && (
         <div className="calendar-connections-list">
           {connections.map((conn) => {
@@ -198,15 +227,17 @@ export function ConnectedCalendarsSection() {
                       <span className="calendar-connection-label">
                         {conn.accountDisplayLabel ?? conn.accountEmail}
                       </span>
-                      {conn.accountDisplayLabel && (
-                        <span className="calendar-connection-email">{conn.accountEmail}</span>
-                      )}
+                      <span className="calendar-connection-email">
+                        {[conn.providerLabel, conn.accountDisplayLabel && conn.accountEmail].filter(Boolean).join(" · ")}
+                      </span>
                     </div>
                   </div>
                   <div className="calendar-connection-meta">
                     <ConnectionStatusBadge status={conn.status} />
                     <span className="calendar-connection-feed-count">
                       {conn.selectedCalendarCount} {t("connectedCalendars.calendarsSelected")}
+                      {" · "}{t("connectedCalendars.horizon", { days: conn.forwardHorizonDays })}
+                      {" · "}{t("connectedCalendars.lastSync")}: {formatDate(conn.lastSuccessfulSyncUtc)}
                     </span>
                     <span className="calendar-connection-chevron">{isExpanded ? "▲" : "▼"}</span>
                   </div>
@@ -242,8 +273,8 @@ export function ConnectedCalendarsSection() {
                         detail={detail}
                         saving={configuring}
                         onSaveSharing={(feedId, choice) => handleSaveSharing(conn.connectionId, feedId, choice)}
-                        onSave={(selectedIds, horizonDays) =>
-                          handleSaveFeedSelection(conn.connectionId, detail, selectedIds, horizonDays)
+                        onSave={(selectedIds, horizonDays, refreshes) =>
+                          handleSaveFeedSelection(conn.connectionId, detail, selectedIds, horizonDays, refreshes)
                         }
                       />
                     )}

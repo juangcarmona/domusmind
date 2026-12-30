@@ -83,20 +83,10 @@ internal static class GetFamilyMembers
             return family.Members
                 .OrderBy(m => m.Role.Value switch { "Adult" => 0, "Child" => 1, "Pet" => 2, _ => 3 })
                 .ThenByDescending(m => m.IsManager)
-                .ThenBy(m => AccessSortOrder(m, authStatus))
                 .ThenBy(m => m.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .Select(m => BuildDirectoryItem(m, family.Id.Value, query.RequestedByUserId, isRequestingManager, authStatus))
                 .ToList()
                 .AsReadOnly();
-        }
-
-        // Active before inactive: managers first ensured above, then sort non-active last
-        private static int AccessSortOrder(FamilyMember m, IReadOnlyDictionary<Guid, AuthUserStatusProjection> authStatus)
-        {
-            if (!m.AuthUserId.HasValue) return 2;
-            if (!authStatus.TryGetValue(m.AuthUserId.Value, out var p)) return 2;
-            if (p.IsDisabled) return 3;
-            return 1; // has account and enabled
         }
 
         internal static MemberDirectoryItemResponse BuildDirectoryItem(
@@ -106,29 +96,9 @@ internal static class GetFamilyMembers
             bool isRequestingManager,
             IReadOnlyDictionary<Guid, AuthUserStatusProjection> authStatus)
         {
-            MemberAccessStatus status;
-            string? linkedEmail = null;
-
-            if (!m.AuthUserId.HasValue)
-            {
-                status = MemberAccessStatus.NoAccess;
-            }
-            else if (authStatus.TryGetValue(m.AuthUserId.Value, out var projection))
-            {
-                linkedEmail = projection.Email;
-                if (projection.IsDisabled)
-                    status = MemberAccessStatus.Disabled;
-                else if (projection.MustChangePassword && projection.LastLoginAtUtc is null)
-                    status = MemberAccessStatus.InvitedOrProvisioned;
-                else if (projection.MustChangePassword)
-                    status = MemberAccessStatus.PasswordResetRequired;
-                else
-                    status = MemberAccessStatus.Active;
-            }
-            else
-            {
-                status = MemberAccessStatus.NoAccess;
-            }
+            AuthUserStatusProjection? account = m.AuthUserId is { } user && authStatus.TryGetValue(user, out var found) ? found : null;
+            var status = MemberAccess.StatusOf(account);
+            var linkedEmail = account?.Email;
 
             var isCurrentUser = m.AuthUserId == requestedByUserId;
             var hasAccount = m.AuthUserId.HasValue;

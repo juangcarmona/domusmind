@@ -1,6 +1,6 @@
 citations:
   - id: BR-HOME-ACCESS
-    digest: sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513
+    digest: sha256:36d19ef339170ad2f6463deb57f98645c8f3508a26eb5c97eb48d8a069711868
   - id: BR-CONFIGURED-IS-NOT-AUTHORIZED
     digest: sha256:41526ec53a90ed9cfe1da24249f24e8c46a793bc39bb07f6113e62a37402c60a
   - id: FR-HOME-READINGS

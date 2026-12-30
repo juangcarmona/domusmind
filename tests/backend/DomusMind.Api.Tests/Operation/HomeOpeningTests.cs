@@ -25,7 +25,7 @@ public sealed class HomeOpeningTests
 
         var text = string.Join("\n", homes.Disclosure.Statements);
         text.Should().Contain("read").And.Contain("every linked member").And.Contain("sensors");
-        text.Should().Contain("Camera images are unavailable in Telegram").And.Contain("current connection setup verifies readings only");
+        text.Should().Contain("Camera images are unavailable in Telegram").And.Contain("direct actions that Home Assistant publishes");
         text.Should().Contain("one confirmation").And.Contain("Only adults").And.Contain("security devices").And.Contain("Chats in the web app");
         text.Should().Contain("Telegram").And.Contain("images and answers").And.Contain("kept");
         homes.Disclosure.Revision.Should().NotBeNullOrWhiteSpace();
@@ -49,7 +49,7 @@ public sealed class HomeOpeningTests
         var handler = new ListHomes.Handler(fixture.Db, new FakeMembers(), new StateOnlyAdapter(), new UnreachableHomeAssistant(), new TestHouseholdProposalAdmission());
         var homes = await handler.Handle(query, CancellationToken.None);
         var disclosure = string.Join(" ", homes.Disclosure.Statements);
-        disclosure.Should().Contain("Camera images are unavailable in Telegram").And.Contain("verifies readings only");
+        disclosure.Should().Contain("Camera images are unavailable in Telegram").And.Contain("reviewed, verified read operation");
         var closed = homes.Homes.Single(x => x.Id == home.Id);
         var temperature = closed.Entities.Single(x => x.EntityId == HomeSeed.KitchenTemperature);
         temperature.Readable.Should().BeFalse();
@@ -60,9 +60,11 @@ public sealed class HomeOpeningTests
         stale.ReadableWhenOpened.Should().BeFalse();
         stale.Reason.Should().Be("Operation unavailable");
 
-        home.OpenToFamily(FakeMembers.FamilyId, Guid.NewGuid(), fixture.Time.GetUtcNow());
+        home.OpenToFamily(FakeMembers.FamilyId, Guid.NewGuid(), fixture.Time.GetUtcNow(), HomeDisclosure.LegacyRevision);
         await fixture.Db.SaveChangesAsync();
         var opened = (await handler.Handle(query, CancellationToken.None)).Homes.Single(x => x.Id == home.Id);
+        opened.DisclosureCurrent.Should().BeFalse();
+        HomeCameraAccess.HasConsent(home, FakeMembers.FamilyId).Should().BeTrue();
         opened.Entities.Single(x => x.EntityId == HomeSeed.KitchenTemperature).Readable.Should().BeTrue();
         opened.Entities.Single(x => x.EntityId == "camera.study").Readable.Should().BeFalse();
     }

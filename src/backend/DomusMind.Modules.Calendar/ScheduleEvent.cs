@@ -9,6 +9,7 @@ using DomusMind.Domain.Family;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Shared;
 using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Calendar.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -25,7 +26,7 @@ internal static class ScheduleEvent
             {
                 var response = await commands.Dispatch(new Command(request.Title, request.FamilyId, request.Date, request.Time,
                     request.EndDate, request.EndTime, request.Description, request.Color, request.ParticipantMemberIds,
-                    request.AreaId, user.UserId!.Value), ct);
+                    request.AreaId, user.UserId!.Value, request.Reminders), ct);
                 return Results.Created($"/api/events/{response.CalendarEventId}", response);
             }
             catch (CalendarException ex) { return CalendarEndpoints.Error(ex); }
@@ -48,7 +49,8 @@ internal static class ScheduleEvent
         string? Color,
         IReadOnlyCollection<Guid>? ParticipantMemberIds,
         Guid? AreaId,
-        Guid RequestedByUserId = default)
+        Guid RequestedByUserId = default,
+        IReadOnlyCollection<PlanReminder>? Reminders = null)
         : ICommand<ScheduleEventResponse>;
 
     internal sealed class Handler
@@ -57,17 +59,20 @@ internal static class ScheduleEvent
         private readonly CalendarDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
         private readonly IResponsibilityAreaReader _areas;
 
         public Handler(
             CalendarDbContext dbContext,
             IEventLogWriter eventLogWriter,
             IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household,
             IResponsibilityAreaReader areas)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
             _areas = areas;
         }
 
@@ -79,8 +84,8 @@ internal static class ScheduleEvent
                 throw new CalendarException(CalendarErrorCode.InvalidInput, "Event title is required.");
 
             var requestedEndDate = string.IsNullOrWhiteSpace(command.EndDate) ? null : command.EndDate;
-            if (requestedEndDate is null && (string.IsNullOrWhiteSpace(command.Time) || command.EndTime is not null))
-                throw new CalendarException(CalendarErrorCode.InvalidInput, "A date-only or ranged plan must have an end date.");
+            if (requestedEndDate is null && command.EndTime is not null)
+                throw new CalendarException(CalendarErrorCode.InvalidInput, "A plan with an end time must have an end date.");
 
             var canAccess = await _authorizationService.CanAccessFamilyAsync(
                 command.RequestedByUserId, command.FamilyId, cancellationToken);
@@ -90,6 +95,15 @@ internal static class ScheduleEvent
 
             if (command.AreaId is { } area && !await _areas.IsActiveAsync(command.FamilyId, area, cancellationToken))
                 throw new CalendarException(CalendarErrorCode.InvalidInput, "The Area is not an active one of this household.");
+
+            var participants = command.ParticipantMemberIds ?? [];
+            if (participants.Distinct().Count() != participants.Count)
+                throw new CalendarException(CalendarErrorCode.InvalidInput, "Each person takes part once.");
+            await _household.RequireParticipantsAsync(command.FamilyId, participants, cancellationToken);
+            var creator = await _household.RequirePlannerAsync(command.FamilyId, command.RequestedByUserId, participants, cancellationToken);
+
+            var reminders = command.Reminders ?? [];
+            PlanPermissions.RequireAdultForOwnTime(creator, reminders.Any(reminder => reminder.AtItsOwnTime));
 
             EventTime eventTime;
             try
@@ -113,30 +127,27 @@ internal static class ScheduleEvent
 
             var id = CalendarEventId.New();
             var familyId = FamilyId.From(command.FamilyId);
-            var title = EventTitle.Create(command.Title);
             var now = DateTime.UtcNow;
             var areaId = command.AreaId.HasValue
                 ? ResponsibilityDomainId.From(command.AreaId.Value)
                 : (ResponsibilityDomainId?)null;
 
             Domain.Calendar.CalendarEvent calendarEvent;
+            EventTitle title;
             try
             {
+                title = EventTitle.Create(command.Title);
                 calendarEvent = Domain.Calendar.CalendarEvent.Create(
-                    id, familyId, title, command.Description, eventTime, color, areaId, now);
+                    id, familyId, title, command.Description, eventTime, color, areaId, now, MemberId.From(creator.Id));
+                foreach (var reminder in reminders) calendarEvent.AddReminder(reminder.MinutesBefore, reminder.AtItsOwnTime);
             }
-            catch (InvalidOperationException ex)
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
             {
                 throw new CalendarException(CalendarErrorCode.InvalidInput, ex.Message);
             }
 
-            if (command.ParticipantMemberIds is not null)
-            {
-                foreach (var memberId in command.ParticipantMemberIds)
-                {
-                    calendarEvent.AddParticipant(MemberId.From(memberId));
-                }
-            }
+            foreach (var memberId in participants)
+                calendarEvent.AddParticipant(MemberId.From(memberId));
 
             _dbContext.Set<Domain.Calendar.CalendarEvent>().Add(calendarEvent);
 

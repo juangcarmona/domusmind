@@ -140,10 +140,12 @@ function makeEntry(
 // ----------------------------------------------------------------
 
 describe("sortEntries", () => {
-  it("orders overdue before task before event before routine before completed", () => {
+  it("puts first what needs attention and last what is done", () => {
     const entries: CalendarEntry[] = [
-      makeEntry({ id: "5", displayType: "completed", status: "Completed" }),
-      makeEntry({ id: "4", sourceType: "routine", displayType: "routine", status: "Active" }),
+      makeEntry({ id: "7", displayType: "completed", status: "Completed" }),
+      makeEntry({ id: "6", sourceType: "list-item", displayType: "list" }),
+      makeEntry({ id: "5", sourceType: "routine", displayType: "routine", status: "Active" }),
+      makeEntry({ id: "4", sourceType: "list-item", displayType: "list-important" }),
       makeEntry({ id: "3", sourceType: "event", displayType: "event", status: "Scheduled" }),
       makeEntry({ id: "2", displayType: "task" }),
       makeEntry({ id: "1", displayType: "overdue" }),
@@ -153,8 +155,10 @@ describe("sortEntries", () => {
     expect(sorted.map((e) => e.displayType)).toEqual([
       "overdue",
       "task",
+      "list-important",
       "event",
       "routine",
+      "list",
       "completed",
     ]);
   });

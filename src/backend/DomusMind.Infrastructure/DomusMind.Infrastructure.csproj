@@ -5,7 +5,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\DomusMind.Modules.Inbox.Contracts\DomusMind.Modules.Inbox.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Calendar\DomusMind.Modules.Calendar.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Calendar.Contracts\DomusMind.Modules.Calendar.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Tasks.Contracts\DomusMind.Modules.Tasks.Contracts.csproj" />    <ProjectReference Include="..\DomusMind.Modules.Lists\DomusMind.Modules.Lists.csproj" />
@@ -51,5 +50,5 @@
     <InternalsVisibleTo Include="DomusMind.Infrastructure.Tests" />
   </ItemGroup>
 
-  <ItemGroup><ProjectReference Include="..\DomusMind.Modules.Setup.Contracts\DomusMind.Modules.Setup.Contracts.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\DomusMind.Modules.Setup.Contracts\DomusMind.Modules.Setup.Contracts.csproj" /><ProjectReference Include="..\DomusMind.Agents.Contracts\DomusMind.Agents.Contracts.csproj" /></ItemGroup>
 </Project>

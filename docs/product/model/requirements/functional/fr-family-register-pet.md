@@ -10,8 +10,8 @@ derived-from:
 verification:
   - scenario-ref: "SB-FAMILY-PET-ADDED"
   - scenario-ref: "SB-FAMILY-PET-ACCESS-REJECTED"
-  - scenario: "A pet can be chosen as a participant of a plan such as a vet appointment"
-  - scenario: "A pet cannot be chosen as a task assignee or area owner, and has no row in the Agenda's household view"
+  - scenario-ref: "SB-FAMILY-PET-JOINS-PLANS"
+  - scenario-ref: "SB-FAMILY-NON-MANAGER-ADD-REJECTED"
 uses-terms:
   - TERM-PET
 provenance:

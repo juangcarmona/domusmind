@@ -17,11 +17,12 @@ internal sealed class HomeActionRecord
     private HomeActionRecord() { }
 
     public HomeActionRecord(Guid id, string code, Guid familyId, Guid userId, Guid memberId, string channel, Guid? conversationId,
-        Guid connectionId, string entityId, string verb, string description, DateTimeOffset createdAt, DateTimeOffset expiresAt)
+        Guid connectionId, string entityId, string verb, string description, DateTimeOffset createdAt, DateTimeOffset expiresAt, string? batch = null)
     {
         (Id, Code, FamilyId, UserId, MemberId, Channel, ConversationId, ConnectionId, EntityId, Verb, Description, CreatedAt, ExpiresAt) =
             (id, code, familyId, userId, memberId, channel, conversationId, connectionId, entityId, verb, description, createdAt, expiresAt);
         State = Offered;
+        Batch = batch;
     }
 
     public Guid Id { get; private set; }
@@ -42,6 +43,8 @@ internal sealed class HomeActionRecord
     public DateTimeOffset? CompletedAt { get; private set; }
     public string? ReportedValue { get; private set; }
     public DateTimeOffset? ReportedAt { get; private set; }
+    public string? Batch { get; private set; }
+    public string? BatchOutcome { get; private set; }
     public int Revision { get; private set; }
 
     public bool IsLive(DateTimeOffset now) => State == Offered && ExpiresAt > now;
@@ -59,11 +62,12 @@ internal sealed class HomeActionRecord
 
     public void Refuse(DateTimeOffset now) { Finish(NotSent, now); }
 
-    public void Complete(string state, DateTimeOffset now, string? reportedValue, DateTimeOffset? reportedAt)
+    public void Complete(string state, DateTimeOffset now, string? reportedValue, DateTimeOffset? reportedAt, string? batchOutcome = null)
     {
         if (state is not (Done or Unknown or NotSent)) throw new ArgumentException("Not an outcome.", nameof(state));
         ReportedValue = reportedValue;
         ReportedAt = reportedAt;
+        BatchOutcome = batchOutcome;
         State = state;
         CompletedAt = now;
         Revision++;

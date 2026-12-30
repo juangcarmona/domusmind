@@ -160,7 +160,7 @@ export const externalCalendarApi = {
     }),
 
   syncAllConnections: (familyId: string, memberId: string) =>
-    request<unknown>(`${baseUrl(familyId, memberId)}/sync`, {
+    request<{ requestedConnectionCount: number; acceptedConnectionCount: number }>(`${baseUrl(familyId, memberId)}/sync`, {
       method: "POST",
       body: JSON.stringify({ reason: "manual" }),
     }),

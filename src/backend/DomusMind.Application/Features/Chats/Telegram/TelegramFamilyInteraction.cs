@@ -29,16 +29,24 @@ public static class TelegramFamilyInteraction
             || !Object(message, "from", out var author) || !Number(author, "id", out var authorId) || authorId != bot.Id
             || !Object(message, "chat", out var chat) || !Number(chat, "id", out var chatId) || chatId >= 0
             || ReadString(chat, "type") is not ("group" or "supergroup")
-            || ReadString(callback, "data") is not { Length: 36 or 40 } data || !data.StartsWith("fa:", StringComparison.Ordinal)
+            || ReadString(callback, "data") is not { } data)
+            return invalid;
+        if (data.Length == 20 && data.StartsWith("ha:", StringComparison.Ordinal)
+            && data[3..19].All(char.IsAsciiHexDigit) && data[^1] is 'y' or 'x')
+            return new(id, chatId, actor, messageId, Guid.Empty, data[3..]);
+
+        if (data.Length != 36 || (data[..3] is not ("fa:" or "rd:"))
             || !Guid.TryParseExact(data.AsSpan(3, 32), "N", out var origin))
             return invalid;
 
-        var choice = data[35..] switch
+        var choice = (data[..3], data[35..]) switch
         {
-            "y" => "sí",
-            "x" => "cancelar",
-            "1" or "2" or "3" or "4" or "5" => data[35..],
-            var time when TelegramFamilyActionPlanning.TryClockReply(time, out _) => time,
+            ("rd:", "t") => "/today",
+            ("rd:", "n") => "/tomorrow",
+            ("rd:", "l") => "/lists",
+            ("fa:", "y") => "accept",
+            ("fa:", "x") => "cancel",
+            ("fa:", "1" or "2" or "3" or "4" or "5") => data[35..],
             _ => null,
         };
         return choice is null ? invalid : new(id, chatId, actor, messageId, origin, choice);

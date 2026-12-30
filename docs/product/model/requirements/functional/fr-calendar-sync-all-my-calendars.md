@@ -6,7 +6,7 @@ status: active
 derived-from:
   - "UC-CALENDAR-SYNC-EXTERNAL-CALENDAR"
 verification:
-  - scenario: "A member with three eligible connections uses \"Sync calendars\": a sync is requested for each of the three and the product acknowledges the request before all have finished (observed: external-calendar-api.md, Sync all connections for one member)."
+  - scenario-ref: "SB-CALENDAR-SYNC-ALL-CALENDARS"
 uses-terms:
   - "TERM-EXTERNAL-CALENDAR-CONNECTION"
   - "TERM-EXTERNAL-CALENDAR-SYNC"

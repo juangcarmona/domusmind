@@ -159,6 +159,7 @@ export function MembersSettingsSection() {
                 primaryEmail: editDetail?.primaryEmail ?? null,
                 householdNote: editDetail?.householdNote ?? null,
               }}
+              canChangeRole={me.isManager}
               saving={saving}
               error={error}
               onSave={handleSave}

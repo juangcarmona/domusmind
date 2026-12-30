@@ -1,7 +1,10 @@
 using DomusMind.Api.Auth;
+using DomusMind.Api.Tests.Calendar.Behaviours;
 using DomusMind.Api.Tests.Languages;
+using DomusMind.Modules.Calendar.Integrations;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -16,6 +19,8 @@ public sealed class ComposedApp : IAsyncLifetime
 {
     internal const string AdministratorEmail = "administrator@example.test";
     internal const string AdministratorPassword = "Synthetic-Passw0rd!";
+
+    internal static readonly string SetupToken = new('s', 64);
 
     private readonly List<string> _databases = [];
     private WebApplicationFactory<ProductionOriginBoundary>? _host;
@@ -46,6 +51,10 @@ public sealed class ComposedApp : IAsyncLifetime
             builder.UseSetting("BootstrapAdmin:DisplayName", "Synthetic Administrator");
             builder.UseSetting("Jwt:SigningKey", "dev-only-signing-key-for-the-end-to-end-test-0001");
             builder.ConfigureServices(services => Registrations = [.. services]);
+            builder.UseSetting("ExternalCalendarRefresh:JitterMaxSeconds", "0");
+            // No test calls Microsoft: each one controls its own simulated account.
+            builder.ConfigureTestServices(services => services.AddScoped<IExternalCalendarAuthService, SimulatedOutlook>()
+                .AddScoped<IExternalCalendarProviderClient, SimulatedOutlook>());
         });
         _ = Services;
     }
@@ -53,22 +62,28 @@ public sealed class ComposedApp : IAsyncLifetime
     /// <summary>The endpoints of the same program with the settings of the released installation: Production behind an OIDC provider.</summary>
     internal async Task<IReadOnlyList<RouteEndpoint>> ProductionEndpointsAsync()
     {
+        await using var host = await StartProductionAsync();
+        return EndpointsOf(host.Services);
+    }
+
+    /// <summary>A new installation in Production, with its own databases, behind an OIDC provider that no test ever calls.</summary>
+    internal async Task<WebApplicationFactory<ProductionOriginBoundary>> StartProductionAsync()
+    {
         var core = await CreateDatabaseAsync("core");
         var ledger = await CreateDatabaseAsync("ledger");
-        await using var host = new WebApplicationFactory<ProductionOriginBoundary>().WithWebHostBuilder(builder =>
+        return new WebApplicationFactory<ProductionOriginBoundary>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Production");
             foreach (var (key, value) in new Dictionary<string, string>
             {
                 ["ConnectionStrings:domusmind"] = core, ["ConnectionStrings:removals"] = ledger,
                 ["Authentication:Mode"] = "oidc-bff", ["Bff:Authority"] = "https://identity.example.test", ["Bff:ClientId"] = "domusmind",
-                ["Bff:ClientSecret"] = "synthetic-secret", ["Bff:Origin"] = "https://app.example.test",
+                ["Bff:ClientSecret"] = "synthetic-secret", ["Bff:SetupToken"] = SetupToken, ["Bff:Origin"] = "https://app.example.test",
                 ["ReverseProxy:KnownProxies"] = "127.0.0.1", ["ReverseProxy:AllowedHosts"] = "app.example.test",
                 ["Jwt:SigningKey"] = "production-like-signing-key-for-the-guardrails-0001", ["BootstrapAdmin:Enabled"] = "false",
                 ["DataProtection:KeysPath"] = _keys.FullName,
             }) builder.UseSetting(key, value);
         });
-        return EndpointsOf(host.Services);
     }
 
     private static IReadOnlyList<RouteEndpoint> EndpointsOf(IServiceProvider services) =>

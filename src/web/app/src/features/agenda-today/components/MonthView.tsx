@@ -1,3 +1,5 @@
+import { buildCalendarGrid } from "../../agenda/utils/agendaDateGrid";
+import { DAY_ORDER } from "../utils/dateUtils";
 import { useTranslation } from "react-i18next";
 import type { DayTypeSummary } from "../types";
 
@@ -11,65 +13,6 @@ interface MonthViewProps {
   onSelectDay: (date: string) => void;
   onPrevMonth: () => void;
   onNextMonth: () => void;
-}
-
-const DAY_ORDER = [
-  "sunday",
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-];
-
-function toIsoDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
-/**
- * Build the calendar grid for a given year+month.
- * Returns an array of weeks; each week is 7 date strings (may include dates
- * from adjacent months to fill the grid).
- */
-function buildCalendarGrid(
-  year: number,
-  month: number, // 0-indexed
-  firstDayOfWeek: string,
-): string[][] {
-  const firstDayIdx = Math.max(
-    0,
-    DAY_ORDER.indexOf(firstDayOfWeek.toLowerCase()),
-  );
-
-  // First day of this month
-  const firstOfMonth = new Date(year, month, 1);
-  // Last day of this month
-  const lastOfMonth = new Date(year, month + 1, 0);
-
-  // Pad start: how many days before the 1st to show
-  let startPad = firstOfMonth.getDay() - firstDayIdx;
-  if (startPad < 0) startPad += 7;
-
-  // Collect all dates to show
-  const dates: string[] = [];
-  for (let i = -startPad; i <= lastOfMonth.getDate() - 1; i++) {
-    const d = new Date(year, month, 1 + i);
-    dates.push(toIsoDate(d));
-  }
-  // Pad end to complete last row
-  const remaining = dates.length % 7 === 0 ? 0 : 7 - (dates.length % 7);
-  for (let i = 1; i <= remaining; i++) {
-    const d = new Date(year, month + 1, i);
-    dates.push(toIsoDate(d));
-  }
-
-  // Split into weeks
-  const weeks: string[][] = [];
-  for (let i = 0; i < dates.length; i += 7) {
-    weeks.push(dates.slice(i, i + 7));
-  }
-  return weeks;
 }
 
 export function MonthView({

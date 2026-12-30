@@ -23,7 +23,7 @@ public sealed class ScheduleEventCommandHandlerTests
         return new ScheduleEvent.Handler(
             context,
             new StubCalendarEventLogWriter(),
-            auth ?? new StubCalendarAuthorizationService(), new DomusMind.Application.Tests.Features.Tasks.StubAreaReader());
+            auth ?? new StubCalendarAuthorizationService(), StubCalendarHouseholdReader.Everyone, new DomusMind.Application.Tests.Features.Tasks.StubAreaReader());
     }
 
     [Fact]

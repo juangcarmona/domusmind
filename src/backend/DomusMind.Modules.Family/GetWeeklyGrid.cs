@@ -1,3 +1,4 @@
+using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
@@ -117,6 +118,9 @@ internal static class GetWeeklyGrid
 
             var routines = await _taskReader.ListRoutineOccurrencesAsync(query.FamilyId, weekStart, weekEnd.AddDays(-1), cancellationToken);
 
+            // A pet joins plans and has no row (BR-FAMILY-PET-RESTRICTIONS).
+            var coordinators = family.Members.Where(m => !m.Role.Equals(MemberRole.Pet)).ToList();
+            var rowIds = coordinators.Select(m => m.Id.Value).ToHashSet();
             var memberIds = family.Members.Select(m => m.Id.Value).ToList();
             var externalEntries = await _externalEntries.GetEntriesAsync(memberIds, weekStart, weekEnd, cancellationToken);
             var externalEntriesByMember = externalEntries
@@ -145,10 +149,10 @@ internal static class GetWeeklyGrid
                             r.Scope))
                         .ToList();
 
-                    // Include calendar events that have no participants (household-wide)
+                    // Include calendar events without a participant who has a row: household-wide ones, and those only for a pet,
                     // and whose date range covers this day (multi-day plans appear on each day).
                     var sharedEvents = events
-                        .Where(e => !e.ParticipantIds.Any()
+                        .Where(e => !e.ParticipantIds.Any(rowIds.Contains)
                                  && e.Date <= day
                                  && (e.EndDate.HasValue ? e.EndDate.Value >= day : e.Date == day))
                         .Select(e =>
@@ -163,7 +167,7 @@ internal static class GetWeeklyGrid
                                 endTime,
                                 e.Status,
                                 e.Color,
-                                    [],
+                                    e.ParticipantIds.Select(p => new ParticipantProjection(p, memberNameMap.GetValueOrDefault(p, "?"))).ToList(),
                                     false,
                                     null,
                                     null,
@@ -223,7 +227,7 @@ internal static class GetWeeklyGrid
                 })
                 .ToList();
 
-            var memberRows = family.Members
+            var memberRows = coordinators
                 .OrderBy(m => m.BirthDate.HasValue ? 0 : 1)
                 .ThenBy(m => m.BirthDate)
                 .ThenBy(m => m.Name.Value)

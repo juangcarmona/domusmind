@@ -1,16 +1,22 @@
 ---
 id: SB-CALENDAR-CONNECT-DUPLICATE-ACCOUNT
 type: structured-behaviour
-title: "Connecting the same Outlook account twice is rejected"
+title: "Connecting the same Outlook account again uses the same connection"
 status: active
 illustrates:
   - "UC-CALENDAR-CONNECT-OUTLOOK"
   - "BR-CALENDAR-ONE-CONNECTION-PER-ACCOUNT"
 given:
-  - "a member already has an active connection to an Outlook account"
+  - "a member has a connection to an Outlook account, and its authorization has expired"
+  - "they had chosen two calendars"
 when: "the member connects the same account again"
 then:
-  - "the connection is rejected"
+  - "there is still one connection, and it no longer says that its authorization expired"
+  - "it keeps the two calendars and refreshes them again by itself"
+  - "another person who connects that account is rejected"
+covers-transition:
+  lifecycle: LC-EXTERNAL-CALENDAR-CONNECTION
+  transition: REAUTHORIZE
 uses-terms:
   - "TERM-EXTERNAL-CALENDAR-CONNECTION"
 provenance:
@@ -21,7 +27,7 @@ provenance:
 
 ## Intent
 
-Establishes one active connection per person and account.
+A person recovers an expired account in one step, without choosing everything again.
 
 ## Boundaries
 

@@ -62,17 +62,13 @@ internal static class AddMember
             AddMemberCommand command,
             CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(command.Name))
-                throw new FamilyException(FamilyErrorCode.InvalidInput, "Member name is required.");
-
-            if (string.IsNullOrWhiteSpace(command.Role))
-                throw new FamilyException(FamilyErrorCode.InvalidInput, "Member role is required.");
-
             var canAccess = await _authorizationService.CanAccessFamilyAsync(
                 command.RequestedByUserId, command.FamilyId, cancellationToken);
 
             if (!canAccess)
                 throw new FamilyException(FamilyErrorCode.AccessDenied, "Access to this family is denied.");
+
+            var (name, role) = PersonDetails.Create(command.Name, command.Role, command.IsManager, command.BirthDate);
 
             var family = await _dbContext.Set<FamilyAggregate>()
                 .Include(f => f.Members)
@@ -81,9 +77,10 @@ internal static class AddMember
             if (family is null)
                 throw new FamilyException(FamilyErrorCode.FamilyNotFound, "Family was not found.");
 
+            if (!family.Members.Any(m => m.AuthUserId == command.RequestedByUserId && m.IsManager))
+                throw new FamilyException(FamilyErrorCode.AccessDenied, "Only household managers can add people.");
+
             var memberId = MemberId.New();
-            var name = MemberName.Create(command.Name);
-            var role = MemberRole.Create(command.Role);
             var now = DateTime.UtcNow;
 
             try

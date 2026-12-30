@@ -58,42 +58,13 @@ The API publishes an empty invalidation notice only after a Lists command has co
 
 `ListChangeNotifier` is in-memory and supports the one-application-instance self-hosted topology. The controller rechecks subscription access on its keep-alive interval, while every mutation handler performs its own household authorization. On reconnect, the stream sends another refresh event so the browser reloads current state. The product does not define a latency target; the browser journey checks eventual visibility without a manual refresh.
 
-## Capture and interpret an Inbox note
-
-This flow records the retired Inbox behavior. The API no longer maps capture, consultation or approval. The old browser URL goes to Agenda, where a household member can add a note to the selected day. Existing Inbox rows remain in storage. [#439](https://github.com/juangcarmona/domusmind/issues/439)
-
-The authenticated capture request stores the raw note in the Inbox aggregate first. A separate command invokes the configured interpreter so an unavailable provider never loses the captured note. The provider-neutral application port returns structured proposals; the Inbox handler persists them as pending. Infrastructure selects Ollama or an OpenAI-compatible endpoint from configuration, and the Inbox tells the member when text is sent outside the deployment.
-
-![Capture and interpret an Inbox note](./diagrams/capture-and-interpret-an-inbox-note.png)
-<!-- diagram-source: ./diagrams/capture-and-interpret-an-inbox-note.mmd sha256:a60c4b6933ac5443392cde13a62a2cd75e21e0e54779a3a19b782d3b481d435e png-sha256:126be7b77078fe604ca6cb69f2f63da25ec0e6c77c62b9d8d8be5826a1e5a558 -->
-
-The member's approval command changes one Inbox aggregate and emits `InboxProposalApproved`. Its synchronous domain-event reaction dispatches the normal Calendar or Tasks command, then marks the proposal applied. The owning area handler repeats household authorization and input validation. The event writer keeps all aggregate and event-log writes in one PostgreSQL transaction, so a failed action leaves the proposal pending and creates no Plan or Task. Rejected proposals update only Inbox state. <!-- pdac:cite id="BR-INBOX-REVIEW-AND-EXECUTION" digest="sha256:b0f9a8b3e92e4a4e3f60a358ddd8263bae3221eb878f29abbd027349d249c6ca" -->
-
 ## Private native agent conversations
 
-A linked member submits a private turn to the native agent request endpoint. For a child, each new turn requires acknowledgement of the current disclosure. The Core records the conversation ID, owner, household and disclosed child audience with the root work item. One insert binds the turn to its queued work, and an idempotent retry returns the original conversation. The history endpoints show the owner completed, failed and unfinished turns with their recorded agent activity. A current household manager can read the disclosed conversations of a current linked child. The manager view adds no ability to write or cancel for the child. Adult conversations keep their original audience if the member's role changes. Skill improvement work and legacy shared threads have no native conversation ID. When access is current, the Core may add up to five earlier completed questions from the same owner and conversation as background, each bounded to 800 characters. These requests use local-only routing. Past answers, tool results and retrieved sources are excluded from model context because their underlying read authority may have changed.
+A linked member submits a private turn to the native agent request endpoint. For a child, each new turn requires acknowledgement of the current disclosure. The Core records the conversation ID, owner, household and disclosed child audience with the root work item. One insert binds the turn to its queued work, and an idempotent retry returns the original conversation. The history endpoints show the owner completed, failed and unfinished turns with their recorded agent activity. A current household manager can read the disclosed conversations of a current linked child. The manager view adds no ability to write or cancel for the child. Adult conversations keep their original audience if the member's role changes. Skill improvement work has no native conversation ID. When access is current, the Core may add up to five earlier completed questions from the same owner and conversation as background, each bounded to 800 characters. These requests use local-only routing. Past answers, tool results and retrieved sources are excluded from model context because their underlying read authority may have changed.
 
-<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
+<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:d1b8097108c247e3eab395e1328fe8778375cc43d4143d5097f80d7a9c428b3b" -->
 <!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:5f53ac6b40fd33f19a6b63a1e27478e5b46756394a408bc00134639afaa6d151" -->
 <!-- pdac:cite id="BR-CHILD-INFORMATION-OPEN-TO-MANAGERS" digest="sha256:f07a39642d85df69b3a432438604076b76af70aebadb995ae95e9601c4ed9e56" -->
-
-## Household conversation and explicit assistant request
-
-The flow below records the retired shared web Chats. Their write routes are gone. The old read routes expose only the requesting member’s Notices. Provider configuration remains available.
-
-The Chats controller reads the authenticated user and dispatches commands and queries. Handlers resolve the household member, enforce thread participation, and persist each message through the event-log writer. For an explicit `@dm` request, the application gathers information through the invoking member's authorized read path and asks the household's ordered provider route. Only retryable availability or required-capability failures advance to the next target. The assistant response records the handling target and whether fallback occurred; route details and saved credentials are managed through a household-scoped application slice, with credentials protected by ASP.NET Core Data Protection.
-
-For a complete action request in a household thread, the assistant message raises `AssistantProposalRequested`. The Inbox-owned reaction stores an unreviewed proposal linked to the originating Chat message. It does not call a Calendar or Lists command. A private-thread request never raises this event. On explicit approval, Inbox dispatches the normal command owned by Calendar or Lists, then marks its proposal applied. The Chat message, event and Inbox reaction participate in the event writer's transaction.
-
-<!-- pdac:cite id="FR-CHAT-ASK-ASSISTANT" digest="sha256:efe823ebbcd4108fc6dd783f61f9833c0400645f6736c59e2756a8ffd08b659d" -->
-<!-- pdac:cite id="FR-INBOX-INTERPRET" digest="sha256:82e3480e880a825076b2d234aaebdb739c1556be602fffe760fc84fe66182621" -->
-<!-- pdac:cite id="FR-ASSISTANT-CONFIGURE-PROVIDERS" digest="sha256:cbc68a46b1c8cdec569c82e15ae1ae4de01a615795e09a8f543c24e2ad215d99" -->
-<!-- pdac:cite id="QR-ASSISTANT-PROVIDER-PRIVACY" digest="sha256:53c54e57872a7a64589fc061ad86f73f462ff8e234652657ed0b76d068c86b1d" -->
-
-![Household conversation and explicit assistant request](./diagrams/household-conversation-and-explicit-assistant-request.png)
-<!-- diagram-source: ./diagrams/household-conversation-and-explicit-assistant-request.mmd sha256:92c2110689f629413b9bdc72f4105de37814f57e024f0d956f07966ac7b60700 png-sha256:6deeb6c896ac08e5c8d582b0374d61a1f5ba7faa82db7a5d25d8058012cfcdd5 -->
-
-The member message is persisted before calling the provider, so an unavailable assistant does not lose the conversation text. The API indicates that the assistant is unavailable while retaining the member's message. Thread list and message queries return data only to participants. Chat provider metadata and the Inbox source-message link preserve the origin needed to review which target handled the request and whether fallback occurred.
 
 ### Failure Behavior
 
@@ -120,13 +91,13 @@ The originating MealPlan, `ShoppingListRequested` row, new `SharedList`, and its
 
 Subscription management uses authenticated REST commands and queries. A feed request carries its bearer secret in the URL, resolves only a stored token hash, rejects revoked or expired subscriptions, projects scoped Plans into ICS, and records successful access metadata in the subscription aggregate and event log. The route uses a parameterized template so request telemetry identifies the endpoint without needing the token value.
 <!-- pdac:cite id="FR-CALENDAR-MANAGE-SUBSCRIPTIONS" digest="sha256:d6628e5804a8e959841593a3a5b86044b264a42b170ee6b1233c7e6e9ebd6f61" -->
-<!-- pdac:cite id="FR-CALENDAR-SERVE-SUBSCRIPTION-FEED" digest="sha256:bc9e6ff594f9ef7ba062d7e02e5f50b42b20f7407ef9c9bbf0c5b1a6b011a454" -->
+<!-- pdac:cite id="FR-CALENDAR-SERVE-SUBSCRIPTION-FEED" digest="sha256:31fec4683506c48e449bfcfa68a3a9200aa532a78026cf3b5e4bf0bce6d878cb" -->
 
 ![Calendar subscription access](./diagrams/calendar-subscription-access.png)
 <!-- diagram-source: ./diagrams/calendar-subscription-access.mmd sha256:a8b06d7b79ccc28ba741b25929158c5c81f11854dddd9d3b1650486c4f702188 png-sha256:05d018fc0c2010eefe55e11a6a5d47a30fb142b5631a293362839120a5f99ef2 -->
 
 The application never persists the raw URL. Listing is owner-scoped and returns access metadata only; revocation changes the subscription and is appended to the event log. Feed URLs are bearer credentials and must not be included in application logs.
-<!-- pdac:cite id="BR-CALENDAR-SUBSCRIPTION-ACCESS" digest="sha256:f7db6fc0557ada6415b104ae666d440ece7d3752dab4dcbcfff063274ce987d5" -->
+<!-- pdac:cite id="BR-CALENDAR-SUBSCRIPTION-ACCESS" digest="sha256:88354afae1087ec2658ae95baf3e350869c90fb49f4c09bbba5b3ac1b6d69ded" -->
 <!-- pdac:cite id="QR-CALENDAR-SUBSCRIPTION-SECURITY" digest="sha256:e7404164d86baa68d2cc524cdb77da384d83aa22a4449f5cf94b4bf8caa02147" -->
 
 ## Agenda read projection
@@ -139,7 +110,7 @@ The Agenda is assembled at read time; it has no stored projection and no event s
 ### Notable Interactions
 
 - Each source module stays the owner of its entries; the projection is read-only and the web app edits an entry by navigating to its owning surface, which calls that module's commands.
-  <!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874" -->
+  <!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:2015362ad94c475610325e274559cae42a373f28c1165969a7d599896a319e07" -->
 - Eligible imported entries appear in the owning member’s row in the shared grid. The Calendar reader applies calendar defaults, event overrides and provider privacy before returning details; all household viewers, including managers, receive the same reduced representation.
   <!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089" -->
 - Recurring routines and repeating list items are expanded into occurrences in the query (`Application/Temporal`), not stored as occurrences.
@@ -150,12 +121,12 @@ The Agenda is assembled at read time; it has no stored projection and no event s
 
 External calendars are ingested one way, from Microsoft Graph into Calendar-owned integration records, with delegated per-member access ([ADR-0003](../09-architecture-decisions/ADR-0003-use-delegated-graph-auth-for-outlook-calendar-ingestion.md)).
 
-<!-- pdac:cite id="CON-CALENDAR-OUTLOOK-PULL-ONLY" digest="sha256:c575d9e19b4520f13a09facea0c1196b6a42ec1f4554865cdb470485d46eb4b0" -->
+<!-- pdac:cite id="CON-CALENDAR-OUTLOOK-PULL-ONLY" digest="sha256:40409af1356ed5c373b88263278b045e34cb851f417140d60eeaa5f221cc9fea" -->
 
 Two triggers converge on the same command: a member's manual sync from Settings, and the `ExternalCalendarRefreshWorker` hosted service, which wakes every 300 seconds and selects up to 10 due connections (scheduled refresh enabled, not disconnected or auth-expired, next sync time reached, no live lease). The worker selects the most overdue connections first; connections without a next-sync timestamp come first, and connection id breaks ties. It dispatches the sync for each with a small random delay. Each connection's next sync is scheduled from its own interval, 60 minutes by default.
 
 <!-- pdac:cite id="FR-CALENDAR-SYNC-EXTERNAL-CALENDAR" digest="sha256:f16504c1d6cf6675d7c6c69c42341df2bbd3bbf0bb34fafbdf436295cfe0d04b" -->
-<!-- pdac:cite id="FR-CALENDAR-BACKGROUND-REFRESH" digest="sha256:370d3be76355ceae3e9b2a35f5bdd2482fb036b6fcf012e11c401b4684e55acc" -->
+<!-- pdac:cite id="FR-CALENDAR-BACKGROUND-REFRESH" digest="sha256:b8399ce355cdf36b34841c90006f14256b697b86c564903fca74b1503428a27e" -->
 
 ![External calendar sync with Outlook](./diagrams/external-calendar-sync-with-outlook.png)
 <!-- diagram-source: ./diagrams/external-calendar-sync-with-outlook.mmd sha256:9274b138840b39099be08329a29d878e8a7264cc901215dbc29424452dbb942d png-sha256:f84b3693de4d1af37bdb6acfbb5ad98cc5f0e1ced2020db5470514f561e663da -->
@@ -166,7 +137,9 @@ Two triggers converge on the same command: a member's manual sync from Settings,
   <!-- pdac:cite id="BR-CALENDAR-NO-CONCURRENT-SYNC" digest="sha256:cb91537c8a00c86ee5a8efeb0ae78ae4d5c94f112a9f7445c4792e78295b0d78" -->
 - The first sync of a feed loads the sync window computed from the connection's horizon; later syncs use the Graph delta token. If eligible entries lack provider privacy metadata or the provider reports an expired cursor, a bounded initial load recovers without clearing existing entries; provider pages are buffered before applying the completed result. Changing the horizon invalidates every feed's delta state so the next run reloads the window. Reads enforce the last successfully recorded window; if no window is recorded, existing selected entries stay available under the sharing rules until a successful reload. A failed reload does not replace a previously recorded window.
 - Imported entries are stored only as Calendar integration records and never create native plans.
-- The catch-up sync on sign-in or on opening a member's Agenda is not implemented: the API exposes a sync-all endpoint for a member, but the web app never calls it.
+- Connecting an account whose authorization expired uses the same connection: it keeps its calendars and sharing choices, and the background worker refreshes it again.
+  <!-- pdac:cite id="BR-CALENDAR-ONE-CONNECTION-PER-ACCOUNT" digest="sha256:4dfdeffc30e954fa02dfc8afeed341366c3ea7f009ace66b1a1a4a4d023786a1" -->
+- The API exposes a sync-all endpoint for a member. The web app does not call it.
 
 ### Failure Behavior
 
@@ -278,9 +251,9 @@ For blocked home requests, Gecko can also inspect setup on behalf of an admitted
 
 For a batch setup request, Gecko names the homes in one tool call. Operation retains a time-limited, request-owned proposal from the reviewed Home Assistant area links and the device classes in registry or reviewed catalogue metadata. The tool returns only coverage counts and blockers. The signed-in manager sees the exact entity, room and type of every proposed row in the originating Chats turn. Ambiguous placement, unknown types, restricted and previously classified entities are excluded. The manager confirms all proposed rows once. Operation rechecks work admission, membership, source metadata and connection revisions and commits the per-connection changes and receipt in one transaction. If a requested home is unavailable, the preview explains the blocker and the combined proposal cannot be committed.
 
-<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513" -->
+<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:36d19ef339170ad2f6463deb57f98645c8f3508a26eb5c97eb48d8a069711868" -->
 <!-- pdac:cite id="FR-HOME-READINGS" digest="sha256:419c7752d5fd89715b2e8d2da6303040fe977962bf2c97edb866ea2f24ce7e21" -->
-<!-- pdac:cite id="FR-HOME-ACTIONS" digest="sha256:2e97fbd0a652fefd89ce8d5c7ab9c4de2b7a16e0701912f7a916c932bb83c368" -->
+<!-- pdac:cite id="FR-HOME-ACTIONS" digest="sha256:e51cfc7d9b5d888bebdab8ba9400478c6b3cf8608d75ac9141251a0299c05ffe" -->
 <!-- pdac:cite id="FR-AGENT-COLLABORATION" digest="sha256:614ab0959bba2acf03243318988ae4db8b1b5c08ac9aa2afabc1ae57cd01fc11" -->
 <!-- pdac:cite id="BR-OWL-SPEAKS" digest="sha256:674b5628a71081f219fca83bb4d0601807830696c799ece5c85907d5c2982af8" -->
 

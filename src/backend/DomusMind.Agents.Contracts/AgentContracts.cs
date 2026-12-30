@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace DomusMind.Agents.Contracts;
@@ -32,6 +33,7 @@ public sealed record ClaimWorkResponse(WorkItemDto Item, string WorkToken, DateT
 public static class ToolNames
 {
     public const string SearchKnowledge = "search_knowledge";
+    public const string RecallRememberedFacts = "recall_remembered_facts";
     public const string ReadAgenda = "read_agenda";
     public const string ReadShopping = "read_shopping";
     public const string AskSpecialist = "ask_specialist";
@@ -43,17 +45,23 @@ public static class ToolNames
 
     /// <summary>Reads a sensor, device state or presence of a home opened to the requester's household (BR-HOME-ACCESS). The core derives the member and household.</summary>
     public const string ReadHome = "read_home";
+    public const string RecallHomeReference = "recall_home_reference";
+    public const string RememberHomeReference = "remember_home_reference";
     public const string ListHomeEntities = "list_home_entities";
     public const string InspectHomeSetup = "inspect_home_setup";
     public const string ProposeHomeClassification = "propose_home_classification";
 
     /// <summary>Prepares one device action for the requester to confirm in Chats. It never acts: only the signed-in member confirms.</summary>
+    public const string DiscoverHomeActions = "discover_home_actions";
     public const string OfferHomeAction = "offer_home_action";
 }
 
 /// <summary>Request body of <c>read_home</c>: one room and one kind of reading. It names no member, household or home identity; the core derives them.</summary>
 public sealed record HomeReadToolRequest(string? Room, string? Kind, string? Home,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EntityId = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EntityId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? RememberedReferenceId = null);
+
+public sealed record HomeReferenceToolResponse(string Status, string? Home = null, Guid? ReferenceId = null);
 
 public sealed record HomeEntitiesToolRequest(string? Home, string? Room, string? Kind, int Offset = 0);
 public sealed record HomeEntityToolItem(string Home, string Room, string Kind, string EntityId);
@@ -73,9 +81,18 @@ public sealed record HomeReadingDto(string Home, string Room, string Kind, strin
 /// <summary><paramref name="Outcome"/> is Available, Ambiguous or Unavailable. <paramref name="Reason"/> says NotAvailable or Unreachable when unavailable.</summary>
 public sealed record HomeReadToolResponse(string Outcome, HomeReadingDto? Reading, string? Reason, IReadOnlyList<string>? Homes);
 
+public sealed record HomeActionDiscoveryToolRequest(string Home, string EntityId);
+
+public sealed record HomeActionTargetToolRequest(string EntityId, string Operation, JsonElement Arguments, bool UseMaximumIfLower = false);
+
 /// <summary>Request body of <c>offer_home_action</c>. <paramref name="Verb"/> is one of turn_on, turn_off, open, close, lock, unlock.</summary>
 public sealed record HomeActionToolRequest(string? Room, string? Kind, string Verb, string? Home,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EntityId = null);
+
+/// <summary>Telegram's work-bound tool accepts a legacy verb or one batch of discovered actions.</summary>
+public sealed record TelegramHomeActionToolRequest(string? Room, string? Kind, string? Verb, string? Home,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EntityId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HomeActionTargetToolRequest[]? Actions = null);
 
 /// <summary><paramref name="Status"/> is Offered, Ambiguous, NotAvailable, SecurityOnlyInWebChats or SecurityOnlyForAdults. An offer carries the code and text the member sees.</summary>
 public sealed record HomeActionToolResponse(string Status, string? Description, string? Code, DateTimeOffset? ExpiresAt);
@@ -185,3 +202,7 @@ public static class ModelGatewayHeaders
     public const string Endpoint = "X-DomusMind-Endpoint";
     public const string AnsweredBy = "X-DomusMind-Answered-By";
 }
+
+public sealed record RecallRememberedFactsRequest(string Query);
+public sealed record RememberedFactToolItem(string Statement);
+public sealed record RecallRememberedFactsResponse(IReadOnlyList<RememberedFactToolItem> Facts, bool ConfirmationRequired);

@@ -36,7 +36,7 @@ internal static class ClaimWork
 
     internal sealed record Command(AgentCaller Caller, string? HostId, TimeSpan Wait) : ICommand<CallResult<ClaimWorkResponse?>>;
 
-    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings, WorkQueue queue, IUserFamilyAccessReader households, TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
+    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings, WorkQueue queue, IUserFamilyAccessReader households, TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null, IEnumerable<IPrivateRequestContextFilter>? contextFilters = null) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
     {
         public async Task<CallResult<ClaimWorkResponse?>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -76,9 +76,12 @@ internal static class ClaimWork
 
             var allowedTools = grant is null || agent is null ? [] : RequestGrants.ToolsFor(agent,
                 AgentRequestPayload.IsSkillImprovement(lease.PayloadJson)).Where(grant.Tools.Contains).ToArray();
+            if (lease.Kind == TelegramPlanningWork.Kind && telegram is not null)
+                allowedTools = await telegram.FactToolsAsync(lease.PayloadJson, lease.Agent, cancellationToken);
             var allowedDelegates = grant is not null && agent is not null && allowedTools.Contains(ToolNames.AskSpecialist)
                 ? agent.Delegates.Where(target => AgentCatalogue.MayDelegate(agent, target, grant)).ToArray()
-                : [];
+                : lease.Kind == TelegramPlanningWork.Kind && telegram is not null
+                    ? await telegram.DelegatesAsync(lease.PayloadJson, cancellationToken) : [];
 
             // Skill work carries the operator's switch as it is at this claim; native conversation history is scoped before sending any earlier questions to the host.
             var input = lease.Kind switch
@@ -113,6 +116,8 @@ internal static class ClaimWork
                 return """{"text":""}""";
 
             var earlierQuestions = await queue.ReadEarlierQuestionsAsync(household, owner, conversation, lease.Id, ct);
+            if (contextFilters is not null)
+                earlierQuestions = earlierQuestions.Where(question => !contextFilters.Any(filter => filter.ExcludeEarlierQuestion(question))).ToArray();
             if (earlierQuestions.Length == 0) return AgentRequestPayload.InputFor(lease.PayloadJson);
             return JsonSerializer.Serialize(new { text = AgentRequestPayload.TextOf(lease.PayloadJson), earlierQuestions });
         }

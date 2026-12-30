@@ -11,6 +11,7 @@ internal sealed class CalendarEvent : AggregateRoot<CalendarEventId>
 {
     private readonly List<MemberId> _participantIds = [];
     private readonly List<int> _reminderOffsets = [];
+    private readonly List<int> _ownTimeReminders = [];
 
     public FamilyId FamilyId { get; private set; }
     public EventTitle Title { get; private set; }
@@ -21,8 +22,14 @@ internal sealed class CalendarEvent : AggregateRoot<CalendarEventId>
     public ResponsibilityDomainId? AreaId { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
 
+    /// <summary>Who created the Plan. Unknown for the Plans from before this was recorded.</summary>
+    public MemberId? CreatedByMemberId { get; private set; }
+
     public IReadOnlyCollection<MemberId> ParticipantIds => _participantIds.AsReadOnly();
     public IReadOnlyCollection<int> ReminderOffsets => _reminderOffsets.AsReadOnly();
+
+    /// <summary>The offsets that an adult chose to send at their own time, also in quiet hours.</summary>
+    public IReadOnlyCollection<int> OwnTimeReminders => _ownTimeReminders.AsReadOnly();
 
     private CalendarEvent(
         CalendarEventId id,
@@ -32,7 +39,8 @@ internal sealed class CalendarEvent : AggregateRoot<CalendarEventId>
         EventTime time,
         HexColor color,
         ResponsibilityDomainId? areaId,
-        DateTime createdAtUtc)
+        DateTime createdAtUtc,
+        MemberId? createdBy)
         : base(id)
     {
         FamilyId = familyId;
@@ -43,6 +51,7 @@ internal sealed class CalendarEvent : AggregateRoot<CalendarEventId>
         AreaId = areaId;
         Status = EventStatus.Scheduled;
         CreatedAtUtc = createdAtUtc;
+        CreatedByMemberId = createdBy;
     }
 
     public static CalendarEvent Create(
@@ -53,10 +62,11 @@ internal sealed class CalendarEvent : AggregateRoot<CalendarEventId>
         EventTime time,
         HexColor color,
         ResponsibilityDomainId? areaId,
-        DateTime? createdAtUtc = null)
+        DateTime? createdAtUtc = null,
+        MemberId? createdBy = null)
     {
         var effectiveCreatedAtUtc = createdAtUtc ?? DateTime.UtcNow;
-        var calendarEvent = new CalendarEvent(id, familyId, title, description, time, color, areaId, effectiveCreatedAtUtc);
+        var calendarEvent = new CalendarEvent(id, familyId, title, description, time, color, areaId, effectiveCreatedAtUtc, createdBy);
         calendarEvent.RaiseDomainEvent(new EventScheduled(
             Guid.NewGuid(), id.Value, familyId.Value, title.Value, time, effectiveCreatedAtUtc));
         return calendarEvent;
@@ -136,7 +146,7 @@ internal sealed class CalendarEvent : AggregateRoot<CalendarEventId>
             Guid.NewGuid(), Id.Value, memberId.Value, DateTime.UtcNow));
     }
 
-    public void AddReminder(int minutesBefore)
+    public void AddReminder(int minutesBefore, bool atItsOwnTime = false)
     {
         EnsureNotCancelled("add reminders to");
 
@@ -148,6 +158,7 @@ internal sealed class CalendarEvent : AggregateRoot<CalendarEventId>
                 $"A reminder with offset {minutesBefore} minutes already exists for this event.");
 
         _reminderOffsets.Add(minutesBefore);
+        if (atItsOwnTime) _ownTimeReminders.Add(minutesBefore);
 
         RaiseDomainEvent(new ReminderAdded(
             Guid.NewGuid(), Id.Value, minutesBefore, DateTime.UtcNow));
@@ -162,9 +173,22 @@ internal sealed class CalendarEvent : AggregateRoot<CalendarEventId>
                 $"No reminder with offset {minutesBefore} minutes exists for this event.");
 
         _reminderOffsets.Remove(minutesBefore);
+        _ownTimeReminders.Remove(minutesBefore);
 
         RaiseDomainEvent(new ReminderRemoved(
             Guid.NewGuid(), Id.Value, minutesBefore, DateTime.UtcNow));
+    }
+
+    public void SetReminderTime(int minutesBefore, bool atItsOwnTime)
+    {
+        EnsureNotCancelled("change reminders of");
+
+        if (!_reminderOffsets.Contains(minutesBefore))
+            throw new InvalidOperationException(
+                $"No reminder with offset {minutesBefore} minutes exists for this event.");
+
+        _ownTimeReminders.Remove(minutesBefore);
+        if (atItsOwnTime) _ownTimeReminders.Add(minutesBefore);
     }
 
     private void EnsureNotCancelled(string operation)

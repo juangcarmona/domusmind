@@ -60,7 +60,7 @@ test("a person starts a week, moves between weeks and comes back to this one", a
   await expect(page.getByRole("button", { name: "This week" })).toHaveCount(0);
 });
 
-test("the plan of this week marks today", async ({ page }) => {
+test("Meals opens on this week with today marked, and offers to start the next one", async ({ page }) => {
   const home = await openHousehold(page);
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
   const weekday = (new Date(today).getUTCDay() + 6) % 7;
@@ -70,6 +70,10 @@ test("the plan of this week marks today", async ({ page }) => {
 
   await expect(page.locator(".mp-week-grid-day-header[aria-current=date]")).toHaveCount(1);
   await expect(page.locator(".mp-week-grid-day-header").nth(weekday)).toHaveAttribute("aria-current", "date");
+  await expect(page.locator(".mp-slot-cell")).toHaveCount(35);
+  await page.getByRole("button", { name: "Next week" }).click();
+  await expect(page.getByRole("button", { name: "Start from scratch" })).toBeVisible();
+  await expect(page.locator(".mp-slot-cell")).toHaveCount(0);
 });
 
 test("a person plans a meal with a recipe that suits it, reads its details, and clears it", async ({ page }) => {
@@ -101,6 +105,41 @@ test("a person plans a meal with a recipe that suits it, reads its details, and 
   await save(page).click();
   await expect(cell(page, stew)).toHaveCount(0);
   await expect(page.locator(".mp-slot-cell")).toHaveCount(35);
+});
+
+test("a person copies a meal from the previous day and clears it from its detail", async ({ page }) => {
+  const home = await openHousehold(page);
+  const start = week();
+  await assign(home, await plan(home, start), "Monday", "Lunch", { mealSourceType: "FreeText", freeText: "Rice", notes: "For five", isLocked: true });
+  await page.goto(`/meal-planning/${start}`);
+  const copy = inspector(page).getByRole("button", { name: "Copy from the previous day" });
+
+  await slot(page, 0, "Lunch").click();
+  await expect(copy).toHaveCount(0);
+  await slot(page, 1, "Lunch").click();
+  await copy.click();
+  await expect(slot(page, 1, "Lunch")).toContainText("Rice");
+  await expect(inspector(page).getByLabel("Meal label")).toHaveValue("Rice");
+  await expect(inspector(page).getByLabel("Notes")).toHaveValue("For five");
+  await expect(inspector(page).getByRole("checkbox", { name: "Locked" })).not.toBeChecked();
+  await expect(inspector(page).getByRole("checkbox", { name: "Optional" })).not.toBeChecked();
+
+  await inspector(page).getByRole("button", { name: "Clear slot" }).click();
+  await expect(slot(page, 1, "Lunch")).not.toContainText("Rice");
+  await expect(slot(page, 0, "Lunch")).toContainText("Rice");
+});
+
+test("a week that somebody else has just planned is shown with a notice", async ({ page }) => {
+  const home = await openHousehold(page);
+  const start = week();
+  await page.goto(`/meal-planning/${start}`);
+  await expect(page.getByRole("button", { name: "Copy from previous week" })).toBeEnabled();
+  await assign(home, await plan(home, start), "Monday", "Dinner", { mealSourceType: "FreeText", freeText: "Tacos" });
+
+  await page.getByRole("button", { name: "Copy from previous week" }).click();
+
+  await expect(page.getByText("This week already has a meal plan.")).toBeVisible();
+  await expect(slot(page, 0, "Dinner")).toContainText("Tacos");
 });
 
 test("a locked meal changes only after a person unlocks it", async ({ page }) => {

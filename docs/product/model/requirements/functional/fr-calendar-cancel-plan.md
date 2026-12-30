@@ -9,6 +9,7 @@ derived-from:
 verification:
   - scenario-ref: SB-CALENDAR-CANCEL-PLAN
   - scenario-ref: SB-CALENDAR-CANCEL-CANCELLED-PLAN
+  - scenario-ref: SB-CALENDAR-CHILD-READS-OTHER-PLANS
 uses-terms:
   - TERM-PLAN
 provenance:

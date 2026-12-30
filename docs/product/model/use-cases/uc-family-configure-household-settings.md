@@ -33,7 +33,7 @@ The household exists and the actor is a manager.
 ## Main Flow
 
 1. The actor opens the household settings.
-2. The actor changes the name, primary language, first day of week, date format, household timezone or quiet hours.
+2. The actor changes the name, icon, primary language, first day of week, date format, household timezone or quiet hours.
 3. DomusMind saves the settings for the whole household.
 
 ## Alternative Flows
@@ -42,7 +42,7 @@ The household exists and the actor is a manager.
 
 ## Failure Conditions
 
-- The name is empty: rejected.
+- The name is empty, or the icon is not a small PNG image: rejected.
 - The actor is not a manager: rejected (decided: Q-0025).
 
 ## Postconditions

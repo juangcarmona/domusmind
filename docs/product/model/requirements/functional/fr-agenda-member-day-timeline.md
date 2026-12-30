@@ -6,7 +6,7 @@ status: active
 derived-from:
   - "UC-AGENDA-VIEW-MEMBER-AGENDA"
 verification:
-  - scenario: "Ana has a 09:00-10:00 dentist plan, an all-day school trip and two tasks: the timeline shows the dentist as a one-hour block, the trip in the all-day lane and the tasks in the non-timed section (observed: agenda.md, Member + Day = Timeline)."
+  - scenario-ref: SB-AGENDA-PERSON-DAY-IS-A-TIMELINE
 uses-terms:
   - "TERM-AGENDA"
   - "TERM-AGENDA-SCOPE"
@@ -20,7 +20,7 @@ provenance:
 
 ## Requirement
 
-In Member scope and Day mode the product MUST show an hour timeline from the earliest relevant time to the end of day (at least 06:00 to 23:00), with timed plans as blocks by start and duration, an all-day lane above, and tasks, routines and projected list items (by importance then due date) in a compact non-timed section (observed: agenda.md). Eligible imported calendar entries MUST also appear in the timeline, with their time or all-day status visible.
+In Member scope and Day mode the product MUST show the whole day as an hour timeline when something has a time, with timed plans as blocks by start and duration. All-day plans, tasks, routines and list items without a time MUST appear above it. Eligible imported calendar entries MUST appear with their time or as all-day.
 
 ## Rationale
 

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using DomusMind.Modules.Operation.Contracts;
 
 namespace DomusMind.Modules.Operation;
@@ -32,8 +33,20 @@ internal sealed record HomeActionOperation(string Key, string? Definition = null
 /// Sends one reviewed action to one entity of one connection. It must not retry: a failure that leaves the outcome open
 /// (timeout, lost reply) is reported by throwing, and the caller treats it as unknown (FR-HOME-ACTIONS).
 /// </summary>
+internal sealed record HomePreparedAction(string EntityId, string Operation, Dictionary<string, JsonElement> Arguments,
+    string Definition, string Label);
+
 internal interface IHomeActionAdapter
 {
+    Task<IReadOnlyList<HomeDeviceAction>> DiscoverAsync(Guid connectionId, string entityId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<HomeDeviceAction>>([]);
+
+    Task<HomeSendResult> SendDiscoveredAsync(Guid connectionId, HomePreparedAction action, CancellationToken ct) =>
+        Task.FromResult(HomeSendResult.Rejected);
+
+    Task<HomeReportedState?> ReadDiscoveredResultAsync(Guid connectionId, HomePreparedAction action, DateTimeOffset sentAt, CancellationToken ct) =>
+        Task.FromResult<HomeReportedState?>(null);
+
     // Existing synthetic implementations model one generic reviewed operation. The HTTP transport overrides this per service.
     HomeActionOperation? OperationFor(string entityId, HomeActionVerb verb) => new("call-service");
 

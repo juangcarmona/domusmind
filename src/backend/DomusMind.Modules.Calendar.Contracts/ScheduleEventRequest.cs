@@ -16,4 +16,5 @@ public sealed record ScheduleEventRequest(
     string? Description,
     string? Color,
     IReadOnlyCollection<Guid>? ParticipantMemberIds,
-    Guid? AreaId);
+    Guid? AreaId,
+    IReadOnlyCollection<PlanReminder>? Reminders = null);

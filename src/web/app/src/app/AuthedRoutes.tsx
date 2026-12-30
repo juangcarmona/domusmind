@@ -63,7 +63,6 @@ export function AuthedRoutes() {
       <Routes>
         {/* Primary surfaces */}
         <Route path="/agenda" element={<AgendaPage />} />
-        <Route path="/inbox" element={<Navigate to="/agenda" replace />} />
         <Route path="/chats" element={<ChatsPage />} />
         <Route path="/chats/personal/:agentId" element={<PersonalAgentChatPage />} />
         <Route path="/agents/:agentId?" element={<AgentsPage />} />
@@ -84,7 +83,7 @@ export function AuthedRoutes() {
         <Route path="/homes/:homeId" element={<HomesPage />} />
         <Route path="/homes/:homeId/manage" element={<HomesPage manage />} />
         <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/settings/oauth/outlook/callback" element={<SettingsPage defaultTab="connectedCalendars" />} />
+        <Route path="/settings/oauth/outlook/callback" element={<SettingsPage />} />
 
         {/* Default redirect */}
         <Route path="/" element={<Navigate to="/agenda" replace />} />

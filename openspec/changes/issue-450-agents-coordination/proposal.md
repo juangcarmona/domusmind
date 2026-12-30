@@ -12,7 +12,7 @@ Issue #450 lets Owl hand part of an admitted family request to a specialist and 
 
 <!-- pdac:cite id="BR-OWL-SPEAKS" digest="sha256:674b5628a71081f219fca83bb4d0601807830696c799ece5c85907d5c2982af8" -->
 
-<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->
+<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:732471187fb2691f6b833e9a2c89b3be238bf6cfa134b28c2d3e9337bdf06fa6" -->
 
 ## First bounded collaboration (the issue's open decision)
 

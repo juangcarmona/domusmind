@@ -177,18 +177,7 @@ Run the AppHost from the repository root:
 aspire run --apphost src/backend/DomusMind.AppHost/DomusMind.AppHost.csproj
 ```
 
-The default start runs PostgreSQL, Keycloak, the API, the model stub, the agents host and the Vite web app in Aspire. The local Ollama model is opt-in: set `AppHost:StartOllama` to `true` (with the default `Ollama` provider) to also start it; the image and the `llama3.2:3b` model are several gigabytes, so the first start takes minutes. With the default development configuration, agent requests use the model stub. The Dashboard exposes resource health, traces, metrics and logs; the Aspire Server MCP can inspect those signals while the AppHost is running.
-
-To use an OpenAI-compatible interpreter, keep its endpoint, model and API key in AppHost user secrets, then rerun the AppHost:
-
-```bash
-dotnet user-secrets --project src/backend/DomusMind.AppHost set "Inbox:Interpreter:Provider" "OpenAICompatible"
-dotnet user-secrets --project src/backend/DomusMind.AppHost set "Inbox:Interpreter:Endpoint" "https://provider.example/v1/chat/completions"
-dotnet user-secrets --project src/backend/DomusMind.AppHost set "Inbox:Interpreter:Model" "model-name"
-dotnet user-secrets --project src/backend/DomusMind.AppHost set "Inbox:Interpreter:ApiKey" "your-api-key"
-```
-
-The external provider mode does not start Ollama. Inbox displays whether captured text leaves the deployment. Do not put provider credentials in committed settings files.
+The default start runs PostgreSQL, Keycloak, the API, the model stub, the agents host and the Vite web app in Aspire. The local Ollama model is opt-in: set `AppHost:StartOllama` to `true` to also start it; the image and the `llama3.2:3b` model are several gigabytes, so the first start takes minutes. With the default development configuration, agent requests use the model stub. The Dashboard exposes resource health, traces, metrics and logs; the Aspire Server MCP can inspect those signals while the AppHost is running.
 
 ### Development databases, credentials and Telegram
 

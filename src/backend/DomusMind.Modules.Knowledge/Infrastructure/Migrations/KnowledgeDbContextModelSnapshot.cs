@@ -389,9 +389,115 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("index_embedding_profile", "knowledge", t =>
-                        t.HasCheckConstraint("ck_index_embedding_profile_single_row", "id = 1"));
+                        {
+                            t.HasCheckConstraint("ck_index_embedding_profile_single_row", "id = 1");
+                        });
 
-                    b.HasData(new { Id = 1 });
+                    b.HasData(
+                        new
+                        {
+                            Id = 1
+                        });
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Knowledge.RememberedFacts.RememberedFact", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ApprovedByAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_account_id");
+
+                    b.Property<string>("Audience")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("audience");
+
+                    b.Property<DateTimeOffset>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<bool>("RequiresConsent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("requires_consent");
+
+                    b.Property<Guid>("SpeakerAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("speaker_account_id");
+
+                    b.Property<string>("Statement")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("statement");
+
+                    b.Property<Guid?>("SubjectMemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_member_id");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("topic");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyId", "Audience", "Topic");
+
+                    b.ToTable("remembered_facts", "knowledge", t =>
+                        {
+                            t.HasCheckConstraint("ck_remembered_fact_audience", "audience IN ('family', 'personal')");
+
+                            t.HasCheckConstraint("ck_remembered_fact_consent", "NOT requires_consent OR (subject_member_id IS NOT NULL AND approved_by_account_id IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Knowledge.RememberedFacts.RememberedHomeReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyId", "AccountId", "Kind")
+                        .IsUnique();
+
+                    b.ToTable("remembered_home_references", "knowledge");
                 });
 
             modelBuilder.Entity("DomusMind.Modules.Knowledge.Domain.HandoffEntry", b =>

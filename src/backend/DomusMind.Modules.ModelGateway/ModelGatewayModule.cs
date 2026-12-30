@@ -23,6 +23,8 @@ public static class ModelGatewayModule
         services.AddHttpClient(UpstreamModelClient.ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan);
         services.AddScoped<EndpointSelection>();
         services.AddScoped<UpstreamModelClient>();
+        services.AddScoped<IModelsInUse, GetModelsInUse.ModelsInUse>();
+        services.AddScoped<IQueryHandler<GetModelsInUse.Query, IReadOnlyList<ModelInUse>?>, GetModelsInUse.Handler>();
         services.AddScoped<IModelAnswers, ModelAnswers>();
         services.AddScoped<ILocalEmbeddings, LocalEmbeddings>();
         services.AddScoped<ILocalDocumentModel, LocalDocumentModel>();
@@ -31,10 +33,11 @@ public static class ModelGatewayModule
         return services;
     }
 
-    /// <summary>Maps the OpenAI-compatible model endpoint the agents host calls.</summary>
+    /// <summary>Maps the OpenAI-compatible model endpoint the agents host calls and the one that says which models are in use.</summary>
     public static IEndpointRouteBuilder MapModelGatewayEndpoints(this IEndpointRouteBuilder routes)
     {
         ChatCompletion.MapEndpoint(routes);
+        GetModelsInUse.MapEndpoint(routes);
         return routes;
     }
 

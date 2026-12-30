@@ -22,8 +22,6 @@ DomusMind evolves additively, extending the product without weakening area owner
 - **V2 - household domain expansion**: administration, documents, property and maintenance, inventory-aware household state and food or meal coordination, built on the V1 core without blurring time, execution, responsibility and list-based coordination.
 - **V3 - intelligence and integrations**: external messaging integrations, calendar synchronization, import and capture shortcuts, reminder routing, automation pipelines, projections and analytics. Intelligence comes after clarity; automation must strengthen the model, not bypass it.
 
-Review-first Inbox interpretation and the explicitly invoked Chats assistant are current product. The conversational assistant may stage supported Plan and List Item create/update proposals in Inbox, and households may configure ordered assistant provider targets, without direct domain writes (CHG-CONVERSATIONAL-ASSISTANT).
-
 CHG-TELEGRAM-FAMILY-GROUP defines a narrow additive Telegram channel: one manager-paired closed family group, original text mentions and explicitly enabled read-only publications. This exception neither retires web Chats nor makes the remaining V3 catalogue current scope. Accepted definition, implemented behavior and deployed runtime remain separate facts.
 
 ## Rationale
@@ -34,5 +32,4 @@ A smaller coherent system is better than a larger ambiguous one; the core must b
 
 - Roadmap items remain future intent until refined and accepted through a Product Change.
 - Meal coordination, listed under V2, is already current product.
-- Assistant action proposals require explicit Inbox review and do not make autonomous execution current scope.
 - Public messaging must stay grounded in what exists now.

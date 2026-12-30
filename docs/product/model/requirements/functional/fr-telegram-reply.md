@@ -39,7 +39,7 @@ The product MUST answer a linked member's request in any of the household's Tele
 
 A message that is not a request MUST NOT start a model or query household data. An agent that lacks context may open the recent messages of that conversation, under BR-RECENT-MESSAGES. Unknown, anonymous, forwarded and other-bot senders MUST NOT invoke household capabilities. Voice and attachments are not supported by this requirement.
 
-Answers MUST be signed as BR-OWL-SPEAKS says, and Owl MUST name the agents that worked on one when a member asks. The answer MUST identify the requester, the provider that handled it when a model was used, and any fallback. Missing or unsupported information MUST be reported honestly rather than invented. A request to change a household record MUST follow FR-TELEGRAM-HOUSEHOLD-ACTIONS.
+Answers MUST be signed as BR-OWL-SPEAKS says, and Owl MUST name the agents that worked on one when a member asks. The answer MUST identify the requester, and the provider that handled it when a model was used. Missing or unsupported information MUST be reported honestly rather than invented. A request to change a household record MUST follow FR-TELEGRAM-HOUSEHOLD-ACTIONS.
 
 ## Rationale
 

@@ -1,4 +1,17 @@
 export default {
+  homeReferences: {
+    title: "Referencias recordadas",
+    scope: "Solo para ti",
+    loading: "Cargando referencias…",
+    empty: "Aún no tienes referencias privadas de tus viviendas.",
+    loadFailed: "No se pudieron cargar las referencias.",
+    boiler: "Caldera de {{home}}",
+    unavailable: "La caldera recordada no está disponible",
+    confirmed: "Confirmada el {{date}}",
+    forget: "Olvidar referencia",
+    removeFailed: "No se pudo olvidar la referencia. Inténtalo otra vez.",
+    undo: "Deshacer el recuerdo",
+  },
   camera: {
     "title": "Cámaras",
     "listFailed": "No se pudieron cargar las cámaras disponibles.",
@@ -256,6 +269,8 @@ export default {
     "read_specialist_result": "Leer la respuesta del especialista",
     "propose_home_classification": "Preparar una clasificación por lotes",
     "inspect_home_setup": "Revisar qué falta para configurar un dispositivo",
+    "recall_home_reference": "Consultar la referencia privada de la caldera",
+    "remember_home_reference": "Recordar a qué caldera se refiere el miembro",
     "list_home_entities": "Listar dispositivos y sensores autorizados por casa",
     "read_home": "Consultar información disponible de la casa",
     "offer_home_action": "Proponer una acción sobre un dispositivo para que la confirmes"

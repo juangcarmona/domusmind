@@ -7,33 +7,16 @@
 anonymous-refusal | GET /api/access/csrf | #574 | the test host does not register the sign-in scheme this route names
 anonymous-refusal | POST /api/access/accept | #574 | the test host does not register the sign-in scheme this route names
 
-access-refusal | DELETE /api/events/{id:guid}/participants/{memberId:guid}: a child, on a parent's Plan | #460 | the role of the caller is not checked
-access-refusal | DELETE /api/events/{id:guid}/reminders/{minutesBefore:int}: a child, on a parent's Plan | #460 | the role of the caller is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: a child | #563 | the query fails on PostgreSQL before the owner could be checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: an adult who is no manager, on a child's account | #563 | the query fails on PostgreSQL before the owner could be checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: another adult | #563 | the query fails on PostgreSQL before the owner could be checked
-access-refusal | POST /api/events/{id:guid}/cancel: a child, on a parent's Plan | #460 | the role of the caller is not checked
-access-refusal | POST /api/events/{id:guid}/participants: a child, on a parent's Plan | #460 | the role of the caller is not checked
-access-refusal | POST /api/events/{id:guid}/participants: a participant from another household | #567 | the household of a participant is not checked
-access-refusal | POST /api/events/{id:guid}/reminders: a child, on a parent's Plan | #460 | the role of the caller is not checked
-access-refusal | POST /api/events/{id:guid}/reschedule: a child, on a parent's Plan | #460 | the role of the caller is not checked
-access-refusal | POST /api/events: a child, for a parent | #459 | the role of the caller is not checked
-access-refusal | POST /api/events: a participant from another household | #567 | the household of a participant is not checked
 
-access-admission | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: the owner | #563 | the query for imported entries cannot run on PostgreSQL
 
 household-boundary-unproven | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | POST /api/families/{familyId:guid}/documents/pdf | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | POST /api/families/{familyId:guid}/documents/{documentId:guid}/index/refresh | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | POST /api/families/{familyId:guid}/homes/{connectionId:guid}/cameras/{entityId}/snapshot | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
-household-boundary-unproven | POST /api/families/{familyId:guid}/members/invite | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
-household-boundary-unproven | POST /api/families/{familyId:guid}/members/{memberId:guid}/link-account | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | PUT /api/families/{familyId:guid}/documents/{documentId:guid}/pdf | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | PUT /api/families/{familyId:guid}/homes/{connectionId:guid}/suggested-rooms | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
-household-boundary-unproven | PUT /api/families/{familyId:guid}/members/{memberId:guid} | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid} | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
-household-boundary-unproven | PUT /api/families/{familyId:guid}/settings | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 
 undeclared-response | DELETE /api/calendar/subscriptions/{subscriptionId} | #474 | the endpoint does not declare what a success answers
 undeclared-response | DELETE /api/families/{familyId}/members/{memberId}/access-invitation | #474 | the endpoint does not declare what a success answers
@@ -133,14 +116,6 @@ undeclared-response | PUT /api/operation/homes/{connectionId}/enabled | #474 | t
 undeclared-response | PUT /api/operation/homes/{connectionId}/read-state/review | #474 | the endpoint does not declare what a success answers
 undeclared-response | PUT /api/operation/nodes/{nodeId}/grants/{capabilityId} | #474 | the endpoint does not declare what a success answers
 
-handler-registration | DomusMind.Modules.Inbox.ApproveInboxProposal+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
-handler-registration | DomusMind.Modules.Inbox.CaptureInboxItem+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
-handler-registration | DomusMind.Modules.Inbox.GetInboxItem+Query has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
-handler-registration | DomusMind.Modules.Inbox.GetInboxItems+Query has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
-handler-registration | DomusMind.Modules.Inbox.InterpretInboxItem+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
-handler-registration | DomusMind.Modules.Inbox.MarkInboxProposalApplied+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
-handler-registration | DomusMind.Modules.Inbox.RefineInboxProposal+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
-handler-registration | DomusMind.Modules.Inbox.RejectInboxProposal+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
 
 controller-action | Access.Accept | #474 | to become use-case files (ADR-0026)
 controller-action | Access.Invite | #474 | to become use-case files (ADR-0026)
@@ -258,21 +233,16 @@ unmoved-source | Features/Chats/Telegram/GetTelegramIntegrationHandler.cs | #474
 unmoved-source | Features/Chats/Telegram/GetTelegramPublicationsHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/GetTelegramSetupHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/ManageTelegramAudienceHandlers.cs | #474 | moves out of DomusMind.Application (ADR-0023)
-unmoved-source | Features/Chats/Telegram/NativeTelegramFamilyActionPlanner.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/ObserveTelegramIdentityHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/PairTelegramGroupHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/RevokeTelegramIdentityHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/SaveTelegramDocumentImport.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/SaveTelegramSharedAgendaHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
-unmoved-source | Features/Chats/Telegram/SharedHouseholdAgendaProjection.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramAccess.cs | #474 | moves out of DomusMind.Application (ADR-0023)
-unmoved-source | Features/Chats/Telegram/TelegramAnswerProducer.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramAnswerText.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramApplicationRegistration.cs | #474 | moves out of DomusMind.Application (ADR-0023)
-unmoved-source | Features/Chats/Telegram/TelegramAudienceContext.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramAudiencePolicy.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramCommands.cs | #474 | moves out of DomusMind.Application (ADR-0023)
-unmoved-source | Features/Chats/Telegram/TelegramDailyAgendaProducer.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramDeliveryPartRecord.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramDocumentAnswerConsent.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramDocumentImports.cs | #474 | moves out of DomusMind.Application (ADR-0023)
@@ -282,9 +252,6 @@ unmoved-source | Features/Chats/Telegram/TelegramFamilyInteraction.cs | #474 | m
 unmoved-source | Features/Chats/Telegram/TelegramGroupDocumentAnswers.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramHelp.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramHerdSpecialist.cs | #474 | moves out of DomusMind.Application (ADR-0023)
-unmoved-source | Features/Chats/Telegram/TelegramHomeAnswers.cs | #474 | moves out of DomusMind.Application (ADR-0023)
-unmoved-source | Features/Chats/Telegram/TelegramHomeInterpreter.cs | #474 | moves out of DomusMind.Application (ADR-0023)
-unmoved-source | Features/Chats/Telegram/TelegramHomeRequest.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramIdentityObservationPolicy.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramIngressRecords.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramInvocationAdmission.cs | #474 | moves out of DomusMind.Application (ADR-0023)
@@ -313,7 +280,6 @@ unmoved-source | Features/Chats/Telegram/TelegramSharedAgendaCommands.cs | #474 
 unmoved-source | Features/Chats/Telegram/TelegramSharedAgendaHandlers.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramShoppingAuthority.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramShoppingConsent.cs | #474 | moves out of DomusMind.Application (ADR-0023)
-unmoved-source | Features/Chats/Telegram/TelegramShoppingRequest.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Temporal/RepeatExpansion.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Temporal/TemporalParser.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 controller-action | CalendarSharing.GetEntry | #574 | Agenda sharing controller already shipped in #584 before this guardrail was introduced

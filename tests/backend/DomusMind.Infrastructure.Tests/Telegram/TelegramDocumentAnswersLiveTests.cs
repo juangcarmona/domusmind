@@ -90,7 +90,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             Assert.Contains("Herd · Documentos", reply.Text);
             Assert.Contains("lentejas", reply.Text, StringComparison.OrdinalIgnoreCase);
             Assert.Contains($"/documents/{imported.Value:D}?revision=1&page=1", reply.Text);
-            Assert.Equal(0, f.Assistant.Calls);
             var input = Assert.Single(observed.Inputs);
             Assert.Equal((f.FamilyId, pairing.Id, HerdDocumentAudienceKind.TelegramGroup),
                 (input.HouseholdId, input.AudienceId, input.AudienceKind));

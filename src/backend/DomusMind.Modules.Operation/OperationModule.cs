@@ -157,6 +157,7 @@ public static class OperationModule
         services.AddOptions<HomeActionOptions>();
         services.TryAddScoped<IAssignedHomeReader, AssignedHomeReader>();
         services.TryAddScoped<IHomeConversations, HomeConversations>();
+        services.TryAddScoped<IHomeReferenceTargets, HomeReferenceTargets>();
         services.TryAddScoped<IHomeActions, HomeActions>();
         return services;
     }

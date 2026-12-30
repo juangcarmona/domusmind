@@ -5,12 +5,14 @@ title: "Household is created from a name"
 status: active
 illustrates:
   - UC-FAMILY-CREATE-HOUSEHOLD
+  - BR-FAMILY-CREATOR-IS-FIRST-MANAGER
 given:
   - "A valid household name is provided"
 when: "The household is created"
 then:
   - "A household exists with a stable identity"
-  - "The household has no pets or relationships yet"
+  - "The household has no pets yet"
+  - "The person who created it is its only person, and its manager"
 uses-terms:
   - TERM-HOUSEHOLD
 provenance:
@@ -25,4 +27,4 @@ Establishes that a name alone is enough to start a household.
 
 ## Boundaries
 
-Does not assert how the creator appears in the roster; the creator is the household's first manager (decided: Q-0022, see BR-FAMILY-CREATOR-IS-FIRST-MANAGER).
+None.

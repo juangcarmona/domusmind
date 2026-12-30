@@ -47,6 +47,10 @@ internal sealed class FamilyConfiguration : IEntityTypeConfiguration<FamilyAggre
 
         builder.Property(f => f.IconPng).HasColumnName("icon_png").HasMaxLength(131_072);
 
+        // The default gives the usual quiet hours to the households that exist already.
+        builder.Property(f => f.QuietHoursStart).HasColumnName("quiet_hours_start").HasDefaultValue(new TimeOnly(22, 0));
+        builder.Property(f => f.QuietHoursEnd).HasColumnName("quiet_hours_end").HasDefaultValue(new TimeOnly(8, 0));
+
         builder.Property(f => f.CreatedAtUtc)
             .HasColumnName("created_at_utc")
             .IsRequired();

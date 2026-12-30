@@ -1,4 +1,7 @@
 export default {
+  outlookExpired: "Outlook 需要重新连接。在此之前，其事件不会更新。",
+  outlookReconnect: "重新连接",
+  addFor: "为 {{name}} 添加，{{date}}",
   pausedRoutines: "已暂停的例行事项 ({{count}})",
   timelineNotes: {
     title: "日程备注",

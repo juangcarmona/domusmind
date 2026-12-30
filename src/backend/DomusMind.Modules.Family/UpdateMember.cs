@@ -47,33 +47,29 @@ internal static class UpdateMember
         private readonly FamilyDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IAuthUserRepository _accounts;
 
         public UpdateMemberCommandHandler(
             FamilyDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IAuthUserRepository accounts)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _accounts = accounts;
         }
 
         public async Task<UpdateMemberResponse> Handle(UpdateMemberCommand command, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(command.Name))
-                throw new FamilyException(FamilyErrorCode.InvalidInput, "Member name is required.");
-
-            if (string.IsNullOrWhiteSpace(command.Role))
-                throw new FamilyException(FamilyErrorCode.InvalidInput, "Member role is required.");
-
-            if (command.BirthDate.HasValue && command.BirthDate.Value >= DateOnly.FromDateTime(DateTime.UtcNow))
-                throw new FamilyException(FamilyErrorCode.InvalidInput, "Birth date must be in the past.");
-
             var canAccess = await _authorizationService.CanAccessFamilyAsync(
                 command.RequestedByUserId, command.FamilyId, cancellationToken);
 
             if (!canAccess)
                 throw new FamilyException(FamilyErrorCode.AccessDenied, "Access to this family is denied.");
+
+            var (name, role) = PersonDetails.Create(command.Name, command.Role, command.IsManager, command.BirthDate);
 
             var family = await _dbContext.Set<FamilyAggregate>()
                 .Include(f => f.Members)
@@ -82,18 +78,20 @@ internal static class UpdateMember
             if (family is null)
                 throw new FamilyException(FamilyErrorCode.FamilyNotFound, "Family was not found.");
 
-            // Ensure the requesting user is a manager
+            // A manager changes anyone. Anybody else changes only their own name and birth date.
             var requestingMember = family.Members.FirstOrDefault(m => m.AuthUserId == command.RequestedByUserId);
-            if (requestingMember is null || !requestingMember.IsManager)
-                throw new FamilyException(FamilyErrorCode.AccessDenied, "Only household managers can edit member details.");
+            var ownDetails = requestingMember is not null && requestingMember.Id.Value == command.MemberId
+                && requestingMember.Role.Equals(role) && requestingMember.IsManager == command.IsManager;
+            if (requestingMember is not { IsManager: true } && !ownDetails)
+                throw new FamilyException(FamilyErrorCode.AccessDenied, "Only household managers can edit the role of a person or the details of others.");
 
-            var name = MemberName.Create(command.Name);
-            var role = MemberRole.Create(command.Role);
+            // Whoever changes somebody else stays a manager, so only a manager who gives up the role can leave the household without one.
+            if (requestingMember is { IsManager: true } && !command.IsManager && requestingMember.Id.Value == command.MemberId
+                && !await AnotherManagerHasAccessAsync(family, requestingMember, cancellationToken))
+                throw new FamilyException(FamilyErrorCode.InvalidInput, "A household needs a manager. Make somebody else a manager with access first.");
+
             var memberId = MemberId.From(command.MemberId);
             var now = DateTime.UtcNow;
-
-            if (command.IsManager && role.Value != "Adult")
-                throw new FamilyException(FamilyErrorCode.InvalidInput, "Manager role can only be assigned to adult members.");
 
             FamilyMember updatedMember;
             try
@@ -116,6 +114,13 @@ internal static class UpdateMember
                 updatedMember.IsManager,
                 updatedMember.BirthDate,
                 updatedMember.JoinedAtUtc);
+        }
+
+        private async Task<bool> AnotherManagerHasAccessAsync(FamilyAggregate family, FamilyMember manager, CancellationToken cancellationToken)
+        {
+            var others = family.Members.Where(m => m.IsManager && m.Id != manager.Id && m.AuthUserId.HasValue).Select(m => m.AuthUserId!.Value).ToList();
+            var accounts = await _accounts.GetStatusByIdsAsync(others, cancellationToken);
+            return accounts.Values.Any(account => MemberAccess.StatusOf(account) == MemberAccessStatus.Active);
         }
     }
 }

@@ -72,23 +72,19 @@ internal static class InviteMember
 
         public async Task<InviteMemberResponse> Handle(InviteMemberCommand command, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(command.Name))
-                throw new FamilyException(FamilyErrorCode.InvalidInput, "Member name is required.");
+            var canAccess = await _authorizationService.CanAccessFamilyAsync(
+                command.RequestedByUserId, command.FamilyId, cancellationToken);
 
-            if (string.IsNullOrWhiteSpace(command.Role))
-                throw new FamilyException(FamilyErrorCode.InvalidInput, "Member role is required.");
+            if (!canAccess)
+                throw new FamilyException(FamilyErrorCode.AccessDenied, "Access to this family is denied.");
+
+            var (name, role) = PersonDetails.Create(command.Name, command.Role, command.IsManager, command.BirthDate);
 
             if (string.IsNullOrWhiteSpace(command.Username))
                 throw new FamilyException(FamilyErrorCode.InvalidInput, "Username is required.");
 
             if (string.IsNullOrWhiteSpace(command.TemporaryPassword) || command.TemporaryPassword.Length < 8)
                 throw new FamilyException(FamilyErrorCode.InvalidInput, "Temporary password must be at least 8 characters.");
-
-            var canAccess = await _authorizationService.CanAccessFamilyAsync(
-                command.RequestedByUserId, command.FamilyId, cancellationToken);
-
-            if (!canAccess)
-                throw new FamilyException(FamilyErrorCode.AccessDenied, "Access to this family is denied.");
 
             var family = await _dbContext.Set<FamilyAggregate>()
                 .Include(f => f.Members)
@@ -102,6 +98,9 @@ internal static class InviteMember
             if (requestingMember is null || !requestingMember.IsManager)
                 throw new FamilyException(FamilyErrorCode.AccessDenied, "Only household managers can invite new members.");
 
+            if (role.Equals(MemberRole.Pet))
+                throw new FamilyException(FamilyErrorCode.InvalidInput, "A pet cannot have access.");
+
             var username = command.Username.Trim().ToLowerInvariant();
 
             var existingAuthUser = await _authUserRepository.FindByEmailAsync(username, cancellationToken);
@@ -114,12 +113,7 @@ internal static class InviteMember
             await _authUserRepository.AddAsync(authUserRecord, cancellationToken);
 
             var memberId = MemberId.New();
-            var name = MemberName.Create(command.Name);
-            var role = MemberRole.Create(command.Role);
             var now = DateTime.UtcNow;
-
-            if (command.IsManager && role.Value != "Adult")
-                throw new FamilyException(FamilyErrorCode.InvalidInput, "Manager role can only be assigned to adult members.");
 
             try
             {

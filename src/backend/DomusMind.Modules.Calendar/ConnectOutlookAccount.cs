@@ -117,6 +117,7 @@ internal static class ConnectOutlookAccount
             var memberId = MemberId.From(command.MemberId);
             var existing = await _dbContext
                 .Set<ExternalCalendarConnection>()
+                .Include(c => c.Feeds)
                 .FirstOrDefaultAsync(c =>
                     c.Provider == ExternalCalendarProvider.Microsoft &&
                     c.ProviderAccountId == providerAccount.ProviderAccountId &&
@@ -164,6 +165,7 @@ internal static class ConnectOutlookAccount
                 }
                 else
                 {
+                    connection.Reauthorize(now);
                     await _dbContext.SaveChangesAsync(cancellationToken);
                 }
 
@@ -182,7 +184,8 @@ internal static class ConnectOutlookAccount
                         availableCalendars = await _providerClient.GetCalendarsAsync(accessToken, cancellationToken);
                         foreach (var cal in availableCalendars)
                         {
-                            connection.AddOrUpdateFeed(cal.CalendarId, cal.CalendarName, cal.IsDefault, false, now);
+                            var isSelected = connection.Feeds.Any(feed => feed.ProviderCalendarId == cal.CalendarId && feed.IsSelected);
+                            connection.AddOrUpdateFeed(cal.CalendarId, cal.CalendarName, cal.IsDefault, isSelected, now);
                         }
                         await _dbContext.SaveChangesAsync(cancellationToken);
 

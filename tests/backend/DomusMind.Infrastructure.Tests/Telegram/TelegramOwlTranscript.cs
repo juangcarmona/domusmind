@@ -24,7 +24,6 @@ internal static class TelegramOwlTranscript
             if (householdAgents is not null) services.AddSingleton(householdAgents);
             services.AddScoped<TelegramFamilyActionPlanning>();
             services.AddScoped<TelegramOwlReceipts>();
-            services.AddScoped<TelegramOwlAgenda>();
         }, enableLegacyApproval: false, readCapabilities: ["Agenda", "Lists"]);
         var f = scenario.Answers.Fixture;
         await EnableAgendaActionsAsync(f, approve: false);
@@ -132,7 +131,6 @@ internal static class TelegramOwlTranscript
         Assert.False(nav["turrón"].Checked);
         Assert.Equal("6", week["huevos"].Quantity);
         Assert.All(week.Values, i => Assert.False(i.Checked));
-        Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*)::integer AS \"Value\" FROM inbox.inbox_items").SingleAsync());
         var proposals = await db.Set<TelegramShoppingProposal>().AsNoTracking().Where(p => p.ShoppingResult != null).ToListAsync();
         Assert.Equal(7, proposals.Count);
         var items = nav.Values.Concat(week.Values).Select(i => i.Id.Value).ToHashSet();

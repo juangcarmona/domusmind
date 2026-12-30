@@ -30,11 +30,11 @@ A person brings eligible Outlook commitments into the shared family and individu
 2. They choose which Outlook calendars to include, their default family sharing detail and optionally the horizon. DomusMind explains the shared-by-default behavior and the Busy representation of Outlook-private events.
 3. The first sync imports entries from the selected calendars; the person can also press "Sync now" (observed: calendar spec, "initial data import occurs through a subsequent sync").
 4. They open the family or Member-scope Agenda and see eligible Outlook entries, labelled and read-only, beside plans and tasks, with details permitted by the sharing choice.
-5. From then on the Calendar Sync Scheduler refreshes the connection hourly, with catch-up when they sign in or open their Agenda with stale data (observed: calendar spec).
+5. From then on the Calendar Sync Scheduler refreshes the connection hourly (observed: calendar spec).
 
 ## Variants and Branches
 
-- Required access not granted, or the account already connected: the journey stops at step 1 (observed: calendar spec).
+- Required access not granted, or the account connected to another person: the journey stops at step 1 (observed: calendar spec).
 - Authorization later expires: syncs fail and the connection shows it until the person reconnects (inferred from external-calendar-api.md and ExternalCalendarConnection.cs).
 - The person disconnects: every imported entry disappears immediately (observed: calendar spec).
 - Who triggers the first sync (the person or automatically after connecting) is not specified (inferred gap).

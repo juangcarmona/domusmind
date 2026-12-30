@@ -1151,6 +1151,88 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("telegram_owl_receipts", (string)null);
                 });
 
+            modelBuilder.Entity("DomusMind.Infrastructure.Integrations.Telegram.TelegramReminderRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ClaimedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("claimed_at_utc");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<long?>("MessageId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("message_id");
+
+                    b.Property<int>("MinutesBefore")
+                        .HasColumnType("integer")
+                        .HasColumnName("minutes_before");
+
+                    b.Property<DateTime?>("NextAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at_utc");
+
+                    b.Property<Guid>("PairingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pairing_id");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_id");
+
+                    b.Property<DateTime>("PlanStartsAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("plan_starts_at");
+
+                    b.Property<DateTime>("QueuedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("queued_at_utc");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("reason");
+
+                    b.Property<int>("RetryCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("retry_count");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("state");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PairingId", "State");
+
+                    b.HasIndex("PlanId", "MinutesBefore", "PlanStartsAt")
+                        .IsUnique();
+
+                    b.ToTable("telegram_reminders", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Infrastructure.Integrations.Telegram.TelegramReminderScanRecord", b =>
+                {
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<DateTime>("ScannedUntilUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scanned_until_utc");
+
+                    b.HasKey("FamilyId");
+
+                    b.ToTable("telegram_reminder_scans", (string)null);
+                });
+
             modelBuilder.Entity("DomusMind.Infrastructure.Integrations.Telegram.TelegramShoppingProposal", b =>
                 {
                     b.Property<Guid>("Id")

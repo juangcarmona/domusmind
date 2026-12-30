@@ -20,7 +20,7 @@ internal sealed class PersistedHomeReadingService(
     IHomeMemberReadGrant grant,
     TimeProvider time)
 {
-    public async Task<HomeReadResult> ReadAsync(HomeCaller caller, Guid? homeId, string? room, string? kind, CancellationToken cancellationToken, string? homeName = null, string? entityId = null)
+    public async Task<HomeReadResult> ReadAsync(HomeCaller caller, Guid? homeId, string? room, string? kind, CancellationToken cancellationToken, string? homeName = null, string? entityId = null, Guid? connectionId = null)
     {
         if (caller.UserId == Guid.Empty || caller.FamilyId == Guid.Empty || (entityId is null && (string.IsNullOrWhiteSpace(room) || string.IsNullOrWhiteSpace(kind))))
             return new(HomeReadStatus.Unavailable);
@@ -28,7 +28,8 @@ internal sealed class PersistedHomeReadingService(
         await using var db = contextFactory();
         var connections = await db.HomeAssistantConnections.AsNoTracking().Include(x => x.Entities)
             .Include(x => x.Operations).Where(x => x.AssignedFamilyId == caller.FamilyId && x.OpenedToFamily && x.OpenedFamilyId == caller.FamilyId)
-            .Where(x => !homeId.HasValue || x.HomeId == homeId.Value).ToListAsync(cancellationToken);
+            .Where(x => !homeId.HasValue || x.HomeId == homeId.Value)
+            .Where(x => !connectionId.HasValue || x.Id == connectionId.Value).ToListAsync(cancellationToken);
         var matches = connections.Where(c => homeName is null || string.Equals(c.Name, homeName, StringComparison.OrdinalIgnoreCase))
             .SelectMany(connection => connection.Entities
             .Where(entity => entity.Present && entity.Classified && !entity.Restricted &&

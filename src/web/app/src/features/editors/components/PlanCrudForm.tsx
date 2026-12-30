@@ -8,6 +8,8 @@ import { toLocalDateInput, toLocalTimeInput } from "../utils";
 import { DateInput } from "../../../components/DateInput";
 import { EventChecklistSection } from "../../lists/components/EventChecklistSection";
 import { calendarApi } from "../../../api/calendarApi";
+import type { PlanReminder } from "../../../api/types/calendarTypes";
+import { PlanReminders } from "./PlanReminders";
 import { MemberAvatar } from "../../settings/components/avatar/MemberAvatar";
 
 interface PlanCrudFormProps {
@@ -26,6 +28,9 @@ interface PlanCrudFormProps {
   /** Pre-selects the area picker (create mode only). */
   initialAreaId?: string;
   initialParticipantMemberIds?: string[];
+  initialReminders?: PlanReminder[];
+  /** False when the person may only read the Plan. */
+  canChange?: boolean;
   members?: {
     memberId: string;
     name: string;
@@ -53,6 +58,8 @@ export function PlanCrudForm({
   initialColor,
   initialAreaId,
   initialParticipantMemberIds,
+  initialReminders,
+  canChange = true,
   members,
   onCancel,
   onSuccess,
@@ -64,6 +71,8 @@ export function PlanCrudForm({
 
   const areas = useAppSelector((s) => s.areas.items);
   const areasStatus = useAppSelector((s) => s.areas.status);
+  // A child plans only for themselves.
+  const child = useAppSelector((s) => s.household.members.find((m) => m.isCurrentUser && m.role === "Child"));
 
   useEffect(() => {
     if (areasStatus === "idle") dispatch(fetchAreas(familyId));
@@ -98,6 +107,7 @@ export function PlanCrudForm({
   const [participantMemberIds, setParticipantMemberIds] = useState<string[]>(
     initialParticipantMemberIds ?? [],
   );
+  const [reminders, setReminders] = useState<PlanReminder[]>(initialReminders ?? []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -113,14 +123,12 @@ export function PlanCrudForm({
     setSubmitting(true);
     setError(null);
 
-    // Domain invariant: every plan must span a range (DayRange or Range).
-    if (!endDate) {
-      setError(tPlans("form.endDateRequired"));
-      setSubmitting(false);
-      return;
-    }
+    // The end is optional: a start time without an end time on the same day is a Plan with no end.
+    const hasNoEnd = !!startTime && !endTime && endDate === startDate;
+    const planEndTime = startTime ? endTime || undefined : undefined;
+    const planEndDate = hasNoEnd ? undefined : endDate || (planEndTime ? startDate : undefined);
 
-    if (endDate && startTime && !endTime) {
+    if (planEndDate && startTime && !endTime) {
       setError(tPlans("form.endTimeRequired"));
       setSubmitting(false);
       return;
@@ -137,12 +145,13 @@ export function PlanCrudForm({
           title: title.trim(),
           date: startDate,
           time: startTime || undefined,
-          endDate: endDate,
-          endTime: endTime || undefined,
+          endDate: planEndDate,
+          endTime: planEndTime,
           description: description.trim() || undefined,
           color,
           areaId: selectedAreaId || null,
-          participantMemberIds: participantMemberIds.length > 0 ? participantMemberIds : undefined,
+          participantMemberIds: child ? [child.memberId] : participantMemberIds.length > 0 ? participantMemberIds : undefined,
+          reminders,
         }),
       );
       setSubmitting(false);
@@ -163,10 +172,10 @@ export function PlanCrudForm({
       await domusmindApi.rescheduleEvent(eventId, {
         date: startDate,
         time: startTime || undefined,
-        endDate: endDate,
-        endTime: endTime || undefined,
+        endDate: planEndDate,
+        endTime: planEndTime,
         title: title.trim(),
-        description: description.trim() || null,
+        description: description.trim(),
         color,
       });
 
@@ -181,9 +190,36 @@ export function PlanCrudForm({
         ...toAdd.map((id) => calendarApi.addEventParticipant(eventId, id)),
         ...toRemove.map((id) => calendarApi.removeEventParticipant(eventId, id)),
       ]);
+      await saveReminders(eventId);
 
       setSubmitting(false);
       await Promise.resolve(onSuccess());
+    } catch (err) {
+      setError((err as { message?: string }).message ?? tCommon("failed"));
+      setSubmitting(false);
+    }
+  }
+
+  /** Sends only the reminders that changed, one after another, because they all change the same Plan. */
+  async function saveReminders(id: string) {
+    const before = initialReminders ?? [];
+    for (const { minutesBefore } of before)
+      if (!reminders.some((reminder) => reminder.minutesBefore === minutesBefore)) await calendarApi.removeReminder(id, minutesBefore);
+    for (const reminder of reminders) {
+      const saved = before.find((item) => item.minutesBefore === reminder.minutesBefore);
+      if (!saved) await calendarApi.addReminder(id, reminder);
+      else if (saved.atItsOwnTime !== reminder.atItsOwnTime) await calendarApi.setReminder(id, reminder);
+    }
+  }
+
+  /** Takes the Plan out of active planning for good; it stays in history. */
+  async function cancelPlan(id: string) {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await calendarApi.cancelEvent(id);
+      await Promise.resolve(onSuccess());
+      onCancel();
     } catch (err) {
       setError((err as { message?: string }).message ?? tCommon("failed"));
       setSubmitting(false);
@@ -194,6 +230,8 @@ export function PlanCrudForm({
     <>
       <h2>{mode === "create" ? tPlans("add") : tPlans("title")}</h2>
       <form onSubmit={handleSubmit}>
+        {child && <p className="settings-description">{tPlans(canChange ? "form.onlyForYou" : "form.onlyAdults")}</p>}
+        <fieldset disabled={!canChange} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
         <div className="form-group">
           <label htmlFor="plan-form-title">{tPlans("form.title")}</label>
           <input
@@ -235,7 +273,6 @@ export function PlanCrudForm({
       className="form-control"
       value={endDate}
       onChange={setEndDate}
-      required
     />
     <input
       id="plan-form-end-time"
@@ -247,7 +284,7 @@ export function PlanCrudForm({
     />
   </div>
 </div>
-        {members && members.length > 0 && (
+        {!child && members && members.length > 0 && (
           <>
             <div className="form-group">
               <label htmlFor="plan-form-scope">{tPlans("form.scopeLabel")}</label>
@@ -304,7 +341,8 @@ export function PlanCrudForm({
             )}
           </>
         )}
-        {areas.length > 0 ? (
+        {/* The area is chosen when the Plan is created; it cannot be changed afterwards. */}
+        {mode === "create" && areas.length > 0 ? (
           <div className="inline-form">
             <div className="form-group" style={{ flex: 1 }}>
               <label htmlFor="plan-form-area">{tAreas("areaLabel")}</label>
@@ -359,17 +397,33 @@ export function PlanCrudForm({
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
-        {error && <p className="error-msg">{error}</p>}
+        <PlanReminders familyId={familyId} date={startDate} time={startTime} value={reminders} onChange={setReminders} isChild={Boolean(child)} />
+        </fieldset>
+
         {mode === "edit" && eventId && (
           <EventChecklistSection eventId={eventId} familyId={familyId} />
         )}
+
+        {mode === "edit" && eventId && canChange && (
+          <div className="task-form-close">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              disabled={submitting}
+              onClick={() => { if (window.confirm(tPlans("confirmCancel"))) void cancelPlan(eventId); }}
+            >
+              {tPlans("cancelEvent")}
+            </button>
+          </div>
+        )}
+        {error && <p className="error-msg">{error}</p>}
         <div className="modal-footer">
           <button type="button" className="btn btn-ghost" onClick={onCancel}>
             {tCommon("cancel")}
           </button>
-          <button type="submit" className="btn" disabled={submitting}>
+          {canChange && <button type="submit" className="btn" disabled={submitting}>
             {submitting ? tCommon("saving") : mode === "create" ? tPlans("form.save") : tCommon("save")}
-          </button>
+          </button>}
         </div>
       </form>
     </>

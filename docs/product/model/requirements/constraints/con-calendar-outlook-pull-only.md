@@ -27,7 +27,7 @@ A deliberate Phase 1 scope decision; legacy system-spec.md lists external integr
 
 ## Consequences
 
-- Freshness of imported Outlook entries depends on manual sync, catch-up and the hourly background refresh; changes in Outlook are not seen instantly (inferred).
+- Freshness of imported Outlook entries depends on manual sync and the hourly background refresh; changes in Outlook are not seen instantly (inferred).
 - People using Google or other calendars cannot connect them to DomusMind for import in Phase 1 (inferred).
 - Plans created in DomusMind are not written back to Outlook (observed: no write-back).
 - An outbound Calendar Subscription shares only the calendar information authorized by its owner and does not enable import or write-back (proposed by CHG-CALENDAR-SUBSCRIPTIONS).

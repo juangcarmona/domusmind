@@ -8,7 +8,7 @@ interface RecipePickerPanelProps {
   currentRecipeId: string | null;
   /** When provided, only compatible recipes are shown (allowedMealTypes empty or includes this type). */
   slotMealType?: string | null;
-  onSelect: (recipeId: string | null) => void;
+  onSelect: (recipeId: string) => void;
   onCreateNew: () => void;
 }
 
@@ -78,18 +78,6 @@ export function RecipePickerPanel({
 
       {filtered.length > 0 && (
         <ul className="mp-recipe-picker-list">
-          {/* Clear option */}
-          {currentRecipeId && (
-            <li>
-              <button
-                type="button"
-                className="mp-recipe-picker-item mp-recipe-picker-item--clear"
-                onClick={() => onSelect(null)}
-              >
-                {t("clearSlot")}
-              </button>
-            </li>
-          )}
           {filtered.map((recipe) => (
             <li key={recipe.id}>
               <button

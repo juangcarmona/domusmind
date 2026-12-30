@@ -14,7 +14,7 @@ provenance:
 
 ## Rule
 
-The person who creates a household becomes its first manager (decided: Q-0022). The specs had left the designation of the first manager unspecified (observed: openspec/specs/family/spec.md, NOTE N4).
+The person who creates a household becomes its first manager (decided: Q-0022). The specs had left the designation of the first manager unspecified (observed: openspec/specs/family/spec.md, NOTE N4). A household is set up only once, and repeating it MUST NOT add a person or a manager.
 
 ## Rationale
 
@@ -24,6 +24,8 @@ A new household needs someone with authority to add its people and configure it,
 
 - Ana creates the household "Casa García": Ana is the household's manager.
 
+- Bruno, a child, repeats the first setup: it is refused.
+
 ## Exceptions
 
-None stated.
+None.

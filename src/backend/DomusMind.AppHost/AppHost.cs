@@ -3,7 +3,6 @@ var builder = DistributedApplication.CreateBuilder(args);
 var apiPort = builder.Configuration.GetValue("AppHost:ApiPort", 52250);
 var webPort = builder.Configuration.GetValue("AppHost:WebPort", 61546);
 var keycloakPort = builder.Configuration.GetValue("AppHost:KeycloakPort", 8180);
-var inboxProvider = builder.Configuration["Inbox:Interpreter:Provider"] ?? "Ollama";
 
 // Development credentials: generated once, kept in the AppHost user secrets, never written to the repository.
 ParameterDefault Generated(int minLength = 24) => new GenerateParameterDefault { MinLength = minLength, Special = false };
@@ -87,10 +86,6 @@ var api = builder.AddDotnetProject("api", "../DomusMind.Api/DomusMind.Api.csproj
     .WithEnvironment("ReverseProxy__KnownProxies__0", "127.0.0.1")
     .WithEnvironment("ReverseProxy__KnownProxies__1", "::1")
     .WithEnvironment("ReverseProxy__AllowedHosts__0", "localhost:61546")
-    .WithEnvironment("Inbox__Interpreter__Provider", inboxProvider)
-    .WithEnvironment("Inbox__Interpreter__Endpoint", builder.Configuration["Inbox:Interpreter:Endpoint"] ?? "")
-    .WithEnvironment("Inbox__Interpreter__Model", builder.Configuration["Inbox:Interpreter:Model"] ?? "")
-    .WithEnvironment("Inbox__Interpreter__ApiKey", builder.Configuration["Inbox:Interpreter:ApiKey"] ?? "")
     .WithEnvironment("DevelopmentTelemetry__OutboundProbeUrl", "http://localhost:61546/")
     .WithEndpoint("http", endpoint =>
     {
@@ -112,11 +107,11 @@ var agentsHost = builder.AddDotnetProject("agents-host", "../DomusMind.Agents.Ho
 
 // Opt-in (AppHost:StartOllama=true): the Ollama image and model are several gigabytes, and the Ollama integration was never
 // run under Aspire 17 as the default start. The default start does not need them; the stub answers agent requests.
-if (inboxProvider == "Ollama" && builder.Configuration.GetValue("AppHost:StartOllama", false))
+if (builder.Configuration.GetValue("AppHost:StartOllama", false))
 {
     var ollama = builder.AddOllama("ollama").WithImageTag("0.40.6").WithDataVolume();
-    var inboxModel = ollama.AddModel(builder.Configuration["Inbox:Interpreter:Model"] ?? "llama3.2:3b");
-    api = api.WithReference(inboxModel).WaitFor(inboxModel);
+    var localModel = ollama.AddModel("llama3.2:3b");
+    api = api.WithReference(localModel).WaitFor(localModel);
 
     // Optional: let the core also offer the local Ollama server as a model endpoint (set AppHost:AgentsOllamaModel).
     if (builder.Configuration["AppHost:AgentsOllamaModel"] is { Length: > 0 } agentsModel)

@@ -1,3 +1,4 @@
+using DomusMind.Modules.Platform.Contracts;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
@@ -12,7 +13,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
     ITelegramMessages messages, ITelegramTransientBodies bodies, ITelegramPairingInvalidator invalidator,
     TelegramExecutionFinalizer finalizer, TelegramSendPacer pacer, TelegramPublicationPolicy publications, TimeProvider clock,
     TelegramGroupDocumentAnswers? documents = null, TelegramShoppingAuthority? shoppingAuthority = null,
-    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null, IHomeConversations? homes = null)
+    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null, IHomeConversations? homes = null, IRememberedFactEvidence? rememberedFacts = null, TelegramConversationTools? toolEvidence = null)
 {
     public async Task DeliverAsync(Guid id, CancellationToken ct)
     {
@@ -50,6 +51,22 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             { await finalizer.CloseAsync(id, "Skipped", blockedAtSend, ct, true); return; }
             if (result.HomeDisclosure is { } disclosure && !await IsHomeDisclosureCurrentAsync(row, disclosure, ct))
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct, true); return; }
+            var text = result.Parts[index];
+            if ((result.ToolEvidence is { Count: > 0 } || result.ConversationGrantId.HasValue)
+                && (toolEvidence is null || !await toolEvidence.IsCurrentAsync(row, result.ToolEvidence ?? [],
+                    result.Producer == "DomusMind", result.ConversationGrantId, ct)))
+            { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct, true); return; }
+            if (result.FactEvidence is { Count: > 0 } evidence)
+            {
+                if (rememberedFacts is null
+                    || await rememberedFacts.ReadCurrentAsync(new(row.FamilyId, null), evidence, ct) is not { } reminders)
+                { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct, true); return; }
+
+                if (row.IsFamilyAction)
+                    text += "\n\nRecordatorios de la familia\n" + string.Join("\n", reminders.Select(reminder => "• " + reminder.ReplaceLineEndings(" ")));
+                if (text.Length > 3500)
+                { await finalizer.CloseAsync(id, "Failed", "part_invalid", ct, true); return; }
+            }
             var replyTo = row.JobId is null ? (long?)row.ReplyToMessageId : null;
             TelegramSendResult outcome;
             if (part.KeyboardCiphertext is not null)
@@ -57,10 +74,10 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
                 var keyboard = bodies.Read(row.Id, "keyboard", part.KeyboardCiphertext, row.BodyExpiresAtUtc);
                 if (keyboard is null)
                 { await finalizer.CloseAsync(id, "Failed", "payload_unavailable", ct, true); return; }
-                outcome = await messages.SendWithButtonsAsync(row.ChatId, result.Parts[index], replyTo,
+                outcome = await messages.SendWithButtonsAsync(row.ChatId, text, replyTo,
                     JsonSerializer.Deserialize<TelegramInlineButton[]>(keyboard)!, ct);
             }
-            else outcome = await messages.SendPlainAsync(row.ChatId, result.Parts[index], replyTo, ct);
+            else outcome = await messages.SendPlainAsync(row.ChatId, text, replyTo, ct);
             if (!await CommitAsync(row, index, claim, outcome, ct)) { bodies.Forget(id); return; }
             if (outcome.Outcome != "Confirmed") return;
         }

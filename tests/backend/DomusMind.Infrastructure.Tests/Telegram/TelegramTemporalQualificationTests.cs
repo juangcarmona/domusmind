@@ -1,3 +1,4 @@
+using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Shared;
@@ -23,10 +24,11 @@ public sealed class TelegramTemporalQualificationTests
         await using var scope = f.Services.CreateAsyncScope();
         var access = await scope.ServiceProvider.GetRequiredService<TelegramReadAuthority>().AuthorizeAsync(settings.Grant!.Id, null, default);
         Assert.NotNull(access); var context = scope.ServiceProvider.GetRequiredService<TelegramAudienceContext>();
-        var today = await context.ReadAsync(access, TelegramQuestion.Parse("@fixture_bot tareas de hoy", access.Scope.TimeZone, f.Clock.Now), default);
+        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(f.Clock.Now, access.Scope.TimeZone).DateTime);
+        var today = await context.ReadAsync(access, new TelegramQuestion("Tasks", day, day, false, false, null, HasExplicitPeriod: true), default);
         Assert.Contains(today.Rows, x => x.Title == "Tarea compartida");
         Assert.DoesNotContain(today.Rows, x => x.Title == "UNDATED-TASK-SENTINEL");
-        var general = await context.ReadAsync(access, TelegramQuestion.Parse("@fixture_bot qué tareas pendientes tenemos", access.Scope.TimeZone, f.Clock.Now), default);
+        var general = await context.ReadAsync(access, new TelegramQuestion("Tasks", day, day, false, false, null), default);
         Assert.Contains(general.Rows, x => x.Title == "UNDATED-TASK-SENTINEL");
     }
 }

@@ -19,9 +19,9 @@ public sealed class GetTelegramSharedAgendaHandler(IDomusMindDbContext db, Teleg
             null, null, null, false, null, null, null, null);
         var grant = await agenda.GrantAsync(pairing.Id, ct);
         var job = await agenda.JobAsync(pairing.Id, ct);
-        var disclosure = await disclosures.ReadAsync(query.FamilyId, ct);
-        var current = grant is not null && disclosure.Model.InboxCaptureUrl is not null
-            && TelegramSharedAgenda.ConsentMatches(grant, pairing, zone, disclosure.Model.Revision);
+        var disclosure = await disclosures.ReadAsync(ct);
+        var current = grant is not null && disclosure.InboxCaptureUrl is not null
+            && TelegramSharedAgenda.ConsentMatches(grant, pairing, zone, disclosure.Revision);
         if (current)
         {
             try { await access.RequireManagerAsync(query.FamilyId, grant!.AuthorizerUserId, ct); }
@@ -65,7 +65,8 @@ public sealed class GetTelegramSharedAgendaHandler(IDomusMindDbContext db, Teleg
             job?.Id, job?.Revision, job?.AtLocal.ToString("HH:mm", CultureInfo.InvariantCulture), publishing,
             next,
             last?.State, last?.Reason, legacy?.Name,
-            legacy is null ? null : TelegramLegacyAgendaTransition.Describe(legacy, now), replacementBlock);
+            legacy is null ? null : TelegramLegacyAgendaTransition.Describe(legacy, now), replacementBlock,
+            current && grant!.AllowInference);
     }
 }
 

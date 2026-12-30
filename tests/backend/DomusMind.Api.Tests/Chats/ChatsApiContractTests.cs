@@ -15,19 +15,17 @@ using Swashbuckle.AspNetCore.Swagger;
 
 namespace DomusMind.Api.Tests.Chats;
 
-/// <summary>Keeps private Notices and provider settings available after shared Chats are retired.</summary>
+/// <summary>The Notices of a member are the only thing that the Chats module exposes.</summary>
 public sealed class ChatsApiContractTests
 {
     private static readonly string[] ExpectedRoutes =
     [
         "GET:/api/chats",
-        "GET:/api/chats/assistant/providers",
         "GET:/api/chats/{threadId:guid}/messages",
-        "PUT:/api/chats/assistant/providers",
     ];
 
     [Fact]
-    public async Task Only_notices_reads_and_provider_configuration_are_exposed()
+    public async Task Only_notices_reads_are_exposed()
     {
         using var host = await CreateHost();
         var routes = host.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
@@ -41,14 +39,11 @@ public sealed class ChatsApiContractTests
     }
 
     [Fact]
-    public async Task OpenApi_keeps_the_request_and_response_models()
+    public async Task OpenApi_offers_no_way_to_write()
     {
         using var host = await CreateHost();
         var swagger = host.Services.GetRequiredService<ISwaggerProvider>().GetSwagger("v1");
 
-        var replace = swagger.Paths["/api/chats/assistant/providers"].Operations[OperationType.Put];
-        Assert.Equal("ReplaceAssistantProviderRouteRequest", replace.RequestBody.Content["application/json"].Schema.Reference.Id);
-        Assert.Equal("AssistantProviderRouteResponse", replace.Responses["200"].Content["application/json"].Schema.Reference.Id);
         Assert.Contains("familyId", swagger.Paths["/api/chats"].Operations[OperationType.Get].Parameters.Select(p => p.Name));
         Assert.DoesNotContain(OperationType.Post, swagger.Paths["/api/chats"].Operations.Keys);
         Assert.DoesNotContain(OperationType.Post, swagger.Paths["/api/chats/{threadId}/messages"].Operations.Keys);

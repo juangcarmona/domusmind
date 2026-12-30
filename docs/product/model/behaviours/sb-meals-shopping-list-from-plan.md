@@ -29,4 +29,4 @@ Shopping follows from the plan in one action.
 
 ## Boundaries
 
-Does not define how quantities combine when units match.
+How quantities are added is in SB-MEALS-SHOPPING-LIST-ADDS-QUANTITIES.

@@ -40,19 +40,20 @@ The person chooses to connect Outlook from their settings (observed: external-ca
 ## Main Flow
 
 1. The person signs in to their Microsoft account and grants access.
-2. DomusMind checks calendar read and continued access were granted and that the person has no active connection to that account.
+2. DomusMind checks calendar read and continued access were granted and that nobody else has connected that account.
 3. DomusMind creates the connection for that person, discovers their provider calendars and may preselect the default one (observed: external-calendar-api.md).
 4. Before entries are imported, DomusMind explains that eligible entries are shared with household members by default, that the owner can choose reduced detail and that Outlook-private entries are shown as Busy with their time.
 5. DomusMind applies the default settings: yesterday to 90 days ahead, scheduled refresh on every 60 minutes; the connection waits for its first sync (observed: calendar spec).
 
 ## Alternative Flows
 
+- 2a. The person already has a connection to that account, for example because its authorization expired: DomusMind uses that connection, with its calendars and choices, and does not create another one.
 - 1a. The person gives the connection a label such as "Work Outlook" (observed: external-calendar-api.md).
 
 ## Failure Conditions
 
 - Required access was not granted: the connection is rejected (observed: calendar spec).
-- The person already has an active connection to that account: rejected (observed: calendar spec).
+- Another person has connected that account: rejected.
 - The authorization is invalid: rejected (observed: external-calendar-api.md).
 
 ## Postconditions

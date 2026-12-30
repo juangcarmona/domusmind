@@ -1,4 +1,3 @@
-using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Contracts.Chats.Telegram;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,13 +6,6 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 
 public static class TelegramApplicationRegistration
 {
-    public static void AddNativeTelegramPlanning(this IServiceCollection services)
-    {
-        services.AddScoped<ITelegramFamilyActionPlanner, NativeTelegramFamilyActionPlanner>();
-        services.AddScoped<ITelegramPlanningAuthority, TelegramPlanningAuthority>();
-        services.AddScoped<TelegramHomeInterpreter>();
-    }
-
     public static IServiceCollection AddTelegramApplication(this IServiceCollection services)
     {
         services.AddScoped<TelegramAccess>();
@@ -29,8 +21,6 @@ public static class TelegramApplicationRegistration
         services.AddScoped<TelegramResourceOptions>();
         services.AddScoped<IQueryHandler<GetTelegramSetupQuery, TelegramSetupInfo>, GetTelegramSetupHandler>();
         services.AddScoped<TelegramReadAuthority>();
-        services.AddScoped<TelegramAudienceContext>();
-        services.AddScoped<TelegramAnswerProducer>();
         services.AddScoped<TelegramHerdSpecialist>();
         services.AddScoped<TelegramPublicationPolicy>();
         services.AddScoped<TelegramPublicationConfiguration>();
@@ -40,7 +30,6 @@ public static class TelegramApplicationRegistration
         services.AddScoped<IQueryHandler<GetTelegramSharedAgendaQuery, TelegramSharedAgendaSettings>, GetTelegramSharedAgendaHandler>();
         services.AddScoped<ICommandHandler<SaveTelegramSharedAgendaCommand, TelegramMutationResult>, SaveTelegramSharedAgendaHandler>();
         services.AddScoped<ICommandHandler<RevokeTelegramSharedAgendaCommand, TelegramMutationResult>, RevokeTelegramSharedAgendaHandler>();
-        services.AddScoped<TelegramDailyAgendaProducer>();
         services.AddScoped<IQueryHandler<GetTelegramPublicationsQuery, TelegramPublicationsResponse>, GetTelegramPublicationsHandler>();
         services.AddScoped<ICommandHandler<CreateTelegramPublicationCommand, TelegramMutationResult>, CreateTelegramPublicationHandler>();
         services.AddScoped<ICommandHandler<UpdateTelegramPublicationCommand, TelegramMutationResult>, UpdateTelegramPublicationHandler>();

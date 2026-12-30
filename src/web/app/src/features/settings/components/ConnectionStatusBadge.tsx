@@ -1,20 +1,23 @@
+import { useTranslation } from "react-i18next";
+
 interface Props {
   status: string;
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  idle: "Idle",
-  success: "Connected",
-  syncing: "Syncing…",
-  partial_failure: "Partial failure",
-  failed: "Failed",
-  auth_expired: "Re-authorization needed",
-  rehydrating: "Rehydrating…",
-  disconnected: "Disconnected",
-  pending_initial_sync: "Pending sync",
-  healthy: "Connected",
-  needs_attention: "Needs attention",
-};
+/** The states that the product shows. Several states of the API are the same one for a person. */
+const STATUS_LABELS = {
+  idle: "pending",
+  pending_initial_sync: "pending",
+  success: "healthy",
+  healthy: "healthy",
+  syncing: "syncing",
+  rehydrating: "syncing",
+  partial_failure: "partialFailure",
+  failed: "failed",
+  needs_attention: "failed",
+  auth_expired: "authExpired",
+  disconnected: "disconnected",
+} as const;
 
 const STATUS_CLASS: Record<string, string> = {
   idle: "status-badge--pending",
@@ -31,7 +34,9 @@ const STATUS_CLASS: Record<string, string> = {
 };
 
 export function ConnectionStatusBadge({ status }: Props) {
-  const label = STATUS_LABELS[status] ?? status;
+  const { t } = useTranslation("settings");
+  const known = STATUS_LABELS[status as keyof typeof STATUS_LABELS];
+  const label = known ? t(`connectedCalendars.status.${known}`) : status;
   const cls = STATUS_CLASS[status] ?? "status-badge--muted";
   return <span className={`status-badge ${cls}`}>{label}</span>;
 }

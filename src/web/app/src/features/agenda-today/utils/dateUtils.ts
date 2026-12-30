@@ -31,7 +31,13 @@ export function addDays(iso: string, n: number): string {
 }
 
 export function addMonths(iso: string, n: number): string {
-  const d = new Date(iso + "T00:00:00");
-  d.setMonth(d.getMonth() + n);
-  return toIsoDate(d);
+  const [year, month, day] = iso.split("-").map(Number);
+  // A shorter month has no day 31: its last day is used, so that no month is skipped.
+  const lastDay = new Date(year, month + n, 0).getDate();
+  return toIsoDate(new Date(year, month - 1 + n, Math.min(day, lastDay)));
+}
+
+/** A day as a person says it, for example "Wednesday, January 13". */
+export function dayLabel(iso: string, language: string): string {
+  return new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString(language, { weekday: "long", day: "numeric", month: "long" });
 }

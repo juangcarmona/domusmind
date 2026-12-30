@@ -7,11 +7,11 @@ derived-from:
   - "UC-MEALS-VIEW-PLAN"
   - "UC-MEALS-UPDATE-SLOT"
 verification:
-  - scenario: "Opening Meal Planning shows the current week for the household with the full grid, or compact start actions when the week has no plan."
-  - scenario: "Selecting a grid cell opens an inspector for that slot with meal source, notes, flags and clear and copy actions."
+  - scenario-ref: "SB-MEALS-OPEN-CURRENT-WEEK"
+  - scenario-ref: "SB-MEALS-INSPECT-SLOT"
   - scenario: "Quick actions on a cell assign a recipe, free text, external or leftovers, copy from the previous day, or clear, without a modal."
-  - scenario: "When copying the previous week finds no plan, an inline notice reads that no meal plan was found for the previous week and every other action stays available."
-  - scenario: "When copying or applying a template for a week that already has a plan, the existing plan is shown with an inline notice that the week already has a meal plan."
+  - scenario-ref: "SB-MEALS-COPY-NOTHING-NOTICE"
+  - scenario-ref: "SB-MEALS-COPY-EXISTING-NOTICE"
 uses-terms:
   - "TERM-MEAL-PLAN"
   - "TERM-MEAL-SLOT"

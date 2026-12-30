@@ -60,6 +60,8 @@ internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operator
         }
 
         var tools = AgentCatalogue.ToolsForRequest(adultChat);
+        if (AgentRequestPayload.ConversationIdOf(item.Payload) is not null)
+            tools = tools.Concat(AgentCatalogue.PrivateHomeReferenceTools).Append(ToolNames.RecallRememberedFacts).ToHashSet(StringComparer.Ordinal);
         if (setupManager)
             tools = tools.Concat([ToolNames.InspectHomeSetup, ToolNames.ProposeHomeClassification]).ToHashSet(StringComparer.Ordinal);
 

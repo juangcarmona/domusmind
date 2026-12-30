@@ -40,6 +40,7 @@ export default {
   },
   slotEmpty: "食事未割り当て",
   assignRecipe: "レシピを割り当て",
+  copyPreviousDay: "前日からコピー",
   clearSlot: "スロットをクリア",
   slotNotes: "メモ",
   slotNotesPlaceholder: "メモを追加…",

@@ -40,6 +40,7 @@ export default {
   },
   slotEmpty: "Nessun pasto assegnato",
   assignRecipe: "Assegna ricetta",
+  copyPreviousDay: "Copia dal giorno precedente",
   clearSlot: "Svuota slot",
   slotNotes: "Note",
   slotNotesPlaceholder: "Aggiungi nota…",

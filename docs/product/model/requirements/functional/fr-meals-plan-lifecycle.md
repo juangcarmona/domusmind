@@ -27,4 +27,4 @@ The product MUST move meal plans through Draft, Active and Completed; a plan MUS
 
 ## Rationale
 
-Distinguishes a week being prepared from the week being lived and from history. Confidence medium: no promotion behaviour exists in the domain code today.
+Distinguishes a week being prepared from the week being lived and from history.

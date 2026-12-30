@@ -5,7 +5,7 @@
 The system SHALL persist an explicitly chosen IANA timezone through the existing
 manager-authorized household settings flow and expose that authority to the
 selected-child agenda integration. Older clients SHALL preserve a configured value.
-<!-- pdac:cite id="FR-FAMILY-HOUSEHOLD-SETTINGS" digest="sha256:ae4b074c5e1ae97ed49ecc804058628b374420f9d4a476a0bbb04c29be37b497" -->
+<!-- pdac:cite id="FR-FAMILY-HOUSEHOLD-SETTINGS" digest="sha256:94e07897d583f80a43204e30bc80e09a1b30ded8bfd6e2530511fcf59a53f55f" -->
 
 #### Scenario: Manager chooses a zone
 - GIVEN a current adult household manager

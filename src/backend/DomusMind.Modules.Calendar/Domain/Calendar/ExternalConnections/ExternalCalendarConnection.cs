@@ -198,6 +198,19 @@ internal sealed class ExternalCalendarConnection : AggregateRoot<ExternalCalenda
             Guid.NewGuid(), Id.Value, MemberId.Value, errorCode, errorMessage, nowUtc));
     }
 
+    /// <summary>The person gave access again. The connection keeps its choices and waits for a sync, which the background refresh starts.</summary>
+    public void Reauthorize(DateTime nowUtc)
+    {
+        if (Status == ExternalCalendarConnectionStatus.AuthExpired)
+        {
+            Status = ExternalCalendarConnectionStatus.PendingInitialSync;
+            LastErrorCode = null;
+            LastErrorMessage = null;
+        }
+        NextScheduledSyncUtc = nowUtc;
+        UpdatedAtUtc = nowUtc;
+    }
+
     public void RecordSyncPartialFailure(
         int imported,
         int updated,

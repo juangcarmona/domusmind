@@ -86,7 +86,7 @@ jobs:
 
       - name: Start Aspire with disposable test resources
         run: |
-          nohup env ASPNETCORE_ENVIRONMENT=Development AppHost__PersistData=false Bff__SessionLifetimeSeconds=30 Inbox__Interpreter__Provider=OpenAICompatible Inbox__Interpreter__Endpoint=http://127.0.0.1:39002/v1/chat/completions Inbox__Interpreter__Model=domusmind-bff-e2e dotnet run --project src/backend/DomusMind.AppHost/DomusMind.AppHost.csproj --no-launch-profile > /tmp/domusmind-bff-aspire.log 2>&1 &
+          nohup env ASPNETCORE_ENVIRONMENT=Development AppHost__PersistData=false Bff__SessionLifetimeSeconds=30 dotnet run --project src/backend/DomusMind.AppHost/DomusMind.AppHost.csproj --no-launch-profile > /tmp/domusmind-bff-aspire.log 2>&1 &
           for attempt in $(seq 1 120); do
             if curl --silent --fail http://localhost:61546/api/session/mode > /dev/null && curl --silent --fail http://localhost:8180/realms/domusmind-dev/.well-known/openid-configuration > /dev/null; then exit 0; fi
             sleep 2

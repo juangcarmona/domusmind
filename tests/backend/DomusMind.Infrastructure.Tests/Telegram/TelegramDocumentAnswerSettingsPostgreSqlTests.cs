@@ -72,23 +72,19 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     public async Task Disabling_group_answers_during_inference_cancels_the_reply()
     {
         if (!OperatingSystem.IsLinux()) return;
-        TelegramDatabaseFixture f = null!;
-        var herd = new GroupAnswerHerd(async input =>
-        {
-            await SetCurrentDocumentAnswerConsent(f, false);
-            return ExtractiveAnswer(Assert.Single(input.Evidence).Id, "Lunes: lentejas");
-        });
-        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
-        f = import.Fixture;
-        await SetCurrentDocumentAnswerConsent(f, true);
+        var model = new TelegramFixtureConversation();
+        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(),
+            new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
+        var f = import.Fixture;
+        await EnableDocumentToolAsync(import, model, async () => { await SetCurrentDocumentAnswerConsent(f, false); });
         await ImportIndexedDocument(import, 218, "Menu compartido", shared: true);
         var before = f.Messages.Sent.Count;
 
         var id = await import.Answers.Mention("@fixture_bot ¿Qué dice el comedor del lunes?", 219);
-        Assert.False(await import.Answers.Produce(id));
+        Assert.True(await import.Answers.Produce(id));
         await import.Answers.Deliver(id);
         Assert.Equal(before, f.Messages.Sent.Count);
-        Assert.Single(herd.Inputs);
+        Assert.Equal(1, model.Calls);
         Assert.False((await GetIntegration(f)).DocumentAnswers!.Enabled);
     }
 }

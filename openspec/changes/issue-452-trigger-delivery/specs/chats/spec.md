@@ -9,7 +9,7 @@ Chats SHALL keep at most one Notices thread for each household member, created b
 <!-- pdac:cite id="TERM-NOTICES-THREAD" digest="sha256:1531980986198030cbda41959514e90b6f798c9156bd27f997e15ddaf6187030" -->
 <!-- pdac:cite id="TERM-CHAT-THREAD" digest="sha256:9954626c74011f96b4129073b401a4b0cc83f95b66c2b8eddae9bd6b31434fce" -->
 <!-- pdac:cite id="TERM-ASSISTANT-RESPONSE" digest="sha256:260d7b76f983b758021a5159b367a63db057b994c5e3f31be456888cdd5319fa" -->
-<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
+<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:d1b8097108c247e3eab395e1328fe8778375cc43d4143d5097f80d7a9c428b3b" -->
 
 #### Scenario: First notice creates the thread
 

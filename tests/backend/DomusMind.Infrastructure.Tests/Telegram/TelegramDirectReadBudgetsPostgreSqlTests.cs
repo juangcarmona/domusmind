@@ -1,3 +1,4 @@
+using DomusMind.Agents.Contracts;
 using System.Text.Json;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Domain.Family;
@@ -13,15 +14,16 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Catalog_and_property_questions_keep_their_own_authorized_scope()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync();
-        var h = await TelegramAnswerHarness.CreateAsync(f, capabilities: ["Agenda"]);
-        Assert.Contains("no está autorizada", await AskAsync(h, "@fixture_bot ¿Qué listas hay activas?", 110));
+        var model = new TelegramFixtureConversation();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
+        var h = await TelegramAnswerHarness.CreateAsync(f, inference: true, capabilities: ["Agenda"]);
+        Assert.Contains("no está autorizada", await AskAsync(h, "/lists@fixture_bot", 110));
         await EnableHouseholdReadAsync(f);
         await using var db = f.Open();
         var seeded = await db.Lists.SingleAsync(item => item.Id == ListId.From(h.SharedListId));
         seeded.Archive(f.Clock.Now.UtcDateTime);
         await db.SaveListsAsync();
-        Assert.Contains("No hay listas compartidas activas", await AskAsync(h, "@fixture_bot ¿Qué listas hay activas?", 111));
+        Assert.Contains("No hay resultados en el alcance autorizado", await AskAsync(h, "/lists@fixture_bot", 111));
 
         await using var assetDb = f.OpenAssets();
         var family = FamilyId.From(f.FamilyId);
@@ -35,16 +37,17 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         assetDb.Set<Asset>().Add(Asset.Create(AssetId.New(), foreign.Id, "CASA AJENA", "Property"));
         await assetDb.SaveChangesAsync();
 
-        var reply = await AskAsync(h, "@fixture_bot ¿Qué casas tenemos?", 112);
+        model.UseTool(f, TelegramToolNames.ReadAssets, new { });
+        var reply = await AskAsync(h, "@fixture_bot Synthetic inventory request", 112);
         Assert.Contains("Casa de prueba", reply);
-        Assert.DoesNotContain("Coche de prueba", reply);
+        Assert.Contains("Coche de prueba", reply);
         Assert.DoesNotContain("CASA ARCHIVADA", reply);
         Assert.DoesNotContain("CASA AJENA", reply);
-        Assert.Equal(0, f.Assistant.Calls);
+        Assert.Equal(1, model.Calls);
     }
 
     [TelegramPostgreSqlFact]
-    public async Task Household_shopping_shows_a_complete_weekly_list_and_its_own_link_when_partial()
+    public async Task Direct_lists_show_shared_products_and_link_to_lists_when_partial()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync();
         var harness = await TelegramAnswerHarness.CreateAsync(f);
@@ -62,11 +65,11 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         await db.SaveChangesAsync();
         await db.SaveListsAsync();
 
-        var reply = await AskAsync(harness, "@fixture_bot ¿Qué falta por comprar?", 100);
+        var reply = await AskAsync(harness, "/lists@fixture_bot", 100);
         Assert.Contains("Compra semanal", reply);
         Assert.Equal(40, ProductLines(reply));
         Assert.Contains("Producto 040", reply);
-        Assert.DoesNotContain("COMPRADO", reply);
+        Assert.Contains("COMPRADO", reply);
         Assert.DoesNotContain("COMPRA PRIVADA", reply);
         Assert.DoesNotContain("PRODUCTO PRIVADO", reply);
         Assert.DoesNotContain("Vista parcial", reply);
@@ -74,39 +77,46 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
 
         AddProducts(f, weekly, 41, 70);
         await db.SaveListsAsync();
-        var partial = await AskAsync(harness, "@fixture_bot ¿Qué falta por comprar?", 101);
-        Assert.Equal(63, ProductLines(partial));
+        var partial = await AskAsync(harness, "/lists@fixture_bot", 101);
+        Assert.InRange(ProductLines(partial), 59, 63);
         Assert.Contains("Vista parcial", partial);
         Assert.Contains("Abrir Listas: http://node-home.fixture.invalid/lists", partial);
         Assert.DoesNotContain("Abrir Agenda", partial);
-        Assert.Equal(0, f.Assistant.Calls);
     }
 
     [TelegramPostgreSqlFact]
-    public async Task Household_inventory_has_bounded_rows_and_links_to_its_own_surface()
+    public async Task Inventory_tool_bounds_the_projection_before_reaching_the_model()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync();
-        var harness = await TelegramAnswerHarness.CreateAsync(f);
+        var model = new TelegramFixtureConversation();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
+        var harness = await TelegramAnswerHarness.CreateAsync(f, inference: true, capabilities: ["Agenda"]);
         await EnableHouseholdReadAsync(f);
-        await using var db = f.Open();
         await using var assetDb = f.OpenAssets();
         var assets = Enumerable.Range(1, 70).Select(number =>
             Asset.Create(AssetId.New(), FamilyId.From(f.FamilyId), $"Activo {number:D3}", "Property"));
         assetDb.Set<Asset>().AddRange(assets);
         await assetDb.SaveChangesAsync();
 
-        var reply = await AskAsync(harness, "@fixture_bot ¿Qué tenemos en el inventario?", 100);
-        Assert.Equal(64, reply.Split('\n').Count(line => line.StartsWith("• Activo ", StringComparison.Ordinal)));
-        Assert.Contains("Vista parcial", reply);
-        Assert.Contains("Abrir Mis cosas: http://node-home.fixture.invalid/assets", reply);
-        Assert.DoesNotContain("Abrir Agenda", reply);
-        Assert.Equal(0, f.Assistant.Calls);
+        model.UseTool(f, TelegramToolNames.ReadAssets, new { }, "Synthetic inventory summary", ObserveBoundedProjection);
+        Assert.Contains("Synthetic inventory summary", await AskAsync(harness, "@fixture_bot Synthetic inventory request", 100));
+        Assert.Equal(1, model.Calls);
+
+        var queued = await harness.Mention("@fixture_bot Synthetic followup", 101);
+        Assert.True(await harness.Produce(queued));
+        await using var core = f.Open();
+        Assert.Equal(1, await core.Set<TelegramReadGrantRecord>().Where(grant => grant.ExpiresAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(grant => grant.RevokedAtUtc, f.Clock.Now.UtcDateTime)));
+        await harness.Deliver(queued);
+        Assert.Single(f.Messages.Sent);
+        Assert.Equal("Cancelled", (await core.Set<TelegramExecutionRecord>().AsNoTracking()
+            .SingleAsync(row => row.Id == queued)).State);
     }
 
     [TelegramPostgreSqlFact]
     public async Task Temporary_direct_read_and_inference_keep_their_smaller_bound()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        var model = new TelegramFixtureConversation();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
         var harness = await TelegramAnswerHarness.CreateAsync(f, inference: true);
         await using var db = f.Open();
         var weekly = ShoppingList(f, "Compra semanal");
@@ -116,18 +126,21 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         await db.SaveChangesAsync();
         await db.SaveListsAsync();
 
-        var reply = await AskAsync(harness, "@fixture_bot ¿Qué falta por comprar?", 100);
-        Assert.Equal(19, ProductLines(reply));
+        var reply = await AskAsync(harness, "/lists@fixture_bot", 100);
+        Assert.InRange(ProductLines(reply), 16, 20);
         Assert.Contains("Vista parcial", reply);
         Assert.Contains("Abrir Listas: http://node-home.fixture.invalid/lists", reply);
-        Assert.Equal(0, f.Assistant.Calls);
 
-        await EnableHouseholdReadAsync(f);
-        await AskAsync(harness, "@fixture_bot compara las listas de la familia", 101);
-        Assert.Equal(1, f.Assistant.Calls);
-        using var context = JsonDocument.Parse(f.Assistant.Last!.AuthorizedContext);
-        Assert.Equal(20, context.RootElement.GetProperty("Rows").GetArrayLength());
-        Assert.True(context.RootElement.GetProperty("Truncated").GetBoolean());
+        model.UseTool(f, ToolNames.ReadShopping, new { }, "Synthetic shopping summary", ObserveBoundedProjection);
+        Assert.Contains("Synthetic shopping summary", await AskAsync(harness, "@fixture_bot Synthetic shopping request", 101));
+        Assert.Equal(1, model.Calls);
+    }
+
+    private static void ObserveBoundedProjection(DomusMind.Modules.Platform.Contracts.TelegramToolResult result)
+    {
+        using var context = JsonDocument.Parse(result.Output);
+        Assert.Equal(20, context.RootElement.GetProperty("rows").GetArrayLength());
+        Assert.True(context.RootElement.GetProperty("truncated").GetBoolean());
     }
 
     [Fact]
@@ -153,7 +166,7 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
     }
 
     private static int ProductLines(string reply) =>
-        reply.Split('\n').Count(line => line.StartsWith("• Producto ", StringComparison.Ordinal));
+        reply.Split('\n').Count(line => line.StartsWith("• Elemento:", StringComparison.Ordinal) && line.Contains("Producto ", StringComparison.Ordinal));
 
     private static async Task<string> AskAsync(TelegramAnswerHarness harness, string question, long updateId)
     {

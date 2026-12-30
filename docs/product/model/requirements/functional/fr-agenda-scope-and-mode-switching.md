@@ -8,9 +8,9 @@ derived-from:
   - "BR-AGENDA-SCOPE-SWITCH-KEEPS-CONTEXT"
   - "BR-AGENDA-WEEK-STARTS-ON-HOUSEHOLD-FIRST-DAY"
 verification:
-  - scenario: "In Household Week for next week, a member taps Ana; the Agenda shows Ana's Week for the same dates (observed: agenda.md)."
-  - scenario: "In Month mode, a member taps the 14th; the Agenda shows Day mode for the 14th in the same scope (observed: agenda.md, Month)."
-  - scenario: "On a phone, the scope selector and mode toggle are reachable without scrolling or an extra tap (observed: agenda.md, Header, Anti-Patterns)."
+  - scenario-ref: SB-AGENDA-SCOPE-KEEPS-MODE-AND-DATE
+  - scenario-ref: SB-AGENDA-MONTH-SHOWS-A-DAY
+  - scenario-ref: SB-AGENDA-PHONE-SAME-PRODUCT
 uses-terms:
   - "TERM-AGENDA"
   - "TERM-AGENDA-SCOPE"

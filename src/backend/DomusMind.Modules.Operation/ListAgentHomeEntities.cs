@@ -4,12 +4,10 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Modules.Operation.Contracts;
-using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Modules.Platform.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Operation;
 
@@ -58,39 +56,18 @@ internal static class ListAgentHomeEntities
                 : ValidationResult.Success());
     }
 
-    internal sealed class Handler(OperationDbContext db, IUserFamilyAccessReader households, IHomeMembers members,
-        IHomeReadingAdapter adapter, IHomeConversations conversations) : IQueryHandler<Query, HomeEntitiesToolResponse>
+    internal sealed class Handler(IUserFamilyAccessReader households, IHomeConversations conversations)
+        : IQueryHandler<Query, HomeEntitiesToolResponse>
     {
         public async Task<HomeEntitiesToolResponse> Handle(Query query, CancellationToken cancellationToken)
         {
             var account = query.Agent.MemberId;
-            if (await households.GetFamilyIdForUserAsync(account, cancellationToken) is not { } family
-                || await members.FindLinkedAsync(family, account, cancellationToken) is null)
+            if (await households.GetFamilyIdForUserAsync(account, cancellationToken) is not { } family)
                 return new([], [], null);
-
             var filter = query.Filter;
-            var opened = await db.HomeAssistantConnections.AsNoTracking().Include(home => home.Entities).Include(home => home.Operations)
-                .Where(home => home.AssignedFamilyId == family && home.OpenedToFamily && home.OpenedFamilyId == family)
-                .ToListAsync(cancellationToken);
-            var homes = opened.Where(home => adapter.IsConfigured(home.Id) && home.CanUse("read-state", adapter.RequiredDefinition))
-                .Where(home => filter.Home is null || string.Equals(home.Name, filter.Home, StringComparison.OrdinalIgnoreCase))
-                .ToArray();
-            if (homes.Length == 0) return new([], [], null);
-
-            var page = homes.SelectMany(home => home.Entities
-                    .Where(entity => entity is { Present: true, Classified: true, Restricted: false, Room: not null, Kind: not null }
-                        && adapter.SupportsEntity(entity.EntityId) && PersistedHomeReadingService.Matches(entity, filter.Room, filter.Kind, null))
-                    .Select(entity => new HomeEntityToolItem(home.Name, entity.Room!, entity.Kind!, entity.EntityId)))
-                .Distinct().OrderBy(entity => entity.Home, StringComparer.Ordinal).ThenBy(entity => entity.EntityId, StringComparer.Ordinal)
-                .Skip(filter.Offset).Take(PageSize + 1).ToArray();
-
-            var revisions = homes.Select(home => new HomeReadRevision(home.Id, home.Revision)).ToArray();
-            var asker = new HomeAsker(family, account, HomeChannel.WebChats);
-            if (!await conversations.IsDisclosureCurrentAsync(asker, revisions, cancellationToken))
-                return new([], [], null);
-
-            return new(homes.Select(home => home.Name).Distinct().Order(StringComparer.Ordinal).ToArray(),
-                page.Take(PageSize).ToArray(), page.Length > PageSize ? filter.Offset + PageSize : null);
+            var result = await conversations.ListAsync(new(family, account, HomeChannel.WebChats),
+                new(filter.Home, filter.Room, filter.Kind, filter.Offset), cancellationToken);
+            return new(result.Homes, result.Entities.Select(x => new HomeEntityToolItem(x.Home, x.Room, x.Kind, x.EntityId)).ToArray(), result.NextOffset);
         }
     }
 }

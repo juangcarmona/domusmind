@@ -105,6 +105,25 @@ POST /api/agent/home/setup -> 401:
 POST /api/agent/home/setup -> 403:
 POST /api/agent/home/setup -> 404:
 POST /api/agent/home/setup -> 409:
+GET /api/agent/knowledge/home-reference -> 200: HomeReferenceToolResponse
+GET /api/agent/knowledge/home-reference -> 401:
+GET /api/agent/knowledge/home-reference -> 403:
+GET /api/agent/knowledge/home-reference -> 404:
+GET /api/agent/knowledge/home-reference -> 409:
+POST /api/agent/knowledge/home-reference -> 200: HomeReferenceToolResponse
+POST /api/agent/knowledge/home-reference -> 401:
+POST /api/agent/knowledge/home-reference -> 403:
+POST /api/agent/knowledge/home-reference -> 404:
+POST /api/agent/knowledge/home-reference -> 409:
+POST /api/agent/knowledge/remembered-facts body application/json: RecallRememberedFactsRequest
+POST /api/agent/knowledge/remembered-facts -> 200: RecallRememberedFactsResponse
+POST /api/agent/knowledge/remembered-facts -> 400:
+POST /api/agent/knowledge/remembered-facts -> 401:
+POST /api/agent/knowledge/remembered-facts -> 403:
+POST /api/agent/knowledge/remembered-facts -> 404:
+POST /api/agent/knowledge/remembered-facts -> 409:
+POST /api/agent/knowledge/remembered-facts -> 429:
+POST /api/agent/knowledge/remembered-facts -> 503:
 POST /api/agent/knowledge/search body application/json: SearchKnowledgeRequest
 POST /api/agent/knowledge/search -> 200: SearchResult
 POST /api/agent/knowledge/search -> 400:
@@ -193,6 +212,7 @@ GET /api/agent/work/{id}/delegations/{key} -> 403:
 GET /api/agent/work/{id}/delegations/{key} -> 404:
 GET /api/agent/work/{id}/delegations/{key} -> 409:
 GET /api/agent/work/{id}/delegations/{key} -> 422:
+GET /api/agent/work/{id}/delegations/{key} -> 429:
 POST /api/agent/work/{id}/fail path id: string(uuid)
 POST /api/agent/work/{id}/fail body application/json: FailWorkRequest
 POST /api/agent/work/{id}/fail -> 200:
@@ -225,6 +245,15 @@ POST /api/agent/work/{id}/skills/{skill}/proposals -> 400:
 POST /api/agent/work/{id}/skills/{skill}/proposals -> 401:
 POST /api/agent/work/{id}/skills/{skill}/proposals -> 403:
 POST /api/agent/work/{id}/skills/{skill}/proposals -> 409:
+POST /api/agent/work/{id}/telegram-tools path id: string(uuid)
+POST /api/agent/work/{id}/telegram-tools body application/json: TelegramToolCall
+POST /api/agent/work/{id}/telegram-tools -> 200: TelegramToolResponse
+POST /api/agent/work/{id}/telegram-tools -> 400:
+POST /api/agent/work/{id}/telegram-tools -> 401:
+POST /api/agent/work/{id}/telegram-tools -> 403:
+POST /api/agent/work/{id}/telegram-tools -> 404:
+POST /api/agent/work/{id}/telegram-tools -> 409:
+POST /api/agent/work/{id}/telegram-tools -> 429:
 GET /api/agents -> 200: FamilyAgentModel[]
 GET /api/agents -> 403: ProblemDetails
 GET /api/agents/personal-drafts -> 200: PersonalAgentDraftList
@@ -311,16 +340,6 @@ GET /api/chats query familyId: string(uuid)
 GET /api/chats -> 200: ChatThreadModel[]
 GET /api/chats -> 403:
 GET /api/chats -> 404:
-GET /api/chats/assistant/providers query familyId: string(uuid)
-GET /api/chats/assistant/providers -> 200: AssistantProviderRouteResponse
-GET /api/chats/assistant/providers -> 403:
-GET /api/chats/assistant/providers -> 404:
-PUT /api/chats/assistant/providers query familyId: string(uuid)
-PUT /api/chats/assistant/providers body application/json: ReplaceAssistantProviderRouteRequest
-PUT /api/chats/assistant/providers -> 200: AssistantProviderRouteResponse
-PUT /api/chats/assistant/providers -> 400:
-PUT /api/chats/assistant/providers -> 403:
-PUT /api/chats/assistant/providers -> 404:
 GET /api/chats/{threadId}/messages path threadId: string(uuid)
 GET /api/chats/{threadId}/messages -> 200: ChatMessageModel[]
 GET /api/chats/{threadId}/messages -> 403:
@@ -349,6 +368,14 @@ GET /api/events/plans query to?: string
 GET /api/events/plans -> 200: FamilyPlansResponse
 GET /api/events/plans -> 401:
 GET /api/events/plans -> 403:
+GET /api/events/reminder-times query date: string
+GET /api/events/reminder-times query familyId: string(uuid)
+GET /api/events/reminder-times query minutesBefore: string
+GET /api/events/reminder-times query time?: string
+GET /api/events/reminder-times -> 200: ReminderTimesResponse
+GET /api/events/reminder-times -> 400:
+GET /api/events/reminder-times -> 401:
+GET /api/events/reminder-times -> 403:
 POST /api/events/timeline-notes body application/json: AddTimelineNoteRequest
 POST /api/events/timeline-notes -> 201: TimelineNoteItem
 GET /api/events/{id}/alternative-times query count: integer(int32)
@@ -386,6 +413,14 @@ POST /api/events/{id}/reminders -> 401:
 POST /api/events/{id}/reminders -> 403:
 POST /api/events/{id}/reminders -> 404:
 POST /api/events/{id}/reminders -> 409:
+PUT /api/events/{id}/reminders/{minutesBefore} path id: string(uuid)
+PUT /api/events/{id}/reminders/{minutesBefore} path minutesBefore: integer(int32)
+PUT /api/events/{id}/reminders/{minutesBefore} body application/json: SetReminderRequest
+PUT /api/events/{id}/reminders/{minutesBefore} -> 200: PlanReminder
+PUT /api/events/{id}/reminders/{minutesBefore} -> 401:
+PUT /api/events/{id}/reminders/{minutesBefore} -> 403:
+PUT /api/events/{id}/reminders/{minutesBefore} -> 404:
+PUT /api/events/{id}/reminders/{minutesBefore} -> 409:
 DELETE /api/events/{id}/reminders/{minutesBefore} path id: string(uuid)
 DELETE /api/events/{id}/reminders/{minutesBefore} path minutesBefore: integer(int32)
 DELETE /api/events/{id}/reminders/{minutesBefore} -> 200: RemoveReminderResponse
@@ -706,6 +741,10 @@ POST /api/families/{familyId}/members/{memberId}/provision-access -> 200:
 POST /api/families/{familyId}/members/{memberId}/regenerate-password path familyId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/regenerate-password path memberId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/regenerate-password -> 200:
+GET /api/families/{familyId}/models path familyId: string(uuid)
+GET /api/families/{familyId}/models -> 200: ModelInUse[]
+GET /api/families/{familyId}/models -> 401:
+GET /api/families/{familyId}/models -> 403:
 POST /api/families/{familyId}/onboarding path familyId: string(uuid)
 POST /api/families/{familyId}/onboarding body application/json: CompleteOnboardingRequest
 POST /api/families/{familyId}/onboarding -> 200:
@@ -791,6 +830,13 @@ PUT /api/families/{familyId}/telegram/shared-agenda body application/json: SaveT
 PUT /api/families/{familyId}/telegram/shared-agenda body text/json: SaveTelegramSharedAgendaRequest
 PUT /api/families/{familyId}/telegram/shared-agenda body application/*+json: SaveTelegramSharedAgendaRequest
 PUT /api/families/{familyId}/telegram/shared-agenda -> 200: TelegramMutationResult
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant path familyId: string(uuid)
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant body application/json: AllowTelegramAssistantRequest
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 200: TelegramMutationResult
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 401:
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 403:
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 409:
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 503:
 POST /api/families/{familyId}/telegram/shared-agenda/replace path familyId: string(uuid)
 POST /api/families/{familyId}/telegram/shared-agenda/replace body application/json: ReplaceTelegramAgendaPublicationRequest
 POST /api/families/{familyId}/telegram/shared-agenda/replace body text/json: ReplaceTelegramAgendaPublicationRequest
@@ -830,6 +876,15 @@ POST /api/home/classification-offers/{id}/confirm path id: string(uuid)
 POST /api/home/classification-offers/{id}/confirm -> 200: HomeClassificationOffersReview
 POST /api/home/classification-offers/{id}/confirm -> 404:
 POST /api/home/classification-offers/{id}/confirm -> 409:
+GET /api/knowledge/home-references -> 200: RememberedHomeReferenceView[]
+GET /api/knowledge/home-references -> 401:
+GET /api/knowledge/home-references -> 403:
+GET /api/knowledge/home-references -> 503:
+DELETE /api/knowledge/home-references/{id} path id: string(uuid)
+DELETE /api/knowledge/home-references/{id} -> 204:
+DELETE /api/knowledge/home-references/{id} -> 401:
+DELETE /api/knowledge/home-references/{id} -> 403:
+DELETE /api/knowledge/home-references/{id} -> 404:
 GET /api/knowledge/memory query type?: string
 GET /api/knowledge/memory -> 200: MemoryView[]
 GET /api/knowledge/memory -> 400:
@@ -1388,6 +1443,7 @@ AddRecipeIngredientRequest.unit?: string
 AddRecipeIngredientResponse.ingredientCount: integer(int32)
 AddRecipeIngredientResponse.ingredientName?: string
 AddRecipeIngredientResponse.recipeId: string(uuid)
+AddReminderRequest.atItsOwnTime: boolean
 AddReminderRequest.minutesBefore: integer(int32)
 AddReminderResponse.calendarEventId: string(uuid)
 AddReminderResponse.minutesBefore: integer(int32)
@@ -1438,6 +1494,10 @@ AgentTokenRequest.clientId?: string
 AgentTokenRequest.clientSecret?: string
 AgentTokenResponse.accessToken?: string
 AgentTokenResponse.expiresInSeconds: integer(int32)
+AllowTelegramAssistantRequest.allow: boolean
+AllowTelegramAssistantRequest.disclosureRevision?: string
+AllowTelegramAssistantRequest.expectedGrantRevision: integer(int64)
+AllowTelegramAssistantRequest.grantId: string(uuid)
 AlternativeTimeSlot.date?: string
 AlternativeTimeSlot.endDate?: string
 AlternativeTimeSlot.endTime?: string
@@ -1500,24 +1560,6 @@ AssignSecondaryOwnerRequest.memberId: string(uuid)
 AssignSecondaryOwnerResponse.memberId: string(uuid)
 AssignSecondaryOwnerResponse.responsibilityDomainId: string(uuid)
 AssignTaskRequest.assigneeId: string(uuid)
-AssistantProviderRouteResponse.canManage: boolean
-AssistantProviderRouteResponse.familyId: string(uuid)
-AssistantProviderRouteResponse.isDeploymentDefault: boolean
-AssistantProviderRouteResponse.targets?: AssistantProviderTargetResponse[]
-AssistantProviderTargetRequest.apiKey?: string
-AssistantProviderTargetRequest.endpoint?: string
-AssistantProviderTargetRequest.hosting?: string
-AssistantProviderTargetRequest.id: string(uuid)
-AssistantProviderTargetRequest.model?: string
-AssistantProviderTargetRequest.name?: string
-AssistantProviderTargetRequest.protocol?: string
-AssistantProviderTargetResponse.endpoint?: string
-AssistantProviderTargetResponse.hasCredential: boolean
-AssistantProviderTargetResponse.hosting?: string
-AssistantProviderTargetResponse.id: string(uuid)
-AssistantProviderTargetResponse.model?: string
-AssistantProviderTargetResponse.name?: string
-AssistantProviderTargetResponse.protocol?: string
 AttestTelegramAudienceRequest.bindingIds?: string(uuid)[]
 AutoActivationBody.enabled: boolean
 AvailableExternalCalendarResponse.calendarId?: string
@@ -1553,16 +1595,10 @@ CancelEventResponse.status?: string
 ChangePasswordRequest.currentPassword?: string
 ChangePasswordRequest.newPassword?: string
 ChangePasswordResponse.userId: string(uuid)
-ChatMessageModel.authorMemberId?: string(uuid)
 ChatMessageModel.authorName?: string
-ChatMessageModel.authorType?: string
 ChatMessageModel.chatMessageId: string(uuid)
 ChatMessageModel.chatThreadId: string(uuid)
 ChatMessageModel.createdAtUtc: string(date-time)
-ChatMessageModel.fallbackOccurred: boolean
-ChatMessageModel.providerHosting?: string
-ChatMessageModel.providerName?: string
-ChatMessageModel.replyToMessageId?: string(uuid)
 ChatMessageModel.text?: string
 ChatThreadModel.chatThreadId: string(uuid)
 ChatThreadModel.createdAtUtc: string(date-time)
@@ -1922,12 +1958,15 @@ FamilyRecipeItem.tags?: string[]
 FamilyRecipeItem.totalTimeMinutes?: integer(int32)
 FamilyTimelineEventItem.areaId?: string(uuid)
 FamilyTimelineEventItem.calendarEventId: string(uuid)
+FamilyTimelineEventItem.canChange: boolean
 FamilyTimelineEventItem.color?: string
 FamilyTimelineEventItem.date?: string
+FamilyTimelineEventItem.description?: string
 FamilyTimelineEventItem.endDate?: string
 FamilyTimelineEventItem.endTime?: string
 FamilyTimelineEventItem.participantMemberIds?: string(uuid)[]
 FamilyTimelineEventItem.participants?: ParticipantProjection[]
+FamilyTimelineEventItem.reminders?: PlanReminder[]
 FamilyTimelineEventItem.status?: string
 FamilyTimelineEventItem.time?: string
 FamilyTimelineEventItem.title?: string
@@ -2067,6 +2106,7 @@ HomeEntityToolItem.room?: string
 HomeReadToolRequest.entityId?: string
 HomeReadToolRequest.home?: string
 HomeReadToolRequest.kind?: string
+HomeReadToolRequest.rememberedReferenceId?: string(uuid)
 HomeReadToolRequest.room?: string
 HomeReadToolResponse.homes?: string[]
 HomeReadToolResponse.outcome?: string
@@ -2080,6 +2120,9 @@ HomeReadingDto.room?: string
 HomeReadingDto.source?: string
 HomeReadingDto.unit?: string
 HomeReadingDto.value?: string
+HomeReferenceToolResponse.home?: string
+HomeReferenceToolResponse.referenceId?: string(uuid)
+HomeReferenceToolResponse.status?: string
 HomeSetupEntityToolItem.actionStatus?: string
 HomeSetupEntityToolItem.entityId?: string
 HomeSetupEntityToolItem.kind?: string
@@ -2256,6 +2299,9 @@ MemoryView.source: MemorySourceRef
 MemoryView.state?: string
 MemoryView.type?: string
 MemoryView.version: integer(int32)
+ModelInUse.isLocal: boolean
+ModelInUse.model?: string
+ModelInUse.name?: string
 NewAgentRequest.agent?: string
 NewAgentRequest.childDisclosureRevision?: string
 NewAgentRequest.conversationId?: string(uuid)
@@ -2350,6 +2396,8 @@ PersonalAgentTurn.answer?: string
 PersonalAgentTurn.id: string(uuid)
 PersonalAgentTurn.question?: string
 PersonalAgentTurn.status?: string
+PlanReminder.atItsOwnTime: boolean
+PlanReminder.minutesBefore: integer(int32)
 PreviewOccurrence.dueAt?: string(date-time)
 PreviewOccurrence.localDate?: string
 PreviewOccurrence.skipped?: string
@@ -2381,6 +2429,9 @@ ReadHomeCameraCameraModel.entityId?: string
 ReadHomeCameraCameraModel.home?: string
 ReadHomeCameraCameraModel.room?: string
 ReassignTaskRequest.newAssigneeId: string(uuid)
+RecallRememberedFactsRequest.query?: string
+RecallRememberedFactsResponse.confirmationRequired: boolean
+RecallRememberedFactsResponse.facts?: RememberedFactToolItem[]
 RecordMemoryRequest.audience?: string
 RecordMemoryRequest.body?: string
 RecordMemoryRequest.expiresAt: string(date-time)
@@ -2399,6 +2450,18 @@ RegisterHomeConnectionBody.connectionId: string(uuid)
 RegisterHomeConnectionBody.homeId: string(uuid)
 RegisterHomeConnectionBody.name?: string
 RegisterNodeRegisterRequest.name?: string
+RememberedFactToolItem.statement?: string
+RememberedHomeReferenceView.confirmedAt: string(date-time)
+RememberedHomeReferenceView.home?: string
+RememberedHomeReferenceView.id: string(uuid)
+RememberedHomeReferenceView.kind?: string
+ReminderTime.fallsAt?: string
+ReminderTime.inQuietHours: boolean
+ReminderTime.minutesBefore: integer(int32)
+ReminderTime.sentAt?: string
+ReminderTimesResponse.quietHoursEnd?: string
+ReminderTimesResponse.quietHoursStart?: string
+ReminderTimesResponse.reminders?: ReminderTime[]
 RemoveEventParticipantResponse.calendarEventId: string(uuid)
 RemoveEventParticipantResponse.memberId: string(uuid)
 RemoveRecipeIngredientResponse.ingredientCount: integer(int32)
@@ -2415,7 +2478,6 @@ RenameResponsibilityDomainRequest.name?: string
 RenameResponsibilityDomainResponse.name?: string
 RenameResponsibilityDomainResponse.responsibilityDomainId: string(uuid)
 ReorderListItemsRequest.itemIds?: string(uuid)[]
-ReplaceAssistantProviderRouteRequest.targets?: AssistantProviderTargetRequest[]
 ReplaceTelegramAgendaPublicationRequest.atLocal?: string
 ReplaceTelegramAgendaPublicationRequest.confirmReplacement: boolean
 ReplaceTelegramAgendaPublicationRequest.consentToSharedAgenda: boolean
@@ -2527,6 +2589,7 @@ ScheduleEventRequest.endDate?: string
 ScheduleEventRequest.endTime?: string
 ScheduleEventRequest.familyId: string(uuid)
 ScheduleEventRequest.participantMemberIds?: string(uuid)[]
+ScheduleEventRequest.reminders?: PlanReminder[]
 ScheduleEventRequest.time?: string
 ScheduleEventRequest.title?: string
 ScheduleEventResponse.areaId?: string(uuid)
@@ -2585,6 +2648,7 @@ SetItemTemporalResponse.itemId: string(uuid)
 SetItemTemporalResponse.reminder?: string(date-time)
 SetItemTemporalResponse.repeat?: string
 SetItemTemporalResponse.updatedAtUtc: string(date-time)
+SetReminderRequest.atItsOwnTime: boolean
 SetupStatusResponse.isInitialized: boolean
 ShoppingPendingToolItem.list?: string
 ShoppingPendingToolItem.name?: string
@@ -2711,7 +2775,6 @@ TelegramPairingModel.id: string(uuid)
 TelegramPairingModel.reason?: string
 TelegramPairingModel.state?: string
 TelegramProviderDisclosure.hosting?: string
-TelegramProviderDisclosure.id: string(uuid)
 TelegramProviderDisclosure.model?: string
 TelegramProviderDisclosure.name?: string
 TelegramPublicationModel.allSharedResources: boolean
@@ -2772,6 +2835,7 @@ TelegramSetupInfo.receiverConnected: boolean
 TelegramSetupInfo.resources?: TelegramResourceOption[]
 TelegramSetupInfo.resourcesTruncated: boolean
 TelegramSetupInfo.suggestedChatId?: string
+TelegramSharedAgendaSettings.assistantAllowed: boolean
 TelegramSharedAgendaSettings.atLocal?: string
 TelegramSharedAgendaSettings.consentCurrent: boolean
 TelegramSharedAgendaSettings.consentReason?: string
@@ -2797,6 +2861,9 @@ TelegramShoppingConsentRequest.expectedRevision: integer(int64)
 TelegramShoppingConsentRequest.familyActions: boolean
 TelegramShoppingConsentRequest.pairingGeneration: integer(int64)
 TelegramShoppingConsentRequest.pairingId: string(uuid)
+TelegramToolCall.arguments: any
+TelegramToolCall.name?: string
+TelegramToolResponse.output?: string
 TemplateSlotRequest.dayOfWeek?: string
 TemplateSlotRequest.freeText?: string
 TemplateSlotRequest.isLocked: boolean
@@ -2843,6 +2910,8 @@ UpdateFamilySettingsRequest.firstDayOfWeek?: string
 UpdateFamilySettingsRequest.iconPng?: string
 UpdateFamilySettingsRequest.name?: string
 UpdateFamilySettingsRequest.primaryLanguageCode?: string
+UpdateFamilySettingsRequest.quietHoursEnd?: string
+UpdateFamilySettingsRequest.quietHoursStart?: string
 UpdateFamilySettingsRequest.timeZoneId?: string
 UpdateListItemRequest.name?: string
 UpdateListItemRequest.note?: string

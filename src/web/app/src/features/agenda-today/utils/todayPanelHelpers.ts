@@ -5,7 +5,6 @@ import {
   type CalendarEntryDisplayType,
   ENTRY_DISPLAY_PRIORITY,
   normalizeCellItems,
-  normalizeListItem,
 } from "./calendarEntry";
 
 // ----------------------------------------------------------------
@@ -41,7 +40,7 @@ export interface TodayPanelDisplayState {
 
 /**
  * Sort a mixed entry list using the strict Today Panel ordering:
- *   1. overdue  2. task  3. event  4. routine  5. completed
+ *   1. overdue  2. task  3. important list item  4. event  5. routine  6. list item  7. completed
  *
  * Within events, timed events sort before untimed. All other types keep
  * their original relative order (stable sort on equal priority).
@@ -106,15 +105,17 @@ export function buildMemberEntries(
     (c) => c.date.slice(0, 10) === selectedDate,
   ) ?? { date: selectedDate, events: [], tasks: [], routines: [], listItems: [] };
 
-  const todayEntries = normalizeCellItems(selectedCell);
+  return sortEntries(normalizeCellItems(withHouseholdEntries(selectedCell, sharedCellForDate)));
+}
 
-  if (sharedCellForDate) {
-    for (const li of sharedCellForDate.listItems ?? []) {
-      todayEntries.push(normalizeListItem(li));
-    }
-  }
-
-  return sortEntries(todayEntries);
+/** Adds to the day of a person what concerns everyone: the Plans for nobody in particular and the list items. */
+export function withHouseholdEntries(cell: WeeklyGridCell, sharedCell?: WeeklyGridCell | null): WeeklyGridCell {
+  if (!sharedCell) return cell;
+  return {
+    ...cell,
+    events: [...(cell.events ?? []), ...(sharedCell.events ?? [])],
+    listItems: [...(cell.listItems ?? []), ...(sharedCell.listItems ?? [])],
+  };
 }
 
 /**

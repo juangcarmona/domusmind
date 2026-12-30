@@ -3,6 +3,7 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Domain.Calendar;
 using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Calendar.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -16,7 +17,7 @@ internal static class AddReminder
     internal static void MapEndpoint(IEndpointRouteBuilder routes) =>
         routes.MapPost("/api/events/{id:guid}/reminders", async (Guid id, AddReminderRequest request, ICurrentUser user, ICommandDispatcher commands, CancellationToken ct) =>
         {
-            try { return Results.Ok(await commands.Dispatch(new Command(id, request.MinutesBefore, user.UserId!.Value), ct)); }
+            try { return Results.Ok(await commands.Dispatch(new Command(id, request.MinutesBefore, user.UserId!.Value, request.AtItsOwnTime), ct)); }
             catch (CalendarException ex) { return CalendarEndpoints.Error(ex); }
         })
         .RequireAuthorization()
@@ -31,7 +32,8 @@ internal static class AddReminder
     internal sealed record Command(
         Guid CalendarEventId,
         int MinutesBefore,
-        Guid RequestedByUserId)
+        Guid RequestedByUserId,
+        bool AtItsOwnTime = false)
         : ICommand<AddReminderResponse>;
 
     internal sealed class Handler
@@ -40,15 +42,18 @@ internal static class AddReminder
         private readonly CalendarDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public Handler(
             CalendarDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<AddReminderResponse> Handle(
@@ -70,9 +75,12 @@ internal static class AddReminder
             if (!canAccess)
                 throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
 
+            var person = await _household.RequireMayChangeAsync(calendarEvent, command.RequestedByUserId, cancellationToken);
+            PlanPermissions.RequireAdultForOwnTime(person, command.AtItsOwnTime);
+
             try
             {
-                calendarEvent.AddReminder(command.MinutesBefore);
+                calendarEvent.AddReminder(command.MinutesBefore, command.AtItsOwnTime);
             }
             catch (CalendarEventAlreadyCancelledException ex)
             {
