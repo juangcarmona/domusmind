@@ -71,6 +71,10 @@ public static class PlatformModule
         services.AddScoped<DomusMind.Modules.Operation.Contracts.IRepositoryPreparationWork, RepositoryPreparationWorkAccess>();
         services.AddScoped<ICommandHandler<CancelRepositoryPreparation.Command, CallResult<bool>>, CancelRepositoryPreparation.Handler>();
         services.AddScoped<DomusMind.Modules.Operation.Contracts.IRepositoryOperatorProfile, RepositoryOperatorProfileAccess>();
+        services.AddScoped<DomusMind.Modules.Operation.Contracts.IRepositoryApplicationProfile, ApplicationOperatorProfileAccess>();
+        services.AddScoped<DomusMind.Modules.Operation.Contracts.IRepositoryApplicationWork, RepositoryApplicationWorkAccess>();
+        services.AddScoped<ICommandHandler<CancelRepositoryApplication.Command, CallResult<bool>>, CancelRepositoryApplication.Handler>();
+        services.AddScoped<IDomainEventHandler<DomusMind.Domain.Operation.Events.RepositoryApplicationConfirmed>, EnqueueRepositoryApplication>();
         services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogCommitParticipant, PreparationQueueCommitParticipant>();
         services.AddScoped<IDomainEventHandler<DomusMind.Domain.Operation.Events.RepositoryPreparationConfirmed>, EnqueueRepositoryPreparation>();
         if (configuration.GetValue<bool>("Telegram:NativePlanningEnabled"))
@@ -113,6 +117,7 @@ public static class PlatformModule
         ReadIsolatedSuricata.MapEndpoint(routes);
         CancelIsolatedSuricata.MapEndpoint(routes);
         CancelRepositoryPreparation.MapEndpoint(routes);
+        CancelRepositoryApplication.MapEndpoint(routes);
         CreateAgentRequest.MapEndpoint(routes);
         CancelWork.MapEndpoint(routes);
         GetAgentRequest.MapEndpoint(routes);

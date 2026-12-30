@@ -33,7 +33,7 @@ internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgent
         if (check.Refusal is { } refusal) return AgentDerivation.Refused(refusal);
 
         var item = check.Item!;
-        if (item.Kind is OperatorNodeWork.Kind or IsolatedNodeWork.Kind or RepositoryPreparationWork.Kind)
+        if (item.Kind is OperatorNodeWork.Kind or IsolatedNodeWork.Kind or RepositoryPreparationWork.Kind or RepositoryApplicationWork.Kind)
             return operatorNodes is null ? AgentDerivation.Refused(AgentRefusal.Forbidden)
                 : await operatorNodes.AuthorizeAsync(item, subject.Generation, cancellationToken);
         if (item.Kind == PersonalAgentWork.Kind)

@@ -76,6 +76,8 @@ public sealed class PlatformModuleTests
     [InlineData("using DomusMind.Domain.Abstractions;", false)]
     [InlineData("using DomusMind.Modules.Operation.Contracts;", false)]
     [InlineData("using Confirmed = DomusMind.Domain.Operation.Events.RepositoryPreparationConfirmed;", false)]
+    [InlineData("using Confirmed = DomusMind.Domain.Operation.Events.RepositoryApplicationConfirmed;", false)]
+    [InlineData("using Confirmed = DomusMind.Domain.Operation.Events.RepositoryApplicationConfirmedOther;", true)]
     [InlineData("using DomusMind.Domain.Operation;", true)]
     [InlineData("using DomusMind.Domain.Family;", true)]
     [InlineData("IDomusMindDbContext core", true)]
@@ -88,7 +90,7 @@ public sealed class PlatformModuleTests
         source = System.Text.RegularExpressions.Regex.Replace(source, @"\bDomusMind\.Domain\.Abstractions\b", "SharedDomainAbstractions");
         // The event is exported by Operation.Contracts; its legacy domain namespace is not its physical assembly.
         source = System.Text.RegularExpressions.Regex.Replace(source,
-            @"\bDomusMind\.Domain\.Operation\.Events\.RepositoryPreparationConfirmed\b", "OperationContractEvent");
+            @"\bDomusMind\.Domain\.Operation\.Events\.(RepositoryPreparationConfirmed|RepositoryApplicationConfirmed)\b", "OperationContractEvent");
         return new[] { "ControllerBase", "[ApiController]", "DomusMind.Infrastructure", "DomusMind.Domain", "DomusMind.Application.Features", "IDomusMindDbContext" }
             .Any(t => source.Contains(t, StringComparison.Ordinal));
     }

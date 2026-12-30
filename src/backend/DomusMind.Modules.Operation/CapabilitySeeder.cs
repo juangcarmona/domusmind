@@ -34,7 +34,11 @@ internal static class CapabilitySeeder
             + $"|memory={NodeExecutionProtocol.MemoryLimitBytes}|pids={NodeExecutionProtocol.ProcessLimit}|runtime={NodeExecutionProtocol.MaximumRuntimeSeconds}"
             + $"|lease={NodeExecutionProtocol.LeaseSeconds}|source-files={RepositoryPreparationProtocol.MaximumFiles}|file-bytes={RepositoryPreparationProtocol.MaximumFileBytes}"
             + $"|workspace-bytes={RepositoryPreparationProtocol.WorkspaceBytes}|inodes={RepositoryPreparationProtocol.WorkspaceInodes}"
-            + $"|retained={RepositoryPreparationProtocol.MaximumRetained}|custody=v1|confirmation=exact-preparation|apply=denied")
+            + $"|retained={RepositoryPreparationProtocol.MaximumRetained}|custody=v1|confirmation=exact-preparation|apply=denied"),
+        new(RepositoryApplicationProtocol.Profile, CapabilityKind.Execution, [],
+            $"linux-x64|operation={RepositoryApplicationProtocol.Operation}|engine=none|model=none|network=none"
+            + $"|file-bytes={RepositoryApplicationProtocol.MaximumFileBytes}|runtime={RepositoryApplicationProtocol.MaximumRuntimeSeconds}"
+            + $"|retained={RepositoryApplicationProtocol.MaximumRetained}|confirmation=exact-artifact|receipt=observed-after-v1|retry=never")
     ];
 
     public static Task SeedAsync(OperationDbContext db, CancellationToken cancellationToken) =>

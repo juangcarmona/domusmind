@@ -76,7 +76,7 @@ internal static class CompleteWork
                 return completed == LeaseResult.Stale ? CallResult<bool>.Failed(CallStatus.Conflict) : CallResult<bool>.Ok(true);
             }
             var answer = command.Answer;
-            if (command.Principal.Kind is IsolatedNodeWork.Kind or RepositoryPreparationWork.Kind)
+            if (command.Principal.Kind is IsolatedNodeWork.Kind or RepositoryPreparationWork.Kind or RepositoryApplicationWork.Kind)
             {
                 var execution = executions is null ? null : await executions.ReadAsync(command.Principal.RootId, command.Principal.MemberId, cancellationToken);
                 if (execution is not { State: "Succeeded", ProcessStopped: true, Interpretation: not null }
@@ -87,6 +87,8 @@ internal static class CompleteWork
             }
             // Who answered is what the core recorded for the model calls of this claim, never what the host says (ADR-0022 decision 3).
             var origin = await modelAnswers.LastAnswerAsync(itemId, generation, cancellationToken);
+            if (command.Principal.Kind == RepositoryApplicationWork.Kind && origin is not null)
+                return CallResult<bool>.Failed(CallStatus.Conflict);
             if (command.Principal.Kind is (IsolatedNodeWork.Kind or RepositoryPreparationWork.Kind) && (origin is null || origin.IsStub))
                 return CallResult<bool>.Failed(CallStatus.Conflict);
             var outcome = AgentRequestPayload.Outcome(

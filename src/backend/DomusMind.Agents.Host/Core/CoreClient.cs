@@ -99,6 +99,9 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
     public Task<ToolCall<RepositoryPreparationProgress>> RequestRepositoryPreparationAsync(string workToken, CancellationToken ct) =>
         ToolAsync<RepositoryPreparationProgress>(HttpMethod.Post, "api/agent/operation/repository-preparation", workToken, null, ct);
 
+    public Task<ToolCall<RepositoryApplicationProgress>> RequestRepositoryApplicationAsync(string workToken, CancellationToken ct) =>
+        ToolAsync<RepositoryApplicationProgress>(HttpMethod.Post, "api/agent/operation/repository-application", workToken, null, ct);
+
     public Task<ToolCall<RecallRememberedFactsResponse>> RecallRememberedFactsAsync(string workToken, string query, CancellationToken ct) =>
         ToolAsync<RecallRememberedFactsResponse>(HttpMethod.Post, "api/agent/knowledge/remembered-facts",
             workToken, JsonContent.Create(new RecallRememberedFactsRequest(query)), ct);

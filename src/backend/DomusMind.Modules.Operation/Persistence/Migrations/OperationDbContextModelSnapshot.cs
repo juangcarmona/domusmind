@@ -23,6 +23,100 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("DomusMind.Domain.Operation.RepositoryApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ArtifactSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("artifact_sha256");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("NodeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("node_id");
+
+                    b.Property<Guid>("OwnerAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_account_id");
+
+                    b.Property<Guid>("PreparationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("preparation_id");
+
+                    b.Property<string>("PreviewJson")
+                        .IsRequired()
+                        .HasMaxLength(65536)
+                        .HasColumnType("character varying(65536)")
+                        .HasColumnName("preview");
+
+                    b.Property<Guid>("ProfileRevision")
+                        .HasColumnType("uuid")
+                        .HasColumnName("profile_revision");
+
+                    b.Property<Guid?>("ReceiptExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receipt_execution_id");
+
+                    b.Property<string>("ReceiptJson")
+                        .HasMaxLength(16384)
+                        .HasColumnType("character varying(16384)")
+                        .HasColumnName("receipt");
+
+                    b.Property<string>("ReceiptSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("receipt_sha256");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<Guid>("RootWorkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("root_work_id");
+
+                    b.Property<string>("SpecificationDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("specification_digest");
+
+                    b.Property<DateTimeOffset?>("WorkNotAfter")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("work_not_after");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NodeId");
+
+                    b.HasIndex("PreparationId");
+
+                    b.HasIndex("RootWorkId")
+                        .IsUnique();
+
+                    b.HasIndex("OwnerAccountId", "CreatedAt");
+
+                    b.ToTable("repository_applications", "operation");
+                });
+
             modelBuilder.Entity("DomusMind.Domain.Operation.RepositoryPreparation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -836,6 +930,24 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("ApplicationPolicyHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("application_policy_hash");
+
+                    b.Property<bool>("ApplicationReady")
+                        .HasColumnType("boolean")
+                        .HasColumnName("application_ready");
+
+                    b.Property<DateTimeOffset?>("ApplicationSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("application_seen_at");
+
+                    b.Property<string>("ApplicationTargetJson")
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)")
+                        .HasColumnName("application_target");
+
                     b.Property<string>("CertificateFingerprint")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
@@ -927,6 +1039,21 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .HasDatabaseName("ux_nodes_name");
 
                     b.ToTable("nodes", "operation");
+                });
+
+            modelBuilder.Entity("DomusMind.Domain.Operation.RepositoryApplication", b =>
+                {
+                    b.HasOne("DomusMind.Modules.Operation.Domain.OperationNode", null)
+                        .WithMany()
+                        .HasForeignKey("NodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DomusMind.Domain.Operation.RepositoryPreparation", null)
+                        .WithMany()
+                        .HasForeignKey("PreparationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DomusMind.Domain.Operation.RepositoryPreparation", b =>

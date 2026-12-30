@@ -28,6 +28,10 @@ internal sealed class OperationNodeConfiguration : IEntityTypeConfiguration<Oper
         builder.Property(x => x.RepositoryRuntimeHash).HasColumnName("repository_runtime_hash").HasMaxLength(64);
         builder.Property(x => x.RepositorySeenAt).HasColumnName("repository_seen_at");
         builder.Property(x => x.RepositoryReady).HasColumnName("repository_ready");
+        builder.Property(x => x.ApplicationTargetJson).HasColumnName("application_target").HasMaxLength(4096);
+        builder.Property(x => x.ApplicationPolicyHash).HasColumnName("application_policy_hash").HasMaxLength(64);
+        builder.Property(x => x.ApplicationSeenAt).HasColumnName("application_seen_at");
+        builder.Property(x => x.ApplicationReady).HasColumnName("application_ready");
         builder.HasIndex(x => x.Name).IsUnique().HasDatabaseName("ux_nodes_name");
         builder.HasIndex(x => x.CertificateFingerprint).IsUnique().HasDatabaseName("ux_nodes_certificate_fingerprint");
     }

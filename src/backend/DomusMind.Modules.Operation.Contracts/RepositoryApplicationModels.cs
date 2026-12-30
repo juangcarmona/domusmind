@@ -1,6 +1,10 @@
+using System.Text.Json.Serialization;
+
 namespace DomusMind.Modules.Operation.Contracts;
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record NewRepositoryApplication(Guid RequestId, Guid PreparationId, Guid Revision, string ArtifactSha256);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ConfirmRepositoryApplication(string SpecificationDigest);
 public sealed record RepositoryApplicationScope(Guid PreparationId, Guid PreparationExecutionId, string ArtifactSha256,
     Guid NodeId, string NodeName, Guid ProfileRevision, Guid TargetId, Guid TargetRevision, string TargetLabel,

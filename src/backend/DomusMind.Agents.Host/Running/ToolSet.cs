@@ -73,6 +73,11 @@ internal static partial class ToolSet
                         await RepositoryPreparationAsync(claim, core, options, state, cancellationToken), RepositoryPreparationWork.Tool,
                         "Request the one concretely confirmed repository preparation. Repeated calls only read its progress; no application is allowed."));
                     break;
+                case RepositoryApplicationWork.Tool when claim.Item.Kind == RepositoryApplicationWork.Kind:
+                    tools.Add(AIFunctionFactory.Create(async (CancellationToken cancellationToken) =>
+                        await RepositoryApplicationAsync(claim, core, options, state, cancellationToken), RepositoryApplicationWork.Tool,
+                        "Request the separately confirmed exact artifact application. Repeated calls only read its progress; no model or engine is used."));
+                    break;
                 case ToolNames.RecallRememberedFacts:
                     tools.Add(AIFunctionFactory.Create(
                         async ([Description("Short topic words relevant to the current request.")] string query, CancellationToken ct) =>

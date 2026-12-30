@@ -21,6 +21,8 @@ internal static class ExecutionAuthority
                 && await access.CanExecuteAsync(execution.ExecutorNodeId, ct),
             RepositoryPreparationProtocol.Profile => principal.Kind == RepositoryPreparationWork.Kind
                 && principal.RepositoryPreparationId is not null && principal.MayUse(RepositoryPreparationWork.Tool),
+            RepositoryApplicationProtocol.Profile => principal.Kind == RepositoryApplicationWork.Kind
+                && principal.RepositoryApplicationId is not null && principal.MayUse(RepositoryApplicationWork.Tool),
             _ => false
         };
     }

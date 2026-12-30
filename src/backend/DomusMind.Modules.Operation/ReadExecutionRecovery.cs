@@ -25,6 +25,12 @@ internal static class ReadExecutionRecovery
         nodes.MapGet("/node/preparation/v1/recovery/{id:guid}", (Guid id, HttpContext http, IQueryDispatcher queries, CancellationToken ct) => Run(id, http, queries, ct, RepositoryPreparationProtocol.Profile));
     }
 
+    public static void MapApplicationEndpoints(RouteGroupBuilder nodes)
+    {
+        nodes.MapGet("/node/application/v1/recovery", (HttpContext http, IQueryDispatcher queries, CancellationToken ct) => Run(null, http, queries, ct, RepositoryApplicationProtocol.Profile));
+        nodes.MapGet("/node/application/v1/recovery/{id:guid}", (Guid id, HttpContext http, IQueryDispatcher queries, CancellationToken ct) => Run(id, http, queries, ct, RepositoryApplicationProtocol.Profile));
+    }
+
     private static async Task<IResult> Run(Guid? id, HttpContext http, IQueryDispatcher queries, CancellationToken ct, string profile = NodeExecutionProtocol.Profile) =>
         Results.Text(JsonSerializer.Serialize(await queries.Dispatch(new Query(OperationHttp.NodeId(http), id, profile), ct),
             NodeExecutionJson.Default.NodeExecutionRecoveryArray), "application/json");

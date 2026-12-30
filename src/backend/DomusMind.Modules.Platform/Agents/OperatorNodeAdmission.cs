@@ -17,12 +17,14 @@ internal sealed class OperatorNodeOptions
     public Guid Revision { get; set; }
     public Guid IsolatedRevision { get; set; }
     public Guid RepositoryRevision { get; set; }
+    public Guid ApplicationRevision { get; set; }
 }
 
 /// <summary>The configured owner/profile/node tuple is the first operator-owned agent instance (BR-OPERATOR-NODE-DIAGNOSIS).</summary>
 internal sealed partial class OperatorNodeAdmission(IPlatformOperators operators, IOptionsMonitor<OperatorNodeOptions> options,
     WorkQueue queue, TimeProvider clock, IOperatorNodeAccess? nodes = null, IOperatorNodeExecutionAccess? executions = null,
-    IRepositoryOperatorProfile? repositoryProfile = null, IRepositoryPreparationAuthority? repositoryAuthority = null)
+    IRepositoryOperatorProfile? repositoryProfile = null, IRepositoryPreparationAuthority? repositoryAuthority = null,
+    IRepositoryApplicationProfile? applicationProfile = null, IRepositoryApplicationAuthority? applicationAuthority = null)
 {
     internal sealed record Payload(Guid Owner, Guid Node, Guid Revision, string Text);
     internal static string Write(Payload value) => JsonSerializer.Serialize(value);
@@ -47,6 +49,7 @@ internal sealed partial class OperatorNodeAdmission(IPlatformOperators operators
     public async Task<AgentDerivation> AuthorizeAsync(WorkItem item, int generation, CancellationToken ct)
     {
         if (item.Kind == RepositoryPreparationWork.Kind) return await AuthorizePreparationAsync(item, generation, ct);
+        if (item.Kind == RepositoryApplicationWork.Kind) return await AuthorizeApplicationAsync(item, generation, ct);
         var payload = Read(item.Payload);
         var isolated = item.Kind == IsolatedNodeWork.Kind;
         if (item.Kind is not (OperatorNodeWork.Kind or IsolatedNodeWork.Kind) || item.Agent != OperatorNodeWork.Agent || item.Id.Value != item.RootId

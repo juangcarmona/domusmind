@@ -36,7 +36,7 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         {
             if (claim.Item.Kind == PersonalAgentWork.Kind)
                 return await RunPersonalAsync(claim, cancellationToken);
-            if (claim.Item.Kind is IsolatedNodeWork.Kind or RepositoryPreparationWork.Kind)
+            if (claim.Item.Kind is IsolatedNodeWork.Kind or RepositoryPreparationWork.Kind or RepositoryApplicationWork.Kind)
                 return await RunNodeExecutionAsync(claim, cancellationToken);
 
             using var input = JsonDocument.Parse(claim.Item.Input);
@@ -90,7 +90,8 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
 
     private async Task<RunOutcome> RunNodeExecutionAsync(ClaimWorkResponse claim, CancellationToken ct)
     {
-        var expectedTool = claim.Item.Kind == RepositoryPreparationWork.Kind ? RepositoryPreparationWork.Tool : IsolatedNodeWork.Tool;
+        var expectedTool = claim.Item.Kind == RepositoryApplicationWork.Kind ? RepositoryApplicationWork.Tool
+            : claim.Item.Kind == RepositoryPreparationWork.Kind ? RepositoryPreparationWork.Tool : IsolatedNodeWork.Tool;
         if (claim.Item.Agent != OperatorNodeWork.Agent || claim.AllowedTools.Count != 1 || claim.AllowedTools[0] != expectedTool)
             return new RunOutcome.Failed(AgentOutcomeCodes.AgentsUnavailable, Retryable: false);
         using var run = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -101,7 +102,8 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
             var status = (await tool.InvokeAsync(new AIFunctionArguments(), run.Token))?.ToString();
             return status == "Succeeded"
                 // The core substitutes the node's accounted artifact; this host marker is never the published answer.
-                ? new RunOutcome.Completed(claim.Item.Kind == RepositoryPreparationWork.Kind
+                ? new RunOutcome.Completed(claim.Item.Kind == RepositoryApplicationWork.Kind ? "Fixed artifact application receipt available."
+                    : claim.Item.Kind == RepositoryPreparationWork.Kind
                     ? "Repository preparation receipt available." : "Isolated diagnosis receipt available.", 0, 0)
                 : new RunOutcome.Failed(AgentOutcomeCodes.AgentsUnavailable, Retryable: false);
         }

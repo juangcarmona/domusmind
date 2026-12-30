@@ -61,7 +61,7 @@ internal static class CompleteExecutionModel
         }
 
         private async Task<bool> CurrentAsync(NodeExecution execution, CancellationToken ct) =>
-            !execution.StopRequested && execution.EffectiveState(time.GetUtcNow()) is ExecutionState.Starting or ExecutionState.Running
+            execution.ProfileId != RepositoryApplicationProtocol.Profile && !execution.StopRequested && execution.EffectiveState(time.GetUtcNow()) is ExecutionState.Starting or ExecutionState.Running
             && !string.IsNullOrWhiteSpace(execution.ModelName)
             && await ExecutionAuthority.IsCurrentAsync(execution, authority, leases, access, ct);
 

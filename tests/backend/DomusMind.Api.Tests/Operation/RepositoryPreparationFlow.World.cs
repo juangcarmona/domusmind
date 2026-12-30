@@ -24,7 +24,7 @@ namespace DomusMind.Api.Tests.Operation;
 public sealed partial class OperationMigrationPostgreSqlTests
 {
     /// <summary>Actual handlers, stores and event/queue transaction; authenticated owner and configured tuple are declared stand-ins.</summary>
-    private sealed class PreparationWorld : IAsyncDisposable
+    private sealed partial class PreparationWorld : IAsyncDisposable
     {
         private readonly TestDatabase database;
         private readonly ServiceProvider options = new ServiceCollection().Configure<OperationOptions>(o =>
@@ -148,7 +148,7 @@ public sealed partial class OperationMigrationPostgreSqlTests
 
         public async ValueTask DisposeAsync() { await options.DisposeAsync(); await database.DisposeAsync(); }
 
-        private sealed class PreparationScope : IAsyncDisposable
+        private sealed partial class PreparationScope : IAsyncDisposable
         {
             private readonly DomusMindDbContext core;
             private readonly PlatformDbContext platform;
@@ -169,13 +169,17 @@ public sealed partial class OperationMigrationPostgreSqlTests
                 Queue = new WorkQueue(platform, world.Clock, Microsoft.Extensions.Options.Options.Create(new WorkQueueOptions()),
                     Microsoft.Extensions.Options.Options.Create(new AgentBudgetOptions()));
                 PreparationAuthority = new(Operation, world.Profiles, Access, new ConfirmedRepositoryPreparations(Operation));
+                InitializeApplication(world);
                 var admission = new OperatorNodeAdmission(new PreparationOperators(world.Profiles.Value!.OwnerAccountId),
                     world.options.GetRequiredService<IOptionsMonitor<OperatorNodeOptions>>(), Queue, world.Clock,
-                    repositoryProfile: world.Profiles, repositoryAuthority: PreparationAuthority);
+                    repositoryProfile: world.Profiles, repositoryAuthority: PreparationAuthority,
+                    applicationProfile: world.ApplicationProfiles, applicationAuthority: ApplicationAuthority);
                 Authority = new(Queue, world.Clock, new NoPreparationFamilyGrants(), operatorNodes: admission);
                 Leases = new(Queue, world.Clock);
                 services = new ServiceCollection().AddSingleton<IDomainEventHandler<DomusMind.Domain.Operation.Events.RepositoryPreparationConfirmed>>(
-                    new EnqueueRepositoryPreparation(Queue, new ConfirmedRepositoryPreparations(Operation))).BuildServiceProvider();
+                    new EnqueueRepositoryPreparation(Queue, new ConfirmedRepositoryPreparations(Operation)))
+                    .AddSingleton<IDomainEventHandler<DomusMind.Domain.Operation.Events.RepositoryApplicationConfirmed>>(
+                        new EnqueueRepositoryApplication(Queue, new ConfirmedRepositoryApplications(Operation))).BuildServiceProvider();
                 Events = new(core, new DomainEventDispatcher(services),
                     [new OperationEventCommitParticipant(Operation), new PreparationQueueCommitParticipant(platform)]);
             }

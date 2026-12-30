@@ -21,6 +21,7 @@ internal sealed class OperationOptions
     public NodeEndpointOptions NodeEndpoint { get; set; } = new();
     public bool RepositoryPreparationEnabled { get; set; }
     public string RepositoryPreparationModel { get; set; } = string.Empty;
+    public bool RepositoryApplicationEnabled { get; set; }
     public bool IsolatedDiagnosisEnabled { get; set; }
     public string IsolatedDiagnosisModel { get; set; } = string.Empty;
 
