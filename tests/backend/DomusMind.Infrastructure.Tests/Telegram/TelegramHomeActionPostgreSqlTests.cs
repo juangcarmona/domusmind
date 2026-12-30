@@ -3,6 +3,8 @@ using DomusMind.Agents.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
 using static DomusMind.Infrastructure.Tests.Telegram.TelegramHomeReadPostgreSqlTests;
 using DomusMind.Modules.Operation;
+using DomusMind.Modules.Operation.Contracts;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
@@ -44,6 +46,85 @@ public sealed class TelegramHomeActionPostgreSqlTests
         Assert.True(await h.Produce(id.Value));
         await h.Deliver(id.Value);
         return f.Messages.Sent.Last().Text;
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task One_button_confirms_two_climate_settings_with_native_limits_and_no_inference()
+    {
+        var parameters = JsonSerializer.SerializeToElement(new { hvac_mode = "heat", temperature = 30 });
+        var planner = new RecordedHomePlanner
+        {
+            Tool = ToolNames.OfferHomeAction,
+            Arguments = new HomeActionToolRequest(null, null, null, "Almorox", Actions:
+                [new("climate.living", "climate.set_temperature", parameters, true),
+                 new("climate.bedroom", "climate.set_temperature", parameters, true)]),
+        };
+        var integration = new SyntheticClimate();
+        var (f, h) = await StartAsync(planner: planner, configure: services =>
+            services.AddSingleton<IHomeActionAdapter>(integration), homeName: "Almorox");
+        await using var disposable = f;
+        await using (var db = f.OpenOperation())
+        {
+            var home = await db.HomeAssistantConnections.Include(x => x.Entities).SingleAsync();
+            home.ObserveEntity("climate.living");
+            home.ClassifyEntity("climate.living", "Living room", "climate", false);
+            home.ObserveEntity("climate.bedroom");
+            home.ClassifyEntity("climate.bedroom", "Bedroom", "climate", false);
+            home.OpenToFamily(f.FamilyId, f.ManagerPersonId, f.Clock.GetUtcNow(), HomeDisclosure.Revision);
+            await db.SaveChangesAsync();
+        }
+
+        var offer = await AskAsync(f, h, "@fixture_bot Synthetic request", 364);
+        Assert.Contains("Almorox", offer);
+        Assert.Contains("Living room", offer);
+        Assert.Contains("Bedroom", offer);
+        Assert.Contains("hvac_mode=heat", offer);
+        Assert.Contains("temperature=30", offer);
+        Assert.Contains("temperature=28", offer);
+        Assert.Empty(integration.Sent);
+        var buttons = f.Messages.Keyboards.Last();
+        var confirm = Assert.Single(buttons.Buttons, button => button.CallbackData!.EndsWith('y'));
+
+        var result = await TapAsync(h, 365, buttons.MessageId, confirm.CallbackData!);
+        Assert.Contains("Living room", result);
+        Assert.Contains("temperature=30", result);
+        Assert.Contains("Bedroom", result);
+        Assert.Contains("temperature=28", result);
+        Assert.Equal(new[] { ("climate.living", 30m), ("climate.bedroom", 28m) },
+            integration.Sent.Select(action => (action.EntityId, action.Arguments["temperature"].GetDecimal())));
+        await TapAsync(h, 366, buttons.MessageId, confirm.CallbackData!);
+        Assert.Equal(2, integration.Sent.Count);
+        Assert.Equal(0, f.Assistant.Calls);
+
+        await using var receipts = f.OpenOperation();
+        var receipt = await receipts.HomeActionRecords.SingleAsync();
+        Assert.Equal("Done", receipt.State);
+        Assert.NotNull(receipt.BatchOutcome);
+    }
+
+    private sealed class SyntheticClimate : IHomeActionAdapter
+    {
+        internal List<HomePreparedAction> Sent { get; } = [];
+
+        public Task<HomeSendResult> SendAsync(Guid connectionId, string entityId, HomeActionVerb verb, CancellationToken ct) =>
+            throw new InvalidOperationException("The legacy transport must not be used.");
+
+        public Task<IReadOnlyList<HomeDeviceAction>> DiscoverAsync(Guid connectionId, string entityId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<HomeDeviceAction>>([new("climate.set_temperature",
+                new Dictionary<string, HomeActionInput>
+                {
+                    ["hvac_mode"] = new("choice", Choices: ["heat", "off"]),
+                    ["temperature"] = new("number", Minimum: 7, Maximum: entityId == "climate.living" ? 30 : 28),
+                }, "°C")]);
+
+        public Task<HomeSendResult> SendDiscoveredAsync(Guid connectionId, HomePreparedAction action, CancellationToken ct)
+        {
+            Sent.Add(action);
+            return Task.FromResult(HomeSendResult.Accepted);
+        }
+
+        public Task<HomeReportedState?> ReadDiscoveredResultAsync(Guid connectionId, HomePreparedAction action, DateTimeOffset sentAt, CancellationToken ct) =>
+            Task.FromResult<HomeReportedState?>(new($"heat, temperature={action.Arguments["temperature"].GetDecimal()}°C", sentAt));
     }
 
     [TelegramPostgreSqlFact]

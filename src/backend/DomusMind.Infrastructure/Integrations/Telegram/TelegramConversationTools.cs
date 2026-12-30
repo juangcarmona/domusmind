@@ -56,6 +56,7 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
             if (access.Scope.Allows("Lists")) available.Add(TelegramToolNames.OfferShopping);
         }
         if (homeActions is not null) available.Add(ToolNames.OfferHomeAction);
+        if (homeActions is not null && homes is not null) available.Add(ToolNames.DiscoverHomeActions);
         if (homes is not null) available.AddRange([ToolNames.ListHomeEntities, ToolNames.ReadHome]);
         if (documents is { Enabled: true } && TelegramGroupDocumentAnswers.ConsentRevision(access.Pairing) > 0)
             available.Add(ToolNames.SearchKnowledge);
@@ -73,6 +74,7 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
                 ToolNames.ReadHome => await ReadHomeAsync(row, access, arguments.Deserialize<HomeReadToolRequest>(Wire), ct),
                 TelegramToolNames.OfferPlan => PlanOffer(arguments.Deserialize<TelegramPlanOffer>(Wire)),
                 TelegramToolNames.OfferShopping => ShoppingOffer(arguments.Deserialize<TelegramShoppingOffer>(Wire)),
+                ToolNames.DiscoverHomeActions => await DiscoverActionsAsync(row, access, arguments.Deserialize<HomeActionDiscoveryToolRequest>(Wire), ct),
                 ToolNames.OfferHomeAction => HomeOffer(arguments.Deserialize<HomeActionToolRequest>(Wire)),
                 ToolNames.SearchKnowledge => await SearchAsync(row, access, arguments.Deserialize<Search>(Wire), ct),
                 TelegramToolNames.ReadAssets when await AssetAccessAsync(access, row.BindingId, ct) is { } assets =>
@@ -146,6 +148,19 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         if (homes is null || input is null || !ValidRoom(input.Room, input.Home, input.Kind) || input.Offset < 0) return null;
         var result = await homes.ListAsync(Asker(row, access), new(input.Home, input.Room, input.Kind, input.Offset), ct);
         return Reply(new { result.Homes, result.Entities, result.NextOffset }, "home", result.Disclosure);
+    }
+
+    private async Task<TelegramToolResult?> DiscoverActionsAsync(TelegramExecutionRecord row, AuthorizedTelegramRead access,
+        HomeActionDiscoveryToolRequest? input, CancellationToken ct)
+    {
+        if (homes is null || homeActions is null || input?.Home is not { Length: > 0 and <= 200 } ||
+            input.EntityId is not { Length: > 0 and <= 255 }) return null;
+        var asker = Asker(row, access);
+        var reading = await homes.ReadAsync(asker, new(null, null, input.Home, input.EntityId), ct);
+        if (reading.Disclosure is not { Count: > 0 } disclosure)
+            return Reply(new { actions = Array.Empty<HomeDeviceAction>() }, "home", Array.Empty<HomeReadRevision>());
+        var actions = await homeActions.DiscoverAsync(asker, input.Home, input.EntityId, ct);
+        return Reply(new { actions }, "home", disclosure);
     }
 
     private async Task<TelegramToolResult?> ReadHomeAsync(TelegramExecutionRecord row, AuthorizedTelegramRead access,
