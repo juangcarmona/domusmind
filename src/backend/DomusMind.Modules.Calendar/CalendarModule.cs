@@ -83,9 +83,8 @@ public static class CalendarModule
             .RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddScoped<GoogleCalendarAuthService>();
-        services.AddScoped<IGoogleCalendarConnections, GoogleCalendarConnections>();
-        services.AddScoped<ICommandHandler<GoogleCalendarConnections.Start, GoogleCalendarAuthorizationResponse>,
-            GoogleCalendarConnections.StartHandler>();
+        services.AddScoped<ICommandHandler<StartGoogleCalendarAuthorization.Command, GoogleCalendarAuthorizationResponse>,
+            StartGoogleCalendarAuthorization.Handler>();
         services.AddScoped<IExternalCalendarSyncLeaseService, ExternalCalendarConnectionLeaseService>();
         services.AddHttpClient("MicrosoftGraph")
             .ConfigureHttpClient(c => c.BaseAddress = new Uri("https://graph.microsoft.com/"));
@@ -106,6 +105,7 @@ public static class CalendarModule
         CancelEvent.MapEndpoint(routes);
         ConfigureExternalCalendarConnection.MapEndpoint(routes);
         ConnectExternalCalendarAccount.MapEndpoint(routes);
+        ConnectExternalCalendarAccount.MapGoogleEndpoint(routes);
         CreateCalendarSubscription.MapEndpoint(routes);
         DetectCalendarConflicts.MapEndpoint(routes);
         DisconnectExternalCalendarConnection.MapEndpoint(routes);
@@ -127,6 +127,7 @@ public static class CalendarModule
         RevokeCalendarSubscription.MapEndpoint(routes);
         ScheduleEvent.MapEndpoint(routes);
         StartOutlookAuthorization.MapEndpoint(routes);
+        StartGoogleCalendarAuthorization.MapEndpoint(routes);
         SuggestEventParticipants.MapEndpoint(routes);
         SyncExternalCalendarConnection.MapEndpoint(routes);
         SyncMemberExternalCalendarConnections.MapEndpoint(routes);

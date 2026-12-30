@@ -38,6 +38,27 @@ internal static class ConnectExternalCalendarAccount
         .Produces(StatusCodes.Status403Forbidden)
         .Produces(StatusCodes.Status409Conflict);
 
+    internal static void MapGoogleEndpoint(IEndpointRouteBuilder routes) =>
+        routes.MapPost("/api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/google",
+            async (Guid familyId, Guid memberId, ConnectGoogleCalendarRequest request, ICurrentUser user, ICommandDispatcher commands, CancellationToken ct) =>
+            {
+                try
+                {
+                    var result = await commands.Dispatch(new Command(familyId, memberId, request.AuthorizationCode, request.State,
+                        request.RedirectUri, request.AccountDisplayLabel, user.UserId!.Value, ExternalCalendarProvider.Google), ct);
+                    return Results.Created($"/api/families/{familyId}/members/{memberId}/external-calendar-connections/{result.ConnectionId}", result);
+                }
+                catch (CalendarException ex) { return CalendarEndpoints.Error(ex); }
+            })
+            .RequireAuthorization()
+            .WithTags(CalendarEndpoints.ExternalCalendarConnections)
+            .Produces<ExternalCalendarConnectionDetailResponse>(StatusCodes.Status201Created)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status503ServiceUnavailable);
+
     internal sealed record Command(
         Guid FamilyId,
         Guid MemberId,
