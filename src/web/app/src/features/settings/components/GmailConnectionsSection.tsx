@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { request } from "../../../api/request";
 
 export const GMAIL_CALLBACK_PATH = "/settings/oauth/gmail/callback";
@@ -13,6 +14,7 @@ interface Mailbox {
 
 export function GmailConnectionsSection() {
   const { t } = useTranslation("settings");
+  const navigate = useNavigate();
   const [mailboxes, setMailboxes] = useState<Mailbox[]>([]);
   const [pending, setPending] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -24,7 +26,7 @@ export function GmailConnectionsSection() {
       const params = new URLSearchParams(window.location.search);
       const authorizationCode = params.get("code");
       const state = params.get("state");
-      window.history.replaceState(window.history.state, "", "/settings");
+      void navigate(GMAIL_CALLBACK_PATH, { replace: true });
       callback.current = authorizationCode && state
         ? request<Mailbox>(connectionsPath, {
           method: "POST",
@@ -51,7 +53,7 @@ export function GmailConnectionsSection() {
 
     void load();
     return () => { current = false; };
-  }, []);
+  }, [navigate]);
 
   async function connect() {
     setFailed(false);
