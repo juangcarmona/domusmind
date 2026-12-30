@@ -233,6 +233,8 @@ internal sealed class AccessCases(Household home, Household neighbours)
             client.PostAsJsonAsync($"{person}/link-account", new LinkMemberAccountRequest("other", "Synthetic-1")));
         foreach (var action in new[] { "disable-access", "enable-access", "regenerate-password" })
             yield return Call($"POST {Members}/{action}", client => client.PostAsync($"{person}/{action}", null));
+        yield return Call("PUT /api/families/{familyId:guid}/telegram/assistance", client =>
+            client.PutAsJsonAsync($"/api/families/{home.Id}/telegram/assistance", new SetTelegramAssistanceRequest(Guid.NewGuid(), 1, "synthetic", true)));
         yield return Call("PUT /api/families/{familyId:guid}/telegram/shared-agenda/assistant", client =>
             client.PutAsJsonAsync($"/api/families/{home.Id}/telegram/shared-agenda/assistant",
                 new AllowTelegramAssistantRequest(Guid.NewGuid(), 1, "synthetic", true)));
