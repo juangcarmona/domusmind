@@ -34,9 +34,8 @@
 
   .agenda-canvas { background: var(--bg); }
   .agenda-canvas .today-board { gap: 0; padding: 0.75rem 1rem 5rem; }
-  .agenda-canvas .tp-section-divider { order: 0; padding: 0.4rem 0 0.6rem; }
-  .agenda-canvas .tp-cell--household { order: 1; }
-  .agenda-canvas .tp-member-grid { order: 2; margin-top: 1rem; }
+  .agenda-canvas .tp-section-divider { padding: 0.4rem 0 0.6rem; }
+  .agenda-canvas .tp-member-grid { margin-top: 1rem; }
   .agenda-canvas .tp-cell {
     min-height: 3.5rem;
     background: var(--surface);

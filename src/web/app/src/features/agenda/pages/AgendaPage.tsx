@@ -21,6 +21,7 @@ import { InspectorPanel } from "../../../components/InspectorPanel";
 import { BottomSheetDetail } from "../../../components/BottomSheetDetail";
 import { AgendaTimelineNotes } from "../components/AgendaTimelineNotes";
 import { AgendaHeader, type AgendaView } from "../components/AgendaHeader";
+import { OutlookExpiredNotice } from "../components/OutlookExpiredNotice";
 import { MemberDayView } from "../components/MemberDayView";
 import { MemberWeekView } from "../components/MemberWeekView";
 import { MemberMonthView } from "../components/MemberMonthView";
@@ -91,7 +92,7 @@ export function AgendaPage() {
 
   const [showAddModal, setShowAddModal] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const [addModalTime, setAddModalTime] = useState<string | undefined>();
+  const [addAt, setAddAt] = useState<{ time?: string; date?: string; person?: string }>({});
 
   const [monthAnchor, setMonthAnchor] = useState<string>(selectedDate);
   useEffect(() => {
@@ -351,8 +352,9 @@ export function AgendaPage() {
     handleScopeChange(clickedMemberId);
   }
 
-  function handleAddEntry(time?: string) {
-    setAddModalTime(time);
+  /** Opens the choice of what to add, with the person, the day and the time where it was asked for. */
+  function handleAddEntry(at: { time?: string; date?: string; person?: string } = {}) {
+    setAddAt({ person: memberId, ...at });
     setShowAddModal(true);
   }
 
@@ -504,6 +506,7 @@ export function AgendaPage() {
 
           {!gridLoading && !gridError && (
             <>
+              {familyId && memberId && householdMember?.isCurrentUser && <OutlookExpiredNotice familyId={familyId} memberId={memberId} />}
               {isHousehold && familyId && (
                 <AgendaTimelineNotes key={`${familyId}:${selectedDate}`} familyId={familyId} date={selectedDate} editable={view === "day"} />
               )}
@@ -538,6 +541,7 @@ export function AgendaPage() {
                   error={null}
                   selectedDate={selectedDate}
                   onDayClick={handleDayDrill}
+                  onAdd={(date, person) => handleAddEntry({ date, person })}
                   onItemClick={handleItemClick}
                 />
               )}
@@ -573,7 +577,7 @@ export function AgendaPage() {
                   selectedDate={selectedDate}
                   sharedCell={grid?.sharedCells.find((c) => c.date.slice(0, 10) === selectedDate) ?? null}
                   onItemClick={handleItemClick}
-                  onSlotClick={(time) => handleAddEntry(time)}
+                  onSlotClick={(time) => handleAddEntry({ time })}
                 />
               )}
               {!isHousehold && view === "week" && (
@@ -584,7 +588,7 @@ export function AgendaPage() {
                   onItemClick={handleItemClick}
                   onDaySelect={setSelectedDate}
                   onDayClick={handleDayDrill}
-                  onSlotClick={(time) => handleAddEntry(time)}
+                  onSlotClick={(time) => handleAddEntry({ time })}
                 />
               )}
               {!isHousehold && view === "month" && (
@@ -652,9 +656,10 @@ export function AgendaPage() {
             await handleModalSuccess();
           }}
           defaults={{
-            participantMemberIds: isHousehold || !memberId ? [] : [memberId],
-            initialStartDate: selectedDate,
-            initialStartClock: addModalTime,
+            participantMemberIds: addAt.person ? [addAt.person] : [],
+            assigneeId: addAt.person,
+            initialStartDate: addAt.date ?? selectedDate,
+            initialStartClock: addAt.time,
           }}
         />
       )}

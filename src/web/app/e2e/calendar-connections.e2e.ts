@@ -37,7 +37,7 @@ async function simulate(page: Page, home: HouseholdSession, connections: Connect
   });
   return saved;
 }
-const open = (page: Page) => page.goto("/settings?tab=connectedCalendars");
+const open = (page: Page) => page.goto("/settings");
 const card = (page: Page, label: string) => page.locator(".calendar-connection-card").filter({ hasText: label });
 
 test("each connection shows its account, its calendars, how far it reads and its state", async ({ page }) => {
@@ -128,4 +128,25 @@ test("an imported event says where it comes from, is only read and opens in Outl
   await entry("Busy").click();
   await expect(detail).toContainText("10:00");
   await expect(detail.getByRole("link")).toHaveCount(0);
+});
+
+test("the Agenda of a person says when their Outlook has to be connected again, and only then", async ({ page }) => {
+  const home = await openHousehold(page);
+  const connections = [connection("a", "Work")];
+  await simulate(page, home, connections);
+  const notice = page.getByText("Outlook needs you to connect again");
+  const loaded = () => page.waitForResponse((response) => response.url().endsWith("/external-calendar-connections"));
+  let answer = loaded();
+  await page.goto(`/agenda/members/${home.memberId}`);
+  await answer;
+  await expect(notice).toHaveCount(0);
+
+  connections[0].status = "auth_expired";
+  answer = loaded();
+  await page.reload();
+  await answer;
+  await expect(notice).toBeVisible();
+  await page.getByRole("link", { name: "Connect again" }).click();
+
+  await expect(card(page, "Work")).toContainText("Authorization expired");
 });

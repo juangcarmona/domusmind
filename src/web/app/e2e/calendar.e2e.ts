@@ -140,9 +140,12 @@ test("the Agenda opens on the household and today, and keeps the mode and the da
   const name = unique("Marta");
   await addPerson(home, name);
   const date = day(8);
-  await page.goto("/agenda");
-  await expect(tab(page, "Day")).toHaveAttribute("aria-selected", "true");
-  await expect(page).toHaveURL(new RegExp(`/agenda\\?date=${day()}$`));
+  for (const address of ["/", "/agenda", "/planning"]) {
+    await page.goto(address);
+    await expect(tab(page, "Day")).toHaveAttribute("aria-selected", "true");
+    await expect(page).toHaveURL(new RegExp(`/agenda\\?date=${day()}$`));
+    await expect(page.locator(".agenda-scope-pill--icon-only")).toHaveAttribute("aria-pressed", "true");
+  }
 
   const person = page.locator(".agenda-scope-pill").filter({ hasText: name });
   const household = page.locator(".agenda-scope-pill--icon-only");
@@ -234,7 +237,7 @@ test("a dated note is written on its day and read there", async ({ page }) => {
 
 test("before connecting Outlook a person is told that the household will see their events", async ({ page }) => {
   await openHousehold(page);
-  await page.goto("/settings?tab=connectedCalendars");
+  await page.goto("/settings");
 
   await page.getByRole("button", { name: "Connect Outlook" }).click();
 
@@ -246,7 +249,7 @@ test("a private calendar link is shown once and stops working when it is revoked
   const home = await openHousehold(page);
   const [label, title] = [unique("My phone"), unique("Dentist")];
   await schedule(home, title, { time: "17:00" });
-  await page.goto("/settings?tab=connectedCalendars");
+  await page.goto("/settings");
   await page.getByLabel("Subscription name").fill(label);
   await page.getByRole("button", { name: "Create subscription" }).click();
   const field = page.getByLabel("Private calendar URL");

@@ -10,10 +10,9 @@ derived-from:
   - "BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY"
   - "BR-CALENDAR-SHARED-EXTERNAL-ENTRIES"
 verification:
-  - scenario-ref: "SB-AGENDA-REDUCED-WORK-ENTRY"
-  - scenario-ref: "SB-AGENDA-OUTLOOK-PRIVATE-BUSY"
-  - scenario: "Ana's full-detail Outlook stand-up shows a subtle \"Outlook\" cue; selecting it opens read-only detail offering \"Open in Outlook\" (observed: agenda.md, External calendar entry rules)."
-  - scenario: "An Outlook entry stored for next month does not appear in today's Day view (observed: agenda.md, entries outside the window are omitted)."
+  - scenario-ref: SB-AGENDA-REDUCED-WORK-ENTRY
+  - scenario-ref: SB-AGENDA-OUTLOOK-PRIVATE-BUSY
+  - scenario-ref: SB-AGENDA-IMPORTED-ENTRY-SAYS-ITS-SOURCE
 uses-terms:
   - "TERM-EXTERNAL-CALENDAR-ENTRY"
   - "TERM-AGENDA"

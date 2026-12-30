@@ -1,4 +1,5 @@
 export default {
+  profile: { title: "我的资料" },
   title: "设置",
   account: {
     title: "账户",
