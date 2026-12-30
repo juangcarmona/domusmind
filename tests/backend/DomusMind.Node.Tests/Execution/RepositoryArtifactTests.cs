@@ -47,10 +47,11 @@ public sealed class RepositoryArtifactTests
     {
         var source = RepositorySnapshotTests.Source();
         var now = DateTimeOffset.UtcNow;
-        var test = new PreparationTestObservation(source.TestRecipeSha256, "exited", 1, now, now.AddSeconds(1), new string('c', 64));
+        var test = new PreparationTestObservation(source.TestRecipeSha256, "exited", 1, now, now.AddSeconds(1), new string('c', 64), RepositoryPreparationProtocol.TestCommand);
         var artifact = RepositoryArtifact.Capture(Guid.NewGuid(), source, RepositorySnapshot.Digest(source), source.Files, test, "passed");
         artifact.Changes.Should().BeEmpty();
         artifact.Test.ExitCode.Should().Be(1);
+        artifact.Test.Command.Should().Be(RepositoryPreparationProtocol.TestCommand);
         artifact.UnverifiedEngineClaims.Should().Be("passed");
         Action invalid = () => RepositoryArtifact.Capture(Guid.NewGuid(), source, RepositorySnapshot.Digest(source), source.Files,
             test with { FinishedAt = now.AddSeconds(-1) }, null);

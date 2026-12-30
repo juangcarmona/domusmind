@@ -7,7 +7,7 @@ public sealed record ConfirmRepositoryPreparation(string SpecificationDigest);
 public sealed record RepositoryPreparationScope(Guid NodeId, string NodeName, Guid ProfileRevision, Guid WorkspaceId,
     string RepositoryFullName, long RepositoryId, string BaseRevision, string SourceSha256, string PolicySha256,
     string CapabilitySha256, string EngineVersion, string EngineSha256, string ModelName, string TestRecipeId,
-    string TestRecipeSha256, string[] AllowedPaths, int RuntimeSeconds, long WorkspaceBytes, int WorkspaceInodes,
+    string TestRecipeSha256, string TestCommand, string[] AllowedPaths, int RuntimeSeconds, long WorkspaceBytes, int WorkspaceInodes,
     int ModelCallsLimit, int TokensLimit, string Question);
 
 public sealed record RepositoryPreparationPreview(Guid Id, string SpecificationDigest, DateTimeOffset ExpiresAt,

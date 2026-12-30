@@ -7,6 +7,7 @@ public static class RepositoryPreparationProtocol
 {
     public const int Version = 1;
     public const string Profile = "suricata-repository-v1";
+    public const string TestCommand = "node --test /recipe/tests.mjs";
     public const int MaximumFiles = 32;
     public const int MaximumFileBytes = 16384;
     public const int MaximumSourceBytes = MaximumFiles * MaximumFileBytes;
@@ -26,7 +27,7 @@ public sealed record PreparedFileChange(string Path, string Kind, string? Before
 
 /// <summary>Only the trusted test runner can supply this observation. Engine claims belong elsewhere.</summary>
 public sealed record PreparationTestObservation(string RecipeSha256, string Outcome, int? ExitCode,
-    DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt, string? OutputSha256);
+    DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt, string? OutputSha256, string? Command = null);
 
 public sealed record RepositoryPreparationArtifact(int Version, Guid ExecutionId, Guid WorkspaceId, string RepositoryFullName,
     long RepositoryId, string BaseRevision, string SourceSha256, string Profile, string[] AllowedPaths,

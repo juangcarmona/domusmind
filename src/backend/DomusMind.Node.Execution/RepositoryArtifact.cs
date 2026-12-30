@@ -50,10 +50,11 @@ public static class RepositoryArtifact
 
     private static bool ValidTest(PreparationTestObservation test) => test.Outcome switch
     {
-        "not-run" => test.ExitCode is null && test.StartedAt is null && test.FinishedAt is null && test.OutputSha256 is null,
-        "unknown" => test.ExitCode is null && test.FinishedAt is null && test.OutputSha256 is null,
+        "not-run" => test.ExitCode is null && test.StartedAt is null && test.FinishedAt is null && test.OutputSha256 is null && test.Command is null,
+        "unknown" => test.ExitCode is null && test.FinishedAt is null && test.OutputSha256 is null
+            && (test.Command is null || test.Command == RepositoryPreparationProtocol.TestCommand),
         "exited" => test.ExitCode is >= 0 and <= 255 && test.StartedAt is not null && test.FinishedAt >= test.StartedAt
-            && RepositorySnapshot.Hex(test.OutputSha256, 64),
+            && RepositorySnapshot.Hex(test.OutputSha256, 64) && test.Command == RepositoryPreparationProtocol.TestCommand,
         _ => false
     };
 }

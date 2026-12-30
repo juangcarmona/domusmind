@@ -16,7 +16,7 @@ internal static class PreparationPreview
         enrollment.Workspace.WorkspaceId, enrollment.Workspace.RepositoryFullName, enrollment.Workspace.RepositoryId,
         enrollment.Workspace.BaseRevision, enrollment.Workspace.SourceSha256, enrollment.PolicyHash, capabilityHash,
         NodeExecutionProtocol.EngineVersion, NodeExecutionProtocol.EngineSha256, enrollment.ModelName,
-        enrollment.Workspace.TestRecipeId, enrollment.Workspace.TestRecipeSha256,
+        enrollment.Workspace.TestRecipeId, enrollment.Workspace.TestRecipeSha256, RepositoryPreparationProtocol.TestCommand,
         enrollment.Workspace.AllowedPaths.Order(StringComparer.Ordinal).ToArray(), NodeExecutionProtocol.MaximumRuntimeSeconds,
         RepositoryPreparationProtocol.WorkspaceBytes, RepositoryPreparationProtocol.WorkspaceInodes,
         profile.ModelCallsLimit, profile.TokensLimit, question);
