@@ -26,6 +26,8 @@ interface PlanCrudFormProps {
   /** Pre-selects the area picker (create mode only). */
   initialAreaId?: string;
   initialParticipantMemberIds?: string[];
+  /** False when the person may only read the Plan. */
+  canChange?: boolean;
   members?: {
     memberId: string;
     name: string;
@@ -53,6 +55,7 @@ export function PlanCrudForm({
   initialColor,
   initialAreaId,
   initialParticipantMemberIds,
+  canChange = true,
   members,
   onCancel,
   onSuccess,
@@ -64,6 +67,8 @@ export function PlanCrudForm({
 
   const areas = useAppSelector((s) => s.areas.items);
   const areasStatus = useAppSelector((s) => s.areas.status);
+  // A child plans only for themselves.
+  const child = useAppSelector((s) => s.household.members.find((m) => m.isCurrentUser && m.role === "Child"));
 
   useEffect(() => {
     if (areasStatus === "idle") dispatch(fetchAreas(familyId));
@@ -140,7 +145,7 @@ export function PlanCrudForm({
           description: description.trim() || undefined,
           color,
           areaId: selectedAreaId || null,
-          participantMemberIds: participantMemberIds.length > 0 ? participantMemberIds : undefined,
+          participantMemberIds: child ? [child.memberId] : participantMemberIds.length > 0 ? participantMemberIds : undefined,
         }),
       );
       setSubmitting(false);
@@ -206,6 +211,8 @@ export function PlanCrudForm({
     <>
       <h2>{mode === "create" ? tPlans("add") : tPlans("title")}</h2>
       <form onSubmit={handleSubmit}>
+        {child && <p className="settings-description">{tPlans(canChange ? "form.onlyForYou" : "form.onlyAdults")}</p>}
+        <fieldset disabled={!canChange} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
         <div className="form-group">
           <label htmlFor="plan-form-title">{tPlans("form.title")}</label>
           <input
@@ -258,7 +265,7 @@ export function PlanCrudForm({
     />
   </div>
 </div>
-        {members && members.length > 0 && (
+        {!child && members && members.length > 0 && (
           <>
             <div className="form-group">
               <label htmlFor="plan-form-scope">{tPlans("form.scopeLabel")}</label>
@@ -371,11 +378,13 @@ export function PlanCrudForm({
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
+        </fieldset>
+
         {mode === "edit" && eventId && (
           <EventChecklistSection eventId={eventId} familyId={familyId} />
         )}
 
-        {mode === "edit" && eventId && (
+        {mode === "edit" && eventId && canChange && (
           <div className="task-form-close">
             <button
               type="button"
@@ -392,9 +401,9 @@ export function PlanCrudForm({
           <button type="button" className="btn btn-ghost" onClick={onCancel}>
             {tCommon("cancel")}
           </button>
-          <button type="submit" className="btn" disabled={submitting}>
+          {canChange && <button type="submit" className="btn" disabled={submitting}>
             {submitting ? tCommon("saving") : mode === "create" ? tPlans("form.save") : tCommon("save")}
-          </button>
+          </button>}
         </div>
       </form>
     </>

@@ -69,6 +69,8 @@ export interface FamilyTimelineEventItem {
   color: string;
   areaId: string | null;
   description?: string | null;
+  /** False for a child, on a Plan that they did not create for themselves. */
+  canChange?: boolean;
   participantMemberIds: string[];
   participants: ParticipantProjection[];
   date?: string;

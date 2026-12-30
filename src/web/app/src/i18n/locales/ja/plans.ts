@@ -14,6 +14,8 @@ export default {
     scopeHousehold: "家全員",
     scopeMembers: "特定のメンバー",
     targetMembersLabel: "メンバー",
+    onlyForYou: "この予定はあなた専用です。",
+    onlyAdults: "この予定を変更できるのは大人だけです。",
     save: "追加",
     cancel: "キャンセル",
   },
