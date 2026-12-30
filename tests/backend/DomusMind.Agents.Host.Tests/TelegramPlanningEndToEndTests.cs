@@ -28,6 +28,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
     [InlineData("agenda-assignment")]
     [InlineData("agenda-assignment-fallback")]
     [InlineData("agenda-assignment-revoked")]
+    [InlineData("agenda-assignment-revoked-before-delivery")]
     [InlineData("available")]
     [InlineData("withdrawn")]
     [InlineData("grant-revoked")]
@@ -42,13 +43,16 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
         var madrid = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
         var now = new DateTimeOffset(2027, 1, 15, 7, 59, 55, madrid.GetUtcOffset(new DateTime(2027, 1, 15, 7, 59, 55)));
         var clock = new AssignmentClock(now);
+        var revokeWhileRunning = facts == "agenda-assignment-revoked-before-delivery";
+        var scheduledModelStarted = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var scheduledModelResult = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
         var routineArguments = JsonSerializer.Serialize(new { prompt, timeZone = "Europe/Madrid",
             schedule = new[] { new { days = Enumerable.Range(0, 7).ToArray(), atLocal = "08:00" } } });
 
         var offeredArguments = JsonSerializer.Serialize(new { title, date, time = "20:00" });
         var model = new ScriptedModel
         {
-            ChatScript = (request, _) =>
+            ChatScript = (request, cancellationToken) =>
             {
                 var modelName = request.GetProperty("model").GetString()!;
                 var messages = request.GetProperty("messages").EnumerateArray().ToArray();
@@ -57,6 +61,11 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                 if (scheduled && !content.StartsWith('{'))
                 {
                     content.Should().Contain(prompt);
+                    if (revokeWhileRunning)
+                    {
+                        scheduledModelStarted.TrySetResult(modelName);
+                        return scheduledModelResult.Task.WaitAsync(cancellationToken);
+                    }
                     return Task.FromResult(ScriptedModel.Text(modelName, facts == "agenda-assignment-fallback" ? "Invented meeting at 10:00." : "calendar"));
                 }
                 using var data = JsonDocument.Parse(content);
@@ -177,13 +186,17 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
             (await ReplyAsync(2, Sender + 1, confirmation, offer.Value.Id, assignment, button)).Should().BeNull();
             (await ReplyAsync(3, Sender, confirmation, offer.Value.Id, assignment, button))!.Value.Text.Should().Contain("Encargo confirmado");
             (await trip.CountAsync("SELECT count(*) FROM platform.work_triggers WHERE state = 'enabled'")).Should().Be(1);
-            if (facts == "agenda-assignment-revoked")
+            if (facts == "agenda-assignment-revoked" || revokeWhileRunning)
             {
+                if (revokeWhileRunning) clock.Now = now.AddSeconds(10);
+                var modelName = revokeWhileRunning ? await scheduledModelStarted.Task.WaitAsync(ct) : null;
                 await using var revokedScope = trip.CoreServices.CreateAsyncScope();
                 var db = revokedScope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
                 var grant = await db.Set<TelegramReadGrantRecord>().SingleAsync(row => row.FamilyId == family, ct);
                 grant.RevokedAtUtc = clock.GetUtcNow().UtcDateTime;
                 await db.SaveChangesAsync(ct);
+                if (modelName is not null)
+                    scheduledModelResult.SetResult(ScriptedModel.Text(modelName, "calendar"));
                 clock.Now = now.AddSeconds(10);
                 while (await trip.CountAsync("SELECT count(*) FROM platform.work_triggers WHERE state = 'paused'") == 0)
                     await Task.Delay(100, ct);
