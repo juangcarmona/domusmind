@@ -32,14 +32,14 @@ Explicit controls preserve access during an outage without interpreting free tex
 
 Telegram conversations, direct Agenda and shared-list reads, and conversational calendar disclosure.
 
+## Open Questions
+
+Approve the replacement for the outage example and the removal of the group exception for one's private calendar details.
+
 ## Product Acceptance
 
 - With the model unavailable, today's Agenda opens from its command or button, and a free-text request displays the direct controls and explains the outage.
 - Asking about one's own day in a group cannot expose a private calendar title or private event details.
-
-## Open Questions
-
-Approve the replacement for the outage example and the removal of the group exception for one's private calendar details.
 
 ## Out of Scope
 
