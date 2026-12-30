@@ -13,7 +13,7 @@ internal sealed class GoogleCalendarSnapshotClient(HttpClient client)
     {
         var calendars = new List<ExternalCalendarProviderCalendar>();
         await foreach (var page in ReadPagesAsync<CalendarItem>(
-            "users/me/calendarList", new Dictionary<string, string?>(), accessToken, ct))
+            "users/me/calendarList", "calendar#calendarList", new Dictionary<string, string?>(), accessToken, ct))
         {
             foreach (var calendar in page.Items ?? [])
             {
@@ -42,7 +42,7 @@ internal sealed class GoogleCalendarSnapshotClient(HttpClient client)
             ["showDeleted"] = "true",
         };
 
-        await foreach (var page in ReadPagesAsync<EventItem>(path, query, accessToken, ct))
+        await foreach (var page in ReadPagesAsync<EventItem>(path, "calendar#events", query, accessToken, ct))
         {
             var events = (page.Items ?? []).Select(item => MapEvent(item, page.TimeZone)).ToArray();
             yield return new(events, null, page.NextPageToken is null);
@@ -50,7 +50,7 @@ internal sealed class GoogleCalendarSnapshotClient(HttpClient client)
     }
 
     private async IAsyncEnumerable<Page<T>> ReadPagesAsync<T>(
-        string path, Dictionary<string, string?> query, string accessToken,
+        string path, string kind, Dictionary<string, string?> query, string accessToken,
         [EnumeratorCancellation] CancellationToken ct)
     {
         var tokens = new HashSet<string>(StringComparer.Ordinal);
@@ -65,6 +65,9 @@ internal sealed class GoogleCalendarSnapshotClient(HttpClient client)
             response.EnsureSuccessStatusCode();
             var page = await response.Content.ReadFromJsonAsync<Page<T>>(cancellationToken: ct)
                 ?? throw new InvalidDataException("Google Calendar returned no page.");
+
+            if (!string.Equals(page.Kind, kind, StringComparison.Ordinal))
+                throw new InvalidDataException("Google Calendar returned an unexpected page type.");
 
             token = page.NextPageToken;
             if (token is not null && (token.Length == 0 || !tokens.Add(token)))
@@ -123,7 +126,7 @@ internal sealed class GoogleCalendarSnapshotClient(HttpClient client)
             ? value
             : throw new InvalidDataException("Google Calendar returned an incomplete record.");
 
-    private sealed record Page<T>(T[]? Items, string? NextPageToken, string? TimeZone);
+    private sealed record Page<T>(string? Kind, T[]? Items, string? NextPageToken, string? TimeZone);
     private sealed record CalendarItem(string? Id, string? Summary, string? SummaryOverride,
         bool Primary, string? AccessRole, string? BackgroundColor);
     private sealed record EventTime(string? Date, string? DateTime, string? TimeZone);

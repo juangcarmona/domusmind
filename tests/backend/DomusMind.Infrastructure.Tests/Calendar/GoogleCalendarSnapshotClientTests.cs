@@ -13,12 +13,12 @@ public sealed class GoogleCalendarSnapshotClientTests
     {
         using var transport = new Responses(
             """
-            {"timeZone":"Europe/Madrid","nextPageToken":"a+/=","items":[
+            {"kind":"calendar#events","timeZone":"Europe/Madrid","nextPageToken":"a+/=","items":[
               {"id":"birthday","summary":"Birthday","visibility":"private",
                "start":{"date":"2026-03-29"},"end":{"date":"2026-03-30"}}]}
             """,
             """
-            {"timeZone":"Europe/Madrid","items":[
+            {"kind":"calendar#events","timeZone":"Europe/Madrid","items":[
               {"id":"occurrence","recurringEventId":"series","status":"cancelled"}]}
             """);
         using var client = new HttpClient(transport);
@@ -51,7 +51,7 @@ public sealed class GoogleCalendarSnapshotClientTests
     {
         using var transport = new Responses(
             """
-            {"items":[
+            {"kind":"calendar#calendarList","items":[
               {"id":"primary","summary":"Original","summaryOverride":"My label","primary":true,"accessRole":"owner"},
               {"id":"free-busy","accessRole":"freeBusyReader"}]}
             """);
@@ -63,6 +63,18 @@ public sealed class GoogleCalendarSnapshotClientTests
         Assert.Equal("primary", calendar.CalendarId);
         Assert.Equal("My label", calendar.CalendarName);
         Assert.True(calendar.IsDefault);
+    }
+
+    [Fact]
+    public async Task MalformedProviderPageCannotBecomeAnEmptyAuthoritativeSnapshot()
+    {
+        using var transport = new Responses("{}");
+        using var client = new HttpClient(transport);
+        var now = new DateTime(2026, 12, 30, 0, 0, 0, DateTimeKind.Utc);
+
+        await Assert.ThrowsAsync<InvalidDataException>(async () =>
+            await new GoogleCalendarSnapshotClient(client).GetEventsAsync("token", "calendar", now,
+                now.AddDays(1), default).ToListAsync());
     }
 
     private sealed class Responses(params string[] pages) : HttpMessageHandler
