@@ -35,7 +35,6 @@ uncited-rule | BR-NO-CIRCULAR-AUTOMATION | #574 | no test cites the rule
 uncited-rule | BR-PRODUCT-HOUSEHOLD-LANGUAGE | #574 | no test cites the rule
 uncited-rule | BR-QUIET-HOURS | #574 | no test cites the rule
 uncited-rule | BR-RECENT-MESSAGES | #574 | no test cites the rule
-uncited-rule | BR-REMINDER-DELIVERY | #574 | no test cites the rule
 uncited-rule | BR-STANDING-PERMISSION | #574 | no test cites the rule
 uncited-rule | BR-TASKS-DISTINCT-EXECUTION-MODELS | #574 | no test cites the rule
 uncited-rule | BR-TASKS-EXPLICIT-ASSIGNMENT | #574 | no test cites the rule

@@ -20,6 +20,7 @@ export default {
     cancel: "取消",
   },
   reminders: {
+    where: "会发送到 Telegram 家庭群组。",
     title: "提醒",
     add: "添加提醒",
     before: "提前{{time}}",
