@@ -29,7 +29,7 @@ uses-terms:
 - Only the member who asked may confirm, correct, cancel or undo. A proposal that an agent made on its own may be accepted by any adult, or by the member it concerns if that member may make the change. Whoever accepted it can undo it.
 - The product checks the member, their access and the target when it applies a change. In the group it also checks the audience and the family action policy. A confirmation applies to one offer, once, before it expires.
 - Several items in one request are applied completely or not at all, and undone together.
-- In the group, the first use in a household needs a manager's consent to the family action policy. A manager who asks may accept the policy and their own change together. Consent to read or publish does not count.
+- In the group, the first use in a household needs a manager's consent to the family action policy. A manager who asks may accept the policy and their own change together. The manager gives it in the same decision that lets the bot read and answer there (BR-TELEGRAM-JOB-POLICY).
 
 **Undo and failures**
 
