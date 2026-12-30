@@ -555,6 +555,10 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Assignment")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("assignment");
+
                     b.Property<TimeOnly>("AtLocal")
                         .HasColumnType("time without time zone")
                         .HasColumnName("at_local");

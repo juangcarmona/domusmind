@@ -39,7 +39,12 @@ internal sealed class OccurrenceCompletion(PlatformDbContext db, WorkQueue queue
         var item = await queue.GetAsync(new WorkItemId(workItem), cancellationToken);
         var now = clock.GetUtcNow();
 
-        switch (item?.Status)
+        if (item?.Status is WorkStatus.Queued or WorkStatus.Claimed) return;
+        var job = await db.WorkTriggers.AsNoTracking().Where(t => t.Id == occurrence.TriggerId)
+            .Select(t => t.Job).SingleAsync(cancellationToken);
+        if (job == TriggerJobs.RecurringAgenda)
+            AgendaAssignmentRuns.Complete(occurrence, item, now);
+        else switch (item?.Status)
         {
             case WorkStatus.Queued or WorkStatus.Claimed:
                 return;

@@ -54,7 +54,8 @@ public enum PublicationDestination
 }
 
 /// <summary>The recipient and destination approved in the core. For an operator job the recipient is its creator.</summary>
-public sealed record PublicationAudience(Guid RecipientUserId, string AgentName, PublicationDestination Destination = PublicationDestination.Private);
+public sealed record PublicationAudience(Guid RecipientUserId, string AgentName, PublicationDestination Destination = PublicationDestination.Private,
+    string? ScopeVersion = null, DateOnly? AgendaDay = null);
 
 /// <summary>
 /// One place a published draft goes, such as the internal chat. A channel is idempotent on the delivery key, which is stable for

@@ -21,6 +21,7 @@ internal sealed class WorkTriggerConfiguration : IEntityTypeConfiguration<WorkTr
         builder.Property(x => x.SourceRecordId).HasColumnName("source_record_id").HasMaxLength(128).IsRequired();
         builder.Property(x => x.AtLocal).HasColumnName("at_local");
         builder.Property(x => x.WeeklyAtLocal).HasColumnName("weekly_at_local");
+        builder.Property(x => x.Assignment).HasColumnName("assignment").HasColumnType("jsonb");
         builder.Property(x => x.TimeZoneId).HasColumnName("time_zone_id").HasMaxLength(128).IsRequired();
         builder.Property(x => x.State).HasColumnName("state").HasMaxLength(16).IsRequired();
         builder.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken();

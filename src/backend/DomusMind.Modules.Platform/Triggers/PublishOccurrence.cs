@@ -84,7 +84,7 @@ internal static class PublishOccurrence
         /// <summary>Null when the trigger no longer exists or was removed; otherwise whether it holds the publication grant now.</summary>
         private async Task<bool?> Granted(TriggerOccurrence occurrence, CancellationToken cancellationToken)
         {
-            var trigger = await db.WorkTriggers.AsNoTracking().Where(t => t.Id == occurrence.TriggerId)
+            var trigger = await db.WorkTriggers.AsNoTracking().Where(t => t.Id == occurrence.TriggerId && t.Job != TriggerJobs.RecurringAgenda)
                 .Select(t => new { t.State, t.PublicationGranted }).SingleOrDefaultAsync(cancellationToken);
             return trigger is null || trigger.State == TriggerStates.Removed ? null : trigger.PublicationGranted;
         }
@@ -95,7 +95,7 @@ internal static class PublishOccurrence
         /// </summary>
         private async Task<PublicationAudience?> AudienceOf(TriggerOccurrence occurrence, CancellationToken cancellationToken)
         {
-            var creator = await db.WorkTriggers.AsNoTracking().Where(t => t.Id == occurrence.TriggerId)
+            var creator = await db.WorkTriggers.AsNoTracking().Where(t => t.Id == occurrence.TriggerId && t.Job != TriggerJobs.RecurringAgenda)
                 .Select(t => (Guid?)t.CreatedBy).SingleOrDefaultAsync(cancellationToken);
             return creator is { } user ? new PublicationAudience(user, TriggerRunPayload.AgentName) : null;
         }

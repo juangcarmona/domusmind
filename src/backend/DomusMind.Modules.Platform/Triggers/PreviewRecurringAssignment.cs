@@ -66,22 +66,23 @@ internal static class PreviewRecurringAssignment
                 input.Schedule, input.Sources, TelegramGroup, group.Conversation, group.Recipients, slots));
         }
 
-        private static TimeOnly?[]? Times(IReadOnlyList<RecurringScheduleRule>? rules)
-        {
-            if (rules is not { Count: > 0 and <= 7 }) return null;
-            var week = new TimeOnly?[7];
-            foreach (var rule in rules)
-            {
-                if (rule?.Days is not { Count: > 0 and <= 7 } || !TriggerTiming.TryParseAt(rule.AtLocal, out var when))
-                    return null;
-                foreach (var day in rule.Days)
-                {
-                    if (!Enum.IsDefined(day) || week[(int)day] is not null) return null;
-                    week[(int)day] = when;
-                }
-            }
+    }
 
-            return week;
+    internal static TimeOnly?[]? Times(IReadOnlyList<RecurringScheduleRule>? rules)
+    {
+        if (rules is not { Count: > 0 and <= 7 }) return null;
+        var week = new TimeOnly?[7];
+        foreach (var rule in rules)
+        {
+            if (rule?.Days is not { Count: > 0 and <= 7 } || !TriggerTiming.TryParseAt(rule.AtLocal, out var when))
+                return null;
+            foreach (var day in rule.Days)
+            {
+                if (!Enum.IsDefined(day) || week[(int)day] is not null) return null;
+                week[(int)day] = when;
+            }
         }
+
+        return week;
     }
 }

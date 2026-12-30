@@ -168,6 +168,8 @@ public static class PlatformModule
 
     private static void AddTriggers(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddScoped<IRecurringAgendaAssignments, RecurringAgendaAssignments>();
+        services.AddScoped<AgendaAssignmentRuns>();
         services.Configure<TriggerOptions>(configuration.GetSection(TriggerOptions.Section));
         services.AddOptions<AuthorizationOptions>().Configure<IPlatformOperators>(PlatformPolicies.Configure);
         services.AddScoped<ITriggerCallers, TriggerCallers>();
