@@ -1,5 +1,6 @@
 using DomusMind.Node.Executor;
 using DomusMind.Node.Protocol;
+using System.Text.Json;
 
 namespace DomusMind.Node.Tests.Execution;
 
@@ -18,6 +19,23 @@ public sealed class LauncherRequestTests
 
     [Fact]
     public void The_fixed_profile_accepts_only_the_three_attributable_numeric_readings() => LauncherRequest.CanStart(Valid()).Should().BeTrue();
+
+    [Fact]
+    public void Strict_wire_roundtrip_preserves_required_nullable_observation_fields()
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(Valid(), LocalExecutionJson.Default.LocalExecutionMessage);
+        var value = JsonSerializer.Deserialize(bytes, LocalExecutionJson.Default.LocalExecutionMessage)!;
+        LauncherRequest.CanStart(value).Should().BeTrue();
+        value.Evidence.Should().OnlyContain(reading => reading.ReasonCode == null);
+    }
+
+    [Fact]
+    public void A_failed_worker_result_roundtrips_with_its_required_null_interpretation()
+    {
+        var result = new LocalEngineResult(false, null, "engine_failed");
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(result, LocalExecutionJson.Default.LocalEngineResult);
+        JsonSerializer.Deserialize(bytes, LocalExecutionJson.Default.LocalEngineResult).Should().Be(result);
+    }
 
     [Theory]
     [InlineData("generation")]

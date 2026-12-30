@@ -16,8 +16,7 @@ public sealed record LocalEngineResult(bool Succeeded, string? Interpretation, s
 public sealed record NodeEvidenceBundle(string Question, NodeResult[] Readings);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-    UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, RespectRequiredConstructorParameters = true,
-    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+    UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(LocalExecutionMessage))]
 [JsonSerializable(typeof(LocalModelRequest))]
 [JsonSerializable(typeof(LocalModelReply))]
