@@ -10,7 +10,8 @@ if (args is ["serve", var configuration])
     using var term = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context => { context.Cancel = true; stopping.Cancel(); });
     using var interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, context => { context.Cancel = true; stopping.Cancel(); });
     try { return await LauncherDaemon.RunAsync(configuration, stopping.Token); }
-    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Net.Sockets.SocketException)
+    catch (OperationCanceledException) when (stopping.IsCancellationRequested) { return 0; }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Net.Sockets.SocketException or OperationCanceledException)
     {
         Console.Error.WriteLine("executor installation is unavailable");
         return 1;

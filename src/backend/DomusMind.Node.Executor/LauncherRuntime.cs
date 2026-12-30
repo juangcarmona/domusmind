@@ -8,6 +8,12 @@ internal sealed record LauncherRuntimeState(bool Exists, bool Stopped);
 /// <summary>Inspect identity before touching a deterministic container. Failure is never evidence of absence.</summary>
 internal static class LauncherRuntime
 {
+    internal static async Task<bool> IsIdleAsync(LauncherConfiguration config, CancellationToken ct)
+    {
+        var active = await DockerAsync(config, ["container", "ls", "--filter", "label=domusmind.executor=v1", "--filter", "status=running", "--format", "{{.ID}}"], ct);
+        return active.ExitCode == 0 && string.IsNullOrWhiteSpace(active.Output);
+    }
+
     internal static async Task<LauncherRuntimeState> InspectAsync(LauncherConfiguration config, Guid id, CancellationToken ct)
     {
         var name = FixedContainerPlan.Name(id);

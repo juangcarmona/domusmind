@@ -36,6 +36,8 @@ internal static class FixedContainerPlan
         [.. userManager ? new[] { "--user" } : [], "--quiet", "--collect", "--wait", "--pipe", "--unit", Unit(id),
             "--property=RuntimeMaxSec=" + Number(NodeExecutionProtocol.MaximumRuntimeSeconds), "--property=TimeoutStopSec=10",
             "--property=KillMode=control-group", "--property=Restart=no",
+            "--property=Environment=HOME=/nonexistent DOCKER_CONFIG=/nonexistent/domusmind-executor PATH=/usr/bin:/bin",
+            "--property=UnsetEnvironment=DOCKER_HOST DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH DOCKER_API_VERSION",
             "--property=ExecStopPost=-/usr/bin/docker " + DockerHost + " kill " + Name(id),
             "--", "/usr/bin/docker", DockerHost, "start", "--attach", Name(id)];
 

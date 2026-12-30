@@ -24,6 +24,7 @@ internal static class LauncherDaemon
             Mode = FileMode.OpenOrCreate, Access = FileAccess.ReadWrite, Share = FileShare.None,
             UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite
         });
+        await RecoverTrackedAsync(config, ct);
         if (Path.Exists(config.SocketPath))
         {
             if (!UnixFileOwnership.IsOwnedSocket(config.SocketPath, config.NodeUserId)) return 1;
@@ -55,6 +56,24 @@ internal static class LauncherDaemon
             if (UnixFileOwnership.IsOwnedSocket(config.SocketPath, config.NodeUserId)) File.Delete(config.SocketPath);
         }
         return 0;
+    }
+
+    private static async Task RecoverTrackedAsync(LauncherConfiguration config, CancellationToken ct)
+    {
+        using var bound = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        bound.CancelAfter(TimeSpan.FromSeconds(60));
+        var root = Path.Combine(config.StateDirectory, "journal");
+        ExecutionDirectory.EnsurePrivate(root);
+        var directories = Directory.EnumerateDirectories(root).Take(33).ToArray();
+        if (directories.Length > 32) throw new IOException("Execution history is at capacity.");
+        foreach (var directory in directories)
+        {
+            if (!Guid.TryParseExact(Path.GetFileName(directory), "N", out var id)) throw new IOException("Execution history requires reconciliation.");
+            using var journal = ExecutionJournal.Open(root, id);
+            if (journal.ReadIntent() is null) throw new IOException("Execution intent requires reconciliation.");
+            journal.ReadReceipts();
+            if (!await LauncherRuntime.StopAsync(config, id, bound.Token)) throw new IOException("Prior runtime stop remains unconfirmed.");
+        }
     }
 
     private static async Task HandleAsync(LauncherConfiguration config, ExecutionChannel channel, CancellationToken ct)

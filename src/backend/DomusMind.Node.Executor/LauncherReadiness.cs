@@ -38,6 +38,6 @@ internal static class LauncherReadiness
         }
         var image = await LauncherCommand.RunAsync("/usr/bin/docker", [FixedContainerPlan.DockerHost, "image", "inspect", "--format", "{{.Id}}", NodeExecutionProtocol.RuntimeImage],
             config.StateDirectory, TimeSpan.FromSeconds(5), ct);
-        return image.ExitCode == 0 && image.Output.Trim() == NodeExecutionProtocol.RuntimeImage;
+        return image.ExitCode == 0 && image.Output.Trim() == NodeExecutionProtocol.RuntimeImage && await LauncherRuntime.IsIdleAsync(config, ct);
     }
 }
