@@ -7,6 +7,23 @@ namespace DomusMind.Api.Tests.Operation;
 public sealed partial class OperationMigrationPostgreSqlTests
 {
     [Fact]
+    public async Task Cancelling_before_any_node_delivery_proves_no_process_started_and_leaves_no_claimable_work()
+    {
+        await using var world = await PreparationWorld.CreateAsync();
+        var preview = await world.ProposeAsync(Guid.NewGuid());
+        await world.ConfirmAsync(preview.Id, preview.SpecificationDigest);
+        await world.CancelAsync(preview.Id);
+        await world.CancelAsync(preview.Id);
+        var turn = await world.ReadAsync(preview.Id);
+        turn.Status.Should().Be("Cancelled");
+        turn.ProcessStopped.Should().BeTrue();
+        turn.ExecutionId.Should().BeNull();
+        turn.Review.Should().BeNull();
+        await using var operation = world.Operation();
+        (await operation.Executions.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
     public async Task Preparation_preview_has_no_work_and_one_concrete_confirmation_queues_one_exact_root()
     {
         await using var world = await PreparationWorld.CreateAsync();

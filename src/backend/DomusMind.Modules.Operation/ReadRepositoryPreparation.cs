@@ -53,7 +53,9 @@ internal static class ReadRepositoryPreparation
             }
             if (profile.Current(owner) != current || !await access.PermittedAsync(current.NodeId, ct))
                 throw new OperationException(OperationCodes.PreparationForbidden);
-            return new(PreparationPreview.View(p), status, execution?.Id, execution?.ProcessStopped ?? p.ConfirmedAt is null,
+            var stopped = execution?.ProcessStopped ?? (p.ConfirmedAt is null || root?.Cancelled == true
+                || root?.Status == "failed" || root?.DeadlineAt <= clock.GetUtcNow());
+            return new(PreparationPreview.View(p), status, execution?.Id, stopped,
                 execution?.Progress.Select(e => new RepositoryPreparationProgressView(e.Sequence, e.State, e.ObservedAt, e.ReceivedAt)).ToArray() ?? [], review);
         }
     }

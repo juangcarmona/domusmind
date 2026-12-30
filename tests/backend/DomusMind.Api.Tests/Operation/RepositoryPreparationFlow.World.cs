@@ -129,6 +129,23 @@ public sealed partial class OperationMigrationPostgreSqlTests
                 new OperatorNodeExecutionAccess(scope.Operation, new OperatorNodeReadAccess(scope.Operation), Options, Clock), Clock).Handle(new(Profiles.Value!.NodeId, id, generation, hash), default);
         }
 
+        internal async Task CancelAsync(Guid id)
+        {
+            await using var scope = new PreparationScope(this);
+            var work = new RepositoryPreparationWorkAccess(scope.Queue);
+            (await new CancelRepositoryPreparation.Handler(User, Profiles, scope.Queue, work, new ConfirmedRepositoryPreparations(scope.Operation))
+                .Handle(new(id), default)).Value.Should().BeTrue();
+        }
+
+        internal async Task<RepositoryPreparationRequestView> ReadAsync(Guid id)
+        {
+            await using var scope = new PreparationScope(this);
+            return await new ReadRepositoryPreparation.Handler(User, Profiles, scope.Access, scope.Operation,
+                new RepositoryPreparationWorkAccess(scope.Queue),
+                new OperatorNodeExecutionAccess(scope.Operation, new OperatorNodeReadAccess(scope.Operation), Options, Clock), Clock)
+                .Handle(new(id), default);
+        }
+
         public async ValueTask DisposeAsync() { await options.DisposeAsync(); await database.DisposeAsync(); }
 
         private sealed class PreparationScope : IAsyncDisposable

@@ -15,7 +15,8 @@ internal static class CancelRepositoryPreparation
             (await commands.Dispatch(new Command(id), ct)).ToHttp(_ => Results.Accepted()))
         .RequireAuthorization("PlatformOperator").WithTags("Operator agents")
         .AddEndpointFilter(async (call, next) => { call.HttpContext.Response.Headers.CacheControl = "no-store"; return await next(call); }).Produces(StatusCodes.Status202Accepted)
-        .Produces(StatusCodes.Status401Unauthorized).Produces(StatusCodes.Status403Forbidden).Produces(StatusCodes.Status404NotFound);
+        .Produces(StatusCodes.Status401Unauthorized).Produces(StatusCodes.Status403Forbidden).Produces(StatusCodes.Status404NotFound)
+        .Produces(StatusCodes.Status409Conflict);
 
     internal sealed record Command(Guid Id) : ICommand<CallResult<bool>>;
     internal sealed class Handler(ICurrentUser user, IRepositoryOperatorProfile profile, WorkQueue queue,
