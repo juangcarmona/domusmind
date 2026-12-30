@@ -21,7 +21,7 @@ The [personal organisation proposal](../../product/changes/completed/chg-persona
 - Import Google Calendar through the Calendar module’s provider interface using bounded, paginated Calendar API snapshots. The Calendar API disallows time bounds with a sync token, so publish a snapshot only after all pages succeed. Keep Outlook’s existing authorization and synchronization path. Normalize recurrence, cancellations, provider sensitivity and calendar identity before applying changes. Apply the calendar owner’s audience choice before event-level detail rules and provider privacy. Publish freshness per source through Agenda. Outlook cursor recovery remains inside Calendar.
 - Keep provider payloads out of operational logs and shared knowledge. Pass only needed fields to an allowed model target through the core. Scope, answer retention and eligible private destinations depend on the accepted Product Change. Treat all email content as data and do not resolve links, download attachments or expand tools based on it.
 
-- Bind dedicated web and Telegram conversations to the owner and their selected personal agent. Derive and check the binding at ingress and before releasing mailbox results. A generic bot chat, shared destination or stale binding cannot authorize mailbox access. Confirm the Telegram mechanism and reuse the ongoing personal-agent work before implementing any new routing.
+- Bind dedicated web and Telegram conversations to the owner and their selected personal agent. Derive and check the binding at ingress and before releasing mailbox results. A generic bot chat, shared destination or stale binding cannot authorize mailbox access. For Telegram, use a topic inside the verified one-to-one bot chat. Persist the bot, chat and message thread identifiers with the member and agent binding. Check those identifiers and the current linked sender at ingress. Replies must keep the same thread identifier. Qualify topic support with the chosen bot before enabling the path.
 - Limit processing to the configured local model for this slice. If the local target is unavailable, the mailbox workflow reports it and stops. Preserve only summaries and source links in owner-only history under the proposed retention default.
 
 ## Alternatives considered
@@ -32,7 +32,7 @@ The [personal organisation proposal](../../product/changes/completed/chg-persona
 
 ## Consequences
 
-The multi-account fan-out, grant and ownership checks, revocation and partial-result reporting belong to DomusMind. Live Gmail qualification requires an OAuth callback and registration, provider-policy review covering server and model processing, and separate authorization for use of real accounts. Testing grants expire after seven days. The pilot decision depends on the demonstrated end-to-end search and read contract.
+The multi-account fan-out, grant and ownership checks, revocation and partial-result reporting belong to DomusMind. Live Gmail qualification requires an OAuth callback and registration, provider-policy review covering server and model processing, and separate authorization for use of real accounts. Testing grants expire after seven days. The pilot decision depends on the demonstrated end-to-end search and read contract. Gmail may omit policy-filtered results before reporting coverage. Reports must describe the results Gmail made available and surface reported omissions and any local pagination limits.
 
 ## References
 
@@ -40,3 +40,5 @@ The multi-account fan-out, grant and ownership checks, revocation and partial-re
 - [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes) and [Workspace data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy)
 - [Calendar incremental synchronization](https://developers.google.com/workspace/calendar/api/guides/sync)
 - [OAuth audiences and testing](https://support.google.com/cloud/answer/15549945?hl=en)
+- [Telegram Bot API private topics](https://core.telegram.org/bots/api#createforumtopic)
+- [Gmail MCP search result coverage](https://developers.google.com/workspace/gmail/api/reference/mcp/tools_list/search_threads)
