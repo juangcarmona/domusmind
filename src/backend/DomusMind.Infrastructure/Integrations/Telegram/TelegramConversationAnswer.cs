@@ -59,7 +59,7 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
             if (await work.InterpretWithFactsAsync(input, ct) is { } result)
             {
                 var displayName = names is null ? null : await names.FindAsync(row.FamilyId, "owl", ct);
-                var signature = TelegramAnswerText.SingleLine(displayName ?? "DomusMind");
+                var signature = TelegramAnswerText.SingleLine(displayName ?? "Owl");
                 var lookedBack = result.ToolEvidence?.Any(e => e.Tool == TelegramToolNames.ReadRecentMessages) == true;
                 TelegramProducedAnswer Sign(TelegramProducedAnswer answer) => answer with
                 {
