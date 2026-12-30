@@ -28,6 +28,15 @@ internal static class RepositoryLauncher
             return;
         }
         if (message.ExecutionId == Guid.Empty || message.Generation <= 0) return;
+        if (message.Kind == "acknowledge-capture" && RepositoryWorkspaceRules.Hex(message.Body, 64) && Empty(message with { Body = null }))
+        {
+            if (!Directory.Exists(Path.Combine(journalRoot, message.ExecutionId.ToString("N")))) return;
+            using var journal = ExecutionJournal.Open(journalRoot, message.ExecutionId);
+            if (journal.ReadIntent()?.Generation != message.Generation) return;
+            await RepositoryCleanup.ReleaseAsync(config, message.ExecutionId, message.Body!, ct);
+            await Reply(channel, message with { Kind = "capture-acknowledged", ProcessStopped = true }, ct);
+            return;
+        }
         if (message.Kind is "recover" or "artifact" && Empty(message))
         {
             if (count >= 32 && !Directory.Exists(Path.Combine(journalRoot, message.ExecutionId.ToString("N")))) return;

@@ -90,6 +90,8 @@ internal sealed class RepositoryAttempt(NodeConfig config, ExecutionCoreClient c
                             var stage = message.State switch { "Succeeded" when attached && Allowed() => ExecutionStage.Succeeded,
                                 "Failed" => ExecutionStage.Failed, "Cancelled" => ExecutionStage.Cancelled, _ => ExecutionStage.Unknown };
                             await progress.AppendAsync(stage, true, finish.Token);
+                            if (stage == ExecutionStage.Succeeded && captured is { } retained)
+                                await RepositoryArtifacts.AcknowledgeAsync(config, offer.ExecutionId, offer.Generation, retained.Hash, finish.Token);
                         }
                         completed = true; return;
                     default: throw new IOException("Unknown preparation progress.");

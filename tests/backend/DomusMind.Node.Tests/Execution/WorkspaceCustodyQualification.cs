@@ -80,6 +80,15 @@ public sealed class WorkspaceCustodyQualification
             artifact.Changes.Should().Contain(c => c.Path == "src/example.js" && c.After == "changed\n");
             (await RepositoryCapture.RetainAsync(config, artifact, default)).Should().Be(RepositoryArtifact.Digest(artifact));
             RepositoryArtifact.Digest(artifact).Should().HaveLength(64);
+            await FluentActions.Awaiting(() => RepositoryCleanup.ReleaseAsync(config, id, new string('0', 64), default))
+                .Should().ThrowAsync<IOException>();
+            await FluentActions.Awaiting(() => RepositoryCleanup.ReleaseAsync(config, id, RepositoryArtifact.Digest(artifact), default))
+                .Should().ThrowAsync<IOException>("the stopped writer is still a dependent container");
+            (await Docker("inspect", "--format", "{{index .Config.Labels \"domusmind.execution\"}}", writer)).Output.Trim().Should().Be(id.ToString("N"));
+            (await Docker("rm", writer)).ExitCode.Should().Be(0);
+            await RepositoryCleanup.ReleaseAsync(config, id, RepositoryArtifact.Digest(artifact), default);
+            File.Exists(Path.Combine(stage, "artifact.json")).Should().BeTrue("private durable capture is retained after disposable custody is released");
+            (await Docker("volume", "ls", "--format", "{{.Name}}")).Output.Split('\n').Should().NotContain(volume);
         }
         finally
         {

@@ -60,6 +60,19 @@ internal static class RepositoryArtifacts
     internal static async Task RecoverAsync(NodeConfig config, ExecutionCoreClient core, Guid id, long generation, CancellationToken ct)
     {
         var result = await ReadAsync(config, id, generation, ct);
-        if (result is { } captured) await core.RepositoryArtifactAsync(id, new(generation, captured.Hash, captured.Artifact), ct);
+        if (result is { } captured)
+        {
+            var accepted = await core.RepositoryArtifactAsync(id, new(generation, captured.Hash, captured.Artifact), ct);
+            if (accepted.ReceiptAttached) await AcknowledgeAsync(config, id, generation, captured.Hash, ct);
+        }
+    }
+
+    internal static async Task AcknowledgeAsync(NodeConfig config, Guid id, long generation, string hash, CancellationToken ct)
+    {
+        await using var launcher = await NodeLauncherConnection.ConnectAsync(config.Execution!, ct, RepositoryPreparationProtocol.Profile);
+        await launcher.SendAsync(new(1, "acknowledge-capture", id, generation, RepositoryPreparationProtocol.Profile, Body: hash), ct);
+        var receipt = await launcher.ReadAsync(ct);
+        if (receipt.Kind != "capture-acknowledged" || receipt.ExecutionId != id || receipt.Generation != generation
+            || receipt.Body != hash || receipt.ProcessStopped != true) throw new IOException("Capture cleanup is unconfirmed.");
     }
 }
