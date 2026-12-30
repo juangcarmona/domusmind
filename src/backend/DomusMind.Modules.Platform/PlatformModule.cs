@@ -103,6 +103,10 @@ public static class PlatformModule
         AskOperatorSuricata.MapEndpoint(routes);
         ReadOperatorSuricata.MapEndpoint(routes);
         CancelOperatorSuricata.MapEndpoint(routes);
+        GetIsolatedSuricata.MapEndpoint(routes);
+        AskIsolatedSuricata.MapEndpoint(routes);
+        ReadIsolatedSuricata.MapEndpoint(routes);
+        CancelIsolatedSuricata.MapEndpoint(routes);
         CreateAgentRequest.MapEndpoint(routes);
         CancelWork.MapEndpoint(routes);
         GetAgentRequest.MapEndpoint(routes);
@@ -205,6 +209,10 @@ public static class PlatformModule
         services.AddScoped<ICommandHandler<AskOperatorSuricata.Command, CallResult<OperatorQuestionAccepted>>, AskOperatorSuricata.Handler>();
         services.AddScoped<IQueryHandler<ReadOperatorSuricata.Query, CallResult<OperatorQuestionView>>, ReadOperatorSuricata.Handler>();
         services.AddScoped<ICommandHandler<CancelOperatorSuricata.Command, CallResult<bool>>, CancelOperatorSuricata.Handler>();
+        services.AddScoped<IQueryHandler<GetIsolatedSuricata.Query, CallResult<OperatorSuricataProfile>>, GetIsolatedSuricata.Handler>();
+        services.AddScoped<ICommandHandler<AskIsolatedSuricata.Command, CallResult<OperatorQuestionAccepted>>, AskIsolatedSuricata.Handler>();
+        services.AddScoped<IQueryHandler<ReadIsolatedSuricata.Query, CallResult<OperatorIsolatedQuestionView>>, ReadIsolatedSuricata.Handler>();
+        services.AddScoped<ICommandHandler<CancelIsolatedSuricata.Command, CallResult<bool>>, CancelIsolatedSuricata.Handler>();
         services.AddScoped<PersonalAgentWorkAdmission>();
         services.AddScoped<PersonalAgentRetirement>();
         services.AddHostedService<PersonalAgentRetirementReconciliation>();

@@ -44,7 +44,7 @@ internal static class ClaimWork
             var lease = await longPoll.ClaimAsync(claimedBy, command.Wait, cancellationToken);
             if (lease is null) return CallResult<ClaimWorkResponse?>.Ok(null);
 
-            if (lease.Kind == OperatorNodeWork.Kind)
+            if (lease.Kind is OperatorNodeWork.Kind or IsolatedNodeWork.Kind)
             {
                 if (operatorNodes is null || !await operatorNodes.AuthorizedAsync(lease.Id.Value, lease.Generation, cancellationToken))
                 {
@@ -55,7 +55,8 @@ internal static class ClaimWork
                 var work = new WorkItemDto(lease.Id.Value, lease.Kind, lease.Agent, operatorInput,
                     lease.Generation, lease.Attempt, lease.MaxAttempts, lease.DeadlineAt);
                 return CallResult<ClaimWorkResponse?>.Ok(new(work,
-                    tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt, [OperatorNodeWork.ReadTool]));
+                    tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt,
+                    [lease.Kind == IsolatedNodeWork.Kind ? IsolatedNodeWork.Tool : OperatorNodeWork.ReadTool]));
             }
 
             if (lease.Kind == PersonalAgentWork.Kind)

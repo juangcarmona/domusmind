@@ -57,7 +57,8 @@ internal static class CompleteWork
 
     internal sealed class Handler(
         WorkQueue queue, IModelAnswers modelAnswers, PlatformDbContext db, TimeProvider clock, IOptions<WorkQueueOptions> options,
-        TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null, OperatorNodeAdmission? operatorNodes = null) : ICommandHandler<Command, CallResult<bool>>
+        TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null, OperatorNodeAdmission? operatorNodes = null,
+        IOperatorNodeExecutionAccess? executions = null) : ICommandHandler<Command, CallResult<bool>>
     {
         public async Task<CallResult<bool>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -74,10 +75,22 @@ internal static class CompleteWork
                 var completed = await telegram.CompleteAsync(new WorkItemId(itemId), generation, command.Answer, cancellationToken);
                 return completed == LeaseResult.Stale ? CallResult<bool>.Failed(CallStatus.Conflict) : CallResult<bool>.Ok(true);
             }
+            var answer = command.Answer;
+            if (command.Principal.Kind == IsolatedNodeWork.Kind)
+            {
+                var execution = executions is null ? null : await executions.ReadAsync(command.Principal.RootId, command.Principal.MemberId, cancellationToken);
+                if (execution is not { State: "Succeeded", ProcessStopped: true, Interpretation: not null }
+                    || operatorNodes is null || !await operatorNodes.AuthorizedAsync(itemId, generation, cancellationToken))
+                    return CallResult<bool>.Failed(CallStatus.Conflict);
+                // The node's accounted artifact owns the answer. A host-supplied completion cannot replace it.
+                answer = execution.Interpretation;
+            }
             // Who answered is what the core recorded for the model calls of this claim, never what the host says (ADR-0022 decision 3).
             var origin = await modelAnswers.LastAnswerAsync(itemId, generation, cancellationToken);
+            if (command.Principal.Kind == IsolatedNodeWork.Kind && (origin is null || origin.IsStub))
+                return CallResult<bool>.Failed(CallStatus.Conflict);
             var outcome = AgentRequestPayload.Outcome(
-                command.Answer, origin?.Endpoint, origin is null ? null : origin.IsStub ? AnsweredByKinds.Stub : AnsweredByKinds.Real);
+                answer, origin?.Endpoint, origin is null ? null : origin.IsStub ? AnsweredByKinds.Stub : AnsweredByKinds.Real);
             var id = new WorkItemId(itemId);
             if (command.Principal.Kind == PersonalAgentWork.Kind)
             {

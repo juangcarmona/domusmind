@@ -14,11 +14,12 @@ internal sealed class OperatorNodeOptions
     public Guid OwnerAccountId { get; set; }
     public Guid NodeId { get; set; }
     public Guid Revision { get; set; }
+    public Guid IsolatedRevision { get; set; }
 }
 
 /// <summary>The configured owner/profile/node tuple is the first operator-owned agent instance (BR-OPERATOR-NODE-DIAGNOSIS).</summary>
-internal sealed class OperatorNodeAdmission(IPlatformOperators operators, IOptionsSnapshot<OperatorNodeOptions> options,
-    WorkQueue queue, TimeProvider clock, IOperatorNodeAccess? nodes = null)
+internal sealed class OperatorNodeAdmission(IPlatformOperators operators, IOptionsMonitor<OperatorNodeOptions> options,
+    WorkQueue queue, TimeProvider clock, IOperatorNodeAccess? nodes = null, IOperatorNodeExecutionAccess? executions = null)
 {
     internal sealed record Payload(Guid Owner, Guid Node, Guid Revision, string Text);
     internal static string Write(Payload value) => JsonSerializer.Serialize(value);
@@ -28,39 +29,42 @@ internal sealed class OperatorNodeAdmission(IPlatformOperators operators, IOptio
         catch (JsonException) { return null; }
     }
 
-    public async Task<OperatorSuricataProfile?> ProfileAsync(Guid owner, CancellationToken ct)
+    public async Task<OperatorSuricataProfile?> ProfileAsync(Guid owner, CancellationToken ct, bool isolated = false)
     {
-        var profile = options.Value;
+        var profile = options.CurrentValue;
+        var revision = isolated ? profile.IsolatedRevision : profile.Revision;
         if (owner == Guid.Empty || !operators.IsOperator(owner) || profile.OwnerAccountId != owner
-            || profile.Revision == Guid.Empty || profile.NodeId == Guid.Empty || nodes is null || !await nodes.CanReadAsync(profile.NodeId, ct))
+            || revision == Guid.Empty || profile.NodeId == Guid.Empty || nodes is null || !await nodes.CanReadAsync(profile.NodeId, ct)
+            || isolated && (executions is null || !await executions.CanExecuteAsync(profile.NodeId, ct)))
             return null;
         var name = await nodes.NameAsync(profile.NodeId, ct);
-        return name is null ? null : new(profile.Revision, profile.NodeId, OperatorNodeWork.Agent, name);
+        return name is null ? null : new(revision, profile.NodeId, OperatorNodeWork.Agent, name);
     }
 
     public async Task<AgentDerivation> AuthorizeAsync(WorkItem item, int generation, CancellationToken ct)
     {
         var payload = Read(item.Payload);
-        if (item.Kind != OperatorNodeWork.Kind || item.Agent != OperatorNodeWork.Agent || item.Id.Value != item.RootId
+        var isolated = item.Kind == IsolatedNodeWork.Kind;
+        if (item.Kind is not (OperatorNodeWork.Kind or IsolatedNodeWork.Kind) || item.Agent != OperatorNodeWork.Agent || item.Id.Value != item.RootId
             || item.Requester != payload?.Owner || payload is null || string.IsNullOrWhiteSpace(payload.Text)
             || item.CancelledAt is not null || item.LeaseGeneration != generation
             || item.Status is not (WorkStatus.Claimed or WorkStatus.Completed)
             || item.Status == WorkStatus.Claimed && (item.DeadlineAt <= clock.GetUtcNow() || (item.LeaseExpiresAt is not { } lease || lease <= clock.GetUtcNow()))
-            || await ProfileAsync(payload.Owner, ct) is not { } current
+            || await ProfileAsync(payload.Owner, ct, isolated) is not { } current
             || current.NodeId != payload.Node || current.Revision != payload.Revision)
             return AgentDerivation.Refused(AgentRefusal.Forbidden);
-        IReadOnlySet<string> tools = new HashSet<string>([OperatorNodeWork.ReadTool], StringComparer.Ordinal);
+        IReadOnlySet<string> tools = new HashSet<string>([isolated ? IsolatedNodeWork.Tool : OperatorNodeWork.ReadTool], StringComparer.Ordinal);
         return AgentDerivation.Allowed(new(item.Id.Value, generation, item.RootId, item.Agent, payload.Owner,
-            new(item.RootId, payload.Owner, tools), tools, OperatorNodeWork.Kind, payload.Node));
+            new(item.RootId, payload.Owner, tools), tools, item.Kind, payload.Node, item.DeadlineAt));
     }
 
     public async Task<bool> AuthorizedAsync(Guid id, int generation, CancellationToken ct) =>
         await queue.GetAsync(new(id), ct) is { } item && (await AuthorizeAsync(item, generation, ct)).Principal is not null;
-    public async Task<WorkItem?> OwnedAsync(Guid id, Guid owner, CancellationToken ct)
+    public async Task<WorkItem?> OwnedAsync(Guid id, Guid owner, CancellationToken ct, bool isolated = false)
     {
-        if (await ProfileAsync(owner, ct) is not { } profile) return null;
+        if (await ProfileAsync(owner, ct, isolated) is not { } profile) return null;
         var item = await queue.GetAsync(new(id), ct);
-        return item is { Kind: OperatorNodeWork.Kind, Depth: 0 } && item.Requester == owner
+        return item is { Depth: 0 } && item.Kind == (isolated ? IsolatedNodeWork.Kind : OperatorNodeWork.Kind) && item.Requester == owner
             && Read(item.Payload) is { } payload && payload.Owner == owner
             && payload.Node == profile.NodeId && payload.Revision == profile.Revision ? item : null;
     }
