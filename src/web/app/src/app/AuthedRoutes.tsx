@@ -19,6 +19,7 @@ import { DocumentContentSearchPage } from "../features/documents/DocumentContent
 import { DocumentsPage } from "../features/documents/DocumentsPage";
 import { OperatorSuricataPage } from "../features/agents/operator/OperatorSuricataPage";
 import { OperatorIsolatedSuricataPage } from "../features/agents/operator/isolated/OperatorIsolatedSuricataPage";
+import { OperatorPreparationPage } from "../features/agents/operator/preparation/OperatorPreparationPage";
 import { AgentsPage } from "../features/agents/AgentsPage";
 import { PersonalAgentChatPage } from "../features/agents/personal/PersonalAgentChatPage";
 import { ChatsPage } from "../features/chats/pages/ChatsPage";
@@ -48,6 +49,7 @@ export function AuthedRoutes() {
   // An operator need not be a household member to inspect their own machine.
   if (location.pathname === "/chats/operator/suricata" && bootstrapStatus !== "ready") return <OperatorSuricataPage />;
   if (location.pathname === "/chats/operator/suricata/isolated" && bootstrapStatus !== "ready") return <OperatorIsolatedSuricataPage />;
+  if (location.pathname === "/chats/operator/suricata/preparation" && bootstrapStatus !== "ready") return <OperatorPreparationPage />;
 
   if (bootstrapStatus === "idle" || bootstrapStatus === "loading") {
     return <SplashScreen />;
@@ -73,6 +75,7 @@ export function AuthedRoutes() {
         <Route path="/inbox" element={<Navigate to="/agenda" replace />} />
         <Route path="/chats/operator/suricata" element={<OperatorSuricataPage />} />
         <Route path="/chats/operator/suricata/isolated" element={<OperatorIsolatedSuricataPage />} />
+        <Route path="/chats/operator/suricata/preparation" element={<OperatorPreparationPage />} />
         <Route path="/chats" element={<ChatsPage />} />
         <Route path="/chats/personal/:agentId" element={<PersonalAgentChatPage />} />
         <Route path="/agents/:agentId?" element={<AgentsPage />} />

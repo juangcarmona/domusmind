@@ -75,6 +75,7 @@ export function OperatorSuricataPage() {
       : "Private operator conversation. Read-only memory, load and uptime of the selected node."}</p>
     {profile && !failed && <p><strong>{profile.nodeName}</strong></p>}
     {profile && !failed && <p><Link to="/chats/operator/suricata/isolated">{es ? "Abrir diagnóstico aislado" : "Open isolated diagnosis"}</Link></p>}
+    {profile && !failed && <p><Link to="/chats/operator/suricata/preparation">{es ? "Preparar cambios de código" : "Prepare source changes"}</Link></p>}
     {failed ? <p role="alert">{copy.readFailed} <button type="button" onClick={() => setVersion(value => value + 1)}>{copy.reload}</button></p>
       : !profile ? <p role="status">{copy.loading}</p> : <section className="chats-conversation" aria-label="Suricata">
         <div className="chats-messages" role="log" aria-live="polite">
