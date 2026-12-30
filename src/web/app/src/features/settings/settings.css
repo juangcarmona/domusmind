@@ -258,7 +258,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  flex-shrink: 0;
+  flex-wrap: wrap;
 }
 .calendar-connection-feed-count {
   font-size: 0.78rem;

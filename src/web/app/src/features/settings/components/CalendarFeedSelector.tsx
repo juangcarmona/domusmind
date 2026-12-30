@@ -8,7 +8,7 @@ const HORIZON_OPTIONS = [30, 90, 180, 365] as const;
 interface Props {
   detail: ExternalCalendarConnectionDetail;
   saving: boolean;
-  onSave: (selectedIds: Set<string>, horizonDays: number) => void;
+  onSave: (selectedIds: Set<string>, horizonDays: number, refreshes: boolean) => void;
   onSaveSharing: (feedId: string, choice: CalendarSharingChoice) => Promise<void>;
 }
 
@@ -19,6 +19,7 @@ export function CalendarFeedSelector({ detail, saving, onSave, onSaveSharing }: 
     () => new Set(detail.feeds.filter((f) => f.isSelected).map((f) => f.calendarId)),
   );
   const [horizonDays, setHorizonDays] = useState(detail.forwardHorizonDays);
+  const [refreshes, setRefreshes] = useState(detail.scheduledRefreshEnabled);
   const [dirty, setDirty] = useState(false);
 
   // Re-sync selection state whenever detail is refreshed after a save or initial load.
@@ -26,6 +27,7 @@ export function CalendarFeedSelector({ detail, saving, onSave, onSaveSharing }: 
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     setSelected(new Set(detail.feeds.filter((f) => f.isSelected).map((f) => f.calendarId)));
     setHorizonDays(detail.forwardHorizonDays);
+    setRefreshes(detail.scheduledRefreshEnabled);
     setDirty(false);
   }, [detail]);
 
@@ -107,6 +109,16 @@ export function CalendarFeedSelector({ detail, saving, onSave, onSaveSharing }: 
         </div>
       </div>
 
+      <label className="calendar-feed-label">
+        <input
+          type="checkbox"
+          className="calendar-feed-checkbox"
+          checked={refreshes}
+          onChange={(e) => { setRefreshes(e.target.checked); setDirty(true); }}
+        />
+        <span>{t("connectedCalendars.autoRefresh", { minutes: detail.scheduledRefreshIntervalMinutes })}</span>
+      </label>
+
       {dirty && (
         <div className="calendar-feed-actions">
           <button
@@ -114,7 +126,7 @@ export function CalendarFeedSelector({ detail, saving, onSave, onSaveSharing }: 
             className="btn btn-primary btn-sm"
             disabled={saving}
             onClick={() => {
-              onSave(selected, horizonDays);
+              onSave(selected, horizonDays, refreshes);
               setDirty(false);
             }}
           >
