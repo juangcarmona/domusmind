@@ -136,6 +136,24 @@ public sealed class CalendarSharingAuthorizationTests
         Assert.Null(detail.EndTime);
     }
 
+    [Fact]
+    public async Task PrivateGoogleTimedDetailUsesTheHouseholdTimeZone()
+    {
+        var (db, family, member, _, _, entryId, user) = await Seed(ExternalCalendarProvider.Google);
+        var owner = new SharingHousehold(family, member, user, timeZone: "Europe/Madrid");
+        var entry = await db.Set<ExternalCalendarEntry>().SingleAsync();
+        entry.OriginalTimezone = "America/Los_Angeles";
+        entry.StartsAtUtc = new DateTime(2026, 7, 14, 22, 30, 0, DateTimeKind.Utc);
+        entry.EndsAtUtc = new DateTime(2026, 7, 14, 23, 0, 0, DateTimeKind.Utc);
+        await db.SaveChangesAsync();
+
+        var detail = await new GetExternalCalendarEntry.Handler(db, new StubCalendarAuthorizationService(), owner)
+            .Handle(new(family, member, entryId, user), CancellationToken.None);
+
+        Assert.Equal(("2026-07-15", "00:30", "2026-07-15", "01:00"),
+            (detail.Date, detail.Time, detail.EndDate, detail.EndTime));
+    }
+
     private static async Task<(CalendarDbContext Db, Guid Family, Guid Member, Guid Connection, Guid Feed, Guid Entry, Guid User)> Seed(
         ExternalCalendarProvider provider = ExternalCalendarProvider.Microsoft)
     {
@@ -160,7 +178,8 @@ public sealed class CalendarSharingAuthorizationTests
         return (db, family.Value, member.Value, connection.Value, feed.Id, entry, Guid.NewGuid());
     }
 
-    private sealed class SharingHousehold(Guid family, Guid member, Guid user, bool isManager = false, Guid? agendaMember = null) : IHouseholdReader
+    private sealed class SharingHousehold(Guid family, Guid member, Guid user, bool isManager = false,
+        Guid? agendaMember = null, string? timeZone = null) : IHouseholdReader
     {
         public Task<HouseholdMember?> FindMemberByAccountAsync(Guid familyId, Guid userId, CancellationToken ct) =>
             Task.FromResult<HouseholdMember?>(familyId == family && userId == user
@@ -171,6 +190,7 @@ public sealed class CalendarSharingAuthorizationTests
         public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken ct) =>
             Task.FromResult(familyId == family && (memberId == member || memberId == agendaMember));
-        public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken ct) => Task.FromResult<HouseholdSettings?>(null);
+        public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken ct) =>
+            Task.FromResult<HouseholdSettings?>(timeZone is null ? null : new(timeZone, null, null, null));
     }
 }
