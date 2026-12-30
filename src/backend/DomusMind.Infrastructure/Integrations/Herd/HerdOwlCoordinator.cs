@@ -61,7 +61,8 @@ internal sealed class HerdOwlCoordinator(IHttpClientFactory clients, IOptions<He
                 if (response.Status != "clarify" || response.Reason != "ambiguous_time"
                     || response.Specialist?.Agent != "agenda-specialist" || response.ClockChoices is not { Length: 2 } clocks
                     || !TelegramFamilyActionPlanning.TryClockReply(clocks[0], out var first)
-                    || !TelegramFamilyActionPlanning.TryClockReply(clocks[1], out var second) || first >= second) return null;
+                    || !TelegramFamilyActionPlanning.TryClockReply(clocks[1], out var second)
+                    || first.Hour >= 12 || first.Minute != 0 || second != first.AddHours(12)) return null;
                 intent = new TelegramFamilyIntent.ClarifyTime(first, second);
             }
             return new(turnId, response.Status, intent, response.Target,
