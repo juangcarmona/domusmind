@@ -45,7 +45,7 @@ An authenticated household manager SHALL pair at most one private group per hous
 Only an original text message from a currently authorized bound human in the paired group containing an actual mention of that bot SHALL invoke household assistance. Mention position SHALL NOT matter. Other-bot, anonymous, forwarded, unbound, wrong-destination and non-mention messages SHALL NOT invoke household capabilities. Ordinary text SHALL be discarded before persistence, household reads, inference or conversation history. Transport eligibility filtering SHALL NOT grant permission to retain ordinary content.
 
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
-<!-- pdac:cite id="UC-TELEGRAM-ASK" digest="sha256:63949cc560c5382af851c2bef8426e0c0ade0fd26936e9d0e912f72444098e30" -->
+<!-- pdac:cite id="UC-TELEGRAM-ASK" digest="sha256:954ba201a63ea776f9e1673c58105809e26dc28ecfbf647c740bd4e5e534b83f" -->
 <!-- pdac:cite id="TERM-TELEGRAM-EXPLICIT-MENTION" digest="sha256:3dee848153d05168cafc33ad471688635e63a130ede989a6737d51893a4df688" -->
 <!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:a75b2ee0864b6cf41458e839aa4792ab3934ef986311effa85c3120727ba2dba" -->
 <!-- pdac-drift ids="FR-TELEGRAM-REPLY, BR-RECENT-MESSAGES, QR-TELEGRAM-PRIVACY, TERM-TELEGRAM-EXPLICIT-MENTION" summary="Spec discards ordinary text and always needs a mention; the model keeps the last 100 messages for an agent to open when a request needs them, accepts replies to its own questions and offers, and needs no mention when one person is in the conversation" -->
