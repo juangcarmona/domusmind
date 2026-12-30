@@ -2,7 +2,7 @@
 id: CHG-OPERATOR-REPOSITORY-PREPARATION
 type: product-change
 title: Confirm bounded preparation of a repository artifact
-status: proposed
+status: applied
 base-revision: '01298877980938b48dbfc6edcb5863453cbf919a'
 operations:
   add:
@@ -19,6 +19,13 @@ operations:
     - SB-REPOSITORY-PREPARATION-CAPACITY
   modify: []
   remove: []
+unaffected:
+  - id: BC-HOMES-AND-OPERATION
+    cause: BR-OPERATOR-REPOSITORY-PREPARATION
+    relationship: applies-to
+    digest: sha256:6f6e0f7321bdcca2d21aad1e1add3390314a4a5f505705f168c9d011206708bc
+    cause-digest: sha256:c4cac6c8a089e9252d167ee7251c6edc29926f50b92eb0b319a6bf9120f1361f
+    reason: The context already owns authorized machine work; preparation adds no household authority or new context.
 ---
 
 ## Problem

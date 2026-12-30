@@ -195,7 +195,7 @@ Implementation checks will include the repository-required Release build, full b
 ## Decisions still needed before the affected slices
 
 - Define additional operator-instance/admission semantics beyond the approved single-owner read-only profile, preserving the distinction between family and operator-personal agents.
-- Decide whether bounded preparation writes receive per-run confirmation; preserve separate approval for live application.
+- Phase 5 requires concrete per-run preparation confirmation under `BR-OPERATOR-REPOSITORY-PREPARATION`; [its runtime design](../06-runtime-view/repository-preparation.md) preserves separate exact-artifact approval for live application.
 - Select pilot node/profile after current operational inspection, and select the first engine after the compatibility spike.
 - Decide whether any direct-provider exception to ADR-0028 is acceptable. Default recommendation: preserve core routing and leave incompatible adapters disabled.
 - Define artifact retention, access and recovery needs, and review certificate renewal before real remote operation.
