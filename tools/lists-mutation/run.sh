@@ -19,7 +19,7 @@ run_tool() {
 }
 
 success=true
-run_tool dotnet "$root/src/backend/DomusMind.Modules.Lists" 9m   dotnet tool run dotnet-stryker --config-file "$root/tools/lists-mutation/dotnet.json" --output "$results/dotnet"   || success=false
+run_tool dotnet "$root/src/backend/DomusMind.Modules.Lists" 9m   dotnet tool run dotnet-stryker -- --config-file "$root/tools/lists-mutation/dotnet.json" --output "$results/dotnet"   || success=false
 shopt -s nullglob
 dotnet_reports=("$results"/dotnet/*/reports/mutation-report.json "$results"/dotnet/reports/mutation-report.json)
 if (( ${#dotnet_reports[@]} == 1 )); then
