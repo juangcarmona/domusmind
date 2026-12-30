@@ -81,11 +81,32 @@ public sealed class TelegramPublicationPostgreSqlTests
         f.Messages.Result = new("Uncertain", "transport_unknown"); await h.Deliver(execution); await h.Deliver(execution);
         Assert.Single(f.Messages.Sent);
         await using var db = f.Open();
-        Assert.Equal("Uncertain", (await db.Set<TelegramExecutionRecord>().SingleAsync()).State);
+        var uncertain = await db.Set<TelegramExecutionRecord>().SingleAsync();
+        Assert.Equal("Uncertain", uncertain.State); Assert.Null(uncertain.ResultCiphertext);
+        Assert.Equal("Uncertain", (await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId))).LastState);
         await TelegramExecutionRetention.PurgeAsync(db, f.Services.GetRequiredService<DomusMind.Application.Abstractions.Integrations.Telegram.ITelegramTransientBodies>(),
             f.Clock.Now.UtcDateTime.AddDays(31), default);
         db.ChangeTracker.Clear(); Assert.Empty(await db.Set<TelegramExecutionRecord>().ToListAsync());
         Assert.Equal(new DateOnly(2026, 12, 14), (await db.Set<TelegramPublicationJobRecord>().SingleAsync()).LocalDateFence);
+    }
+    [TelegramPostgreSqlFact]
+    public async Task AnOutsiderStopsAnswersAndTheSummaryUntilAManagerConfirmsTheGroup()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f);
+        var id = (await f.SummaryAsync()).Id; await Tick(f, "2026-12-14T08:00:00Z");
+        var execution = (await Schedule(f, id))!.Value; Assert.True(await h.Produce(execution));
+        f.Bot.Count = 3;
+
+        await h.Deliver(execution);
+        await h.Process([TelegramIngressPrivacyTests.Update("@fixture_bot agenda de hoy", new[] { new { type = "mention", offset = 0, length = 12 } },
+            updateId: 570, sent: f.Clock.Now.UtcDateTime)]);
+        f.Bot.Count = 2; await Tick(f, "2026-12-15T08:00:00Z");
+        Assert.Null(await Schedule(f, id));
+
+        Assert.Empty(f.Messages.Sent);
+        await using var db = f.Open(); Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(x => x.UpdateId == 570));
+        var shown = (await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId))).Pairing!;
+        Assert.Equal(("Paused", "audience_changed"), (shown.State, shown.Reason));
     }
     [TelegramPostgreSqlFact]
     public async Task OnlyAManagerStartsTheSummaryAndOnlyUnderTheCurrentDecisionAndDisclosure()
