@@ -338,6 +338,54 @@ public sealed class GetWeeklyGridQueryHandlerTests
     }
 
     [Fact]
+    public async Task Handle_ImportedEntries_UseTheDayAndHourOfTheHouseholdTimeZone()
+    {
+        var db = CreateDb();
+        var familyId = FamilyId.New();
+        var memberId = MemberId.New();
+        var family = MakeFamily(familyId, (memberId, "Bob"));
+        family.TryInitializeTimeZone("Europe/Madrid", DateTime.UtcNow);
+        db.Set<Domain.Family.Family>().Add(family);
+        var now = DateTime.UtcNow;
+        var connectionId = ExternalCalendarConnectionId.New();
+        TestCalendar.For(db).Set<ExternalCalendarConnection>().Add(ExternalCalendarConnection.Connect(connectionId, familyId, memberId,
+            ExternalCalendarProvider.Microsoft, "provider-account", "bob@outlook.com", "Bob Outlook", "common", now));
+        var feed = ExternalCalendarFeed.Create(connectionId, "cal-1", "Calendar", true, true, now);
+        TestCalendar.For(db).Set<ExternalCalendarFeed>().Add(feed);
+
+        // Madrid is one hour ahead of UTC in this week.
+        var monday = new DateOnly(2026, 3, 16);
+        TestCalendar.For(db).Set<ExternalCalendarEntry>().AddRange(
+            Entry("Dentist", new(2026, 3, 18, 14, 0, 0), new(2026, 3, 18, 15, 0, 0)),
+            Entry("Night call", new(2026, 3, 18, 23, 30, 0), new(2026, 3, 19, 0, 15, 0)),
+            Entry("Train on the first minutes of the week", new(2026, 3, 15, 23, 10, 0), new(2026, 3, 15, 23, 40, 0)),
+            Entry("Dinner until midnight", new(2026, 3, 20, 20, 0, 0), new(2026, 3, 20, 23, 0, 0)),
+            Entry("Day off", new(2026, 3, 17), new(2026, 3, 18), allDay: true));
+        await db.SaveAllAsync();
+
+        var result = await BuildHandler(db).Handle(new GetWeeklyGridQuery(familyId.Value, monday, Guid.NewGuid()), CancellationToken.None);
+
+        result.Members.Single().Cells
+            .SelectMany(cell => cell.Events.Select(e => (cell.Date, e.Title, e.Time, e.EndDate, e.EndTime)))
+            .Should().BeEquivalentTo(new (string, string, string?, string?, string?)[]
+            {
+                ("2026-03-16", "Train on the first minutes of the week", "00:10", "2026-03-16", "00:40"),
+                ("2026-03-17", "Day off", null, "2026-03-17", null),
+                ("2026-03-18", "Dentist", "15:00", "2026-03-18", "16:00"),
+                ("2026-03-19", "Night call", "00:30", "2026-03-19", "01:15"),
+                ("2026-03-20", "Dinner until midnight", "21:00", "2026-03-21", "00:00"),
+            });
+
+        ExternalCalendarEntry Entry(string title, DateTime starts, DateTime ends, bool allDay = false) => new()
+        {
+            Id = Guid.NewGuid(), ConnectionId = connectionId.Value, FeedId = feed.Id, Provider = "microsoft", ProviderSensitivity = "normal",
+            ExternalEventId = title, Title = title, IsAllDay = allDay, Status = "confirmed",
+            StartsAtUtc = DateTime.SpecifyKind(starts, DateTimeKind.Utc), EndsAtUtc = DateTime.SpecifyKind(ends, DateTimeKind.Utc),
+            LastSeenAtUtc = now, CreatedAtUtc = now, UpdatedAtUtc = now,
+        };
+    }
+
+    [Fact]
     public async Task Handle_EventOutsideWeekWindow_IsExcluded()
     {
         var db = CreateDb();

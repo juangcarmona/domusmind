@@ -53,6 +53,34 @@ public sealed class WorkQueueTests(PlatformDatabase database)
     }
 
     [Fact]
+    public async Task Reading_progress_tracks_only_the_requested_index_revision_and_generation()
+    {
+        await using var h = await PlatformHarness.CreateAsync(database, fakeClock: true);
+        var target = new DomusMind.Modules.Platform.Contracts.KnowledgeIndexTarget(
+            "documents", Guid.NewGuid().ToString("D"), Guid.NewGuid().ToString("D"), Guid.NewGuid());
+        var previous = target with { Version = Guid.NewGuid().ToString("D") };
+        var obsolete = target with { RebuildGeneration = Guid.NewGuid() };
+
+        await h.WithQueueAsync(async queue =>
+        {
+            var index = new KnowledgeIndexWork(queue, h.Fake!);
+            await index.EnqueueAsync(target, default);
+            (await index.ReadProgressAsync([target, previous, obsolete], default)).Should().ContainSingle()
+                .Which.Value.State.Should().Be("queued");
+            var claim = (await index.ClaimAsync(TimeSpan.FromMinutes(2), default))!;
+            (await index.ReadProgressAsync([target], default))[target].State.Should().Be("claimed");
+            await index.FailAsync(claim, "embedding_unavailable", retryable: true, default);
+            (await index.ReadProgressAsync([target], default))[target].Should().BeEquivalentTo(
+                new { State = "queued", ErrorCode = "embedding_unavailable" });
+            claim = (await index.ClaimAsync(TimeSpan.FromMinutes(2), default))!;
+            await index.FailAsync(claim, "extraction_failed", retryable: false, default);
+            (await index.ReadProgressAsync([target], default))[target].Should().BeEquivalentTo(
+                new { State = "failed", ErrorCode = "extraction_failed" });
+            return true;
+        });
+    }
+
+    [Fact]
     public async Task Concurrent_claimers_get_distinct_items()
     {
         await using var h = await PlatformHarness.CreateAsync(database, fakeClock: true);

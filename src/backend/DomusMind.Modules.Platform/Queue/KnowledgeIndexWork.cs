@@ -10,13 +10,24 @@ internal sealed class KnowledgeIndexWork(WorkQueue queue, TimeProvider time) : I
 {
     internal const string Kind = "knowledge-index";
 
+    public async Task<IReadOnlyDictionary<KnowledgeIndexTarget, KnowledgeIndexProgress>> ReadProgressAsync(
+        IReadOnlyCollection<KnowledgeIndexTarget> targets, CancellationToken cancellationToken)
+    {
+        if (targets.Count == 0) return new Dictionary<KnowledgeIndexTarget, KnowledgeIndexProgress>();
+        var byKey = targets.ToDictionary(target => KeyFor(JsonSerializer.Serialize(target)));
+        var progress = await queue.ReadIndexProgressAsync(byKey.Keys.ToArray(), cancellationToken);
+        return progress.ToDictionary(pair => byKey[pair.Key], pair => pair.Value);
+    }
+
     public async Task EnqueueAsync(KnowledgeIndexTarget target, CancellationToken cancellationToken)
     {
         var payload = JsonSerializer.Serialize(target);
-        var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
-        await queue.EnqueueAsync(new EnqueueRequest(Kind, "", payload, Kind + ":" + digest,
+        await queue.EnqueueAsync(new EnqueueRequest(Kind, "", payload, KeyFor(payload),
             time.GetUtcNow().AddDays(1), MaxAttempts: 3), cancellationToken);
     }
+
+    private static string KeyFor(string payload) =>
+        Kind + ":" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
 
     public async Task<KnowledgeIndexLease?> ClaimAsync(TimeSpan leaseDuration, CancellationToken cancellationToken)
     {

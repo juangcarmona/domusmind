@@ -13,14 +13,16 @@ internal sealed class PdfTextExtractor : IDocumentTextExtractor
         {
             using var pdf = PdfDocument.Open(content);
             var sections = new List<ExtractedSection>();
+            var missingPages = new List<int>();
             foreach (var page in pdf.GetPages())
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var text = ContentOrderTextExtractor.GetText(page);
-                if (!string.IsNullOrWhiteSpace(text)) sections.Add(new ExtractedSection($"page {page.Number}", text.Trim()));
+                if (string.IsNullOrWhiteSpace(text)) missingPages.Add(page.Number);
+                else sections.Add(new ExtractedSection($"page {page.Number}", text.Trim()));
             }
 
-            return new ExtractedDocument(sections);
+            return new ExtractedDocument(sections, [.. missingPages]);
         }
         catch (OperationCanceledException)
         {

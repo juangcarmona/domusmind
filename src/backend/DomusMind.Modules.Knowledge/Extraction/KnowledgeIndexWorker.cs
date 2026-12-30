@@ -128,7 +128,7 @@ internal sealed class KnowledgeIndexWorker(
         var document = extractor.Extract(stream, token);
         var passages = chunker.Chunk(document);
         token.ThrowIfCancellationRequested(); // a run that outlived its limit must not write
-        await indexer.IndexAsync(job.OwningModule, job.SourceId, job.Version, passages, token);
+        await indexer.IndexAsync(job.OwningModule, job.SourceId, job.Version, passages, token, document.MissingPages ?? []);
         return true;
     }
 

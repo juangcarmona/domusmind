@@ -3,8 +3,10 @@ import { request } from "../../api/request";
 export type ContentSearchMode = "text" | "semantic";
 
 export interface DocumentContentIndex {
-  state: "disabled" | "pending" | "ready" | "stale" | "unavailable" | "failed" | "no_text" | "too_large";
+  state: "disabled" | "pending" | "reading" | "partial" | "unreadable" | "ready" | "stale" | "unavailable" | "failed" | "no_text" | "too_large";
   fileRevision: number | null;
+  retryable?: boolean;
+  missingPages?: number[] | null;
 }
 
 export interface DocumentContentPassage {
@@ -18,7 +20,7 @@ export interface DocumentContentPassage {
 
 export interface DocumentQuestionResult {
   dateLabel?: string;
-  status: "answered" | "insufficient_evidence";
+  status: "answered" | "insufficient_evidence" | "reading" | "partial" | "unreadable";
   quotes: DocumentContentPassage[];
 }
 

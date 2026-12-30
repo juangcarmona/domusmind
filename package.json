@@ -14,7 +14,8 @@
     "@juangcarmona/lighthouse": {
       "@arcshape/cli": "0.4.0"
     },
-    "katex": "^0.18.2"
+    "katex": "^0.18.2",
+    "dompurify": "^3.5.0"
   },
   "scripts": {
     "product:build": "prodshape graph --format html --product-name DomusMind --citations",

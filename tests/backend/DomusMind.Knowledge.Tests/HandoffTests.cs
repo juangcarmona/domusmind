@@ -13,7 +13,7 @@ public sealed class HandoffTests(TestServer server)
 
     private static async Task<Guid> SealAsync(MemoryWorld w, string sender, SealHandoffRequest request)
     {
-        var sealedHandoff = await w.Sender.SealAsync(sender, request, CancellationToken.None);
+        var sealedHandoff = await w.Sender.SealAsync(MemoryWorld.Actor(sender), request, CancellationToken.None);
         sealedHandoff.IsOk.Should().BeTrue($"sealing should work, got {sealedHandoff.Code}");
         return sealedHandoff.Value!.Id;
     }
@@ -27,7 +27,7 @@ public sealed class HandoffTests(TestServer server)
         await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.PrivateNote, MemoryWorld.SessionA, "I do not trust the second supplier.");
         var id = await SealAsync(w, MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Continue the boiler quote comparison.", context, proposal));
 
-        var opening = await w.Receiver.OpenAsync(MemoryWorld.SessionB, id, CancellationToken.None);
+        var opening = await w.Receiver.OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, CancellationToken.None);
 
         opening.Value.Should().BeEquivalentTo(new { Complete = true, Version = 1, Sender = MemoryWorld.SessionA, Objective = "Continue the boiler quote comparison." });
         opening.Value!.Entries.Select(e => e.Id).Should().Equal(context.Id, proposal.Id);
@@ -41,7 +41,7 @@ public sealed class HandoffTests(TestServer server)
         await using var w = await MemoryWorld.CreateAsync(server);
         var note = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.PrivateNote, MemoryWorld.SessionA, "Ask for the invoice number first.");
 
-        var sealedHandoff = await w.Sender.SealAsync(MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Chase the invoice.", note), CancellationToken.None);
+        var sealedHandoff = await w.Sender.SealAsync(MemoryWorld.Actor(MemoryWorld.SessionA), For(MemoryWorld.SessionB, "Chase the invoice.", note), CancellationToken.None);
 
         sealedHandoff.Failure.Should().Be(Failure.Invalid);
         sealedHandoff.Code.Should().Be("handoff.private_note_not_shareable");
@@ -55,7 +55,7 @@ public sealed class HandoffTests(TestServer server)
         await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Boiler quote, supplier two.");
         var id = await SealAsync(w, MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Compare quotes.", listed));
 
-        var opening = await w.Receiver.OpenAsync(MemoryWorld.SessionB, id, CancellationToken.None);
+        var opening = await w.Receiver.OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, CancellationToken.None);
 
         opening.Value!.Entries.Should().ContainSingle().Which.Id.Should().Be(listed.Id);
     }
@@ -69,7 +69,7 @@ public sealed class HandoffTests(TestServer server)
         var id = await SealAsync(w, MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Continue.", shortLived, longLived));
         w.Clock.Advance(TimeSpan.FromDays(3));
 
-        var opening = await w.Receiver.OpenAsync(MemoryWorld.SessionB, id, CancellationToken.None);
+        var opening = await w.Receiver.OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, CancellationToken.None);
 
         opening.Value.Should().BeEquivalentTo(new { Complete = false });
         opening.Value!.MissingEntryIds.Should().Equal(shortLived.Id);
@@ -82,9 +82,9 @@ public sealed class HandoffTests(TestServer server)
         await using var w = await MemoryWorld.CreateAsync(server);
         var entry = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Context.");
         var id = await SealAsync(w, MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Continue.", entry));
-        await w.Entries.WithdrawAsync(MemoryWorld.SessionA, entry.Id, CancellationToken.None);
+        (await w.Entries.WithdrawAsync(MemoryWorld.Actor(MemoryWorld.AliceActor), entry.Id, CancellationToken.None)).IsOk.Should().BeTrue();
 
-        var opening = await w.Receiver.OpenAsync(MemoryWorld.SessionB, id, CancellationToken.None);
+        var opening = await w.Receiver.OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, CancellationToken.None);
 
         opening.Value!.Complete.Should().BeFalse();
         opening.Value.MissingEntryIds.Should().Equal(entry.Id);
@@ -98,7 +98,7 @@ public sealed class HandoffTests(TestServer server)
         var readable = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Open context.");
         var id = await SealAsync(w, MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Continue.", forC, readable));
 
-        var opening = await w.Receiver.OpenAsync(MemoryWorld.SessionB, id, CancellationToken.None);
+        var opening = await w.Receiver.OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, CancellationToken.None);
 
         opening.Value!.Complete.Should().BeFalse();
         opening.Value.MissingEntryIds.Should().Equal(forC.Id);
@@ -114,7 +114,7 @@ public sealed class HandoffTests(TestServer server)
         var id = await SealAsync(w, MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Plan the week.", entry));
         w.Agenda.Current["swimming-lesson"] = "v2";
 
-        var opening = await w.Receiver.OpenAsync(MemoryWorld.SessionB, id, CancellationToken.None);
+        var opening = await w.Receiver.OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, CancellationToken.None);
 
         opening.Value!.Complete.Should().BeFalse();
         opening.Value.MissingEntryIds.Should().Equal(entry.Id);
@@ -127,8 +127,8 @@ public sealed class HandoffTests(TestServer server)
         var entry = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Context.");
         var id = await SealAsync(w, MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Continue.", entry));
 
-        (await w.Receiver.OpenAsync(MemoryWorld.SessionC, id, CancellationToken.None)).Failure.Should().Be(Failure.NotFound);
-        (await w.Receiver.OpenAsync(MemoryWorld.SessionA, id, CancellationToken.None)).Failure.Should().Be(Failure.NotFound);
+        (await w.Receiver.OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionC), id, CancellationToken.None)).Failure.Should().Be(Failure.NotFound);
+        (await w.Receiver.OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionA), id, CancellationToken.None)).Failure.Should().Be(Failure.NotFound);
     }
 
     [Fact]
@@ -138,11 +138,11 @@ public sealed class HandoffTests(TestServer server)
         var others = await w.RecordAsync(MemoryWorld.SessionC, MemoryTypes.PrivateNote, MemoryWorld.SessionC, "Not for A.");
         var mine = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Context.");
 
-        (await w.Sender.SealAsync(MemoryWorld.SessionA, new SealHandoffRequest("nobody", "Continue.", [mine.Id]), CancellationToken.None)).Code.Should().Be("handoff.recipient_invalid");
-        (await w.Sender.SealAsync(MemoryWorld.SessionA, new SealHandoffRequest(MemoryWorld.SessionB, " ", [mine.Id]), CancellationToken.None)).Code.Should().Be("handoff.objective_required");
-        (await w.Sender.SealAsync(MemoryWorld.SessionA, new SealHandoffRequest(MemoryWorld.SessionB, "Continue.", [mine.Id, mine.Id]), CancellationToken.None)).Code.Should().Be("handoff.entries_duplicated");
-        (await w.Sender.SealAsync(MemoryWorld.SessionA, new SealHandoffRequest(MemoryWorld.SessionB, "Continue.", [others.Id]), CancellationToken.None)).Code.Should().Be("handoff.entry_not_listable");
-        (await w.Sender.SealAsync(MemoryWorld.SessionA, new SealHandoffRequest(MemoryWorld.SessionB, "Continue.", [Guid.NewGuid()]), CancellationToken.None)).Code.Should().Be("handoff.entry_not_listable");
+        (await w.Sender.SealAsync(MemoryWorld.Actor(MemoryWorld.SessionA), new SealHandoffRequest("nobody", "Continue.", [mine.Id]), CancellationToken.None)).Code.Should().Be("handoff.recipient_invalid");
+        (await w.Sender.SealAsync(MemoryWorld.Actor(MemoryWorld.SessionA), new SealHandoffRequest(MemoryWorld.SessionB, " ", [mine.Id]), CancellationToken.None)).Code.Should().Be("handoff.objective_required");
+        (await w.Sender.SealAsync(MemoryWorld.Actor(MemoryWorld.SessionA), new SealHandoffRequest(MemoryWorld.SessionB, "Continue.", [mine.Id, mine.Id]), CancellationToken.None)).Code.Should().Be("handoff.entries_duplicated");
+        (await w.Sender.SealAsync(MemoryWorld.Actor(MemoryWorld.SessionA), new SealHandoffRequest(MemoryWorld.SessionB, "Continue.", [others.Id]), CancellationToken.None)).Code.Should().Be("handoff.entry_not_listable");
+        (await w.Sender.SealAsync(MemoryWorld.Actor(MemoryWorld.SessionA), new SealHandoffRequest(MemoryWorld.SessionB, "Continue.", [Guid.NewGuid()]), CancellationToken.None)).Code.Should().Be("handoff.entry_not_listable");
     }
 
     [Fact]
@@ -153,9 +153,9 @@ public sealed class HandoffTests(TestServer server)
         var id = await SealAsync(w, MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Finish the comparison.", proposal));
         var before = await w.Db.MemoryEntries.AsNoTracking().SingleAsync();
 
-        var ack = await w.Receiver.AcknowledgeAsync(MemoryWorld.SessionB, id, 1, CancellationToken.None);
+        var ack = await w.Receiver.AcknowledgeAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, 1, CancellationToken.None);
         var after = await w.Db.MemoryEntries.AsNoTracking().SingleAsync();
-        var reopened = await w.Receiver.OpenAsync(MemoryWorld.SessionB, id, CancellationToken.None);
+        var reopened = await w.Receiver.OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, CancellationToken.None);
 
         ack.IsOk.Should().BeTrue();
         after.Should().BeEquivalentTo(before);
@@ -173,8 +173,8 @@ public sealed class HandoffTests(TestServer server)
         var entry = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Context.");
         var id = await SealAsync(w, MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Continue.", entry));
 
-        await w.Receiver.AcknowledgeAsync(MemoryWorld.SessionB, id, 1, CancellationToken.None);
-        var again = await w.Receiver.AcknowledgeAsync(MemoryWorld.SessionB, id, 1, CancellationToken.None);
+        await w.Receiver.AcknowledgeAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, 1, CancellationToken.None);
+        var again = await w.Receiver.AcknowledgeAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, 1, CancellationToken.None);
 
         again.IsOk.Should().BeTrue();
         (await w.Db.HandoffReceipts.CountAsync()).Should().Be(1);
@@ -188,7 +188,7 @@ public sealed class HandoffTests(TestServer server)
         var id = await SealAsync(w, MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Continue.", entry));
         w.Clock.Advance(TimeSpan.FromDays(2));
 
-        var ack = await w.Receiver.AcknowledgeAsync(MemoryWorld.SessionB, id, 1, CancellationToken.None);
+        var ack = await w.Receiver.AcknowledgeAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, 1, CancellationToken.None);
 
         ack.Failure.Should().Be(Failure.Conflict);
         ack.Code.Should().Be("handoff.incomplete");
@@ -201,11 +201,11 @@ public sealed class HandoffTests(TestServer server)
         var first = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Wrong context.");
         var second = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Right context.");
         var id = await SealAsync(w, MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Continue.", first));
-        await w.Receiver.AcknowledgeAsync(MemoryWorld.SessionB, id, 1, CancellationToken.None);
+        await w.Receiver.AcknowledgeAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, 1, CancellationToken.None);
 
-        var corrected = await w.Sender.CorrectAsync(MemoryWorld.SessionA, id, new CorrectHandoffRequest("Continue with the right context.", [second.Id]), CancellationToken.None);
-        var opening = await w.Receiver.OpenAsync(MemoryWorld.SessionB, id, CancellationToken.None);
-        var staleAck = await w.Receiver.AcknowledgeAsync(MemoryWorld.SessionB, id, 1, CancellationToken.None);
+        var corrected = await w.Sender.CorrectAsync(MemoryWorld.Actor(MemoryWorld.SessionA), id, new CorrectHandoffRequest("Continue with the right context.", [second.Id]), CancellationToken.None);
+        var opening = await w.Receiver.OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, CancellationToken.None);
+        var staleAck = await w.Receiver.AcknowledgeAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, 1, CancellationToken.None);
 
         corrected.Value.Should().BeEquivalentTo(new { Id = id, Version = 2 });
         opening.Value.Should().BeEquivalentTo(new { Version = 2, Acknowledged = false, Objective = "Continue with the right context." });
@@ -213,8 +213,8 @@ public sealed class HandoffTests(TestServer server)
         staleAck.Failure.Should().Be(Failure.Conflict);
         staleAck.Code.Should().Be("handoff.version_not_current");
 
-        (await w.Receiver.AcknowledgeAsync(MemoryWorld.SessionB, id, 2, CancellationToken.None)).IsOk.Should().BeTrue();
-        (await w.Receiver.OpenAsync(MemoryWorld.SessionB, id, CancellationToken.None)).Value!.Acknowledged.Should().BeTrue();
+        (await w.Receiver.AcknowledgeAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, 2, CancellationToken.None)).IsOk.Should().BeTrue();
+        (await w.Receiver.OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, CancellationToken.None)).Value!.Acknowledged.Should().BeTrue();
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public sealed class HandoffTests(TestServer server)
         var entry = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.SessionContext, "household", "Context.");
         var id = await SealAsync(w, MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Continue.", entry));
 
-        var outcome = await w.Sender.CorrectAsync(MemoryWorld.SessionB, id, new CorrectHandoffRequest("Changed.", [entry.Id]), CancellationToken.None);
+        var outcome = await w.Sender.CorrectAsync(MemoryWorld.Actor(MemoryWorld.SessionB), id, new CorrectHandoffRequest("Changed.", [entry.Id]), CancellationToken.None);
 
         outcome.Failure.Should().Be(Failure.NotFound);
     }
@@ -237,10 +237,10 @@ public sealed class HandoffTests(TestServer server)
         await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.PrivateNote, MemoryWorld.SessionA, "Session A scratch work.");
         var toB = await SealAsync(w, MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Compare the quotes.", request));
 
-        var atB = await w.Receiver.OpenAsync(MemoryWorld.SessionB, toB, CancellationToken.None);
+        var atB = await w.Receiver.OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionB), toB, CancellationToken.None);
         var result = await w.RecordAsync(MemoryWorld.SessionB, MemoryTypes.Result, MemoryWorld.SessionA, "Supplier two is 60 euros cheaper.");
         var toA = await SealAsync(w, MemoryWorld.SessionB, For(MemoryWorld.SessionA, "Review the comparison.", result));
-        var atA = await w.Receiver.OpenAsync(MemoryWorld.SessionA, toA, CancellationToken.None);
+        var atA = await w.Receiver.OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionA), toA, CancellationToken.None);
 
         atB.Value!.Entries.Should().ContainSingle().Which.Body.Should().Be("Compare the two boiler quotes.");
         atA.Value!.Entries.Should().ContainSingle().Which.State.Should().Be(MemoryEntryStates.Proposal);

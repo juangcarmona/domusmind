@@ -209,7 +209,7 @@ public sealed class RemovalReconciliationTests(TestServer server)
         using (var scope = world.Provider.CreateScope())
         {
             entry = scope.ServiceProvider.GetRequiredService<KnowledgeDbContext>().MemoryEntries.Single(e => e.SourceRecordId == "garden-plan").Id.Value;
-            var withdrawn = await scope.ServiceProvider.GetRequiredService<MemoryEntries>().WithdrawAsync(MemoryWorld.AliceActor, entry, CancellationToken.None);
+            var withdrawn = await scope.ServiceProvider.GetRequiredService<MemoryEntries>().WithdrawAsync(MemoryWorld.Actor(MemoryWorld.AliceActor), entry, CancellationToken.None);
             withdrawn.IsOk.Should().BeTrue(withdrawn.Code);
         }
 
@@ -291,10 +291,10 @@ public sealed class RemovalReconciliationTests(TestServer server)
         using (var scope = world.Provider.CreateScope())
         {
             var reader = scope.ServiceProvider.GetRequiredService<MemoryReader>();
-            var list = () => reader.ListAsync(MemoryWorld.AliceActor, null, CancellationToken.None);
+            var list = () => reader.ListAsync(MemoryWorld.Actor(MemoryWorld.AliceActor), null, CancellationToken.None);
             await list.Should().ThrowAsync<KnowledgeClosedException>();
             var receiver = scope.ServiceProvider.GetRequiredService<HandoffReceiver>();
-            var open = () => receiver.OpenAsync(MemoryWorld.SessionB, Guid.NewGuid(), CancellationToken.None);
+            var open = () => receiver.OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionB), Guid.NewGuid(), CancellationToken.None);
             await open.Should().ThrowAsync<KnowledgeClosedException>();
         }
 
@@ -351,7 +351,7 @@ public sealed class RemovalReconciliationTests(TestServer server)
         var entries = scope.ServiceProvider.GetRequiredService<MemoryEntries>();
 
         var outcome = await entries.RecordAsync(
-            MemoryWorld.AliceActor,
+            MemoryWorld.Actor(MemoryWorld.AliceActor),
             new RecordMemoryRequest(MemoryTypes.SessionContext, MemoryActors.Household, "Summary of the contract.", DateTimeOffset.UtcNow.AddDays(5),
                 new MemorySourceRef(RemovalWorld.Documents, "boiler-contract", "v1")),
             CancellationToken.None);
@@ -370,12 +370,12 @@ public sealed class RemovalReconciliationTests(TestServer server)
             var db = scope.ServiceProvider.GetRequiredService<KnowledgeDbContext>();
             entry = db.MemoryEntries.Single(e => e.SourceRecordId == "boiler-contract").Id.Value;
             var sealedHandoff = await scope.ServiceProvider.GetRequiredService<HandoffSender>()
-                .SealAsync(MemoryWorld.AliceActor, new SealHandoffRequest(MemoryWorld.SessionB, "Check the boiler contract.", [entry]), CancellationToken.None);
+                .SealAsync(MemoryWorld.Actor(MemoryWorld.AliceActor), new SealHandoffRequest(MemoryWorld.SessionB, "Check the boiler contract.", [entry]), CancellationToken.None);
             sealedHandoff.IsOk.Should().BeTrue(sealedHandoff.Code);
             await world.RemoveAsync("boiler-contract");
 
             var opening = await scope.ServiceProvider.GetRequiredService<HandoffReceiver>()
-                .OpenAsync(MemoryWorld.SessionB, sealedHandoff.Value!.Id, CancellationToken.None);
+                .OpenAsync(MemoryWorld.Actor(MemoryWorld.SessionB), sealedHandoff.Value!.Id, CancellationToken.None);
 
             opening.Value!.Complete.Should().BeFalse();
             opening.Value.MissingEntryIds.Should().Equal(entry);
