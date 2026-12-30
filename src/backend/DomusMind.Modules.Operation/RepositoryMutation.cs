@@ -4,13 +4,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Operation;
 
-/// <summary>Serialize one preparation before reading it; its state, events and queue reaction use the same transaction.</summary>
-internal sealed class PreparationMutation(OperationDbContext operation, IRepositoryPreparationEventTransactions? transactions = null)
+/// <summary>Serialize one repository aggregate; its state, events and queue reaction share the event-log transaction.</summary>
+internal sealed class RepositoryMutation(OperationDbContext operation, IRepositoryEventTransactions? transactions = null)
 {
     internal async Task<Mutation> BeginAsync(Guid id, CancellationToken ct)
     {
         if (transactions is null || operation.Database.CurrentTransaction is not null)
-            throw new InvalidOperationException("Preparation confirmation requires its own relational event-log transaction.");
+            throw new InvalidOperationException("Repository mutation requires its own relational event-log transaction.");
         var transaction = await transactions.BeginAsync(id, ct);
         try
         {
@@ -21,7 +21,7 @@ internal sealed class PreparationMutation(OperationDbContext operation, IReposit
         catch { await transaction.DisposeAsync(); throw; }
     }
 
-    internal sealed class Mutation(IRepositoryPreparationEventTransaction transaction, OperationDbContext operation) : IAsyncDisposable
+    internal sealed class Mutation(IRepositoryEventTransaction transaction, OperationDbContext operation) : IAsyncDisposable
     {
         internal Task CommitAsync(CancellationToken ct) => transaction.CommitAsync(ct);
         public async ValueTask DisposeAsync()

@@ -29,7 +29,7 @@ internal static class StorePreparationArtifact
         });
 
     internal sealed record Command(Guid NodeId, Guid ExecutionId, RepositoryArtifactUpload Upload) : ICommand<Done>;
-    internal sealed class Handler(OperationDbContext db, PreparationMutation mutations, IEventLogWriter events, TimeProvider clock)
+    internal sealed class Handler(OperationDbContext db, RepositoryMutation mutations, IEventLogWriter events, TimeProvider clock)
         : ICommandHandler<Command, Done>
     {
         public async Task<Done> Handle(Command command, CancellationToken ct)

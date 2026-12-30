@@ -25,7 +25,7 @@ internal static class ProposeRepositoryPreparation
 
     internal sealed record Command(NewRepositoryPreparation Body) : ICommand<RepositoryPreparationPreview>;
     internal sealed class Handler(ICurrentUser user, IRepositoryOperatorProfile profile, OperatorRepositoryAccess access,
-        OperationDbContext db, PreparationMutation mutations, IEventLogWriter events, TimeProvider clock)
+        OperationDbContext db, RepositoryMutation mutations, IEventLogWriter events, TimeProvider clock)
         : ICommandHandler<Command, RepositoryPreparationPreview>
     {
         public async Task<RepositoryPreparationPreview> Handle(Command command, CancellationToken ct)

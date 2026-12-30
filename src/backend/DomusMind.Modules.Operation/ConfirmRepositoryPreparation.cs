@@ -30,7 +30,7 @@ internal static class ConfirmRepositoryPreparation
 
     internal sealed record Command(Guid Id, string ShownDigest) : ICommand<RepositoryPreparationAccepted>;
     internal sealed class Handler(ICurrentUser user, IRepositoryOperatorProfile profile, OperatorRepositoryAccess access,
-        OperationDbContext db, PreparationMutation mutations, IEventLogWriter events, TimeProvider clock)
+        OperationDbContext db, RepositoryMutation mutations, IEventLogWriter events, TimeProvider clock)
         : ICommandHandler<Command, RepositoryPreparationAccepted>
     {
         public async Task<RepositoryPreparationAccepted> Handle(Command command, CancellationToken ct)

@@ -155,7 +155,7 @@ public sealed partial class OperationMigrationPostgreSqlTests
             private readonly ServiceProvider services;
             internal readonly OperationDbContext Operation;
             internal readonly OperatorRepositoryAccess Access;
-            internal readonly PreparationMutation Mutations;
+            internal readonly RepositoryMutation Mutations;
             internal readonly EventLogWriter Events;
             internal readonly WorkQueue Queue;
             internal readonly AgentAuthority Authority;
@@ -165,7 +165,7 @@ public sealed partial class OperationMigrationPostgreSqlTests
             {
                 core = world.Core(); Operation = world.Operation(); platform = world.Platform();
                 Access = new(Operation, world.Options, world.Clock);
-                Mutations = new(Operation, new DomusMind.Infrastructure.Operation.RepositoryPreparationEventTransactions(core));
+                Mutations = new(Operation, new DomusMind.Infrastructure.Operation.RepositoryEventTransactions(core));
                 Queue = new WorkQueue(platform, world.Clock, Microsoft.Extensions.Options.Options.Create(new WorkQueueOptions()),
                     Microsoft.Extensions.Options.Options.Create(new AgentBudgetOptions()));
                 PreparationAuthority = new(Operation, world.Profiles, Access, new ConfirmedRepositoryPreparations(Operation));

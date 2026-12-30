@@ -9,7 +9,7 @@ namespace DomusMind.Modules.Operation.Persistence;
 /// <summary>Preparation state and its append-only confirmation event commit in the existing event-log transaction.</summary>
 internal sealed class OperationEventCommitParticipant(OperationDbContext db) : IEventLogCommitParticipant
 {
-    public bool Owns(IAggregateRoot aggregate) => aggregate is RepositoryPreparation;
+    public bool Owns(IAggregateRoot aggregate) => aggregate is RepositoryPreparation or RepositoryApplication;
 
     public async Task SaveAsync(DbConnection connection, DbTransaction transaction, CancellationToken ct)
     {

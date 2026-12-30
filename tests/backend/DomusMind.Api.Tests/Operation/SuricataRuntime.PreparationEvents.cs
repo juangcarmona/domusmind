@@ -16,7 +16,7 @@ internal sealed partial class SuricataRuntime
         services.AddScoped<IDomusMindDbContext>(s => s.GetRequiredService<DomusMindDbContext>());
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddScoped<IEventLogWriter, EventLogWriter>();
-        services.AddScoped<DomusMind.Modules.Operation.Contracts.IRepositoryPreparationEventTransactions,
-            DomusMind.Infrastructure.Operation.RepositoryPreparationEventTransactions>();
+        services.AddScoped<DomusMind.Modules.Operation.Contracts.IRepositoryEventTransactions,
+            DomusMind.Infrastructure.Operation.RepositoryEventTransactions>();
     }
 }

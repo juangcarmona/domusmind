@@ -58,7 +58,7 @@ public static class OperationModule
         services.AddScoped<IConfirmedRepositoryPreparations, ConfirmedRepositoryPreparations>();
         services.AddScoped<IRepositoryPreparationAuthority, RepositoryPreparationAuthority>();
         services.AddScoped<OperatorRepositoryAccess>();
-        services.AddScoped<PreparationMutation>();
+        services.AddScoped<RepositoryMutation>();
         services.AddScoped<ICommandHandler<ProposeRepositoryPreparation.Command, RepositoryPreparationPreview>, ProposeRepositoryPreparation.Handler>();
         services.AddScoped<ICommandHandler<ConfirmRepositoryPreparation.Command, RepositoryPreparationAccepted>, ConfirmRepositoryPreparation.Handler>();
         services.AddScoped<ICommandHandler<RequestRepositoryPreparation.Command, RepositoryPreparationProgress>, RequestRepositoryPreparation.Handler>();
