@@ -1,3 +1,6 @@
+using System.Text.Json;
+using DomusMind.Modules.Platform.Contracts;
+
 namespace DomusMind.Modules.Platform.Queue;
 
 /// <summary>Model call accounting and the routing read for the model endpoint (ADR-0022 decision 5, ADR-0028). Every statement resolves the part to its root.</summary>
@@ -54,14 +57,20 @@ internal sealed partial class WorkQueue
     }
 
     /// <summary>Marks the part and its root. Marks only tighten and are never cleared.</summary>
-    public async Task<bool> MarkDocumentDerivedAsync(Guid itemId, int generation, CancellationToken ct)
+    public async Task<bool> MarkDocumentDerivedAsync(Guid itemId, int generation, CancellationToken ct,
+        IReadOnlyCollection<AgentDocumentVersion>? evidence = null)
     {
         await ReadyAsync(ct);
         await using var command = Command($"""
             WITH live_root AS ({LockLiveClaimRoot})
-            UPDATE platform.work_items item SET document_derived = true
+            UPDATE platform.work_items item
+            SET document_derived = true,
+                document_evidence = (
+                    SELECT coalesce(jsonb_agg(DISTINCT value), '[]'::jsonb)
+                    FROM jsonb_array_elements(item.document_evidence || @evidence))
             FROM live_root WHERE item.id = @id OR item.id = live_root.id
-            """, P("id", itemId), P("generation", generation), P("now", clock.GetUtcNow()));
+            """, P("id", itemId), P("generation", generation), P("now", clock.GetUtcNow()),
+            Json("evidence", JsonSerializer.Serialize(evidence ?? [])));
         return await command.ExecuteNonQueryAsync(ct) > 0;
     }
 }

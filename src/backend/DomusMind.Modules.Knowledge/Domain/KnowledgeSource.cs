@@ -8,5 +8,6 @@ internal sealed class KnowledgeSource
     public string SourceId { get; set; } = string.Empty;
     public string CurrentVersion { get; set; } = string.Empty;
     public string State { get; set; } = string.Empty;
+    public int[]? MissingPages { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }

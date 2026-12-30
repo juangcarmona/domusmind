@@ -65,6 +65,11 @@ internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operator
         if (setupManager)
             tools = tools.Concat([ToolNames.InspectHomeSetup, ToolNames.ProposeHomeClassification]).ToHashSet(StringComparer.Ordinal);
 
-        return new RequestGrant(rootId, member, tools);
+        // The existing memory routes are available only on ordinary work admitted for an adult household conversation.
+        var memory = adultChat && AgentRequestPayload.FamilyIdOf(item.Payload) is { } familyId
+            ? new HouseholdMemoryGrant(familyId,
+                AgentMemoryAccess.Read | AgentMemoryAccess.Write | AgentMemoryAccess.ReadHandoff | AgentMemoryAccess.WriteHandoff)
+            : null;
+        return new RequestGrant(rootId, member, tools, memory);
     }
 }

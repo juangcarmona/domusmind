@@ -50,15 +50,36 @@ internal sealed class NativeDocumentRetrieval(DocumentKnowledgeSource source, IK
     {
         var file = await source.Eligible(documents).SingleOrDefaultAsync(ct);
         if (file is null) return new("disabled", revision);
-        return new(await knowledge.IsIndexedAsync([source.VersionOf(file)], ct) ? "ready" : "pending", file.Number);
+        var version = source.VersionOf(file);
+        var statuses = await knowledge.GetReadinessAsync([version], ct);
+        var status = statuses[version];
+        return new(status.Readiness switch
+        {
+            NativeDocumentReadiness.Ready => "ready",
+            NativeDocumentReadiness.Reading => "reading",
+            NativeDocumentReadiness.Partial => "partial",
+            NativeDocumentReadiness.Unreadable => "unreadable",
+            NativeDocumentReadiness.TooLarge => "too_large",
+            NativeDocumentReadiness.Failed => "failed",
+            NativeDocumentReadiness.NoExtractableText => "no_text",
+            NativeDocumentReadiness.Unavailable => "unavailable",
+            _ => "pending",
+        }, file.Number, status.Retryable, status.MissingPages);
     }
 
     internal async Task<GroupDocumentIndexStatus> GetIndexStatusAsync(IQueryable<HouseholdDocument> documents, CancellationToken ct)
     {
         var approved = await BoundedScopeAsync(documents, ct);
         if (approved.Count == 0) return default;
-        return await knowledge.IsIndexedAsync(approved.Select(source.VersionOf).ToArray(), ct)
-            ? default : GroupDocumentIndexStatus.Pending;
+        var statuses = await knowledge.GetReadinessAsync(approved.Select(source.VersionOf).ToArray(), ct);
+        return statuses.Values.Select(status => status.Readiness switch
+        {
+            NativeDocumentReadiness.Pending or NativeDocumentReadiness.Reading => GroupDocumentIndexStatus.Pending,
+            NativeDocumentReadiness.Failed or NativeDocumentReadiness.Unavailable => GroupDocumentIndexStatus.Unavailable,
+            NativeDocumentReadiness.NoExtractableText or NativeDocumentReadiness.Unreadable or NativeDocumentReadiness.TooLarge => GroupDocumentIndexStatus.NoExtractableText,
+            NativeDocumentReadiness.Partial => GroupDocumentIndexStatus.Partial,
+            _ => GroupDocumentIndexStatus.NoKnownIssue,
+        }).Max();
     }
 
     private async Task<List<DocumentKnowledgeSource.IndexedDocument>> BoundedScopeAsync(

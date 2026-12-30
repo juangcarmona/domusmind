@@ -83,9 +83,15 @@ Assemblies: `DomusMind.Modules.Knowledge` (+ `.Contracts`) with schema `knowledg
 
 Not built, with the gaps recorded in [section 11](../11-risks-and-technical-debt/README.md#knowledge-and-memory-slice-issue-448): the production queue adapter and version sources, Open XML and OCR extraction, remembered-fact intake and management, contacts and connections, and real-model relevance measurement. The Rust engine keeps serving until this module gives the same results ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
 
+Document readiness refers to the current authorized PDF revision. The index worker writes page coverage with passages in the same transaction. An older index keeps its existing passages and is queued to record coverage without guessing which pages were read. While there is no completed coverage, the work queue supplies the progress and retry outcome for the current revision and rebuild generation.
+
+Beaver receives the document name and page link from Documents after retrieval. Documents rechecks the exact revision, the requester's access and the original's availability before issuing the citation. Work stores only the exact references consulted. The core rechecks them before returning specialist answers, the final answer or conversation history. Previously stored answers without their evidence are withheld.
+
 <!-- pdac:cite id="BR-REMOVAL-SURVIVES-RESTORE" digest="sha256:6b1bbf811d41788dbc997df91d551f7ad0bde50a3f63749c190179012b0870ba" -->
 <!-- pdac:cite id="BR-SEARCH-ONLY-WITHIN-SCOPE" digest="sha256:93ba05eda81713cd5c5aa2bad211b980c46a40da38ffe877fbfdbaab03ff7b2d" -->
 <!-- pdac:cite id="BR-KNOWLEDGE-CLASSIFICATION" digest="sha256:2db6d4cc04c605d3a8e03bce9e17380bf184fd747df9a346f14c7e27e9617000" -->
-<!-- pdac:cite id="BR-MEMORY-IS-NOT-AUTHORITY" digest="sha256:f806318dae3f3cedab9b4a630d7a6b1c97445592c91c97c74e55848c21af6873" -->
+Agent memory stores the household resolved by the core at creation. Its read and write paths require both current membership in that household and access under the entry's audience. Agent calls also require an operation grant for the household recorded on the admitted work. The core reapplies removals and checks the entry again after source checks and before returning it. A member must currently be an adult to accept or withdraw memory shared with the household. Existing handoffs carry the same stored household boundary when reaching memory entries. Legacy memory and handoffs lack that evidence and remain inaccessible. The removal ledger still applies to preserved legacy entries. Document-derived entries require permission for the original version. Agent memory calls withhold those entries until the caller can establish the document audience of the reply.
+
+<!-- pdac:cite id="BR-MEMORY-IS-NOT-AUTHORITY" digest="sha256:5869c18d99852353861dcbd51d9dde56f80dc7438f982737b989b26c851a7f99" -->
 <!-- pdac:cite id="BR-REMEMBERED-FACTS" digest="sha256:11291ac486db895ce9539bbaca678e8510b54c83e3272069a90a3a746f12d8b3" -->
 <!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:732471187fb2691f6b833e9a2c89b3be238bf6cfa134b28c2d3e9337bdf06fa6" -->

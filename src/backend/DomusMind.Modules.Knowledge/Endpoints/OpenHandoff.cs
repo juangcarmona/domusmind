@@ -31,9 +31,8 @@ internal static class OpenHandoff
 
     internal sealed class Handler(MemoryActorResolver actors, HandoffReceiver receiver) : IQueryHandler<Query, Outcome<HandoffOpening>>
     {
-        public async Task<Outcome<HandoffOpening>> Handle(Query query, CancellationToken cancellationToken) =>
-            await actors.ResolveAsync(query.Work, cancellationToken) is { } actor
-                ? await OutcomeHttp.WhenOpen(() => receiver.OpenAsync(actor, query.Id, cancellationToken))
-                : OutcomeHttp.NoActor<HandoffOpening>();
+        public Task<Outcome<HandoffOpening>> Handle(Query query, CancellationToken cancellationToken) =>
+            actors.RunAsync(query.Work, AgentMemoryAccess.ReadHandoff,
+                actor => receiver.OpenAsync(actor, query.Id, cancellationToken), cancellationToken);
     }
 }

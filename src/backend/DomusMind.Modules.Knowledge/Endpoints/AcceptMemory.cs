@@ -1,7 +1,7 @@
 using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Knowledge.Contracts;
 using DomusMind.Modules.Knowledge.Memory;
+using DomusMind.Modules.Platform.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -31,11 +31,10 @@ internal static class AcceptMemory
 
     internal sealed record Command(Guid Id, int Version) : ICommand<Outcome<MemoryView>>;
 
-    internal sealed class Handler(ICurrentUser currentUser, MemoryEntries entries) : ICommandHandler<Command, Outcome<MemoryView>>
+    internal sealed class Handler(MemoryActorResolver actors, MemoryEntries entries) : ICommandHandler<Command, Outcome<MemoryView>>
     {
-        public async Task<Outcome<MemoryView>> Handle(Command command, CancellationToken cancellationToken) =>
-            currentUser.UserId is { } member
-                ? await OutcomeHttp.WhenOpen(() => entries.AcceptAsync(member, command.Id, command.Version, cancellationToken))
-                : OutcomeHttp.NoActor<MemoryView>();
+        public Task<Outcome<MemoryView>> Handle(Command command, CancellationToken cancellationToken) =>
+            actors.RunAsync(null, AgentMemoryAccess.None,
+                actor => entries.AcceptAsync(actor, command.Id, command.Version, cancellationToken), cancellationToken);
     }
 }

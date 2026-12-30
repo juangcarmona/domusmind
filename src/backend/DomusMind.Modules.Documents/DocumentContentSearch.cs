@@ -98,6 +98,22 @@ internal sealed class DocumentContentSearch(DocumentsDbContext db, DocumentAcces
             }, ct, queryEmptyScope: false);
     }
 
+    internal async Task<string> QuestionStatusWithoutEvidenceAsync(
+        DocumentQuestionSearchRequest request, DocumentQuestionScope scope, CancellationToken ct)
+    {
+        if (native is null) return "insufficient_evidence";
+        var current = await ResolveQuestionScopeAsync(request, ct);
+        if (current != scope) throw new DocumentException(409, "document_changed");
+        return await native.GetIndexStatusAsync(QuestionDocuments(request.FamilyId, current), ct) switch
+        {
+            GroupDocumentIndexStatus.Pending => "reading",
+            GroupDocumentIndexStatus.Partial => "partial",
+            GroupDocumentIndexStatus.NoExtractableText => "unreadable",
+            GroupDocumentIndexStatus.Unavailable => throw Unavailable(),
+            _ => "insufficient_evidence",
+        };
+    }
+
     internal async Task RequireCurrentQuestionEvidenceAsync(DocumentQuestionSearchRequest query, DocumentQuestionScope scope,
         IReadOnlyList<GroupDocumentEvidence> evidence, CancellationToken ct)
     {

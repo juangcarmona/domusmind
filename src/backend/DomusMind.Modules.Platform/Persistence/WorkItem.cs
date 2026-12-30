@@ -42,6 +42,8 @@ internal sealed class WorkItem
     /// <summary>True once document content entered the request or one of its parts.</summary>
     public bool DocumentDerived { get; set; }
 
+    public string DocumentEvidence { get; set; } = "[]";
+
     /// <summary>Set on every item of a request when the member cancels it.</summary>
     public DateTimeOffset? CancelledAt { get; set; }
 }

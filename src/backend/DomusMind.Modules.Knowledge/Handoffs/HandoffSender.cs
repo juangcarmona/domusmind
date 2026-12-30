@@ -13,17 +13,18 @@ internal sealed class HandoffSender(KnowledgeDbContext db, TimeProvider clock, I
     public const int MaxObjectiveLength = 2000;
     public const int MaxEntries = 100;
 
-    public async Task<Outcome<HandoffSealed>> SealAsync(string sender, SealHandoffRequest request, CancellationToken cancellationToken)
+    public async Task<Outcome<HandoffSealed>> SealAsync(MemoryActor sender, SealHandoffRequest request, CancellationToken cancellationToken)
     {
         if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
-        if (!MemoryActors.IsActor(sender)) return Outcome<HandoffSealed>.Fail(Failure.Invalid, "handoff.sender_invalid");
+        if (!MemoryActors.IsActor(sender.Name)) return Outcome<HandoffSealed>.Fail(Failure.Invalid, "handoff.sender_invalid");
         if (!MemoryActors.IsActor(request.Recipient)) return Outcome<HandoffSealed>.Fail(Failure.Invalid, "handoff.recipient_invalid");
         if (await ProblemAsync(sender, request.Objective, request.EntryIds, cancellationToken) is { } code)
             return Outcome<HandoffSealed>.Fail(Failure.Invalid, code);
 
+        if (!await sender.IsCurrentAsync(cancellationToken)) return Outcome<HandoffSealed>.Fail(Failure.NotFound, "handoff.not_found");
         var handoff = new Handoff
         {
-            Id = HandoffId.New(), Version = 1, Sender = sender, Recipient = request.Recipient, Objective = request.Objective.Trim(),
+            Id = HandoffId.New(), Version = 1, HouseholdId = sender.HouseholdId, Sender = sender.Name, Recipient = request.Recipient, Objective = request.Objective.Trim(),
             Status = HandoffStates.Sealed, SealedAt = clock.GetUtcNow(),
             Entries = [.. request.EntryIds.Select((id, i) => new HandoffEntry { EntryId = new MemoryEntryId(id), Ordinal = i })],
         };
@@ -33,15 +34,16 @@ internal sealed class HandoffSender(KnowledgeDbContext db, TimeProvider clock, I
     }
 
     /// <summary>A correction is a new version of the same handoff. Acknowledgements of earlier versions no longer count.</summary>
-    public async Task<Outcome<HandoffSealed>> CorrectAsync(string sender, Guid id, CorrectHandoffRequest request, CancellationToken cancellationToken)
+    public async Task<Outcome<HandoffSealed>> CorrectAsync(MemoryActor sender, Guid id, CorrectHandoffRequest request, CancellationToken cancellationToken)
     {
         if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
         var handoffId = new HandoffId(id);
-        var handoff = await db.Handoffs.FirstOrDefaultAsync(h => h.Id == handoffId && h.Sender == sender, cancellationToken);
+        var handoff = await db.Handoffs.FirstOrDefaultAsync(h => h.Id == handoffId && h.HouseholdId == sender.HouseholdId && h.Sender == sender.Name, cancellationToken);
         if (handoff is null) return Outcome<HandoffSealed>.Fail(Failure.NotFound, "handoff.not_found");
         if (await ProblemAsync(sender, request.Objective, request.EntryIds, cancellationToken) is { } code)
             return Outcome<HandoffSealed>.Fail(Failure.Invalid, code);
 
+        if (!await sender.IsCurrentAsync(cancellationToken)) return Outcome<HandoffSealed>.Fail(Failure.NotFound, "handoff.not_found");
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.HandoffEntries.Where(e => e.HandoffId == handoffId).ExecuteDeleteAsync(cancellationToken);
         handoff.Version++;
@@ -55,7 +57,7 @@ internal sealed class HandoffSender(KnowledgeDbContext db, TimeProvider clock, I
     }
 
     /// <summary>Every listed entry must exist, be unexpired and be readable by the sender, and none may be a private note. One code covers the first three so nothing leaks.</summary>
-    private async Task<string?> ProblemAsync(string sender, string objective, IReadOnlyList<Guid> entryIds, CancellationToken cancellationToken)
+    private async Task<string?> ProblemAsync(MemoryActor sender, string objective, IReadOnlyList<Guid> entryIds, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(objective)) return "handoff.objective_required";
         if (objective.Length > MaxObjectiveLength) return "handoff.objective_too_long";
@@ -65,12 +67,14 @@ internal sealed class HandoffSender(KnowledgeDbContext db, TimeProvider clock, I
         var now = clock.GetUtcNow();
         var ids = entryIds.Select(id => new MemoryEntryId(id)).ToList();
         var listable = await db.MemoryEntries.AsNoTracking().Where(MemoryAccess.ReadableBy(sender))
-            .Where(e => ids.Contains(e.Id) && (e.ExpiresAt == null || e.ExpiresAt > now)).CountAsync(cancellationToken);
-        if (listable != ids.Count) return "handoff.entry_not_listable";
+            .Where(e => ids.Contains(e.Id) && (e.ExpiresAt == null || e.ExpiresAt > now)).ToListAsync(cancellationToken);
+        if (listable.Count != ids.Count) return "handoff.entry_not_listable";
 
-        // A private note stays with its owner: a handoff never carries one (FR-AGENT-MEMORY, UC-CONTINUE-AGENT-WORK). To pass the
-        // thought on, the sender records it again as session context.
-        var includesPrivateNote = await db.MemoryEntries.AsNoTracking().AnyAsync(e => ids.Contains(e.Id) && e.Type == MemoryTypes.PrivateNote, cancellationToken);
-        return includesPrivateNote ? "handoff.private_note_not_shareable" : null;
+        foreach (var entry in listable)
+            if (!await MemoryReader.CanReadSourceAsync(sender, entry, cancellationToken))
+                return "handoff.entry_not_listable";
+
+        // A private note stays with its owner even in a handoff.
+        return listable.Any(e => e.Type == MemoryTypes.PrivateNote) ? "handoff.private_note_not_shareable" : null;
     }
 }

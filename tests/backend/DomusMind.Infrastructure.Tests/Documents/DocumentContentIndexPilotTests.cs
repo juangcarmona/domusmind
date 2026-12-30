@@ -282,7 +282,7 @@ public sealed partial class DocumentContentIndexPilotTests
         public IDocumentStorage Storage => new PrivateDocumentVolume(Options.Create(
             new DocumentPilotOptions { SyntheticPilotEnabled = true, PilotRoot = _volume }));
 
-        public static async Task<Pilot> CreateAsync()
+        public static async Task<Pilot> CreateAsync(MemberRole? readerRole = null)
         {
             if (!OperatingSystem.IsLinux()) throw new PlatformNotSupportedException();
             var pilot = new Pilot();
@@ -290,7 +290,7 @@ public sealed partial class DocumentContentIndexPilotTests
             pilot._database = await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!);
             try
             {
-                await pilot.SeedAsync();
+                await pilot.SeedAsync(readerRole ?? MemberRole.Adult);
                 return pilot;
             }
             catch
@@ -300,13 +300,13 @@ public sealed partial class DocumentContentIndexPilotTests
             }
         }
 
-        private async Task SeedAsync()
+        private async Task SeedAsync(MemberRole readerRole)
         {
             await using var db = OpenDb();
             var now = DateTime.UtcNow;
             var family = Family.Create(new(FamilyId), FamilyName.Create("Synthetic documents"), "es", now);
             family.AddMember(MemberId.New(), MemberName.Create("Owner"), MemberRole.Adult, true, null, now, Owner);
-            family.AddMember(new(ReaderMember), MemberName.Create("Reader"), MemberRole.Adult, false, null, now, Reader);
+            family.AddMember(new(ReaderMember), MemberName.Create("Reader"), readerRole, false, null, now, Reader);
             db.Families.Add(family);
             foreach (var id in new[] { Owner, Reader })
             {

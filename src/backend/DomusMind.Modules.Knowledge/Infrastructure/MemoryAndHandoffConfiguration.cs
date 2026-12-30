@@ -9,10 +9,16 @@ internal sealed class MemoryEntryConfiguration : IEntityTypeConfiguration<Memory
     public void Configure(EntityTypeBuilder<MemoryEntry> builder)
     {
         builder.ToTable("memory_entries", t =>
-            t.HasCheckConstraint("ck_memory_entries_state", "state IN ('proposal','accepted','check_again')"));
+            {
+                t.HasCheckConstraint("ck_memory_entries_state", "state IN ('proposal','accepted','check_again')");
+                t.HasCheckConstraint("ck_memory_entries_household", "legacy_unscoped = (household_id IS NULL)");
+            });
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id")
             .HasConversion(id => id.Value, value => new MemoryEntryId(value)).ValueGeneratedNever();
+        builder.Property(x => x.HouseholdId).HasColumnName("household_id");
+        builder.Property(x => x.LegacyUnscoped).HasColumnName("legacy_unscoped");
+        builder.HasIndex(x => x.HouseholdId).HasDatabaseName("ix_memory_entries_household").HasFilter("household_id IS NOT NULL");
         builder.Property(x => x.Type).HasColumnName("type").HasMaxLength(64).IsRequired();
         builder.Property(x => x.Owner).HasColumnName("owner").HasMaxLength(128).IsRequired();
         builder.Property(x => x.Audience).HasColumnName("audience").HasMaxLength(128).IsRequired();
@@ -40,6 +46,7 @@ internal sealed class HandoffConfiguration : IEntityTypeConfiguration<Handoff>
         builder.Property(x => x.Id).HasColumnName("id")
             .HasConversion(id => id.Value, value => new HandoffId(value)).ValueGeneratedNever();
         builder.Property(x => x.Version).HasColumnName("version");
+        builder.Property(x => x.HouseholdId).HasColumnName("household_id");
         builder.Property(x => x.Sender).HasColumnName("sender").HasMaxLength(128).IsRequired();
         builder.Property(x => x.Recipient).HasColumnName("recipient").HasMaxLength(128).IsRequired();
         builder.Property(x => x.Objective).HasColumnName("objective").HasMaxLength(2000).IsRequired();

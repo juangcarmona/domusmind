@@ -13,6 +13,10 @@ public sealed partial class TelegramBotApi
         IReadOnlyList<TelegramInlineButton> buttons, CancellationToken ct) =>
         SendAsync(chatId, text, replyToMessageId, buttons, ct);
 
+    public Task<TelegramSendResult> SendInteractiveAsync(long chatId, string text, long? replyToMessageId,
+        IReadOnlyList<TelegramInlineButton>? buttons, IReadOnlyList<TelegramBoldSpan> bold, bool forceReply, CancellationToken ct) =>
+        SendAsync(chatId, text, replyToMessageId, buttons, ct, bold, forceReply);
+
     public Task AnswerCallbackAsync(string id, CancellationToken ct) =>
         CallAsync("answerCallbackQuery", new { callback_query_id = id }, ct);
 
@@ -21,13 +25,17 @@ public sealed partial class TelegramBotApi
             reply_markup = new { inline_keyboard = Array.Empty<object>() } }, ct);
 
     private async Task<TelegramSendResult> SendAsync(long chatId, string text, long? replyToMessageId,
-        IReadOnlyList<TelegramInlineButton>? buttons, CancellationToken ct)
+        IReadOnlyList<TelegramInlineButton>? buttons, CancellationToken ct, IReadOnlyList<TelegramBoldSpan>? bold = null, bool forceReply = false)
     {
         if (chatId >= 0 || string.IsNullOrWhiteSpace(text) || text.Length > 3500)
             return new("Rejected", "message_invalid");
         var body = new Dictionary<string, object> { ["chat_id"] = TelegramNumber(chatId), ["text"] = text,
             ["link_preview_options"] = new { is_disabled = true } };
         if (replyToMessageId is > 0) body["reply_parameters"] = new { message_id = replyToMessageId, allow_sending_without_reply = false };
+        if (bold is { Count: > 0 })
+            body["entities"] = bold.Select(span => new { type = "bold", offset = span.Offset, length = span.Length }).ToArray();
+        if (forceReply && replyToMessageId is > 0 && buttons is null)
+            body["reply_markup"] = new { force_reply = true, selective = true };
         if (buttons is not null)
         {
             if (buttons.Count is < 1 or > 6 || buttons.Any(button => string.IsNullOrWhiteSpace(button.Text)

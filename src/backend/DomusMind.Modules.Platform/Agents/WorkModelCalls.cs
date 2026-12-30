@@ -18,8 +18,9 @@ internal sealed class WorkModelCalls(WorkQueue queue, IAgentAuthority authority)
     public Task RecordTokensAsync(Guid itemId, int tokens, CancellationToken cancellationToken) =>
         queue.AddTokensAsync(itemId, tokens, cancellationToken);
 
-    public async Task<bool> MarkDocumentDerivedAsync(Guid itemId, int generation, CancellationToken cancellationToken) =>
-        await IsLiveAsync(itemId, generation, cancellationToken) && await queue.MarkDocumentDerivedAsync(itemId, generation, cancellationToken);
+    public async Task<bool> MarkDocumentDerivedAsync(Guid itemId, int generation, CancellationToken cancellationToken,
+        IReadOnlyCollection<AgentDocumentVersion>? evidence = null) =>
+        await IsLiveAsync(itemId, generation, cancellationToken) && await queue.MarkDocumentDerivedAsync(itemId, generation, cancellationToken, evidence);
 
     private async Task<bool> IsLiveAsync(Guid itemId, int generation, CancellationToken cancellationToken) =>
         (await authority.DeriveAsync(new WorkTokenSubject(itemId, generation), cancellationToken)).Principal is not null

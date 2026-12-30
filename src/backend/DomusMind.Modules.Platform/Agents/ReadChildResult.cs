@@ -31,7 +31,7 @@ internal static class ReadChildResult
 
     internal sealed record Query(AgentPrincipal Principal, string Key) : IQuery<CallResult<ChildResultResponse>>;
 
-    internal sealed class Handler(WorkQueue queue, TelegramPlanning? telegram = null) : IQueryHandler<Query, CallResult<ChildResultResponse>>
+    internal sealed class Handler(WorkQueue queue, AgentDocumentEvidence evidence, TelegramPlanning? telegram = null) : IQueryHandler<Query, CallResult<ChildResultResponse>>
     {
         public async Task<CallResult<ChildResultResponse>> Handle(Query query, CancellationToken cancellationToken)
         {
@@ -40,7 +40,8 @@ internal static class ReadChildResult
                 return CallResult<ChildResultResponse>.Failed(CallStatus.Forbidden);
 
             // The request must still be live when the part is read: a cancelled request shows no part, finished or not.
-            if (await queue.GetAsync(new WorkItemId(principal.RootId), cancellationToken) is not { CancelledAt: null, Status: WorkStatus.Queued or WorkStatus.Claimed } root)
+            var rootId = new WorkItemId(principal.RootId);
+            if (await queue.GetAsync(rootId, cancellationToken) is not { CancelledAt: null, Status: WorkStatus.Queued or WorkStatus.Claimed } root)
                 return CallResult<ChildResultResponse>.Failed(CallStatus.Conflict);
 
             if (principal.Kind == TelegramPlanningWork.Kind && (telegram is null || !telegram.TrySpend(root.Payload)))
@@ -54,6 +55,10 @@ internal static class ReadChildResult
                 : principal.Kind == TelegramPlanningWork.Kind && telegram is not null
                     ? await telegram.ChildAnswerAsync(part.ChildId, cancellationToken)
                     : AgentRequestPayload.AnswerOf(part.Outcome);
+            if (answer is not null &&
+                (await queue.GetAsync(rootId, cancellationToken) is not { CancelledAt: null, Status: WorkStatus.Queued or WorkStatus.Claimed } current
+                    || !await evidence.IsCurrentAsync(current, principal.MemberId, cancellationToken)))
+                return CallResult<ChildResultResponse>.Failed(CallStatus.Conflict);
             return CallResult<ChildResultResponse>.Ok(new ChildResultResponse(part.Key, part.Agent, part.Part, part.Status, answer));
         }
     }
