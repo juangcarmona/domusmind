@@ -32,7 +32,7 @@ public sealed partial class PersonalAgentDraftTests
             new SavePersonalAgentDraft("Mail", "Review insurance mail", null, AgentType: GmailTools.AgentType));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var draft = (await created.Content.ReadFromJsonAsync<PersonalAgentDraftView>())!;
-        var chat = $"{Route}/{draft.Id}";
+        var chat = $"/api/agents/personal/{draft.Id}";
         using var confirmed = await SendAsync(host, HttpMethod.Post, chat + "/confirmation", owner,
             new ConfirmPersonalAgent(draft.Revision, true));
         Assert.Equal(HttpStatusCode.NoContent, confirmed.StatusCode);
