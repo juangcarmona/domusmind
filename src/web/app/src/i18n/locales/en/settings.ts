@@ -255,6 +255,10 @@ export default {
   household: {
     timeZone: "Official time zone (IANA)",
     timeZoneHelp: "A household manager sets the time zone used for delegated agenda dates, for example Europe/Madrid.",
+    quietHours: "Quiet hours",
+    quietFrom: "From",
+    quietTo: "To",
+    quietHelp: "DomusMind sends no reminders in these hours. One that falls in them waits until they end, or goes before them if it would arrive too late.",
     title: "Household",
     name: "Household name",
     language: "Default language",

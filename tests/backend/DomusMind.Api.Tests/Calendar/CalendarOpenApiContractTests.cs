@@ -39,6 +39,8 @@ public sealed class CalendarOpenApiContractTests(AgentApiDatabase database) : IC
             ("/api/events/{id}/participants/{memberId}", OperationType.Delete),
             ("/api/events/{id}/reminders", OperationType.Post),
             ("/api/events/{id}/reminders/{minutesBefore}", OperationType.Delete),
+            ("/api/events/{id}/reminders/{minutesBefore}", OperationType.Put),
+            ("/api/events/reminder-times", OperationType.Get),
             ("/api/events/conflicts", OperationType.Get),
             ("/api/events/plans", OperationType.Get),
             ("/api/events/{id}/suggest-participants", OperationType.Get),

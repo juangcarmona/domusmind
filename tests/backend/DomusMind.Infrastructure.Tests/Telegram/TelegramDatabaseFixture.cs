@@ -144,6 +144,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddScoped<TelegramAnswerExecution>();
         services.AddSingleton<IHouseholdProposalAdmission, OpenProposalAdmission>();
         services.AddScoped<TelegramPublicationScheduler>();
+        services.AddScoped<TelegramReminders>();
         services.AddScoped<TelegramResultDelivery>();
         services.AddScoped<TelegramKeyboardRetirement>();
         services.AddSingleton(fixture.Process);

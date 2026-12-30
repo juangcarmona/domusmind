@@ -41,6 +41,8 @@ public static class CalendarModule
         services.AddScoped<IQueryHandler<ReadCalendarSubscriptionFeed.Query, ReadCalendarSubscriptionFeed.CalendarSubscriptionFeed?>, ReadCalendarSubscriptionFeed.Handler>();
         services.AddScoped<ICommandHandler<RemoveEventParticipant.Command, RemoveEventParticipantResponse>, RemoveEventParticipant.Handler>();
         services.AddScoped<ICommandHandler<RemoveReminder.Command, RemoveReminderResponse>, RemoveReminder.Handler>();
+        services.AddScoped<ICommandHandler<SetReminder.Command, PlanReminder>, SetReminder.Handler>();
+        services.AddScoped<IQueryHandler<GetReminderTimes.Query, ReminderTimesResponse>, GetReminderTimes.Handler>();
         services.AddScoped<ICommandHandler<RescheduleEvent.Command, RescheduleEventResponse>, RescheduleEvent.Handler>();
         services.AddScoped<ICommandHandler<RevokeCalendarSubscription.Command, bool>, RevokeCalendarSubscription.Handler>();
         services.AddScoped<ICalendarSharing, CalendarSharing>();
@@ -54,6 +56,7 @@ public static class CalendarModule
         services.AddScoped<ICommandHandler<SyncMemberExternalCalendarConnections.Command, SyncMemberExternalCalendarConnectionsResponse>, SyncMemberExternalCalendarConnections.Handler>();
         services.AddCalendarPlanReader();
         services.AddScoped<ICalendarExternalEntryReader, CalendarExternalEntryReader>();
+        services.AddScoped<IPlanReminderReader, PlanReminderReader>();
         services.AddScoped<ICalendarWriter, CalendarWriter>();
         services.AddScoped<ICalendarQueries, CalendarQueries>();
         services.AddSingleton<ICalendarPlanTimes, CalendarPlanTimes>();
@@ -104,6 +107,8 @@ public static class CalendarModule
         ReadCalendarSubscriptionFeed.MapEndpoint(routes);
         RemoveEventParticipant.MapEndpoint(routes);
         RemoveReminder.MapEndpoint(routes);
+        SetReminder.MapEndpoint(routes);
+        GetReminderTimes.MapEndpoint(routes);
         RescheduleEvent.MapEndpoint(routes);
         RevokeCalendarSubscription.MapEndpoint(routes);
         ScheduleEvent.MapEndpoint(routes);

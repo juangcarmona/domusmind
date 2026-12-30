@@ -367,6 +367,14 @@ GET /api/events/plans query to?: string
 GET /api/events/plans -> 200: FamilyPlansResponse
 GET /api/events/plans -> 401:
 GET /api/events/plans -> 403:
+GET /api/events/reminder-times query date: string
+GET /api/events/reminder-times query familyId: string(uuid)
+GET /api/events/reminder-times query minutesBefore: string
+GET /api/events/reminder-times query time?: string
+GET /api/events/reminder-times -> 200: ReminderTimesResponse
+GET /api/events/reminder-times -> 400:
+GET /api/events/reminder-times -> 401:
+GET /api/events/reminder-times -> 403:
 POST /api/events/timeline-notes body application/json: AddTimelineNoteRequest
 POST /api/events/timeline-notes -> 201: TimelineNoteItem
 GET /api/events/{id}/alternative-times query count: integer(int32)
@@ -404,6 +412,14 @@ POST /api/events/{id}/reminders -> 401:
 POST /api/events/{id}/reminders -> 403:
 POST /api/events/{id}/reminders -> 404:
 POST /api/events/{id}/reminders -> 409:
+PUT /api/events/{id}/reminders/{minutesBefore} path id: string(uuid)
+PUT /api/events/{id}/reminders/{minutesBefore} path minutesBefore: integer(int32)
+PUT /api/events/{id}/reminders/{minutesBefore} body application/json: SetReminderRequest
+PUT /api/events/{id}/reminders/{minutesBefore} -> 200: PlanReminder
+PUT /api/events/{id}/reminders/{minutesBefore} -> 401:
+PUT /api/events/{id}/reminders/{minutesBefore} -> 403:
+PUT /api/events/{id}/reminders/{minutesBefore} -> 404:
+PUT /api/events/{id}/reminders/{minutesBefore} -> 409:
 DELETE /api/events/{id}/reminders/{minutesBefore} path id: string(uuid)
 DELETE /api/events/{id}/reminders/{minutesBefore} path minutesBefore: integer(int32)
 DELETE /api/events/{id}/reminders/{minutesBefore} -> 200: RemoveReminderResponse
@@ -1415,6 +1431,7 @@ AddRecipeIngredientRequest.unit?: string
 AddRecipeIngredientResponse.ingredientCount: integer(int32)
 AddRecipeIngredientResponse.ingredientName?: string
 AddRecipeIngredientResponse.recipeId: string(uuid)
+AddReminderRequest.atItsOwnTime: boolean
 AddReminderRequest.minutesBefore: integer(int32)
 AddReminderResponse.calendarEventId: string(uuid)
 AddReminderResponse.minutesBefore: integer(int32)
@@ -1957,6 +1974,7 @@ FamilyTimelineEventItem.endDate?: string
 FamilyTimelineEventItem.endTime?: string
 FamilyTimelineEventItem.participantMemberIds?: string(uuid)[]
 FamilyTimelineEventItem.participants?: ParticipantProjection[]
+FamilyTimelineEventItem.reminders?: PlanReminder[]
 FamilyTimelineEventItem.status?: string
 FamilyTimelineEventItem.time?: string
 FamilyTimelineEventItem.title?: string
@@ -2383,6 +2401,8 @@ PersonalAgentTurn.answer?: string
 PersonalAgentTurn.id: string(uuid)
 PersonalAgentTurn.question?: string
 PersonalAgentTurn.status?: string
+PlanReminder.atItsOwnTime: boolean
+PlanReminder.minutesBefore: integer(int32)
 PreviewOccurrence.dueAt?: string(date-time)
 PreviewOccurrence.localDate?: string
 PreviewOccurrence.skipped?: string
@@ -2440,6 +2460,13 @@ RememberedHomeReferenceView.confirmedAt: string(date-time)
 RememberedHomeReferenceView.home?: string
 RememberedHomeReferenceView.id: string(uuid)
 RememberedHomeReferenceView.kind?: string
+ReminderTime.fallsAt?: string
+ReminderTime.inQuietHours: boolean
+ReminderTime.minutesBefore: integer(int32)
+ReminderTime.sentAt?: string
+ReminderTimesResponse.quietHoursEnd?: string
+ReminderTimesResponse.quietHoursStart?: string
+ReminderTimesResponse.reminders?: ReminderTime[]
 RemoveEventParticipantResponse.calendarEventId: string(uuid)
 RemoveEventParticipantResponse.memberId: string(uuid)
 RemoveRecipeIngredientResponse.ingredientCount: integer(int32)
@@ -2568,6 +2595,7 @@ ScheduleEventRequest.endDate?: string
 ScheduleEventRequest.endTime?: string
 ScheduleEventRequest.familyId: string(uuid)
 ScheduleEventRequest.participantMemberIds?: string(uuid)[]
+ScheduleEventRequest.reminders?: PlanReminder[]
 ScheduleEventRequest.time?: string
 ScheduleEventRequest.title?: string
 ScheduleEventResponse.areaId?: string(uuid)
@@ -2626,6 +2654,7 @@ SetItemTemporalResponse.itemId: string(uuid)
 SetItemTemporalResponse.reminder?: string(date-time)
 SetItemTemporalResponse.repeat?: string
 SetItemTemporalResponse.updatedAtUtc: string(date-time)
+SetReminderRequest.atItsOwnTime: boolean
 SetupStatusResponse.isInitialized: boolean
 ShoppingPendingToolItem.list?: string
 ShoppingPendingToolItem.name?: string
@@ -2884,6 +2913,8 @@ UpdateFamilySettingsRequest.firstDayOfWeek?: string
 UpdateFamilySettingsRequest.iconPng?: string
 UpdateFamilySettingsRequest.name?: string
 UpdateFamilySettingsRequest.primaryLanguageCode?: string
+UpdateFamilySettingsRequest.quietHoursEnd?: string
+UpdateFamilySettingsRequest.quietHoursStart?: string
 UpdateFamilySettingsRequest.timeZoneId?: string
 UpdateListItemRequest.name?: string
 UpdateListItemRequest.note?: string

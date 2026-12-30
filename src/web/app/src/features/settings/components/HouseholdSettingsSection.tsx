@@ -23,6 +23,8 @@ export function HouseholdSettingsSection() {
   const [languageCode, setLanguageCode] = useState(family?.primaryLanguageCode ?? "");
   const [firstDayOfWeek, setFirstDayOfWeek] = useState(family?.firstDayOfWeek ?? "");
   const [timeZoneId, setTimeZoneId] = useState(family?.timeZoneId ?? "");
+  const [quietStart, setQuietStart] = useState(family?.quietHoursStart ?? "22:00");
+  const [quietEnd, setQuietEnd] = useState(family?.quietHoursEnd ?? "08:00");
   const [dateFormat, setDateFormat] = useState(family?.dateFormatPreference ?? "");
 
   const [saving, setSaving] = useState(false);
@@ -46,6 +48,8 @@ export function HouseholdSettingsSection() {
         firstDayOfWeek: firstDayOfWeek || null,
         dateFormatPreference: dateFormat || null,
         timeZoneId: timeZoneId || null,
+        quietHoursStart: quietStart,
+        quietHoursEnd: quietEnd,
         iconPng,
       }),
     );
@@ -145,6 +149,13 @@ export function HouseholdSettingsSection() {
               maxLength={100} required={Boolean(family.timeZoneId)} placeholder="Europe/Madrid" aria-describedby="household-timezone-help" />
             <p id="household-timezone-help">{t("household.timeZoneHelp")}</p>
           </div>
+
+          <fieldset className="form-group household-quiet-hours" aria-describedby="household-quiet-help">
+            <legend>{t("household.quietHours")}</legend>
+            <label>{t("household.quietFrom")} <input className="form-control" type="time" required value={quietStart} onChange={(e) => setQuietStart(e.target.value)} /></label>
+            <label>{t("household.quietTo")} <input className="form-control" type="time" required value={quietEnd} onChange={(e) => setQuietEnd(e.target.value)} /></label>
+            <p id="household-quiet-help">{t("household.quietHelp")}</p>
+          </fieldset>
 
           {error && <p className="error-msg">{error}</p>}
           {success && <p className="success-msg">{success}</p>}

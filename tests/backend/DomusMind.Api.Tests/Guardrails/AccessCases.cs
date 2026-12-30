@@ -278,5 +278,11 @@ internal sealed class AccessCases(Household home, Household neighbours)
             (await home.Manager.Client.PostAsJsonAsync($"/api/events/{plan}/reminders", new AddReminderRequest(30))).EnsureSuccessStatusCode();
             return Unrefused(await actor.Client.DeleteAsync($"/api/events/{plan}/reminders/30"));
         });
+        yield return new($"PUT {Event}/reminders/{{minutesBefore:int}}", caller, async () =>
+        {
+            var plan = await home.PlanAsync(home.Manager, home.Manager.MemberId);
+            (await home.Manager.Client.PostAsJsonAsync($"/api/events/{plan}/reminders", new AddReminderRequest(30))).EnsureSuccessStatusCode();
+            return Unrefused(await actor.Client.PutAsJsonAsync($"/api/events/{plan}/reminders/30", new SetReminderRequest(false)));
+        });
     }
 }

@@ -4,6 +4,8 @@ import type {
   ScheduleEventResponse,
   FamilyTimelineResponse,
   FamilyTimelineNoteItem,
+  PlanReminder,
+  ReminderTimes,
   RescheduleEventRequest,
 } from "./types/calendarTypes";
 import type { WeeklyGridResponse } from "../features/agenda-today/types";
@@ -35,6 +37,23 @@ export const calendarApi = {
 
   removeEventParticipant: (id: string, memberId: string) =>
     request<unknown>(`/api/events/${id}/participants/${memberId}`, { method: "DELETE" }),
+
+  getReminderTimes: (familyId: string, date: string, time: string | undefined, minutesBefore: string, signal?: AbortSignal) => {
+    const params = new URLSearchParams({ familyId, date, minutesBefore });
+    if (time) params.set("time", time);
+    return request<ReminderTimes>(`/api/events/reminder-times?${params}`, { signal });
+  },
+
+  addReminder: (id: string, reminder: PlanReminder) =>
+    request<unknown>(`/api/events/${id}/reminders`, { method: "POST", body: JSON.stringify(reminder) }),
+
+  setReminder: (id: string, reminder: PlanReminder) =>
+    request<unknown>(`/api/events/${id}/reminders/${reminder.minutesBefore}`, {
+      method: "PUT", body: JSON.stringify({ atItsOwnTime: reminder.atItsOwnTime }),
+    }),
+
+  removeReminder: (id: string, minutesBefore: number) =>
+    request<unknown>(`/api/events/${id}/reminders/${minutesBefore}`, { method: "DELETE" }),
 
   getWeeklyGrid: (familyId: string, weekStart?: string) => {
     const params = weekStart ? `?weekStart=${encodeURIComponent(weekStart)}` : "";

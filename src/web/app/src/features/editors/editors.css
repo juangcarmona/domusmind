@@ -71,3 +71,8 @@
 
 .routine-form-pause { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem; margin-block: 0.75rem; }
 .routine-form-pause .form-group { flex: 1; margin-bottom: 0; }
+
+.plan-reminders { list-style: none; margin: 0 0 0.5rem; padding: 0; }
+.plan-reminders li { position: relative; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.5rem 2.5rem 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.875rem; }
+.plan-reminders .btn { position: absolute; top: 0.25rem; right: 0; }
+.plan-reminder-own-time { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
