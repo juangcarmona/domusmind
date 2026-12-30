@@ -7,8 +7,9 @@ derived-from:
   - "UC-CALENDAR-EDIT-PLAN-DETAILS"
   - "BR-CALENDAR-CANCELLED-PLAN-IS-CLOSED"
 verification:
-  - scenario: "A member renames \"Dentist\" to \"Dentist - Leo\" and adds a description; the plan keeps its time, participants and reminders (observed: CalendarEvent.cs Edit; legacy calendar.md RenameEvent)."
-  - scenario: "A member tries to rename a cancelled plan; the change is rejected (observed: CalendarEvent.cs)."
+  - scenario-ref: "SB-CALENDAR-EDIT-PLAN-DETAILS"
+  - scenario-ref: "SB-CALENDAR-EDIT-CANCELLED-PLAN"
+  - scenario-ref: "SB-CALENDAR-CHILD-READS-OTHER-PLANS"
 uses-terms:
   - "TERM-PLAN"
 provenance:
@@ -19,7 +20,7 @@ provenance:
 
 ## Requirement
 
-The product SHOULD let a household member change a scheduled plan's title, description and colour without changing its identity or schedule, and MUST reject such changes on a cancelled plan (observed: CalendarEvent.cs; legacy calendar.md). The openspec leaves renaming unspecified beyond identity stability (observed: calendar spec, Note 3).
+The product SHOULD let a household member change a scheduled plan's title, description and colour without changing its identity or schedule, and MUST reject such changes on a cancelled plan (observed: CalendarEvent.cs; legacy calendar.md). A change MUST keep every detail that the person did not change.
 
 BR-CALENDAR-WHO-PLANS-FOR-WHOM limits what a child may change.
 

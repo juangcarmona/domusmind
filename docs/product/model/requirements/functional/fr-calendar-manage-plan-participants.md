@@ -14,6 +14,7 @@ verification:
   - scenario-ref: "SB-CALENDAR-ADD-PARTICIPANT-CANCELLED-PLAN"
   - scenario-ref: "SB-CALENDAR-REMOVE-PARTICIPANT"
   - scenario-ref: "SB-CALENDAR-REMOVE-NON-PARTICIPANT"
+  - scenario-ref: "SB-CALENDAR-CHILD-READS-OTHER-PLANS"
 uses-terms:
   - "TERM-PLAN"
   - "TERM-PLAN-PARTICIPANT"

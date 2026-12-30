@@ -28,4 +28,4 @@ Establishes that no one needs to sync manually for the Agenda to stay current.
 
 ## Boundaries
 
-Undecided (Q-0047): the allowed interval values and the staleness threshold that triggers catch-up are decided later.
+Undecided (Q-0047): the allowed interval values are decided later.

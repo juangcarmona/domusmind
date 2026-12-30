@@ -28,7 +28,7 @@ Keep every person's Agenda current without anyone having to sync manually (obser
 
 ## Trigger
 
-The scheduler evaluates each connection on that connection's refresh interval (60 minutes by default, decided: Q-0047); catch-up is also triggered when a person signs in or opens their Member-scope Agenda with a stale connection (observed: calendar spec).
+The scheduler evaluates each connection on that connection's refresh interval (60 minutes by default, decided: Q-0047).
 
 ## Preconditions
 
@@ -42,9 +42,7 @@ The scheduler evaluates each connection on that connection's refresh interval (6
 
 ## Alternative Flows
 
-- 1a. A person opens their Member-scope Agenda with a stale connection: a catch-up sync is triggered for it (observed: calendar spec).
-- 1b. A selected calendar has eligible stored entries without provider privacy metadata: a bounded recovery load is eligible even when ordinary sync is fresh, and retries follow the configured refresh interval.
-- 1c. A person signs in with a stale connection: a catch-up sync is triggered (observed: calendar spec).
+- 1a. A selected calendar has eligible stored entries without provider privacy metadata: a bounded recovery load is eligible even when ordinary sync is fresh, and retries follow the configured refresh interval.
 
 ## Failure Conditions
 
@@ -53,4 +51,4 @@ The scheduler evaluates each connection on that connection's refresh interval (6
 
 ## Postconditions
 
-- Stale connections are refreshed; no plan was created (observed: calendar spec). Undecided (Q-0047): the allowed interval values and the staleness threshold that triggers catch-up are decided later.
+- Stale connections are refreshed; no plan was created (observed: calendar spec). Undecided (Q-0047): the allowed interval values are decided later.
