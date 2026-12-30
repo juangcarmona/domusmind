@@ -280,9 +280,9 @@ For blocked home requests, Gecko can also inspect setup on behalf of an admitted
 
 For a batch setup request, Gecko names the homes in one tool call. Operation retains a time-limited, request-owned proposal from the reviewed Home Assistant area links and the device classes in registry or reviewed catalogue metadata. The tool returns only coverage counts and blockers. The signed-in manager sees the exact entity, room and type of every proposed row in the originating Chats turn. Ambiguous placement, unknown types, restricted and previously classified entities are excluded. The manager confirms all proposed rows once. Operation rechecks work admission, membership, source metadata and connection revisions and commits the per-connection changes and receipt in one transaction. If a requested home is unavailable, the preview explains the blocker and the combined proposal cannot be committed.
 
-<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513" -->
+<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:36d19ef339170ad2f6463deb57f98645c8f3508a26eb5c97eb48d8a069711868" -->
 <!-- pdac:cite id="FR-HOME-READINGS" digest="sha256:419c7752d5fd89715b2e8d2da6303040fe977962bf2c97edb866ea2f24ce7e21" -->
-<!-- pdac:cite id="FR-HOME-ACTIONS" digest="sha256:2e97fbd0a652fefd89ce8d5c7ab9c4de2b7a16e0701912f7a916c932bb83c368" -->
+<!-- pdac:cite id="FR-HOME-ACTIONS" digest="sha256:e51cfc7d9b5d888bebdab8ba9400478c6b3cf8608d75ac9141251a0299c05ffe" -->
 <!-- pdac:cite id="FR-AGENT-COLLABORATION" digest="sha256:614ab0959bba2acf03243318988ae4db8b1b5c08ac9aa2afabc1ae57cd01fc11" -->
 <!-- pdac:cite id="BR-OWL-SPEAKS" digest="sha256:674b5628a71081f219fca83bb4d0601807830696c799ece5c85907d5c2982af8" -->
 
