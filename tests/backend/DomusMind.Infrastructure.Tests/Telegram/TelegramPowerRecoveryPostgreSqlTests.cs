@@ -12,7 +12,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task FirstFreshQuestionAfterTheOutageIsAnsweredWithoutAnotherVerification()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         await TelegramAnswerHarness.CreateAsync(f);
         await using var db = f.Open();
         var before = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync();
@@ -32,7 +32,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task SixHourOutageAndDelayedChecksPreserveAuthorityScheduleAndFence()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         await TelegramAnswerHarness.CreateAsync(f);
         await using var db = f.Open();
         var pair = await db.Set<TelegramPairingRecord>().SingleAsync();
@@ -61,7 +61,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task TemporaryTransportFailureRetriesWithoutManagerIntervention()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         await TelegramAnswerHarness.CreateAsync(f);
         f.Clock.Now = f.Clock.Now.AddHours(6);
         var lease = await Acquire(f);
@@ -79,7 +79,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task NetworkFaultAndASecondCrashResumeTheSameRecovery()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         var h = await TelegramAnswerHarness.CreateAsync(f);
         await using (var scope = f.Services.CreateAsyncScope())
             await scope.ServiceProvider.GetRequiredService<TelegramStreamStore>()
@@ -96,7 +96,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task AlreadyPausedLegacyInstallationRecoversOnlyPreviouslyActiveAuthority()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         await TelegramAnswerHarness.CreateAsync(f);
         await using var db = f.Open();
         var pair = await db.Set<TelegramPairingRecord>().SingleAsync();
@@ -131,7 +131,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task AlreadyPausedLegacyInstallationKeepsTheSummaryThatAManagerStopped()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         await TelegramAnswerHarness.CreateAsync(f);
         await using var db = f.Open();
         var pair = await db.Set<TelegramPairingRecord>().SingleAsync();
@@ -149,7 +149,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task SameEpochNetworkRecoveryDefersADueOccurrenceInsteadOfConsumingIt()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         var h = await TelegramAnswerHarness.CreateAsync(f);
         await using var db = f.Open();
         var pair = await db.Set<TelegramPairingRecord>().SingleAsync();
@@ -177,7 +177,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     {
         foreach (var reason in new[] { "manager_paused", "identity_revoked", "membership_changed", "receiver_conflict" })
         {
-            await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+            await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
             await TelegramAnswerHarness.CreateAsync(f);
             await using var db = f.Open();
             await db.Set<TelegramPairingRecord>().ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "Paused")
@@ -193,7 +193,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task OutageLongerThanTelegramRetentionChecksCurrentRosterAndResetsWeekOldCursor()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         var h = await TelegramAnswerHarness.CreateAsync(f);
         await h.Mention("/today@fixture_bot");
         f.Clock.Now = f.Clock.Now.AddDays(8);
@@ -219,8 +219,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     private static async Task<TelegramStreamRecord> Acquire(TelegramDatabaseFixture f, Guid? owner = null)
     {
         await using var db = f.Open();
-        return (await new TelegramStreamStore(db, f.Clock, Options.Create(new TelegramOptions
-            { RecoverVerifiedAudienceAfterRestart = true })).AcquireAsync(TelegramDatabaseFixture.BotId, owner ?? Guid.NewGuid(), default))!;
+        return (await new TelegramStreamStore(db, f.Clock).AcquireAsync(TelegramDatabaseFixture.BotId, owner ?? Guid.NewGuid(), default))!;
     }
 
     private static async Task Recover(TelegramDatabaseFixture f, TelegramStreamRecord lease)

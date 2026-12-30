@@ -64,7 +64,6 @@ public sealed class TelegramReceiverRecovery(DomusMindDbContext db, TelegramStre
                     x => x.FamilyActionConsentGeneration == old ? pairing.Generation : x.FamilyActionConsentGeneration)
                 .SetProperty(x => x.DocumentAnswerConsentGeneration,
                     x => x.DocumentAnswerConsentGeneration == old ? pairing.Generation : x.DocumentAnswerConsentGeneration), ct);
-        var now = clock.GetUtcNow().UtcDateTime;
         await db.Set<TelegramReadGrantRecord>().Where(x => x.PairingId == pairing.Id && x.FamilyId == pairing.FamilyId
                 && x.PairingGeneration == old && x.RevokedAtUtc == null)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.PairingGeneration, pairing.Generation), ct);

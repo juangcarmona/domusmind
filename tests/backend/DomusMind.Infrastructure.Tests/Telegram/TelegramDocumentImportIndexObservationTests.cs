@@ -208,7 +208,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         var yaker = new PendingYaker();
         var model = new TelegramFixtureConversation();
-        await using var harness = await CreatePendingHarnessAsync(yaker, recoverAfterRestart: true, model: model);
+        await using var harness = await CreatePendingHarnessAsync(yaker, liveReceiver: true, model: model);
         await EnableDocumentToolAsync(harness, model, issueReadGrant: false);
         var f = harness.Fixture;
         await harness.ReceiveAsync("@fixture_bot /save_search Menú anterior al reinicio", 90);
@@ -320,7 +320,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
     [System.Runtime.Versioning.SupportedOSPlatform("linux")]
     private static Task<ImportHarness> CreatePendingHarnessAsync(IYakerClient index, byte[]? pdf = null,
-        bool recoverAfterRestart = false, TelegramFixtureConversation? model = null)
+        bool liveReceiver = false, TelegramFixtureConversation? model = null)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["Telegram:DocumentGroupSearchEnabled"] = "true" }).Build();
@@ -331,7 +331,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             services.AddScoped<TelegramGroupDocumentAnswers>();
             services.AddScoped<IDocumentTextExtractor, PdfDocumentTextExtractor>();
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
-        }, recoverAfterRestart, approveFamilyKnowledge: true);
+        }, liveReceiver, approveFamilyKnowledge: true);
     }
 
     private sealed class PendingYaker : IYakerClient

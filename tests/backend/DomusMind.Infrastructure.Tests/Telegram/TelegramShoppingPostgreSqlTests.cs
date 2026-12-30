@@ -341,8 +341,7 @@ public sealed class TelegramShoppingPostgreSqlTests
                 {
                     if (enableRuntime) RegisterShopping(services);
                     configure?.Invoke(services);
-                },
-                recoverAfterRestart: true, interceptor: fault);
+                }, interceptor: fault);
             try
             {
                 await f.Pair();

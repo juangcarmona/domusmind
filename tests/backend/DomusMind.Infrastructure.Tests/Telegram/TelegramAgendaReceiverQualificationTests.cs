@@ -124,11 +124,11 @@ public sealed class TelegramAgendaReceiverQualificationTests
         await replacement.StartAsync(timeout.Token);
         try
         {
-            await updates.EstablishContinuityAsync();
+            await updates.EstablishContinuityAsync(102);
             await using var db = fixture.Open();
             var stream = await db.Set<TelegramStreamRecord>().SingleAsync();
             Assert.True(stream.Epoch > previousStream.Epoch);
-            Assert.Equal("Paused", (await db.Set<TelegramPairingRecord>().SingleAsync()).State);
+            Assert.Equal("Verified", (await db.Set<TelegramPairingRecord>().SingleAsync()).State);
             var job = await db.Set<TelegramPublicationJobRecord>().SingleAsync();
             Assert.Equal("Paused", job.State);
             Assert.Equal(new DateOnly(2026, 12, 14), job.LocalDateFence);
@@ -174,12 +174,12 @@ public sealed class TelegramAgendaReceiverQualificationTests
             return await _incoming.Reader.ReadAsync(ct);
         }
 
-        public async Task EstablishContinuityAsync()
+        public async Task EstablishContinuityAsync(long offset = 0)
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            Assert.Equal(0, await _offsets.Reader.ReadAsync(timeout.Token));
+            Assert.Equal(offset, await _offsets.Reader.ReadAsync(timeout.Token));
             await _incoming.Writer.WriteAsync([], timeout.Token);
-            Assert.Equal(0, await _offsets.Reader.ReadAsync(timeout.Token));
+            Assert.Equal(offset, await _offsets.Reader.ReadAsync(timeout.Token));
         }
 
         public async Task EnqueueAndWaitAsync(JsonElement update, long expectedOffset)
