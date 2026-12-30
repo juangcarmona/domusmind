@@ -16,5 +16,17 @@
     "revision": "00000000-0000-0000-0000-000000000000",
     "sourceFile": "/etc/domusmind-executor/repository-source.json",
     "testRecipeFile": "/etc/domusmind-executor/repository-tests.mjs"
+  },
+  "application": {
+    "version": 1,
+    "enabled": false,
+    "targetId": "00000000-0000-0000-0000-000000000000",
+    "revision": "00000000-0000-0000-0000-000000000000",
+    "label": "Reviewed application checkout",
+    "repositoryDirectory": "/var/lib/domusmind-application-checkout",
+    "sourcePath": "src/example.mjs",
+    "repositoryFullName": "example/qualification",
+    "repositoryId": 1,
+    "baseRevision": "0000000000000000000000000000000000000000"
   }
 }

@@ -24,6 +24,8 @@ UMask=0077
 
 NoNewPrivileges=yes
 ProtectSystem=strict
+# An administrator must review and add the one enrolled file's parent before enabling application.
+# ReadWritePaths=/var/lib/domusmind-application-checkout/src
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
