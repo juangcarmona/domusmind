@@ -24,6 +24,21 @@ The [personal organisation proposal](../../product/changes/completed/chg-persona
 - Bind dedicated web and Telegram conversations to the owner and their selected personal agent. Derive and check the binding at ingress and before releasing mailbox results. A generic bot chat, shared destination or stale binding cannot authorize mailbox access. For Telegram, use a topic inside the verified one-to-one bot chat. Persist the bot, chat and message thread identifiers with the member and agent binding. Check those identifiers and the current linked sender at ingress. Replies must keep the same thread identifier. Qualify topic support with the chosen bot before enabling the path.
 - Limit processing to the configured local model for this slice. If the local target is unavailable, the mailbox workflow reports it and stops. Preserve only summaries and source links in owner-only history under the proposed retention default.
 
+## Pilot configuration
+
+For Gmail, register a web OAuth client marked for AI-powered agents and enable the
+Gmail MCP API in its Google project. Use
+`https://<domusmind-host>/settings/oauth/gmail/callback` as the redirect URI.
+Supply the web client and callback to the core through `GMAIL_CLIENT_ID`,
+`GMAIL_CLIENT_SECRET` and `GMAIL_REDIRECT_URI` in the Compose installation.
+The Calendar client uses its own registration and callback.
+
+With a linked adult test account, connect synthetic mailboxes in Settings, create
+a Mail personal agent and confirm its scope in Chats. Run questions that require
+more than one mailbox and verify the included links and coverage. Exercise a
+provider failure during a multi-account search and confirm that disconnecting one
+mailbox stops further reads while leaving the other connections usable.
+
 ## Alternatives considered
 
 - Gmail REST provides typed provider operations and precise response-field selection. Gmail MCP provides existing thread-search and thread-read tools. Compare returned fields, scope requirements, partial failures and request limits using synthetic accounts first.
