@@ -55,8 +55,17 @@ internal sealed class NodeRetentionFixture : HttpMessageHandler, IAsyncDisposabl
             journal.Append(1, ExecutionStage.Unknown, DateTimeOffset.UtcNow, processStopped: false);
             var artifact = RepositoryArtifact.Capture(id, source, RepositorySnapshot.Digest(source), [new("src/example.js", "unreviewed\n")],
                 new(source.TestRecipeSha256, "not-run", null, null, null, null), null);
-            File.WriteAllBytes(Path.Combine(evidenceRoot, id.ToString("N") + (application ? ".pending" : ".json")),
-                JsonSerializer.SerializeToUtf8Bytes(artifact, RepositoryPreparationJson.Default.RepositoryPreparationArtifact));
+            byte[] bytes;
+            if (application)
+            {
+                var receipt = new RepositoryApplicationReceipt(1, id, 1, Guid.NewGuid(), new string('a', 64), resourceId,
+                    Guid.NewGuid(), source.BaseRevision, "src/example.js", new string('c', 64), new string('d', 64), null, null,
+                    "unknown", false, DateTimeOffset.UtcNow);
+                RepositoryApplicationRules.Receipt(receipt).Should().BeTrue();
+                bytes = JsonSerializer.SerializeToUtf8Bytes(receipt, RepositoryApplicationJson.Default.RepositoryApplicationReceipt);
+            }
+            else bytes = JsonSerializer.SerializeToUtf8Bytes(artifact, RepositoryPreparationJson.Default.RepositoryPreparationArtifact);
+            File.WriteAllBytes(Path.Combine(evidenceRoot, id.ToString("N") + (application ? ".pending" : ".json")), bytes);
         }
         retained = Snapshot();
         http = new(this) { BaseAddress = new Uri("https://core.invalid") };
