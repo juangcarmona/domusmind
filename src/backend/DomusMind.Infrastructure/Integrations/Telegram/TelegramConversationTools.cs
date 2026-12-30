@@ -129,7 +129,7 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         var from = range.From ?? today;
         var to = range.To ?? today;
         if (from <= DateOnly.MinValue || to >= DateOnly.MaxValue || to < from || to.DayNumber - from.DayNumber > 30) return null;
-        var query = new TelegramQuestion(capability, from, to, true, false, null, HasExplicitPeriod: range.From.HasValue,
+        var query = new TelegramQuestion(capability, from, to, IsAction: false, NeedsInference: true, Clarification: null, HasExplicitPeriod: range.From.HasValue,
             PendingShopping: call.Name == ToolNames.ReadShopping);
         var answer = await context.ReadAsync(access, query, ct);
         return new(JsonSerializer.Serialize(answer, Wire), SharedEvidence(query, answer));
