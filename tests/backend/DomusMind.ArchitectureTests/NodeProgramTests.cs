@@ -5,7 +5,7 @@ namespace DomusMind.ArchitectureTests;
 /// <summary>ADR-0019: the node program is a separate, outbound-only program that knows no core assembly.</summary>
 public sealed class NodeProgramTests
 {
-    private static readonly string[] NodeAssemblies = ["DomusMind.Node", "DomusMind.Node.Protocol", "DomusMind.Node.Execution"];
+    private static readonly string[] NodeAssemblies = ["DomusMind.Node", "DomusMind.Node.Protocol", "DomusMind.Node.Execution", "DomusMind.Node.Executor"];
 
     private static readonly string[] CoreNamespaces =
     [
@@ -20,7 +20,7 @@ public sealed class NodeProgramTests
     {
         var solution = File.ReadAllText(Path.Combine(RepositoryPaths.Root, "DomusMind.slnx"));
 
-        NodeAssemblies.Should().HaveCount(3);
+        NodeAssemblies.Should().HaveCount(4);
         foreach (var assembly in NodeAssemblies)
         {
             File.Exists(Path.Combine(Dir(assembly), assembly + ".csproj")).Should().BeTrue(assembly);
