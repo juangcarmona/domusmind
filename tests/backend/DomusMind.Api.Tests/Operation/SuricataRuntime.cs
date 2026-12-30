@@ -11,6 +11,7 @@ using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Node.Hosting;
+using NodeExecutionConfiguration = DomusMind.Node.Identity.NodeExecutionConfiguration;
 using DomusMind.Node.Tests.Support;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -25,7 +26,7 @@ namespace DomusMind.Api.Tests.Operation;
 
 /// <summary>Isolated core/agents stores, the actual agents host, and the node entry point reading this Linux host over mTLS.
 /// The operator web session is a stand-in. This fixture does not install a resident node or qualify OS confinement.</summary>
-internal sealed class SuricataRuntime : IAsyncDisposable
+internal sealed partial class SuricataRuntime : IAsyncDisposable
 {
     public const string Route = "/api/operator-agents/suricata";
     private readonly string agentDatabase = $"suricata_agents_{Guid.NewGuid():N}";
@@ -37,16 +38,21 @@ internal sealed class SuricataRuntime : IAsyncDisposable
     private NodeFiles? files;
     private X509Certificate2? certificate;
     private Task<int>? node;
+    private NodeExecutionConfiguration? execution;
+    private string? nodeBinary;
+    private Task? firstOrdinaryPoll;
     private readonly StringWriter nodeErrors = new();
     public AgentApiHost Core { get; private set; } = null!;
     public Guid NodeId { get; private set; }
     public string NodeName => nodeName;
     public DateTimeOffset StartedAt { get; } = DateTimeOffset.UtcNow;
     public Guid Revision { get; } = Guid.NewGuid();
+    public Guid IsolatedRevision { get; } = Guid.NewGuid();
 
-    public static async Task<SuricataRuntime> StartAsync(AgentApiDatabase database, EndpointSetting endpoint, HttpMessageHandler upstream)
+    public static async Task<SuricataRuntime> StartAsync(AgentApiDatabase database, EndpointSetting endpoint, HttpMessageHandler upstream,
+        NodeExecutionConfiguration? execution = null, string? nodeBinary = null, Task? firstOrdinaryPoll = null)
     {
-        var runtime = new SuricataRuntime();
+        var runtime = new SuricataRuntime { execution = execution, nodeBinary = nodeBinary, firstOrdinaryPoll = firstOrdinaryPoll };
         try { await runtime.StartCoreAsync(database, endpoint, upstream); return runtime; }
         catch { await runtime.DisposeAsync(); throw; }
     }
@@ -58,12 +64,15 @@ internal sealed class SuricataRuntime : IAsyncDisposable
         var settings = EndpointSetting.Section([endpoint], "00:01:20");
         settings["Platform:Suricata:OwnerAccountId"] = AgentApiHost.Operator.ToString();
         settings["Platform:Suricata:Revision"] = Revision.ToString();
+        if (execution is not null) settings["Platform:Suricata:IsolatedRevision"] = IsolatedRevision.ToString();
         settings["Platform:Queue:RequestDeadline"] = "00:03:00";
         settings["Agents:Budget:ModelCalls"] = "4";
-        settings["Agents:Budget:Tokens"] = "8000";
+        settings["Agents:Budget:Tokens"] = execution is null ? "8000" : "32000";
         settings["Agents:Budget:Children"] = "0";
         var operation = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
-            ["ConnectionStrings:domusmind"] = database.ConnectionString }).Build();
+            ["ConnectionStrings:domusmind"] = database.ConnectionString,
+            ["Operation:IsolatedDiagnosisEnabled"] = (execution is not null).ToString(),
+            ["Operation:IsolatedDiagnosisModel"] = execution is null ? "" : endpoint.Models.Single() }).Build();
         Core = await AgentApiHost.StartAsync(database, gateway: true, settings: settings, environment: "Development",
             configureServices: services => {
                 services.AddSingleton<IHomeMembers, NoHouseholdReads>();
@@ -76,7 +85,9 @@ internal sealed class SuricataRuntime : IAsyncDisposable
             });
         // Both HTTP faces use the same store and real work authority; only the node face listens on loopback TCP.
         wire = await NodeEndpointHost.StartAsync(postgresConnectionString: database.ConnectionString,
-            authority: new CoreAuthority(Core.Services), clock: TimeProvider.System);
+            authority: new CoreAuthority(Core.Services), clock: TimeProvider.System,
+            configure: services => ConfigureNodeExecution(services, endpoint.Models.Single()),
+            configureApp: ConfigureOrdinaryPollTiming);
         string enrolment;
         await using (var scope = Core.Services.CreateAsyncScope())
         {
@@ -84,7 +95,7 @@ internal sealed class SuricataRuntime : IAsyncDisposable
             NodeId = (await new RegisterNode.Handler(db, TimeProvider.System).Handle(new(nodeName), CancellationToken.None)).NodeId;
             enrolment = (await new CreateEnrolmentToken.Handler(db, TimeProvider.System,
                 Microsoft.Extensions.Options.Options.Create(new OperationOptions())).Handle(new(NodeId), CancellationToken.None)).Token;
-            foreach (var capability in OperatorNodeWork.Readings)
+            foreach (var capability in execution is null ? OperatorNodeWork.Readings : OperatorNodeWork.Readings.Append(DomusMind.Node.Protocol.NodeExecutionProtocol.Profile))
                 await new GrantCapability.Handler(db, TimeProvider.System).Handle(new(NodeId, capability,
                     (await db.Capabilities.SingleAsync(c => c.Id == capability)).DefinitionHash, "isolated-runtime"), CancellationToken.None);
         }
@@ -92,9 +103,11 @@ internal sealed class SuricataRuntime : IAsyncDisposable
         certificate = wire.Ca.IssueClient(nodeName);
         files = new NodeFiles(wire.Ca.Certificate, certificate, wire.NodeBase.ToString(),
             """{"version":"657-readonly","readings":[{"id":"memory"},{"id":"load"},{"id":"uptime"}],"actions":[]}""", nodeName);
+        if (execution is not null)
+            File.WriteAllText(files.ConfigPath, JsonSerializer.Serialize(files.Config with { Execution = execution }, JsonSerializerOptions.Web));
         if (await NodeHost.RunAsync(["enrol", files.ConfigPath, enrolment], TextWriter.Null, nodeErrors, stop.Token) != 0)
             throw new InvalidOperationException("The isolated node could not enroll: " + nodeErrors);
-        node = NodeHost.RunAsync(["run", files.ConfigPath], TextWriter.Null, nodeErrors, stop.Token, TimeSpan.FromMilliseconds(100));
+        node = RunNodeAsync();
         agents = AgentsHostApp.Create([], builder => {
             builder.WebHost.UseTestServer();
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
@@ -163,7 +176,7 @@ internal sealed class SuricataRuntime : IAsyncDisposable
     {
         stop.Cancel();
         if (agents is not null) { await agents.StopAsync(); await agents.DisposeAsync(); }
-        if (node is not null) await node.WaitAsync(TimeSpan.FromSeconds(10));
+        if (node is not null) await node.WaitAsync(TimeSpan.FromSeconds(40));
         if (wire is not null) await wire.DisposeAsync();
         if (Core is not null) await Core.DisposeAsync();
         files?.Dispose();

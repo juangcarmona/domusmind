@@ -42,14 +42,16 @@ internal sealed class NodeEndpointHost : IAsyncDisposable
     private string? postgres;
     private Action<IServiceCollection>? configure;
     private TimeProvider? clock;
+    private Action<WebApplication>? configureApp;
 
     /// <summary>
     /// Starts the host. <paramref name="gate"/> replaces the default-deny agent gate; <paramref name="postgresConnectionString"/>
     /// swaps the in-memory store for a migrated PostgreSQL database.
     /// </summary>
-    public static async Task<NodeEndpointHost> StartAsync(IOperatorAgentGate? gate = null, string? postgresConnectionString = null, IAgentAuthority? authority = null, Action<IServiceCollection>? configure = null, TimeProvider? clock = null)
+    public static async Task<NodeEndpointHost> StartAsync(IOperatorAgentGate? gate = null, string? postgresConnectionString = null, IAgentAuthority? authority = null, Action<IServiceCollection>? configure = null, TimeProvider? clock = null,
+        Action<WebApplication>? configureApp = null)
     {
-        var host = new NodeEndpointHost { gate = gate, postgres = postgresConnectionString, authority = authority, configure = configure, clock = clock };
+        var host = new NodeEndpointHost { gate = gate, postgres = postgresConnectionString, authority = authority, configure = configure, clock = clock, configureApp = configureApp };
         await host.StartCoreAsync();
         return host;
     }
@@ -111,6 +113,7 @@ internal sealed class NodeEndpointHost : IAsyncDisposable
         App = builder.Build();
         App.UseAuthentication();
         App.UseAuthorization();
+        configureApp?.Invoke(App);
         App.MapOperationEndpoints();
         await using (var scope = App.Services.CreateAsyncScope())
         {

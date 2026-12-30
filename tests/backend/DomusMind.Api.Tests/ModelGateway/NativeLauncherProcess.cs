@@ -107,6 +107,10 @@ internal sealed class NativeLauncherProcess : IAsyncDisposable
             }
             process.Dispose();
         }
+        var journal = Path.Combine(Root, "state", "journal");
+        if (Directory.Exists(journal))
+            foreach (var directory in Directory.EnumerateDirectories(journal))
+                if (Guid.TryParseExact(Path.GetFileName(directory), "N", out var id) && !Executions.Contains(id)) Executions.Add(id);
         foreach (var id in Executions)
         {
             var name = "domusmind-engine-" + id.ToString("N");
