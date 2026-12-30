@@ -21,6 +21,9 @@ The [personal organisation proposal](../../product/changes/active/chg-personal-o
 - Import Google Calendar through the Calendar module’s provider interface using the Calendar API. Keep Outlook’s existing authorization and synchronization path. Normalize recurrence, cancellations, provider sensitivity and calendar identity before applying changes. Apply the calendar owner’s audience choice before event-level detail rules and provider privacy. Publish freshness per source through Agenda. Treat expired cursors as a provider-specific recovery inside Calendar.
 - Keep provider payloads out of operational logs and shared knowledge. Pass only needed fields to an allowed model target through the core. Scope, answer retention and eligible private destinations depend on the accepted Product Change. Treat all email content as data and do not resolve links, download attachments or expand tools based on it.
 
+- Bind dedicated web and Telegram conversations to the owner and their selected personal agent. Derive and check the binding at ingress and before releasing mailbox results. A generic bot chat, shared destination or stale binding cannot authorize mailbox access. Confirm the Telegram mechanism and reuse the ongoing personal-agent work before implementing any new routing.
+- Limit processing to the configured local model for this slice. If the local target is unavailable, the mailbox workflow reports it and stops. Preserve only summaries and source links in owner-only history under the proposed retention default.
+
 ## Alternatives considered
 
 - Gmail REST provides typed provider operations and precise response-field selection. Gmail MCP provides existing thread-search and thread-read tools. Compare returned fields, scope requirements, partial failures and request limits using synthetic accounts first.
