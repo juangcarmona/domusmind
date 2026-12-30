@@ -1,3 +1,4 @@
+using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Infrastructure.Tests.Documents;
 using DomusMind.Modules.Documents;
 using DomusMind.Modules.Documents.Contracts;
@@ -22,6 +23,75 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 
 public sealed partial class TelegramDocumentImportPostgreSqlTests
 {
+    [TelegramPostgreSqlFact]
+    public async Task On_Monday_the_groups_question_about_tomorrow_cites_the_Tuesday_menu_on_page_two()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        const string tuesday = "Martes: garbanzos y manzana.";
+        var index = new GroupAnswerIndex { Page = 2, OnlyQuote = tuesday };
+        var herd = new GroupAnswerHerd(input =>
+        {
+            Assert.Contains("martes, 15 de diciembre", input.Question);
+            return Task.FromResult<HerdDocumentAnswer?>(ExtractiveAnswer(Assert.Single(input.Evidence).Id, tuesday));
+        });
+        await using var import = await CreateAnswerHarness(index, herd, tuesday);
+        var f = import.Fixture;
+        await using (var db = f.Open())
+        {
+            var family = await db.Families.SingleAsync();
+            family.UpdateSettings(family.Name, family.PrimaryLanguageCode, family.FirstDayOfWeek,
+                family.DateFormatPreference, f.Clock.Now.UtcDateTime, "Europe/Madrid");
+            await db.SaveFamiliesAsync();
+        }
+        await SetCurrentDocumentAnswerConsent(f, true);
+        var document = await ImportIndexedDocument(import, 144, "Menú escolar", shared: true);
+        var before = f.Messages.Sent.Count;
+
+        var id = await import.Answers.Mention("@fixture_bot ¿Qué comen mañana los niños?", 145);
+        Assert.True(await import.Answers.Produce(id));
+        await import.Answers.Deliver(id);
+
+        var text = Assert.Single(f.Messages.Sent.Skip(before)).Text;
+        Assert.Contains(tuesday, text);
+        Assert.DoesNotContain("Lunes: lentejas", text);
+        Assert.Contains("previsto", text);
+        Assert.Contains("Menú escolar · pág. 2", text);
+        Assert.Contains($"/documents/{document:D}?revision=1&page=2", text);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Removing_a_child_from_the_contracts_readers_after_composition_prevents_group_delivery()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        const string clause = "Contrato: el mantenimiento se revisa cada enero.";
+        var herd = new GroupAnswerHerd(input => Task.FromResult<HerdDocumentAnswer?>(
+            ExtractiveAnswer(Assert.Single(input.Evidence).Id, clause)));
+        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd, firstPage: clause);
+        var f = import.Fixture;
+        await using (var db = f.Open())
+        {
+            var family = await db.Families.Include(item => item.Members).SingleAsync();
+            var member = family.Members.Single(person => person.AuthUserId == f.MemberId);
+            family.UpdateMember(member.Id, member.Name, MemberRole.Child, false, null, f.Clock.Now.UtcDateTime);
+            await db.SaveFamiliesAsync();
+        }
+        await SetCurrentDocumentAnswerConsent(f, true);
+        var document = await ImportIndexedDocument(import, 146, "Contrato sintético", shared: true);
+        var before = f.Messages.Sent.Count;
+
+        var id = await import.Answers.Mention("@fixture_bot Documentos: ¿qué dice el contrato?", 147);
+        Assert.True(await import.Answers.Produce(id));
+        await using (var db = f.Open())
+        {
+            var stored = await db.Docs().Set<HouseholdDocument>().SingleAsync(item => item.Id == new DocumentId(document));
+            await f.Send(new SetDocumentReaders.Command(f.FamilyId, f.ManagerId, document, stored.Version, [f.ManagerPersonId]));
+        }
+        await import.Answers.Deliver(id);
+
+        Assert.Single(herd.Inputs);
+        Assert.Equal(before, f.Messages.Sent.Count);
+    }
+
     [TelegramPostgreSqlFact]
     public async Task Meal_questions_route_before_Agenda_and_distinguish_indexing_states()
     {
@@ -311,12 +381,15 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     }
 
     [SupportedOSPlatform("linux")]
-    private static Task<ImportHarness> CreateAnswerHarness(GroupAnswerIndex index, GroupAnswerHerd herd)
+    private static Task<ImportHarness> CreateAnswerHarness(GroupAnswerIndex index, GroupAnswerHerd herd,
+        string? secondPage = null, string firstPage = "Lunes: lentejas, arroz y pera. Boda: ceremonia a las 18:00; cena a las 20:00.")
     {
         var builder = new PdfDocumentBuilder();
         var font = builder.AddStandard14Font(Standard14Font.Helvetica);
         var page = builder.AddPage(595, 842);
-        page.AddText("Lunes: lentejas, arroz y pera. Boda: ceremonia a las 18:00; cena a las 20:00.", 14, new PdfPoint(50, 760), font);
+        page.AddText(firstPage, 14, new PdfPoint(50, 760), font);
+        if (secondPage is not null)
+            builder.AddPage(595, 842).AddText(secondPage, 14, new PdfPoint(50, 760), font);
         var config = new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["Telegram:DocumentGroupSearchEnabled"] = "true" }).Build();
         return ImportHarness.CreateAsync(builder.Build(), config, services =>
@@ -379,6 +452,8 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     {
         private readonly Dictionary<string, YakerPublication> _published = new();
         public int Searches { get; private set; }
+        public string? OnlyQuote { get; init; }
+        public int Page { get; init; } = 1;
         public string? LastQuery { get; private set; }
         public IReadOnlyList<YakerSourceRevision> LastScope { get; private set; } = [];
 
@@ -396,8 +471,9 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             if (sourceRevisions.Count == 0) return Task.FromResult<IReadOnlyList<YakerPassage>>([]);
             Searches++;
             // Include even unrequested candidates to exercise DomusMind's own scope check.
-            return Task.FromResult<IReadOnlyList<YakerPassage>>(_published.Select(pair =>
-                new YakerPassage(pair.Value.Text, pair.Key, pair.Value.Revision, null, 1, 1)).ToArray());
+            return Task.FromResult<IReadOnlyList<YakerPassage>>(_published
+                .Where(pair => OnlyQuote is null || pair.Value.Text.Contains(OnlyQuote, StringComparison.Ordinal)).Select(pair =>
+                new YakerPassage(OnlyQuote ?? pair.Value.Text, pair.Key, pair.Value.Revision, null, Page, Page)).ToArray());
         }
 
         public Task<IReadOnlyList<YakerPassage>> SearchAsync(string query, YakerSearchMode mode, int limit, CancellationToken ct) =>

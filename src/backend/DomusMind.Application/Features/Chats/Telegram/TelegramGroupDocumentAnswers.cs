@@ -129,10 +129,15 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             }
             if (!await CanComposeAsync()) return null;
             var result = evidence.Resolve(answer);
-            return result.Status == "answered"
-                ? Reply(FormatCitations(dateLabel is null ? "Según los documentos compartidos:"
-                    : $"Fechas consultadas: {dateLabel}\nSegún los documentos compartidos:", result.Quotes), AnswerProducer, evidence.Revisions)
-                : Reply(AbsenceText(dateLabel), AnswerProducer, evidence.Revisions);
+            if (result.Status != "answered")
+                return Reply(AbsenceText(dateLabel), AnswerProducer, evidence.Revisions);
+
+            var heading = dateLabel is null ? "Según los documentos compartidos:"
+                : $"Fechas consultadas: {dateLabel}\nSegún los documentos compartidos:";
+            if (Regex.IsMatch(question, @"\b(?:men[uú]|horario|comedor|comen|comieron|comer[aá]n|van a comer)\b",
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                heading += "\nEsto es lo previsto en el menú o el horario.";
+            return Reply(FormatCitations(heading, result.Quotes), AnswerProducer, evidence.Revisions);
         }
         catch (DocumentException error) when (error.Status is 413 or 503)
         {
