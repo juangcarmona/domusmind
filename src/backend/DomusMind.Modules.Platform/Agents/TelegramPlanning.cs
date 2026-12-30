@@ -126,7 +126,7 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
         if (!(await conversationTools.AllowedAsync(turn.Scope, ct)).Contains(call.Name, StringComparer.Ordinal)
             || turn.ParentId is not null && !ToolsFor(agent.Agent).Contains(call.Name))
             return CallResult<TelegramToolResponse>.Failed(CallStatus.Forbidden);
-        var isOffer = call.Name is TelegramToolNames.OfferPlan or TelegramToolNames.OfferShopping or ToolNames.OfferHomeAction;
+        var isOffer = call.Name is TelegramToolNames.OfferPlan or TelegramToolNames.OfferShopping or ToolNames.OfferHomeAction or TelegramToolNames.OfferAgendaAssignment;
         if (isOffer && Interlocked.Exchange(ref turn.Budget.Offer, 1) != 0)
             return CallResult<TelegramToolResponse>.Failed(CallStatus.Forbidden);
         var result = await conversationTools.InvokeAsync(turn.Scope, call.Name, call.Arguments, ct);

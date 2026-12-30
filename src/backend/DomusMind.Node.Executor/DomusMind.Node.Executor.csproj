@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DomusMind.Node.Protocol\DomusMind.Node.Protocol.csproj" />
+    <ProjectReference Include="..\DomusMind.Node.Execution\DomusMind.Node.Execution.csproj" />
+    <InternalsVisibleTo Include="DomusMind.Node.Tests" />
+  </ItemGroup>
+</Project>

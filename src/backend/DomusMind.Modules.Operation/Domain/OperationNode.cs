@@ -10,4 +10,19 @@ internal sealed class OperationNode
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? EnrolledAt { get; set; }
     public DateTimeOffset? LastSeenAt { get; set; }
+    public string? ExecutionProfile { get; set; }
+    public string? ExecutionEngineVersion { get; set; }
+    public string? ExecutionEngineSha256 { get; set; }
+    public string? ExecutionPolicyHash { get; set; }
+    public DateTimeOffset? ExecutionSeenAt { get; set; }
+    public bool ExecutionReady { get; set; }
+    public string? RepositoryWorkspaceJson { get; set; }
+    public string? RepositoryPolicyHash { get; set; }
+    public string? RepositoryRuntimeHash { get; set; }
+    public DateTimeOffset? RepositorySeenAt { get; set; }
+    public bool RepositoryReady { get; set; }
+    public string? ApplicationTargetJson { get; set; }
+    public string? ApplicationPolicyHash { get; set; }
+    public DateTimeOffset? ApplicationSeenAt { get; set; }
+    public bool ApplicationReady { get; set; }
 }

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "enabled": false,
+  "profile": "suricata-apply-file-v1",
+  "targetId": "00000000-0000-0000-0000-000000000000",
+  "operation": "replace-repository-file-v1"
+}

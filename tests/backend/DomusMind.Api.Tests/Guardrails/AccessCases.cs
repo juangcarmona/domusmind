@@ -56,6 +56,17 @@ internal sealed class AccessCases(Household home, Household neighbours)
         // BR-CALENDAR-SUBSCRIPTION-ACCESS
         RevokesSubscription("another adult", home.Manager),
         RevokesSubscription("another household", neighbours.Manager),
+        // BR-RECURRING-AGENT-ASSIGNMENT
+        new("POST /api/agents/assignments/preview", "another adult", async () =>
+            Unrefused(await home.Adult.Client.PostAsJsonAsync("/api/agents/assignments/preview",
+                new { agent = "owl", prompt = "Read the Agenda", timeZoneId = "Europe/Madrid",
+                    schedule = new[] { new { days = new[] { 1 }, atLocal = "08:00" } },
+                    sources = new[] { "agenda" }, destination = "telegram-family-group" }))),
+        // BR-NAMED-AGENT-INSTANCES
+        new("PUT /api/agents/{id}/name", "a child", async () =>
+            Unrefused(await home.Child.Client.PutAsJsonAsync("/api/agents/owl/name", new { displayName = "Unpermitted" }))),
+        new("PUT /api/agents/{id}/name", "another adult", async () =>
+            Unrefused(await home.Adult.Client.PutAsJsonAsync("/api/agents/owl/name", new { displayName = "Unpermitted" }))),
         // BR-FAMILY-MANAGERS-ADMINISTER
         .. Administration("an adult who is no manager", home.Adult),
         .. Administration("a child", home.Child),
@@ -233,6 +244,8 @@ internal sealed class AccessCases(Household home, Household neighbours)
             client.PostAsJsonAsync($"{person}/link-account", new LinkMemberAccountRequest("other", "Synthetic-1")));
         foreach (var action in new[] { "disable-access", "enable-access", "regenerate-password" })
             yield return Call($"POST {Members}/{action}", client => client.PostAsync($"{person}/{action}", null));
+        yield return Call("PUT /api/families/{familyId:guid}/telegram/assistance", client =>
+            client.PutAsJsonAsync($"/api/families/{home.Id}/telegram/assistance", new SetTelegramAssistanceRequest(Guid.NewGuid(), 1, "synthetic", true)));
         yield return Call("PUT /api/families/{familyId:guid}/telegram/shared-agenda/assistant", client =>
             client.PutAsJsonAsync($"/api/families/{home.Id}/telegram/shared-agenda/assistant",
                 new AllowTelegramAssistantRequest(Guid.NewGuid(), 1, "synthetic", true)));

@@ -53,6 +53,7 @@ POST /api/agent/work/{id:guid}/telegram-tools | agent | ADR-0022
 GET /api/agent/work/{id:guid}/skills/auto-activation | agent | ADR-0022
 POST /api/agent/work/{id:guid}/skills/{skill}/proposals | agent | ADR-0022
 GET /api/agents | unreviewed | #574
+POST /api/agents/assignments/preview | manager | BR-RECURRING-AGENT-ASSIGNMENT
 GET /api/agents/personal-drafts | unreviewed | #574
 POST /api/agents/personal-drafts | unreviewed | #574
 DELETE /api/agents/personal-drafts/{id:guid} | unreviewed | #574
@@ -62,6 +63,7 @@ PUT /api/agents/personal/{id:guid}/availability | unreviewed | #574
 GET /api/agents/personal/{id:guid}/chat | unreviewed | #574
 POST /api/agents/personal/{id:guid}/chat | unreviewed | #574
 POST /api/agents/personal/{id:guid}/confirmation | unreviewed | #574
+PUT /api/agents/{id}/name | manager | BR-NAMED-AGENT-INSTANCES
 POST /api/auth/change-password | unreviewed | #574
 GET /api/auth/health | public | #574, open today; review pending
 POST /api/auth/login | public | #574, open today; review pending
@@ -162,6 +164,8 @@ POST /api/families/{familyId:guid}/onboarding | unreviewed | #574
 PUT /api/families/{familyId:guid}/settings | manager | BR-FAMILY-MANAGERS-ADMINISTER
 PUT /api/families/{familyId:guid}/settings/time-zone | unreviewed | #574
 GET /api/families/{familyId:guid}/telegram | unreviewed | #574
+GET /api/families/{familyId:guid}/telegram/assistance | member | BR-TELEGRAM-JOB-POLICY
+PUT /api/families/{familyId:guid}/telegram/assistance | manager | BR-TELEGRAM-JOB-POLICY
 PUT /api/families/{familyId:guid}/telegram/audience | unreviewed | #574
 PUT /api/families/{familyId:guid}/telegram/document-answers | unreviewed | #574
 DELETE /api/families/{familyId:guid}/telegram/identity | unreviewed | #574
@@ -346,8 +350,33 @@ GET /api/home/classification-offers/{id:guid} | by-rule | BR-HOME-ACCESS
 POST /api/home/classification-offers/{id:guid}/confirm | by-rule | BR-HOME-ACCESS
 POST /api/agent/home/entities | agent | ADR-0022
 POST /api/agent/home/setup | agent | ADR-0022
+
+GET /api/operator-agents/suricata | operator | BR-OPERATOR-NODE-DIAGNOSIS
+POST /api/operator-agents/suricata/requests | operator | BR-OPERATOR-NODE-DIAGNOSIS
+GET /api/operator-agents/suricata/requests/{id:guid} | operator | BR-OPERATOR-NODE-DIAGNOSIS
+POST /api/operator-agents/suricata/requests/{id:guid}/cancel | operator | BR-OPERATOR-NODE-DIAGNOSIS
+POST /api/agent/operation/diagnosis | agent | BR-OPERATOR-NODE-DIAGNOSIS
+GET /api/operator-agents/suricata/isolated | operator | BR-OPERATOR-ISOLATED-DIAGNOSIS
+POST /api/operator-agents/suricata/isolated/requests | operator | BR-OPERATOR-ISOLATED-DIAGNOSIS
+GET /api/operator-agents/suricata/isolated/requests/{id:guid} | operator | BR-OPERATOR-ISOLATED-DIAGNOSIS
+POST /api/operator-agents/suricata/isolated/requests/{id:guid}/cancel | operator | BR-OPERATOR-ISOLATED-DIAGNOSIS
+POST /api/agent/operation/isolated-diagnosis | agent | BR-OPERATOR-ISOLATED-DIAGNOSIS
+
 GET /api/agent/knowledge/home-reference | agent | ADR-0022
 POST /api/agent/knowledge/home-reference | agent | ADR-0022
 GET /api/knowledge/home-references | member | BR-REMEMBERED-FACTS
 DELETE /api/knowledge/home-references/{id:guid} | member | BR-REMEMBERED-FACTS
 POST /api/agent/knowledge/remembered-facts | agent | ADR-0022
+GET /api/operator-agents/suricata/preparation | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+POST /api/operator-agents/suricata/preparation/proposals | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+POST /api/operator-agents/suricata/preparation/proposals/{id:guid}/confirm | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+GET /api/operator-agents/suricata/preparation/requests/{id:guid} | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+POST /api/operator-agents/suricata/preparation/requests/{id:guid}/cancel | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+POST /api/agent/operation/repository-preparation | agent | BR-OPERATOR-REPOSITORY-PREPARATION
+
+GET /api/operator-agents/suricata/application/profile | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+POST /api/operator-agents/suricata/application/proposals | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+POST /api/operator-agents/suricata/application/proposals/{id:guid}/confirm | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+GET /api/operator-agents/suricata/application/requests/{id:guid} | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+POST /api/operator-agents/suricata/application/requests/{id:guid}/cancel | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+POST /api/agent/operation/repository-application | agent | BR-OPERATOR-ARTIFACT-APPLICATION

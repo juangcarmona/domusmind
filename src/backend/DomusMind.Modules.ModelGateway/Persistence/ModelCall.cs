@@ -27,4 +27,5 @@ internal static class ModelCallStatuses
     public const string ModelUnavailable = "model_unavailable";
     public const string NoAllowedEndpoint = "no_allowed_endpoint";
     public const string BudgetExhausted = "budget_exhausted";
+    public const string Cancelled = "cancelled";
 }

@@ -38,8 +38,8 @@ async function checkPersonalPicker(page: Page, width: number) {
     }
     if (path === "/api/agents/personal-drafts" && route.request().method() === "POST") {
       const input = route.request().postDataJSON();
-      expect(input).toEqual({ name: "Sketchbook", purpose: "Help me plan drawing practice", acknowledgedChildDisclosure: true, portrait: "elephant" });
-      const draft = { id: userId, revision: familyId, canEdit: true, name: input.name, purpose: input.purpose, portrait };
+      expect(input).toEqual({ name: "Sketchbook", purpose: "Help me plan drawing practice", acknowledgedChildDisclosure: true, portrait: "elephant", agentType: "elephant" });
+      const draft = { id: userId, revision: familyId, canEdit: true, name: input.name, purpose: input.purpose, portrait, agentType: input.agentType };
       drafts = [draft];
       await route.fulfill({ status: 201, json: draft });
       return;
@@ -48,7 +48,7 @@ async function checkPersonalPicker(page: Page, width: number) {
       const input = route.request().postDataJSON();
       expect(input).toMatchObject({ portrait: "squirrel", revision: familyId, acknowledgedChildDisclosure: true });
       portrait = input.portrait;
-      const updated = { id: userId, revision: familyId, canEdit: true, name: input.name, purpose: input.purpose, portrait };
+      const updated = { id: userId, revision: familyId, canEdit: true, name: input.name, purpose: input.purpose, portrait, agentType: input.agentType };
       drafts = [updated];
       await route.fulfill({ json: updated });
       return;
@@ -81,7 +81,9 @@ async function checkPersonalPicker(page: Page, width: number) {
       await route.fulfill({ status: 204 });
       return;
     }
-    const body = path === "/api/agents/personal-drafts" ? { child: true, drafts } : replies[path];
+    const body = path === "/api/agents/personal-drafts" ? {
+      child: true, drafts, types: [{ id: "elephant", name: "Elephant", instructions: "Help with the Agenda", tools: [] }],
+    } : replies[path];
     await route.fulfill(body === undefined ? { status: 404 } : { json: body });
   });
 
@@ -95,6 +97,8 @@ async function checkPersonalPicker(page: Page, width: number) {
   await page.getByRole("button", { name: "Create draft" }).click();
   await expect(page.getByLabel("Agent name")).toBeDisabled();
   await page.getByLabel("I understand who can read my draft.").check();
+  await expect(page.getByLabel("Agent type")).toHaveValue("elephant");
+  await expect(page.getByLabel("Agent name")).toHaveAttribute("placeholder", "Elephant");
   await page.getByLabel("Agent name").fill("Sketchbook");
   await page.getByLabel("What do you want this agent to help you with?").fill("Help me plan drawing practice");
   await page.getByLabel("Agent icon").selectOption("elephant");

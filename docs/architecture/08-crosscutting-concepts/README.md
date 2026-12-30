@@ -319,7 +319,7 @@ Work that starts at a local time on behalf of no request: the work triggers of t
 
 [`OccurrenceScanner.cs`](../../../src/backend/DomusMind.Modules.Platform/Triggers/OccurrenceScanner.cs), [`OccurrenceRunner.cs`](../../../src/backend/DomusMind.Modules.Platform/Triggers/OccurrenceRunner.cs), [`TriggerTiming.cs`](../../../src/backend/DomusMind.Modules.Platform/Triggers/TriggerTiming.cs), [`PublishOccurrence.cs`](../../../src/backend/DomusMind.Modules.Platform/Triggers/PublishOccurrence.cs), [`TriggerConfigurations.cs`](../../../src/backend/DomusMind.Modules.Platform/Persistence/TriggerConfigurations.cs).
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:f03f8cacecdc090221d79681b1438efc61cf2bea3ce3d63ef0bc736801b8f903" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:14505252785ac02dd35381ac85f65ddcb3dd4cba540a261f4231ce9c9d904891" -->
 
 ## Architecture enforcement
 
@@ -331,7 +331,7 @@ Own Roslyn analyzers (rule IDs `DMARCH001` to `DMARCH006`) and an architecture t
 
 ## Operating records of the node program
 
-The node's logs and metrics identify the node, release and request and carry no credential, address, policy content or request payload ([QR-PLATFORM-TELEMETRY-PRIVACY](../../product/model/requirements/quality/qr-platform-telemetry-privacy.md)). Logs are one JSON object per line from a small own `ILoggerProvider` with a closed set of fields, written by source-generated `LoggerMessage` methods with unique event IDs 5301 to 5306 (the solution-wide uniqueness test covers them); exception messages are never written. Metrics (`domusmind_node_polls_total`, `domusmind_node_requests_total`, `domusmind_node_refusals_total`, `domusmind_node_core_reachable`, `domusmind_node_certificate_expiry_days`, `domusmind_node_policy_info`) are written atomically to a Prometheus `.prom` textfile, because the node opens no port. A test sends marker text through a request and proves that no log line and no metric contains it. The core side returns only stable refusal codes (`OperationCodes`), none of which carries node or family content.
+The node's logs and metrics identify the node, release and request and carry no credential, address, policy content or request payload ([QR-PLATFORM-TELEMETRY-PRIVACY](../../product/model/requirements/quality/qr-platform-telemetry-privacy.md)). Logs are one JSON object per line from a small own `ILoggerProvider` with a closed set of fields, written by source-generated `LoggerMessage` methods with unique event IDs 5301 to 5308 (the solution-wide uniqueness test covers them); exception messages are never written. Non-successful diagnosis and preparation results log the execution ID and an allowlisted failure code; missing, malformed or unknown codes become `execution_unknown`. Result text, engine output and arbitrary helper codes never enter telemetry. Metrics (`domusmind_node_polls_total`, `domusmind_node_requests_total`, `domusmind_node_refusals_total`, `domusmind_node_core_reachable`, `domusmind_node_certificate_expiry_days`, `domusmind_node_policy_info`) are written atomically to a Prometheus `.prom` textfile, because the node opens no port. A test sends marker text through a request and proves that no log line and no metric contains it. The core side returns only stable refusal codes (`OperationCodes`), none of which carries node or family content.
 
 <!-- pdac:cite id="QR-PLATFORM-TELEMETRY-PRIVACY" digest="sha256:739264a0b1fb8be8fc991039276ce7b0f25a9c5cb2651c66f068c3eb07ed0338" -->
 

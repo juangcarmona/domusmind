@@ -22,7 +22,7 @@ export function AgentRequestPanel({ child = false }: { child?: boolean }) {
   const { family: agents, familyUnavailable: catalogUnavailable, personal } = useChatAgentOptions();
   const availableAgents = agents?.filter(agent => agent.enabled !== false);
   const agentId = availableAgents?.find(agent => agent.id === preferred)?.id ?? availableAgents?.[0]?.id ?? preferred;
-  const agentName = (agent: string) => t(`catalog.${agent}.name`, { defaultValue: agent });
+  const agentName = (id: string) => agents?.find(agent => agent.id === id)?.displayName ?? t(`catalog.${id}.name`, { defaultValue: id });
   const [question, setQuestion] = useState("");
   const [acceptedDisclosure, setAcceptedDisclosure] = useState<string>();
   const [disclosureAttempt, setDisclosureAttempt] = useState(0);
@@ -117,7 +117,7 @@ export function AgentRequestPanel({ child = false }: { child?: boolean }) {
               onClick={() => { void conversation.loadOlder(); }}>{t("conversation.older")}</button>
             {conversation.olderStatus === "failed" && <p role="alert">{t("conversation.loadFailed")}</p>}
           </div>}
-          {conversation.current.turns.map(turn => <ChatTurn key={turn.request.id} turn={turn}
+          {conversation.current.turns.map(turn => <ChatTurn key={turn.request.id} turn={turn} agentName={agentName}
             latest={turn.request.id === lastRequest} cancelling={cancelling}
             cancel={turn.request.id === conversation.liveId ? () => { void cancel(); } : undefined} />)}
         </div>}

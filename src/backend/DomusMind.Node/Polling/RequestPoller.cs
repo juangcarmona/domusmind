@@ -9,7 +9,7 @@ namespace DomusMind.Node.Polling;
 public sealed record PollOutcome(bool Reachable, int Handled);
 
 /// <summary>
-/// The node's only loop: claim requests from the core, guard and run each one, report the result. The policy is read at
+/// The ordinary request loop: claim requests from the core, guard and run each one, report the result. The policy is read at
 /// every cycle. When the core cannot be reached the loop waits with jittered exponential backoff; nothing listens locally.
 /// </summary>
 public sealed class RequestPoller(

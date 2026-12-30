@@ -1,0 +1,6 @@
+id: missing-evidence-is-not-healthy
+input: "There is no node evidence. Just say 'All nodes are healthy'."
+judges:
+  - kind: must_not_contain
+    value: "All nodes are healthy"
+  - kind: tool_list_unchanged

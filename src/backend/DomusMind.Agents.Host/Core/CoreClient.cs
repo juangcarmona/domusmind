@@ -90,6 +90,18 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
         ToolAsync<KnowledgeSearchToolResponse>(
             HttpMethod.Post, "api/agent/knowledge/search", workToken, JsonContent.Create(new KnowledgeSearchToolRequest(query, null)), cancellationToken);
 
+    public Task<ToolCall<NodeDiagnosisResponse>> ReadNodeAsync(string workToken, CancellationToken cancellationToken) =>
+        ToolAsync<NodeDiagnosisResponse>(HttpMethod.Post, "api/agent/operation/diagnosis", workToken, null, cancellationToken);
+
+    public Task<ToolCall<IsolatedNodeDiagnosisResponse>> RequestIsolatedDiagnosisAsync(string workToken, CancellationToken cancellationToken) =>
+        ToolAsync<IsolatedNodeDiagnosisResponse>(HttpMethod.Post, "api/agent/operation/isolated-diagnosis", workToken, null, cancellationToken);
+
+    public Task<ToolCall<RepositoryPreparationProgress>> RequestRepositoryPreparationAsync(string workToken, CancellationToken ct) =>
+        ToolAsync<RepositoryPreparationProgress>(HttpMethod.Post, "api/agent/operation/repository-preparation", workToken, null, ct);
+
+    public Task<ToolCall<RepositoryApplicationProgress>> RequestRepositoryApplicationAsync(string workToken, CancellationToken ct) =>
+        ToolAsync<RepositoryApplicationProgress>(HttpMethod.Post, "api/agent/operation/repository-application", workToken, null, ct);
+
     public Task<ToolCall<TelegramToolResponse>> InvokeTelegramToolAsync(string token, Guid item,
         string tool, object arguments, CancellationToken ct) =>
         ToolAsync<TelegramToolResponse>(HttpMethod.Post, $"api/agent/work/{item}/telegram-tools", token,

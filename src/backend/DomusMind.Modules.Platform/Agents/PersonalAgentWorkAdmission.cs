@@ -19,24 +19,27 @@ internal sealed class PersonalAgentWorkAdmission(
 
     internal static string Write(StoredRequest request) => JsonSerializer.Serialize(request, Json);
 
-    public async Task<PersonalAgentInput?> InputAsync(WorkLease lease, CancellationToken ct)
+    internal sealed record ClaimInput(PersonalAgentInput Input, string[] Tools);
+
+    public async Task<ClaimInput?> InputAsync(WorkLease lease, CancellationToken ct)
     {
         if (lease.Id.Value != lease.RootId || Read(lease.Agent, lease.PayloadJson) is not { } request)
             return null;
 
         var definition = await ResolveAsync(request, false, ct);
-        return definition is null ? null : new PersonalAgentInput(definition.Name, definition.Purpose, request.Text);
+        return definition is null ? null : new ClaimInput(new PersonalAgentInput(definition.Name, definition.Purpose, request.Text),
+            PersonalAgentTypes.Tools(definition.AgentType, definition.DisclosedChildDraft));
     }
 
     public async Task<AgentDerivation> AuthorizeAsync(WorkItem item, int generation, CancellationToken ct)
     {
         if (item.Id.Value != item.RootId || Read(item.Agent, item.Payload) is not { } request
-            || await ResolveAsync(request, false, ct) is null)
+            || await ResolveAsync(request, false, ct) is not { } definition)
             return AgentDerivation.Refused(AgentRefusal.Forbidden);
 
-        IReadOnlySet<string> none = new HashSet<string>(StringComparer.Ordinal);
+        var tools = PersonalAgentTypes.Tools(definition.AgentType, definition.DisclosedChildDraft).ToHashSet(StringComparer.Ordinal);
         return AgentDerivation.Allowed(new AgentPrincipal(item.Id.Value, generation, item.RootId, item.Agent, request.OwnerAccountId,
-            new RequestGrant(item.RootId, request.OwnerAccountId, none), none, PersonalAgentWork.Kind));
+            new RequestGrant(item.RootId, request.OwnerAccountId, tools), tools, PersonalAgentWork.Kind));
     }
 
     public async Task<LeaseResult> CompleteAsync(WorkItemId id, int generation, string outcome, CancellationToken ct)

@@ -90,21 +90,37 @@ public sealed class OperationModuleTests
     }
 
     [Fact]
-    public void The_module_uses_only_the_messaging_abstractions_of_the_core()
+    public void The_module_uses_only_shared_event_ports_and_its_own_domain()
     {
-        var forbidden = new[]
-        {
-            "DomusMind.Application.Features", "DomusMind.Application.Abstractions.Persistence", "IDomusMindDbContext",
-            "DomusMind.Domain", "DomusMind.Contracts", "DomusMind.Infrastructure"
-        };
-
         var files = RepositoryPaths.SourceFiles(ModuleDir).Where(f => !f.Contains("/Migrations/", StringComparison.Ordinal)).ToArray();
         files.Should().NotBeEmpty();
         var offenders = files
-            .SelectMany(f => File.ReadAllLines(f).Where(line => forbidden.Any(t => line.Contains(t, StringComparison.Ordinal))).Select(line => Path.GetFileName(f) + ": " + line.Trim()))
+            .SelectMany(f => File.ReadAllLines(f).Where(HasForbiddenCoreReference).Select(line => Path.GetFileName(f) + ": " + line.Trim()))
             .ToArray();
 
         offenders.Should().BeEmpty("a module does not read core tables or core features (ADR-0023 decision 3)");
+    }
+
+    [Theory]
+    [InlineData("using DomusMind.Domain.Operation;", false)]
+    [InlineData("using DomusMind.Domain.Abstractions;", false)]
+    [InlineData("using Events = DomusMind.Application.Abstractions.Persistence.IEventLogWriter;", false)]
+    [InlineData("using DomusMind.Domain.Family;", true)]
+    [InlineData("using DomusMind.Domain.OperationElsewhere;", true)]
+    [InlineData("using DomusMind.Application.Abstractions.Persistence;", true)]
+    [InlineData("IDomusMindDbContext core", true)]
+    [InlineData("using DomusMind.Infrastructure.Persistence;", true)]
+    public void Core_reference_scan_distinguishes_shared_event_contracts_from_core_data_access(string source, bool forbidden) =>
+        HasForbiddenCoreReference(source).Should().Be(forbidden);
+
+    private static bool HasForbiddenCoreReference(string source)
+    {
+        // The module owns this domain namespace, as migrated modules do; event-log ports are shared contracts.
+        source = System.Text.RegularExpressions.Regex.Replace(source, @"\bDomusMind\.Domain\.(?:Operation|Abstractions)\b", "OwnedOrSharedDomain");
+        source = System.Text.RegularExpressions.Regex.Replace(source,
+            @"\bDomusMind\.Application\.Abstractions\.Persistence\.(?:IEventLogWriter|IEventLogCommitParticipant)\b", "SharedEventPort");
+        return new[] { "DomusMind.Application.Features", "DomusMind.Application.Abstractions.Persistence", "IDomusMindDbContext",
+            "DomusMind.Domain", "DomusMind.Contracts", "DomusMind.Infrastructure" }.Any(t => source.Contains(t, StringComparison.Ordinal));
     }
 
     [Fact]

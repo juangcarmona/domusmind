@@ -11,7 +11,8 @@ internal enum NodeState
 internal enum CapabilityKind
 {
     Reading,
-    Action
+    Action,
+    Execution
 }
 
 internal enum GrantState

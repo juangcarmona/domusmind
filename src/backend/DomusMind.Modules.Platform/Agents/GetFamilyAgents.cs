@@ -9,7 +9,7 @@ namespace DomusMind.Modules.Platform.Agents;
 
 internal sealed record GetFamilyAgentsQuery : IQuery<IReadOnlyList<FamilyAgentModel>?>;
 
-internal sealed class GetFamilyAgents(ICurrentUser user, IUserFamilyAccessReader households, WorkQueue queue, IHouseholdReader members)
+internal sealed class GetFamilyAgents(ICurrentUser user, IUserFamilyAccessReader households, WorkQueue queue, IHouseholdReader members, FamilyAgentNames names)
     : IQueryHandler<GetFamilyAgentsQuery, IReadOnlyList<FamilyAgentModel>?>
 {
     public async Task<IReadOnlyList<FamilyAgentModel>?> Handle(GetFamilyAgentsQuery query, CancellationToken cancellationToken)
@@ -17,9 +17,16 @@ internal sealed class GetFamilyAgents(ICurrentUser user, IUserFamilyAccessReader
         if (user.UserId is not { } userId || await households.GetFamilyIdForUserAsync(userId, cancellationToken) is not { } family)
             return null;
 
-        var agents = await queue.ReadFamilyAgentAvailabilityAsync(family, cancellationToken);
+        var availability = await queue.ReadFamilyAgentAvailabilityAsync(family, cancellationToken);
         var linked = await members.FindMemberByAccountAsync(family, userId, cancellationToken);
-        if (linked is { Role: "Adult", IsManager: true }) return agents;
+        var displayNames = linked is null ? null : await names.ListAsync(family, cancellationToken);
+        var manager = linked is { Role: "Adult", IsManager: true };
+        var agents = availability.Select(agent => agent with
+        {
+            DisplayName = displayNames?.GetValueOrDefault(agent.Id),
+            CanRename = manager,
+        }).ToArray();
+        if (manager) return agents;
 
         var adult = linked is { Role: "Adult" };
         return agents.Where(agent => adult || !AgentCatalogue.RequiresAdultChat(agent.Id))

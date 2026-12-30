@@ -154,6 +154,28 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
         Assert.Equal(allowed ? 1 : 0, model.Calls);
     }
 
+    [TelegramPostgreSqlFact]
+    public async Task An_assignment_review_shows_the_verified_group_and_refuses_a_withdrawn_grant()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        await StartAsync(f);
+        await using var scope = f.Services.CreateAsyncScope();
+        var reviewer = ActivatorUtilities.CreateInstance<TelegramRecurringAgendaAudience>(scope.ServiceProvider);
+        var pairing = (await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId))).Pairing!;
+
+        var group = await reviewer.ReviewAsync(f.FamilyId, f.ManagerId, CancellationToken.None);
+        Assert.NotNull(group);
+        Assert.Equal(pairing.ChatTitle, group.Conversation);
+        Assert.Single(group.Recipients);
+        Assert.Null(await reviewer.ReviewAsync(f.FamilyId, f.MemberId, CancellationToken.None));
+
+        var settings = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
+        await f.Send(new RevokeTelegramSharedAgendaCommand(f.FamilyId, f.ManagerId,
+            new(settings.GrantId!.Value, settings.GrantRevision!.Value)));
+        Assert.Null(await reviewer.ReviewAsync(f.FamilyId, f.ManagerId, CancellationToken.None));
+        Assert.Empty(f.Messages.Sent);
+    }
+
     private static async Task<TelegramAnswerHarness> StartAsync(TelegramDatabaseFixture f, bool publish = false)
     {
         var harness = await TelegramAnswerHarness.CreateAsync(f);

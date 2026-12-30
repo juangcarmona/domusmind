@@ -14,7 +14,15 @@ public static class TelegramInfrastructureRegistration
     public static IEndpointRouteBuilder MapTelegramEndpoints(this IEndpointRouteBuilder routes)
     {
         AllowTelegramAssistant.MapEndpoint(routes);
+        TelegramGroupAssistance.MapEndpoints(routes);
         return routes;
+    }
+
+    internal static IServiceCollection AddTelegramGroupAssistance(this IServiceCollection services)
+    {
+        services.AddScoped<IQueryHandler<TelegramGroupAssistance.Query, TelegramAssistance>, TelegramGroupAssistance.QueryHandler>();
+        services.AddScoped<ICommandHandler<TelegramGroupAssistance.Command, TelegramMutationResult>, TelegramGroupAssistance.CommandHandler>();
+        return services;
     }
 
     public static IServiceCollection AddTelegramInfrastructure(this IServiceCollection services, IConfiguration config)
@@ -24,6 +32,12 @@ public static class TelegramInfrastructureRegistration
             .RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddScoped<TelegramAudienceContext>();
         services.AddScoped<TelegramDailyAgendaProducer>();
+        services.AddScoped<TelegramRecurringAgendaAudience>();
+        services.AddScoped<IRecurringAgendaAudience>(sp => sp.GetRequiredService<TelegramRecurringAgendaAudience>());
+        services.AddScoped<IRecurringAgendaPublication>(sp => sp.GetRequiredService<TelegramRecurringAgendaAudience>());
+        services.AddScoped<IPublicationChannel, TelegramAgendaAssignmentChannel>();
+        services.AddScoped<TelegramAssignmentConversation>();
+        services.AddTelegramGroupAssistance();
         services.AddScoped<ICommandHandler<AllowTelegramAssistant.Command, TelegramMutationResult>, AllowTelegramAssistant.Handler>();
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
         services.AddScoped<ITelegramBotApi>(p => p.GetRequiredService<TelegramBotApi>());
@@ -33,7 +47,7 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<ITelegramMessages>(p => p.GetRequiredService<TelegramBotApi>());
         services.AddScoped<ITelegramUpdates>(p => p.GetRequiredService<TelegramBotApi>());
         services.AddScoped<ITelegramPublicLinks, TelegramPublicLinks>();
-        services.AddScoped<ITelegramSetupHints, TelegramSetupHints>();
+        services.AddSingleton<ITelegramSetupHints, TelegramSetupHints>();
         services.AddScoped<TelegramStreamStore>();
         services.AddScoped<ITelegramAgendaSettingsFence, TelegramLegacyAgendaFence>();
         services.AddScoped<TelegramReceiverRecovery>();

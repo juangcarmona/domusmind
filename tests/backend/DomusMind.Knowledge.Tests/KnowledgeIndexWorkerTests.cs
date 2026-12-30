@@ -64,7 +64,8 @@ public sealed class KnowledgeIndexWorkerTests(TestServer server)
     private static Stream Bytes() => new MemoryStream([1, 2, 3]);
 
     private async Task<(KnowledgeIndexWorker Worker, FakeQueue Queue, DomusMind.Modules.Knowledge.Infrastructure.KnowledgeDbContext Db, FakeEmbeddingGenerator Embeddings)> ArrangeAsync(
-        IDocumentTextExtractor extractor, Func<string, Stream?>? content = null, TimeSpan? limit = null, long maxBytes = 1024 * 1024, params IndexJob[] jobs)
+        IDocumentTextExtractor extractor, Func<string, Stream?>? content = null, TimeSpan? limit = null, long maxBytes = 1024 * 1024,
+        KnowledgeOptions? configured = null, params IndexJob[] jobs)
     {
         var db = await Seed.MigratedAsync(server);
         var embeddings = new FakeEmbeddingGenerator();
@@ -72,7 +73,7 @@ public sealed class KnowledgeIndexWorkerTests(TestServer server)
         var worker = new KnowledgeIndexWorker(
             queue, [new FakeContent(content ?? (_ => Bytes()))], extractor, new PassageChunker(),
             new PassageIndexer(db, new PassageEmbedder(embeddings), TimeProvider.System, new OpenGate()),
-            Options.Create(new KnowledgeOptions { ExtractionTimeLimit = limit ?? TimeSpan.FromSeconds(10), MaxContentBytes = maxBytes }));
+            Options.Create(configured ?? new KnowledgeOptions { ExtractionTimeLimit = limit ?? TimeSpan.FromSeconds(10), MaxContentBytes = maxBytes }));
         return (worker, queue, db, embeddings);
     }
 
@@ -140,10 +141,13 @@ public sealed class KnowledgeIndexWorkerTests(TestServer server)
         slowCalls = 0;
         var slow = Job("slow");
         var fast = Job("fast");
-        var (worker, queue, db, _) = await ArrangeAsync(extractor, limit: TimeSpan.FromMilliseconds(250), jobs: [slow, fast]);
+        var limits = new KnowledgeOptions { ExtractionTimeLimit = TimeSpan.FromMilliseconds(250), MaxContentBytes = 1024 * 1024 };
+        var (worker, queue, db, _) = await ArrangeAsync(extractor, configured: limits, jobs: [slow, fast]);
         await using var _ = db;
 
         await worker.RunOnceAsync(CancellationToken.None);
+        // The short budget provokes abandonment; recovery is not a 250 ms database performance assertion.
+        limits.ExtractionTimeLimit = TimeSpan.FromSeconds(10);
         await worker.RunOnceAsync(CancellationToken.None);
 
         extractor.MaxConcurrent.Should().Be(1, "the abandoned extraction must end before the next document starts");

@@ -58,13 +58,14 @@ internal static class PersonalAgentDrafts
                     result.Add(View(row, false, child.DisplayName));
             }
 
-            return CallResult<PersonalAgentDraftList>.Ok(new(caller.Member.Role == "Child", result));
+            var isChild = caller.Member.Role == "Child";
+            return CallResult<PersonalAgentDraftList>.Ok(new(isChild, result, PersonalAgentTypes.List(isChild)));
         }
 
         public async Task<CallResult<PersonalAgentDraftView>> Handle(Create command, CancellationToken ct)
         {
             if (await CurrentAsync(ct) is not { } caller) return Refused<PersonalAgentDraftView>();
-            if (!Valid(command.Input, caller) || command.Input.Revision is not null)
+            if (Definition(command.Input, caller) is not { } definition || command.Input.Revision is not null)
                 return CallResult<PersonalAgentDraftView>.Failed(CallStatus.Invalid);
             if (await retirement.ReadAsync(ct) is null)
                 return CallResult<PersonalAgentDraftView>.Failed(CallStatus.Unavailable);
@@ -73,7 +74,7 @@ internal static class PersonalAgentDrafts
             {
                 Id = Guid.NewGuid(), HouseholdId = caller.Household, MemberId = caller.Member.Id,
                 OwnerAccountId = caller.Account, DisclosedChildDraft = caller.Member.Role == "Child",
-                Name = command.Input.Name!.Trim(), Purpose = command.Input.Purpose!.Trim(), Revision = Guid.NewGuid(),
+                Name = definition.Name, Purpose = definition.Instructions, AgentType = definition.Type, Revision = Guid.NewGuid(),
                 Portrait = command.Input.Portrait is "initial" ? null : command.Input.Portrait
             };
             db.PersonalAgentDrafts.Add(draft);
@@ -91,20 +92,19 @@ internal static class PersonalAgentDrafts
             var retired = await retirement.IsRetiredAsync(draft.Id, ct);
             if (retired is null) return CallResult<PersonalAgentDraftView>.Failed(CallStatus.Unavailable);
             if (retired.Value) return CallResult<PersonalAgentDraftView>.Failed(CallStatus.NotFound);
-            if (!Valid(command.Input, caller) || command.Input.Revision is null)
+            if (Definition(command.Input, caller, draft.AgentType) is not { } definition || command.Input.Revision is null)
                 return CallResult<PersonalAgentDraftView>.Failed(CallStatus.Invalid);
             if (draft.Revision != command.Input.Revision)
                 return CallResult<PersonalAgentDraftView>.Failed(CallStatus.Conflict);
 
-            var name = command.Input.Name!.Trim();
-            var purpose = command.Input.Purpose!.Trim();
-            if (draft.Name != name || draft.Purpose != purpose)
+            if (draft.Name != definition.Name || draft.Purpose != definition.Instructions || draft.AgentType != definition.Type)
             {
                 if (!await retirement.RetireRevisionAsync(draft.Revision, ct))
                     return CallResult<PersonalAgentDraftView>.Failed(CallStatus.Unavailable);
 
-                draft.Name = name;
-                draft.Purpose = purpose;
+                draft.Name = definition.Name;
+                draft.Purpose = definition.Instructions;
+                draft.AgentType = definition.Type;
                 draft.Revision = Guid.NewGuid();
                 draft.ActiveRevision = null;
                 draft.ExecutionAuthorizationId = null;
@@ -177,15 +177,34 @@ internal static class PersonalAgentDrafts
             }
         }
 
-        private static bool Valid(SavePersonalAgentDraft input, Caller caller) =>
-            input.Name?.Trim() is { Length: > 0 and <= 80 } &&
-            input.Purpose?.Trim() is { Length: > 0 and <= 1000 } &&
-            input.Portrait is null or "initial" or "owl" or "beaver" or "elephant" or "squirrel" or "gecko" &&
-            (caller.Member.Role != "Child" || input.AcknowledgedChildDisclosure);
+        private sealed record DefinitionInput(string Name, string Instructions, string? Type);
+
+        private static DefinitionInput? Definition(SavePersonalAgentDraft input, Caller caller, string? previousType = null)
+        {
+            var child = caller.Member.Role == "Child";
+            if (child && !input.AcknowledgedChildDisclosure ||
+                input.Portrait is not (null or "initial" or "owl" or "beaver" or "elephant" or "squirrel" or "gecko"))
+                return null;
+
+            var type = input.AgentType ?? previousType;
+            if (PersonalAgentTypes.Find(type, child) is not { } selected)
+                return null;
+
+            var name = input.Name?.Trim();
+            var instructions = input.Purpose?.Trim();
+            if (type is not null)
+            {
+                if (string.IsNullOrEmpty(name)) name = selected.Name;
+                if (string.IsNullOrEmpty(instructions)) instructions = selected.Instructions;
+            }
+
+            return name is { Length: > 0 and <= 80 } && instructions is { Length: > 0 and <= 1000 }
+                ? new(name, instructions, type) : null;
+        }
 
         private static PersonalAgentDraftView View(PersonalAgentDraft draft, bool canEdit, string? ownerName = null) =>
             new(draft.Id, draft.Name, draft.Purpose, draft.Revision, canEdit, ownerName,
-                draft.ActiveRevision == draft.Revision && draft.ExecutionAuthorizationId is not null, draft.Portrait);
+                draft.ActiveRevision == draft.Revision && draft.ExecutionAuthorizationId is not null, draft.Portrait, draft.AgentType);
 
         private CallResult<T> Refused<T>() =>
             CallResult<T>.Failed(user.UserId is null ? CallStatus.Unauthorized : CallStatus.Forbidden);

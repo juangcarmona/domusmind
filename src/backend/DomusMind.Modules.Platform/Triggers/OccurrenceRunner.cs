@@ -15,7 +15,7 @@ namespace DomusMind.Modules.Platform.Triggers;
 /// </summary>
 internal sealed class OccurrenceRunner(
     PlatformDbContext db, WorkQueue queue, IEnumerable<IJobSource> sources, IUserFamilyAccessReader households,
-    TimeProvider clock, IOptions<TriggerOptions> options)
+    TimeProvider clock, IOptions<TriggerOptions> options, AgendaAssignmentRuns assignments)
 {
     public async Task RunPendingAsync(CancellationToken cancellationToken)
     {
@@ -33,7 +33,9 @@ internal sealed class OccurrenceRunner(
         var trigger = await db.WorkTriggers.SingleAsync(t => t.Id == occurrence.TriggerId, cancellationToken);
         var now = clock.GetUtcNow();
 
-        if (Stopped(trigger, occurrence) is { } stop)
+        if (trigger.Job == TriggerJobs.RecurringAgenda)
+            await assignments.StartAsync(trigger, occurrence, now, cancellationToken);
+        else if (Stopped(trigger, occurrence) is { } stop)
         {
             TriggerStore.Close(occurrence, OccurrenceStatuses.Skipped, null, stop, now);
         }

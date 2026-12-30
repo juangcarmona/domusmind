@@ -41,7 +41,7 @@ Telegram may reset update numbering after a long idle period; do not infer missi
 6. The explicit direct reads are `/today`, `/tomorrow` and `/lists`. They use the same permissions without a model. If the group has no inference consent or the agent or model is unavailable, the bot explains the limitation and offers the permitted direct-read buttons.
 7. The result uses the existing outbox. The receiver rechecks the grant, audience and captured evidence immediately before sending. It discards transient inputs and results under the delivery policy.
 
-Inference consent is part of the household read consent. A manager allows or withdraws it on its own, after seeing the providers. It has no expiry and ends when the consent has to be renewed. The change moves the grant revision, and the daily job follows it because the job never uses a model. Temporary grants of earlier versions keep their own terms.
+One decision of a manager covers reading what the household shares, understanding messages and preparing changes. `TelegramGroupAssistance` writes the read grant and the family action consent together, ends any earlier temporary grant, and keeps the daily job under the new revision. It has no expiry. A change of model, group or manager makes it stale, and the screen asks again.
 
 Under the household consent, `read_agenda` gives the assistant the same rows as the direct day, for up to 31 days: plans, tasks, routines, list items, notes, meals and connected calendars. Connected calendars are busy time with the name of the person. When the requester asks about their own day, the tool returns only their calendars, with the details that they share with the household. The scheduled publication leaves connected calendars out.
 
@@ -67,7 +67,7 @@ The manager can preserve an enabled legacy Agenda job or explicitly replace it f
 
 <!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:b87cd57c85c307a1273bda4e5c0b0076bdb6a0c7c5a662cc4e56a9e7c5632f3d" -->
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:690014c78686b72d837eb4bdb6f8d971ce44e0f4af64bc2e367d8a715b6ac6c3" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:aa8bb931aeface3221f94880f430b5a060a35b2ce38ccdae6217e69566296e71" -->
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507" -->
 <!-- pdac-drift ids="BR-QUIET-HOURS, BR-TELEGRAM-JOB-POLICY" summary="The scheduler skips an occurrence that falls in quiet hours and never defers it to the morning; in the model it waits until they end and is prepared then (#462)" -->
 
@@ -78,3 +78,9 @@ The opted-in receiver now uses the archived [ADR-0020 proposal](../09-architectu
 ## Confirming discovered home actions
 
 The agent discovers capability descriptors for exact permitted climate entities and stages one offer with up to two explicit operations. The core records the connection revision, the discovered constraints and the effective parameters. A single Telegram button claims the offer for its requester in the same conversation. Operation rechecks the group's authority, the connection and each target before dispatch. It reads each device's resulting state independently and preserves unknown outcomes without repeating a send.
+
+### Recurring shared Agenda
+
+A group manager can ask the family's named Owl to publish the shared Agenda on selected days. The agent offers a typed proposal with the original instructions, local schedule, sources, group and recipients. Core persists the proposal disabled. The Telegram confirmation is bound to the requester and the original message. It enables the trigger only if the approved audience is still current.
+
+Platform Triggers owns the recurring occurrence and daily delivery claim. At runtime the group projection includes shared Agenda entries and authorized availability by person. The canonical Agenda is assembled by core. The local model can select a fixed joke from the assignment instructions. If the model fails or returns unsupported output, the canonical Agenda still goes out. The Telegram publication channel checks current audience, source, quiet hours and local day immediately before sending. A changed audience pauses the assignment when evaluated. An uncertain delivery consumes the occurrence claim.

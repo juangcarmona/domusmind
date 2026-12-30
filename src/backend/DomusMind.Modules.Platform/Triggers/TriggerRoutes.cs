@@ -21,7 +21,7 @@ internal sealed record TriggerView(
         t.Id.Value, t.Job, t.SourceModule, t.SourceRecordId, t.AtLocal.ToString("HH:mm"), t.TimeZoneId, t.State, t.Revision,
         t.OwnerId, t.PreviousOwnerId, new TriggerGrantsView(t.SourceGranted, t.ExecutionGranted, t.PublicationGranted),
         t.State == TriggerStates.Enabled && TriggerTiming.TryZone(t.TimeZoneId, out var zone)
-            ? TriggerTiming.Next(t.AtLocal, zone, now, 1).FirstOrDefault()?.DueAt
+            ? TriggerTiming.Next(t.AtLocal, zone, now, 1, t.WeeklyAtLocal).FirstOrDefault()?.DueAt
             : null);
 }
 
