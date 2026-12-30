@@ -62,6 +62,8 @@ public sealed class ApplicationLauncherTests
         ApplicationLauncher.Unresolved(fixture.Config, target).Should().BeFalse();
         var unstarted = Guid.NewGuid();
         using (var journal = ExecutionJournal.Open(ApplicationRecords.JournalRoot(fixture.Config), unstarted)) journal.Reserve(new string('a', 64), 1);
+        ApplicationLauncher.Unresolved(fixture.Config, target).Should().BeTrue();
+        ApplicationLauncher.Unresolved(fixture.Config, target with { Revision = Guid.NewGuid() }).Should().BeTrue();
         (await RecoverAsync(fixture.Config, unstarted)).State.Should().Be("Refused");
         ApplicationLauncher.Unresolved(fixture.Config, target).Should().BeFalse();
         using (var journal = ExecutionJournal.Open(ApplicationRecords.JournalRoot(fixture.Config), id)) journal.Reserve(new string('a', 64), 1);
