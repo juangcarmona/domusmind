@@ -29,6 +29,10 @@ public sealed class ExecutionBackoffTests
     public Task Preparation_failures_separated_by_successful_cycles_always_use_the_first_retry_window() =>
         RunAsync((config, core, clock, ct) => new RepositoryPoller(config, core, clock, NullLogger.Instance).RunAsync(ct));
 
+    [LinuxFact]
+    public Task Application_failures_separated_by_successful_cycles_always_use_the_first_retry_window() =>
+        RunAsync((config, core, clock, ct) => new ApplicationPoller(config, core, clock, NullLogger.Instance).RunAsync(ct));
+
     private static async Task RunAsync(Func<NodeConfig, ExecutionCoreClient, TimeProvider, CancellationToken, Task> run)
     {
         var root = Path.Combine("/tmp", "dm-review-backoff-" + Guid.NewGuid().ToString("N"));

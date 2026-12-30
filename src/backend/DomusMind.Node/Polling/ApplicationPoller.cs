@@ -19,7 +19,7 @@ internal sealed class ApplicationPoller(NodeConfig config, ExecutionCoreClient c
         var backoff = new Backoff(TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(1), Random.Shared.NextDouble); var failures = 0;
         while (!ct.IsCancellationRequested)
         {
-            try { await OwnedAsync(ct); }
+            try { await OwnedAsync(ct, () => failures = 0); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
             catch (Exception ex) when (ex is IOException or HttpRequestException or JsonException or UnauthorizedAccessException
                 or OperationCanceledException or System.Net.Sockets.SocketException or InvalidOperationException)
@@ -37,7 +37,7 @@ internal sealed class ApplicationPoller(NodeConfig config, ExecutionCoreClient c
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
         }
     }
-    private async Task OwnedAsync(CancellationToken ct)
+    private async Task OwnedAsync(CancellationToken ct, Action successfulCycle)
     {
         ExecutionDirectory.EnsurePrivate(root); var lockPath = Path.Combine(root, "application-poller.lock");
         if (Path.Exists(lockPath) && (File.GetAttributes(lockPath) & FileAttributes.ReparsePoint) != 0) throw new IOException("Invalid application lock.");
@@ -85,6 +85,7 @@ internal sealed class ApplicationPoller(NodeConfig config, ExecutionCoreClient c
                 if (delivery.ProtocolVersion != 1) throw new IOException("Application protocol differs.");
                 if (delivery.Offer is { } offer) await new ApplicationAttempt(config, core, clock).RunAsync(offer, ct);
             }
+            successfulCycle();
             await Task.Delay(TimeSpan.FromSeconds(1), clock, ct);
         }
     }
