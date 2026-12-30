@@ -17,6 +17,21 @@ internal sealed class OperationNodeConfiguration : IEntityTypeConfiguration<Oper
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
         builder.Property(x => x.EnrolledAt).HasColumnName("enrolled_at");
         builder.Property(x => x.LastSeenAt).HasColumnName("last_seen_at");
+        builder.Property(x => x.ExecutionProfile).HasColumnName("execution_profile").HasMaxLength(64);
+        builder.Property(x => x.ExecutionEngineVersion).HasColumnName("execution_engine_version").HasMaxLength(64);
+        builder.Property(x => x.ExecutionEngineSha256).HasColumnName("execution_engine_sha256").HasMaxLength(64);
+        builder.Property(x => x.ExecutionPolicyHash).HasColumnName("execution_policy_hash").HasMaxLength(64);
+        builder.Property(x => x.ExecutionSeenAt).HasColumnName("execution_seen_at");
+        builder.Property(x => x.ExecutionReady).HasColumnName("execution_ready");
+        builder.Property(x => x.RepositoryWorkspaceJson).HasColumnName("repository_workspace").HasMaxLength(16384);
+        builder.Property(x => x.RepositoryPolicyHash).HasColumnName("repository_policy_hash").HasMaxLength(64);
+        builder.Property(x => x.RepositoryRuntimeHash).HasColumnName("repository_runtime_hash").HasMaxLength(64);
+        builder.Property(x => x.RepositorySeenAt).HasColumnName("repository_seen_at");
+        builder.Property(x => x.RepositoryReady).HasColumnName("repository_ready");
+        builder.Property(x => x.ApplicationTargetJson).HasColumnName("application_target").HasMaxLength(4096);
+        builder.Property(x => x.ApplicationPolicyHash).HasColumnName("application_policy_hash").HasMaxLength(64);
+        builder.Property(x => x.ApplicationSeenAt).HasColumnName("application_seen_at");
+        builder.Property(x => x.ApplicationReady).HasColumnName("application_ready");
         builder.HasIndex(x => x.Name).IsUnique().HasDatabaseName("ux_nodes_name");
         builder.HasIndex(x => x.CertificateFingerprint).IsUnique().HasDatabaseName("ux_nodes_certificate_fingerprint");
     }

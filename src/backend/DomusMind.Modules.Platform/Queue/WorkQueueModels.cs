@@ -10,7 +10,8 @@ internal sealed record EnqueueRequest(
     DateTimeOffset DeadlineAt,
     int MaxAttempts,
     Guid? Requester = null,
-    string Routing = Contracts.WorkRoutings.LocalOnly);
+    string Routing = Contracts.WorkRoutings.LocalOnly,
+    Guid? WorkId = null);
 
 /// <summary>A claimed item. <see cref="Generation"/> must accompany every later call about this claim.</summary>
 internal sealed record WorkLease(

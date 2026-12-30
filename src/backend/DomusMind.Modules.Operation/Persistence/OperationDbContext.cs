@@ -20,6 +20,9 @@ internal sealed class OperationDbContext(DbContextOptions<OperationDbContext> op
     public DbSet<NodeWorkRequest> Requests => Set<NodeWorkRequest>();
     public DbSet<ChangeConfirmation> Confirmations => Set<ChangeConfirmation>();
     public DbSet<Observation> Observations => Set<Observation>();
+    public DbSet<DomusMind.Domain.Operation.RepositoryPreparation> RepositoryPreparations => Set<DomusMind.Domain.Operation.RepositoryPreparation>();
+    public DbSet<NodeExecution> Executions => Set<NodeExecution>();
+    public DbSet<DomusMind.Domain.Operation.RepositoryApplication> RepositoryApplications => Set<DomusMind.Domain.Operation.RepositoryApplication>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

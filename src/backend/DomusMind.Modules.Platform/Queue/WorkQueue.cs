@@ -43,7 +43,9 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
     {
         await ReadyAsync(ct);
         var now = clock.GetUtcNow();
-        var id = WorkItemId.New();
+        var id = request.WorkId is { } fixedId
+            ? fixedId != Guid.Empty ? new WorkItemId(fixedId) : throw new ArgumentException("A fixed work identity must be nonempty.")
+            : WorkItemId.New();
         await using var insert = Command($"""
             WITH ins AS (
                 INSERT INTO platform.work_items
@@ -70,7 +72,10 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
         }
 
         await using var existing = Command("SELECT id FROM platform.work_items WHERE idempotency_key = @key", P("key", request.IdempotencyKey));
-        return new WorkItemId((Guid)(await existing.ExecuteScalarAsync(ct))!);
+        var existingId = (Guid)(await existing.ExecuteScalarAsync(ct))!;
+        if (request.WorkId is { } requestedId && requestedId != existingId)
+            throw new InvalidOperationException("The fixed work identity does not match the idempotency key.");
+        return new WorkItemId(existingId);
     }
 
     /// <summary>Claims the oldest queued item that is not past its deadline. Rows another claimer holds are skipped, so claimers never wait on each other.</summary>

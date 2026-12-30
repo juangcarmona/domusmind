@@ -8,6 +8,7 @@ import { AgentPortrait } from "./AgentPortrait";
 import { PersonalAgentDraftsPanel } from "./personal/PersonalAgentDraftsPanel";
 import { personalAgentDraftMessages } from "./personal/personalAgentDraftMessages";
 import "./agents.css";
+import { OperatorSuricataLink } from "./operator/OperatorSuricataLink";
 
 export function AgentsPage() {
   const { t, i18n } = useTranslation("agents");
@@ -32,6 +33,7 @@ export function AgentsPage() {
       <h1 className="page-title">{t("directory")}</h1>
       {agentId === "automations" || agentId === "personal" ? <Link to="/agents">{t("backToAgents")}</Link>
         : <nav className="agents-page-links">
+          <OperatorSuricataLink />
           <Link to="/agents/personal">{personalAgentDraftMessages(i18n.resolvedLanguage).title}</Link>
           <Link to="/agents/automations">{t("automations")}</Link>
         </nav>}

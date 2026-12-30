@@ -206,3 +206,7 @@ The existing family Telegram publication schedules, the calendar refresh worker 
 ### Family files on the local filesystem (issue #515)
 
 [ADR-0030](../09-architecture-decisions/ADR-0030-store-family-files-on-a-configured-filesystem.md) keeps managed file bytes on a configured filesystem. Documents reconciles personal directories from committed member identities exposed by Family Contracts. It keeps existing PDF revision keys and authorization. The directory move does not require updating document references.
+
+## Operator-agent evolution
+
+[Operator agents and remote execution](operator-agents-and-remote-execution.md) records the approved phased direction and the first read-only Suricata slice.

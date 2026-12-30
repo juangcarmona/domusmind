@@ -32,4 +32,8 @@ public static partial class NodeLog
     [LoggerMessage(EventId = 5306, EventName = "NodeEnrolled", Level = LogLevel.Information,
         Message = "Node {NodeName} enrolled with the core")]
     public static partial void NodeEnrolled(ILogger logger, string nodeName);
+
+    [LoggerMessage(EventId = 5307, EventName = "ExecutionPollFailed", Level = LogLevel.Warning,
+        Message = "Execution polling hit {FailureType}; new execution waits for reconciliation")]
+    public static partial void ExecutionPollFailed(ILogger logger, string failureType);
 }

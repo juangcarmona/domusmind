@@ -68,6 +68,15 @@ public static class PlatformModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddDbContext<PlatformDbContext>(options => PlatformPersistence.Configure(options, connectionString));
         services.AddScoped<WorkQueue>();
+        services.AddScoped<DomusMind.Modules.Operation.Contracts.IRepositoryPreparationWork, RepositoryPreparationWorkAccess>();
+        services.AddScoped<ICommandHandler<CancelRepositoryPreparation.Command, CallResult<bool>>, CancelRepositoryPreparation.Handler>();
+        services.AddScoped<DomusMind.Modules.Operation.Contracts.IRepositoryOperatorProfile, RepositoryOperatorProfileAccess>();
+        services.AddScoped<DomusMind.Modules.Operation.Contracts.IRepositoryApplicationProfile, ApplicationOperatorProfileAccess>();
+        services.AddScoped<DomusMind.Modules.Operation.Contracts.IRepositoryApplicationWork, RepositoryApplicationWorkAccess>();
+        services.AddScoped<ICommandHandler<CancelRepositoryApplication.Command, CallResult<bool>>, CancelRepositoryApplication.Handler>();
+        services.AddScoped<IDomainEventHandler<DomusMind.Domain.Operation.Events.RepositoryApplicationConfirmed>, EnqueueRepositoryApplication>();
+        services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogCommitParticipant, PreparationQueueCommitParticipant>();
+        services.AddScoped<IDomainEventHandler<DomusMind.Domain.Operation.Events.RepositoryPreparationConfirmed>, EnqueueRepositoryPreparation>();
         services.AddSingleton<TelegramPlanningTurns>();
         services.AddScoped<TelegramPlanning>();
         services.AddScoped<ITelegramPlanningWork>(sp => sp.GetRequiredService<TelegramPlanning>());
@@ -96,6 +105,16 @@ public static class PlatformModule
     /// <summary>Maps the household request routes (signed-in members) and the agent API routes (agents host tokens only).</summary>
     public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder routes)
     {
+        GetOperatorSuricata.MapEndpoint(routes);
+        AskOperatorSuricata.MapEndpoint(routes);
+        ReadOperatorSuricata.MapEndpoint(routes);
+        CancelOperatorSuricata.MapEndpoint(routes);
+        GetIsolatedSuricata.MapEndpoint(routes);
+        AskIsolatedSuricata.MapEndpoint(routes);
+        ReadIsolatedSuricata.MapEndpoint(routes);
+        CancelIsolatedSuricata.MapEndpoint(routes);
+        CancelRepositoryPreparation.MapEndpoint(routes);
+        CancelRepositoryApplication.MapEndpoint(routes);
         CreateAgentRequest.MapEndpoint(routes);
         CancelWork.MapEndpoint(routes);
         GetAgentRequest.MapEndpoint(routes);
@@ -190,6 +209,19 @@ public static class PlatformModule
         services.AddScoped<IQueryHandler<GetFamilyAgentsQuery, IReadOnlyList<FamilyAgentModel>?>, GetFamilyAgents>();
         PersonalAgentDrafts.AddHandlers(services);
         PersonalAgentChats.AddHandlers(services);
+        services.AddAuthorizationBuilder().AddPolicy("PlatformOperator", policy =>
+            policy.RequireAuthenticatedUser().AddRequirements(new OperatorNodeRequirement()));
+        services.AddScoped<IAuthorizationHandler, OperatorNodePolicy>();
+        services.Configure<OperatorNodeOptions>(configuration.GetSection(OperatorNodeOptions.Section));
+        services.AddScoped<OperatorNodeAdmission>();
+        services.AddScoped<IQueryHandler<GetOperatorSuricata.Query, CallResult<OperatorSuricataProfile>>, GetOperatorSuricata.Handler>();
+        services.AddScoped<ICommandHandler<AskOperatorSuricata.Command, CallResult<OperatorQuestionAccepted>>, AskOperatorSuricata.Handler>();
+        services.AddScoped<IQueryHandler<ReadOperatorSuricata.Query, CallResult<OperatorQuestionView>>, ReadOperatorSuricata.Handler>();
+        services.AddScoped<ICommandHandler<CancelOperatorSuricata.Command, CallResult<bool>>, CancelOperatorSuricata.Handler>();
+        services.AddScoped<IQueryHandler<GetIsolatedSuricata.Query, CallResult<OperatorSuricataProfile>>, GetIsolatedSuricata.Handler>();
+        services.AddScoped<ICommandHandler<AskIsolatedSuricata.Command, CallResult<OperatorQuestionAccepted>>, AskIsolatedSuricata.Handler>();
+        services.AddScoped<IQueryHandler<ReadIsolatedSuricata.Query, CallResult<OperatorIsolatedQuestionView>>, ReadIsolatedSuricata.Handler>();
+        services.AddScoped<ICommandHandler<CancelIsolatedSuricata.Command, CallResult<bool>>, CancelIsolatedSuricata.Handler>();
         services.AddScoped<PersonalAgentWorkAdmission>();
         services.AddScoped<PersonalAgentRetirement>();
         services.AddHostedService<PersonalAgentRetirementReconciliation>();

@@ -28,7 +28,7 @@ internal sealed class RunState(CancellationTokenSource run)
 /// token. No tool takes a member, an agent identity or a scope: the core derives them. A refusal of the claim (409, 401 or
 /// 404) cancels the run; any other refusal is a short plain answer to the model.
 /// </summary>
-internal static class ToolSet
+internal static partial class ToolSet
 {
     private const int MaxPassageText = 800;
 
@@ -64,6 +64,26 @@ internal static class ToolSet
                             : SearchText(Live(await core.SearchKnowledgeAsync(claim.WorkToken, query, cancellationToken), state)),
                         ToolNames.SearchKnowledge,
                         "Search the household's papers the requester may read. Returns passages with their source and place."));
+                    break;
+                case OperatorNodeWork.ReadTool:
+                    tools.Add(AIFunctionFactory.Create(async (CancellationToken cancellationToken) =>
+                        await ReadNodeAsync(claim, core, options, state, cancellationToken), OperatorNodeWork.ReadTool,
+                        "Read memory, load and uptime of the one operator-authorized node; report each source, observation time and missing evidence."));
+                    break;
+                case IsolatedNodeWork.Tool when claim.Item.Kind == IsolatedNodeWork.Kind:
+                    tools.Add(AIFunctionFactory.Create(async (CancellationToken cancellationToken) =>
+                        await IsolatedDiagnosisAsync(claim, core, options, state, cancellationToken), IsolatedNodeWork.Tool,
+                        "Request the one approved isolated diagnosis. Repeated calls read its progress; they never start another engine."));
+                    break;
+                case RepositoryPreparationWork.Tool when claim.Item.Kind == RepositoryPreparationWork.Kind:
+                    tools.Add(AIFunctionFactory.Create(async (CancellationToken cancellationToken) =>
+                        await RepositoryPreparationAsync(claim, core, options, state, cancellationToken), RepositoryPreparationWork.Tool,
+                        "Request the one concretely confirmed repository preparation. Repeated calls only read its progress; no application is allowed."));
+                    break;
+                case RepositoryApplicationWork.Tool when claim.Item.Kind == RepositoryApplicationWork.Kind:
+                    tools.Add(AIFunctionFactory.Create(async (CancellationToken cancellationToken) =>
+                        await RepositoryApplicationAsync(claim, core, options, state, cancellationToken), RepositoryApplicationWork.Tool,
+                        "Request the separately confirmed exact artifact application. Repeated calls only read its progress; no model or engine is used."));
                     break;
                 case ToolNames.RecallRememberedFacts:
                     tools.Add(AIFunctionFactory.Create(
@@ -288,20 +308,6 @@ internal static class ToolSet
         _ => null,
     };
 
-    private static string OfferText(ToolCall<HomeActionToolResponse> call)
-    {
-        if (Refusal(call) is { } refusal) return refusal;
-        var r = call.Value!;
-        return r.Status switch
-        {
-            "Offered" => $"Prepared, not done: \"{r.Description}\". The member sees it in Chats and must confirm it there before it is sent, valid until {r.ExpiresAt:u}. Tell them it is waiting for their confirmation. You cannot confirm it.",
-            "Ambiguous" => "More than one device matches. Ask the member which one.",
-            "SecurityOnlyForAdults" => "Security devices can only be used by adults. Say so and do nothing else.",
-            "SecurityOnlyInWebChats" => "Security devices can only be used from Chats in the web app. Say so.",
-            _ => "That device is not available to you. Say so in your answer.",
-        };
-    }
-
     private static string SearchText(ToolCall<KnowledgeSearchToolResponse> call)
     {
         if (Refusal(call) is { } refusal) return refusal;
@@ -326,23 +332,6 @@ internal static class ToolSet
         return JsonSerializer.Serialize(call.Value);
     }
 
-    private static string ReferenceText(ToolCall<HomeReferenceToolResponse> call) =>
-        Refusal(call) ?? JsonSerializer.Serialize(call.Value, JsonSerializerOptions.Web);
-
-    private static string HomeText(ToolCall<HomeReadToolResponse> call)
-    {
-        if (Refusal(call) is { } refusal) return refusal;
-        var result = call.Value!;
-        return result.Outcome switch
-        {
-            "Available" when result.Reading is { } r =>
-                $"{r.Room} {r.Kind}: {r.Value}{(string.IsNullOrEmpty(r.Unit) ? "" : " " + r.Unit)}. Home: {r.Home}. Source: {r.Source}. Reported {r.ObservedAt:u}, {r.AgeSeconds / 60} minutes before this answer.",
-            "Ambiguous" => $"More than one home matches. Ask the member which one: {string.Join(", ", result.Homes ?? [])}.",
-            _ when result.Reason == "Unreachable" => "The home cannot be reached, so the answer is unknown. Presence is unknown, not nobody. Say so.",
-            _ => "That is not available. Say so; do not guess or give another source.",
-        };
-    }
-
     private static string DelegatedText(ToolCall<DelegatedWorkResponse> call, string key) =>
         Refusal(call) ?? $"Asked {call.Value!.Agent} (part {call.Value.Part}), status {call.Value.Status}. Key: {key}. Read the result with read_specialist_result using this key.";
 
@@ -362,4 +351,5 @@ internal static class ToolSet
             await Task.Delay(options.SpecialistPollInterval, cancellationToken);
         }
     }
+
 }

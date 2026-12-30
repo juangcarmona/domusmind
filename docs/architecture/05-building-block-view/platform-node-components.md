@@ -5,7 +5,7 @@ description: Accepted C4 component view of the node program that runs on each ma
 
 # Node program components (C4 level 3)
 
-**Accepted target, built in [#453](https://github.com/juangcarmona/domusmind/issues/453) for local development and tests only; nothing runs on a real machine.** Accepted by the owner on 24 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). [ADR-0019](../09-architecture-decisions/ADR-0019-reach-machines-through-an-outbound-node-program.md) records the decision. One node program runs on each machine; the Rust node observer keeps serving until this program gives the same results ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
+**Accepted target, built in [#453](https://github.com/juangcarmona/domusmind/issues/453) for development and tests.** Subsequent [operator qualification](operator-agents-and-remote-execution.md) exercised the entry point against real Bastion readings and a disposable user service; resident installation, OS confinement and production certificate continuity remain unqualified. Accepted by the owner on 24 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). [ADR-0019](../09-architecture-decisions/ADR-0019-reach-machines-through-an-outbound-node-program.md) records the decision. One node program runs on each machine; the Rust node observer keeps serving until this program gives the same results ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
 
 ```mermaid
 flowchart TB
@@ -91,3 +91,14 @@ The operator, not the core, holds the authority that signs node certificates; th
 <!-- pdac:cite id="BR-MACHINE-CHANGES" digest="sha256:6539b699e0f505e07a405174d6de0f73c2dc824b04471c9429d3a66595119252" -->
 <!-- pdac:cite id="FR-NODE-OBSERVATIONS" digest="sha256:afba9caeea95b0eb38fadd41e6fb163fe599795b0bc6351304e1964f89db2b43" -->
 <!-- pdac:cite id="UC-INSPECT-PLATFORM-NODES" digest="sha256:0080d30223dc6cff32793be97d70e59e4ec2d4434ed71b541b1ff93ac8d9715c" -->
+
+## Read-only Suricata profile (#657)
+
+[Operator-agent evolution](operator-agents-and-remote-execution.md) defines the migration and later execution phases. The first operator-owned profile is configured with `Platform:Suricata:OwnerAccountId`, `NodeId` and `Revision` (all required and default empty). Its owner must also be in `Platform:Operators:UserIds`. A changed owner, node or revision invalidates old work. Never use a family-agent name as authority.
+
+The private web surface is `/chats/operator/suricata`. The core admits `operator-node-request` work and only the typed `read_node` tool. Operation queues memory, load and uptime readings against its existing registry, checks reviewed central grants and retains the node's local-policy refusals. It exposes no machine action to this profile. Node request claims recheck the originating operator work so cancelled or expired work cannot start queued reads. Already in-flight reads may finish, but cancelled work cannot disclose their result.
+
+The agent work token remains generation-bound; all model calls use the core with local-only routing. A profile starts disabled until an owner, revision and enrolled node with all three reviewed grants are configured. Real-machine enrollment, policy and certificate continuity must be qualified separately from source tests.
+
+<!-- pdac:cite id="BR-OPERATOR-NODE-DIAGNOSIS" digest="sha256:ebfd89a504d05518fd2097693ac4ccebc6157b33e1b942742918b1f0dc7f6c28" -->
+<!-- pdac:cite id="UC-ASK-OPERATOR-SURICATA" digest="sha256:bc81ffc45fe5dc9727b8395913114cd8d70b71fd3297634bbf2f2d1049b749ca" -->

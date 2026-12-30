@@ -1,0 +1,5 @@
+.isolated-suricata-evidence, .isolated-suricata-answer { overflow-wrap: anywhere; }
+.isolated-suricata-answer { white-space: pre-wrap; }
+.isolated-suricata-evidence dl > div { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.isolated-suricata-evidence dd { margin-inline-start: 0; }
+.isolated-suricata-evidence time { font-size: var(--font-size-sm); }

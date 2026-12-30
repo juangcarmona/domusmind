@@ -14,6 +14,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
     <ProjectReference Include="..\DomusMind.Node.Protocol\DomusMind.Node.Protocol.csproj" />
+    <ProjectReference Include="..\DomusMind.Node.Execution\DomusMind.Node.Execution.csproj" />
+    <InternalsVisibleTo Include="DomusMind.Node.Tests" />
   </ItemGroup>
 
 </Project>

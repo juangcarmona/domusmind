@@ -346,8 +346,33 @@ GET /api/home/classification-offers/{id:guid} | by-rule | BR-HOME-ACCESS
 POST /api/home/classification-offers/{id:guid}/confirm | by-rule | BR-HOME-ACCESS
 POST /api/agent/home/entities | agent | ADR-0022
 POST /api/agent/home/setup | agent | ADR-0022
+
+GET /api/operator-agents/suricata | operator | BR-OPERATOR-NODE-DIAGNOSIS
+POST /api/operator-agents/suricata/requests | operator | BR-OPERATOR-NODE-DIAGNOSIS
+GET /api/operator-agents/suricata/requests/{id:guid} | operator | BR-OPERATOR-NODE-DIAGNOSIS
+POST /api/operator-agents/suricata/requests/{id:guid}/cancel | operator | BR-OPERATOR-NODE-DIAGNOSIS
+POST /api/agent/operation/diagnosis | agent | BR-OPERATOR-NODE-DIAGNOSIS
+GET /api/operator-agents/suricata/isolated | operator | BR-OPERATOR-ISOLATED-DIAGNOSIS
+POST /api/operator-agents/suricata/isolated/requests | operator | BR-OPERATOR-ISOLATED-DIAGNOSIS
+GET /api/operator-agents/suricata/isolated/requests/{id:guid} | operator | BR-OPERATOR-ISOLATED-DIAGNOSIS
+POST /api/operator-agents/suricata/isolated/requests/{id:guid}/cancel | operator | BR-OPERATOR-ISOLATED-DIAGNOSIS
+POST /api/agent/operation/isolated-diagnosis | agent | BR-OPERATOR-ISOLATED-DIAGNOSIS
+
 GET /api/agent/knowledge/home-reference | agent | ADR-0022
 POST /api/agent/knowledge/home-reference | agent | ADR-0022
 GET /api/knowledge/home-references | member | BR-REMEMBERED-FACTS
 DELETE /api/knowledge/home-references/{id:guid} | member | BR-REMEMBERED-FACTS
 POST /api/agent/knowledge/remembered-facts | agent | ADR-0022
+GET /api/operator-agents/suricata/preparation | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+POST /api/operator-agents/suricata/preparation/proposals | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+POST /api/operator-agents/suricata/preparation/proposals/{id:guid}/confirm | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+GET /api/operator-agents/suricata/preparation/requests/{id:guid} | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+POST /api/operator-agents/suricata/preparation/requests/{id:guid}/cancel | operator | BR-OPERATOR-REPOSITORY-PREPARATION
+POST /api/agent/operation/repository-preparation | agent | BR-OPERATOR-REPOSITORY-PREPARATION
+
+GET /api/operator-agents/suricata/application/profile | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+POST /api/operator-agents/suricata/application/proposals | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+POST /api/operator-agents/suricata/application/proposals/{id:guid}/confirm | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+GET /api/operator-agents/suricata/application/requests/{id:guid} | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+POST /api/operator-agents/suricata/application/requests/{id:guid}/cancel | operator | BR-OPERATOR-ARTIFACT-APPLICATION
+POST /api/agent/operation/repository-application | agent | BR-OPERATOR-ARTIFACT-APPLICATION

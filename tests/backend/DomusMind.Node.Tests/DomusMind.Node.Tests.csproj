@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Node\DomusMind.Node.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Node.Executor\DomusMind.Node.Executor.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Node.Protocol\DomusMind.Node.Protocol.csproj" />
   </ItemGroup>
 
