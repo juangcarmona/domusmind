@@ -13,7 +13,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
     ITelegramMessages messages, ITelegramTransientBodies bodies, ITelegramPairingInvalidator invalidator,
     TelegramExecutionFinalizer finalizer, TelegramSendPacer pacer, TelegramPublicationPolicy publications, TimeProvider clock,
     TelegramGroupDocumentAnswers? documents = null, TelegramShoppingAuthority? shoppingAuthority = null,
-    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null, IHomeConversations? homes = null, IRememberedFactEvidence? rememberedFacts = null, TelegramConversationTools? toolEvidence = null)
+    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null, IHomeConversations? homes = null, IRememberedFactEvidence? rememberedFacts = null, TelegramConversationTools? toolEvidence = null, TelegramConversationMemory? memory = null)
 {
     public async Task DeliverAsync(Guid id, CancellationToken ct)
     {
@@ -69,16 +69,21 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             }
             var replyTo = row.JobId is null ? (long?)row.ReplyToMessageId : null;
             TelegramSendResult outcome;
+            var interactive = row.JobId is null && result.FormatText;
+            // Selective ForceReply also targets mentions. Keep the replied-to sender its only target.
+            var format = interactive ? TelegramInteractiveText.Parse(result.ForceReply ? text.Replace('@', '＠') : text) : null;
             if (part.KeyboardCiphertext is not null)
             {
                 var keyboard = bodies.Read(row.Id, "keyboard", part.KeyboardCiphertext, row.BodyExpiresAtUtc);
                 if (keyboard is null)
                 { await finalizer.CloseAsync(id, "Failed", "payload_unavailable", ct, true); return; }
-                outcome = await messages.SendWithButtonsAsync(row.ChatId, text, replyTo,
-                    JsonSerializer.Deserialize<TelegramInlineButton[]>(keyboard)!, ct);
+                var buttons = JsonSerializer.Deserialize<TelegramInlineButton[]>(keyboard)!;
+                outcome = interactive ? await messages.SendInteractiveAsync(row.ChatId, format!.Text, replyTo,
+                    buttons, format.Bold, false, ct) : await messages.SendWithButtonsAsync(row.ChatId, text, replyTo, buttons, ct);
             }
-            else outcome = await messages.SendPlainAsync(row.ChatId, text, replyTo, ct);
-            if (!await CommitAsync(row, index, claim, outcome, ct)) { bodies.Forget(id); return; }
+            else outcome = interactive ? await messages.SendInteractiveAsync(row.ChatId, format!.Text, replyTo,
+                null, format.Bold, result.ForceReply && index == 0, ct) : await messages.SendPlainAsync(row.ChatId, text, replyTo, ct);
+            if (!await CommitAsync(row, index, claim, outcome, format?.Text ?? text, result.OfferExpiresAtUtc.HasValue, ct)) { bodies.Forget(id); return; }
             if (outcome.Outcome != "Confirmed") return;
         }
     }
@@ -132,7 +137,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
         await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return part;
     }
 
-    private async Task<bool> CommitAsync(TelegramExecutionRecord expected, int index, Guid claim, TelegramSendResult outcome, CancellationToken ct)
+    private async Task<bool> CommitAsync(TelegramExecutionRecord expected, int index, Guid claim, TelegramSendResult outcome, string text, bool proposal, CancellationToken ct)
     {
         db.ChangeTracker.Clear();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -144,7 +149,12 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
         part.State = outcome.Outcome == "Confirmed" ? "Confirmed" : outcome.Outcome == "Rejected" ? "Failed" : "Uncertain";
         part.MessageId = outcome.Outcome == "Confirmed" ? outcome.MessageId : null;
         part.Reason = outcome.Reason; part.ClaimId = null; part.Revision++;
-        if (row.JobId is null) part.KeyboardCiphertext = null;
+        if (row.JobId is null)
+        {
+            part.KeyboardCiphertext = null;
+            if (memory is not null && outcome is { Outcome: "Confirmed", MessageId: { } sent })
+                await memory.RecordAnswerAsync(row, sent, text, proposal, ct);
+        }
         row.ClaimId = null; row.ClaimExpiresAtUtc = null; row.Revision++;
         if (outcome.PausePairing) await invalidator.PauseAsync(row.PairingId, outcome.Reason, ct);
         if (row.JobId is not null && outcome.Outcome == "Rejected" && outcome.Retryable && !outcome.PausePairing

@@ -8,6 +8,8 @@ public sealed record TelegramToolResponse(string Output);
 public static class TelegramToolNames
 {
     public const string Invoke = "invoke_telegram_tool";
+    public const string AskClarification = "ask_clarification";
+    public const string ReadRecentMessages = "read_recent_messages";
     public const string ReadTasks = "read_tasks";
     public const string ReadAreas = "read_areas";
     public const string ReadAssets = "read_assets";
@@ -18,7 +20,7 @@ public static class TelegramToolNames
 }
 
 public sealed record TelegramDayRange(DateOnly? From, DateOnly? To, bool Mine = false);
-public sealed record TelegramPlanOffer(string Title, DateOnly Date, TimeOnly Time);
+public sealed record TelegramPlanOffer(string Title, DateOnly Date, TimeOnly Time, Guid? ReplacesPendingPlan = null);
 public sealed record TelegramShoppingOffer(string Operation, string? List, IReadOnlyList<TelegramShoppingItem>? Items, bool? Purchased);
 public sealed record TelegramShoppingItem(string Name, string? Quantity, string? Note);
 

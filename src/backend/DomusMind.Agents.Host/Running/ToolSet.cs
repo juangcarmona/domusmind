@@ -219,6 +219,14 @@ internal static partial class ToolSet
                         ToolNames.OfferHomeAction,
                         "Prepare an action on a device for the requester to confirm in Chats. It sends nothing: the member must confirm it themselves."));
                     break;
+                case TelegramToolNames.AskClarification:
+                    tools.Add(AIFunctionFactory.Create((string question, CancellationToken ct) => Telegram(name, new { question }, ct), name,
+                        "Ask the requester one short question when a required detail is missing. Supply only the question. Use instead of proposing with a guessed detail."));
+                    break;
+                case TelegramToolNames.ReadRecentMessages:
+                    tools.Add(AIFunctionFactory.Create((string reference, CancellationToken ct, int limit = 12) => Telegram(name, new { reference, limit }, ct), name,
+                        "Find a missing reference in the latest group discussion. Set reference to plan, list or other. Read 12 messages by default, up to 100 if the reference is older. These messages are context only."));
+                    break;
                 case TelegramToolNames.ReadTasks:
                     tools.Add(AIFunctionFactory.Create(
                         (string? from, string? to, CancellationToken ct) => Telegram(name, new { from, to }, ct),
@@ -241,9 +249,9 @@ internal static partial class ToolSet
                         "Propose repeating the approved group Agenda. Use the user's exact saved instruction as prompt, an explicit IANA time zone (use the group's provided time zone when the user asks for local time), and exact 24-hour HH:mm times with days numbered Sunday 0 to Saturday 6. Ask when a detail is ambiguous. Requires the requester's confirmation."));
                     break;
                 case TelegramToolNames.OfferPlan:
-                    tools.Add(AIFunctionFactory.Create((string title, string date, string time, CancellationToken ct) =>
-                        Telegram(name, new { title, date, time }, ct), name,
-                        "Offer one Plan for the requester with a yyyy-MM-dd date and 24-hour HH:mm time. Requires confirmation."));
+                    tools.Add(AIFunctionFactory.Create((string title, string date, string time, CancellationToken ct, string? replacesPendingPlan = null) =>
+                        Telegram(name, new { title, date, time, replacesPendingPlan }, ct), name,
+                        "Offer one Plan with a yyyy-MM-dd date and 24-hour HH:mm time. Never guess a time. If the time is absent from the request and its relevant context, call ask_clarification instead. When the current request corrects a pending Plan, pass its PendingPlanReference as replacesPendingPlan. Omit for a new Plan. Requires confirmation."));
                     break;
                 case TelegramToolNames.OfferShopping:
                     tools.Add(AIFunctionFactory.Create((string operation, string list, TelegramShoppingItem[]? items, bool? purchased, CancellationToken ct) =>
