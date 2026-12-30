@@ -111,6 +111,12 @@ internal static class SyncExternalCalendarConnection
             {
                 return await ExecuteSyncAsync(connection, leaseId.Value, command, cancellationToken);
             }
+            catch (CalendarException ex) when (ex.Code == CalendarErrorCode.ConnectionAuthExpired)
+            {
+                // The connection already says that the person has to connect the account again.
+                syncException = ex;
+                throw;
+            }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 syncException = ex;
@@ -166,6 +172,7 @@ internal static class SyncExternalCalendarConnection
             _ = leaseId;
             var now = DateTime.UtcNow;
             connection.MarkSyncing(now);
+            await _dbContext.SaveChangesAsync(cancellationToken);
 
             var accessToken = await _authService.GetAccessTokenAsync(connection.Id.Value, cancellationToken);
             if (accessToken is null)
