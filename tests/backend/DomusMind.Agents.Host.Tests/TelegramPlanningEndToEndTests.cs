@@ -322,14 +322,20 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
             var lookedBack = await ReplyAsync(111, Sender, "@fixture_bot apúntalo");
             lookedBack!.Value.Text.Should().Contain("19:00").And.Contain("Toledo").And.Contain("Consulté los mensajes recientes.");
             chat.Buttons.Should().Contain(button => button.CallbackData != null && button.CallbackData.StartsWith("fa:"));
-            var otherTopic = await ReplyAsync(112, Sender, "@fixture_bot ¿qué hora es?");
-            otherTopic!.Value.Text.Should().NotContain("Almorox");
+            await using (var scope = trip.CoreServices.CreateAsyncScope())
+            {
+                var store = scope.ServiceProvider.GetRequiredService<TelegramUpdateProcessor>();
+                await store.ProcessAsync(Identity, process.Id, epoch, [Ordinary(112, "Gracias, quedó claro.")], ct);
+            }
+            var otherTopic = await ReplyAsync(113, Sender, "@fixture_bot ¿qué hora es?");
+            otherTopic!.Value.Text.Should().NotContain("Almorox").And.NotContain("Consulté los mensajes recientes.");
+            if (!liveModel) otherTopic.Value.Text.Should().Contain("18:00");
             chat.Buttons.Should().BeEmpty();
             (await trip.CountAsync("SELECT count(*) FROM calendar.calendar_events")).Should().Be(1);
             await using (var scope = trip.CoreServices.CreateAsyncScope())
             {
                 var store = scope.ServiceProvider.GetRequiredService<TelegramUpdateProcessor>();
-                await store.ProcessAsync(Identity, process.Id, epoch, [new(113, Group, null), Ordinary(114, "paused")], ct);
+                await store.ProcessAsync(Identity, process.Id, epoch, [new(114, Group, null), Ordinary(115, "paused")], ct);
             }
             (await trip.CountAsync("SELECT count(*) FROM telegram_recent_messages")).Should().Be(0);
             return;
