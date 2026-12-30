@@ -43,7 +43,10 @@ internal static class LauncherDaemon
                 await using var channel = new ExecutionChannel(new NetworkStream(socket, ownsSocket: false));
                 try { await HandleAsync(config, channel, ct); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or OperationCanceledException
-                    or InvalidOperationException or SocketException or System.ComponentModel.Win32Exception) { }
+                    or InvalidOperationException or SocketException or System.ComponentModel.Win32Exception)
+                {
+                    Console.Error.WriteLine("executor_connection_refused type=" + ex.GetType().Name);
+                }
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
