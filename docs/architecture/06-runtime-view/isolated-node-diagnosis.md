@@ -1,0 +1,33 @@
+---
+title: Isolated node diagnosis and recovery
+description: Phase 4 runtime design for an explicitly requested evidence-only operator execution.
+---
+
+# Isolated node diagnosis
+
+This is the implementation target of [#660](https://github.com/juangcarmona/domusmind/issues/660), governed by BR-OPERATOR-ISOLATED-DIAGNOSIS and the [component design](../05-building-block-view/operator-agents-and-remote-execution.md). It is not evidence of a deployed executor. ADR-0019 keeps the node outbound-only; ADR-0022 derives tool authority from current work; ADR-0028 keeps model routing and accounting in the core.
+
+## Admission and delivery
+
+1. The authenticated configured operator explicitly selects isolated diagnosis in their private Suricata conversation. Platform records a distinct work kind; the reading-only profile cannot select its tool. The first target and executor are the same configured enrolled node. One logical execution ID belongs to one root request, independently of delivery generations.
+2. Operation checks the current work, owner/profile revision, enrolled node, central execution grant and the three reading grants. It records the immutable profile, engine/version, root authority and deadline. Disabled or unqualified profiles refuse without another engine or node fallback.
+3. A versioned execution poll runs independently of the ordinary request poller. Node policy separately permits the execution profile and the three readings. A bounded local reservation precedes process creation. The node collects the attributable read-only evidence bundle; it never receives arbitrary commands, paths or model credentials from task text.
+4. A fixed launcher admits the reviewed runtime and mounts. The untrusted CLI receives only the evidence file, private bounded scratch and a model-only socket. Machine identity, execution journal, control socket and launcher permissions stay outside that sandbox. The worker has no Docker socket or broad sudo permission. Installation must provision and qualify that boundary before enabling the profile.
+5. The trusted worker renews the generation-fenced lease and forwards model requests through node mTLS. The core derives the parent work from the execution record, rechecks permission, fixes the local model and charges its existing budget. OpenCode's qualified adapter buffers nonstreaming core responses into its required SSE contract. Codex and Claude Code remain unavailable.
+6. Numbered events report observed progress, not raw reasoning. The final interpretation is a bounded private artifact, distinct from the original observations. Publication rechecks the owner, profile, grants and root authority.
+
+## Local reservation and outbox
+
+The node's private persistent execution directory is provisioned outside CLI mounts. Each execution uses a GUID-derived directory, one exclusive writer lock and an intent written with create-new semantics before launch. The intent binds the immutable specification digest and first lease generation. Flush the file and containing directory before declaring a new reservation durable. The Linux filesystem must support those operations; failure refuses launch.
+
+A reservation already present, empty, partially written or unreadable never grants another launch. A higher delivery generation does not reset local intent. Reconcile the stable process/container identity, then preserve its confirmed result or report Unknown. A surviving process may be stopped; it is never replaced automatically. Local reservation is not a claim of exactly-once external effects or resilience to lost storage.
+
+Progress events are individually bounded, monotonically numbered files. Write a new private temporary file, flush it, rename to its final sequence and flush the directory. Acknowledgements advance only over existing events; acknowledgement loss replays the same sequence. Keep committed events for recovery until explicit terminal cleanup. Capacity is a hard admission limit, not a reason to discard unacknowledged history. Unexpected files, gaps, corrupt records or an uncertain write refuse further writes and require reconciliation.
+
+## Cancellation and interruption
+
+Cancellation or revocation blocks new model requests immediately. The local worker requests termination of the whole runtime. Only an observed stopped process permits Cancelled; a lost connection, failed stop or missing receipt is Unknown. Lease expiry also stops locally, with an independent maximum runtime as a final bound. Regular node readings and event delivery must remain responsive during this work.
+
+Retain the journal and evidence when execution or cleanup is uncertain. Remove disposable scratch only after termination and after checking mounts, service references and artifact retention. Initial resident provisioning and certificate continuity remain separate qualification gates; ephemeral development experiments do not satisfy them.
+
+<!-- pdac:cite id="BR-OPERATOR-ISOLATED-DIAGNOSIS" digest="sha256:98afd25cb9c4ffb31be77293e6ab130ff94c2ffb484efd23c25e9f46c95c713f" -->

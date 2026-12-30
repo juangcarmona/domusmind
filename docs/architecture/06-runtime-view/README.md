@@ -6,6 +6,8 @@ description: Architecturally significant runtime scenarios of DomusMind and how 
 
 # Runtime View
 
+The [isolated node diagnosis design](isolated-node-diagnosis.md) details the phase 4 execution, cancellation and recovery target; it is not a deployed-runtime claim.
+
 ## Development browser session pilot
 
 With `Bff:Enabled` in development, the SPA opens `/api/session/login`; the API host challenges Keycloak through Authorization Code with PKCE. The callback accepts only a configured test subject whose verified email matches an active local `AuthUser`, then issues a Secure, HttpOnly cookie referencing a server-side authentication ticket. The in-memory ticket store revokes that ticket on logout and is limited to one development API process. The SPA calls the same-origin controllers without bearer tokens. Unsafe `/api` requests must carry the CSRF request token and matching Origin; production still uses the local JWT flow described below.

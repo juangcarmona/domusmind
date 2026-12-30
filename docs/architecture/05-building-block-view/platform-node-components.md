@@ -5,7 +5,7 @@ description: Accepted C4 component view of the node program that runs on each ma
 
 # Node program components (C4 level 3)
 
-**Accepted target, built in [#453](https://github.com/juangcarmona/domusmind/issues/453) for local development and tests only; nothing runs on a real machine.** Accepted by the owner on 24 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). [ADR-0019](../09-architecture-decisions/ADR-0019-reach-machines-through-an-outbound-node-program.md) records the decision. One node program runs on each machine; the Rust node observer keeps serving until this program gives the same results ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
+**Accepted target, built in [#453](https://github.com/juangcarmona/domusmind/issues/453) for development and tests.** Subsequent [operator qualification](operator-agents-and-remote-execution.md) exercised the entry point against real Bastion readings and a disposable user service; resident installation, OS confinement and production certificate continuity remain unqualified. Accepted by the owner on 24 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). [ADR-0019](../09-architecture-decisions/ADR-0019-reach-machines-through-an-outbound-node-program.md) records the decision. One node program runs on each machine; the Rust node observer keeps serving until this program gives the same results ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
 
 ```mermaid
 flowchart TB
