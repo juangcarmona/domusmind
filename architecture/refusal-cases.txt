@@ -90,6 +90,8 @@ POST /api/families/{familyId:guid}/members: an adult who is no manager
 POST /api/families/{familyId:guid}/members: another household
 POST /api/home/classification-offers/{id:guid}/confirm: another adult
 POST /api/home/classification-offers/{id:guid}/confirm: another household
+PUT /api/events/{id:guid}/reminders/{minutesBefore:int}: a child, on a parent's Plan
+PUT /api/events/{id:guid}/reminders/{minutesBefore:int}: another household
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation: a child
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation: an adult who is no manager
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation: another household

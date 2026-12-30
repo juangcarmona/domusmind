@@ -12,6 +12,9 @@ export interface FamilyResponse {
   firstDayOfWeek: string | null;
   dateFormatPreference: string | null;
   timeZoneId?: string | null;
+  /** Quiet hours of the household, HH:mm. */
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
   iconPng?: string | null;
 }
 
@@ -195,6 +198,9 @@ export interface UpdateFamilySettingsRequest {
   firstDayOfWeek?: string | null;
   dateFormatPreference?: string | null;
   timeZoneId?: string | null;
+  /** Quiet hours of the household, HH:mm. */
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
   iconPng?: string | null;
 }
 
@@ -205,6 +211,9 @@ export interface UpdateFamilySettingsResponse {
   firstDayOfWeek: string | null;
   dateFormatPreference: string | null;
   timeZoneId?: string | null;
+  /** Quiet hours of the household, HH:mm. */
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
   iconPng?: string | null;
 }
 

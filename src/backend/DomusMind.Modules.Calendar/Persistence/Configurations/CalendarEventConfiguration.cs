@@ -132,6 +132,17 @@ internal sealed class CalendarEventConfiguration : IEntityTypeConfiguration<Doma
 
         builder.Ignore(e => e.ReminderOffsets);
 
+        builder.Property<List<int>>("_ownTimeReminders")
+            .HasField("_ownTimeReminders")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .HasConversion(reminderConverter, reminderComparer)
+            .HasColumnName("own_time_reminders")
+            .HasColumnType("text")
+            .HasDefaultValueSql("'[]'")
+            .IsRequired();
+
+        builder.Ignore(e => e.OwnTimeReminders);
+
         builder.Property(e => e.AreaId)
             .HasConversion(
                 id => id.HasValue ? id.Value.Value : (Guid?)null,

@@ -8,6 +8,8 @@ import { toLocalDateInput, toLocalTimeInput } from "../utils";
 import { DateInput } from "../../../components/DateInput";
 import { EventChecklistSection } from "../../lists/components/EventChecklistSection";
 import { calendarApi } from "../../../api/calendarApi";
+import type { PlanReminder } from "../../../api/types/calendarTypes";
+import { PlanReminders } from "./PlanReminders";
 import { MemberAvatar } from "../../settings/components/avatar/MemberAvatar";
 
 interface PlanCrudFormProps {
@@ -26,6 +28,7 @@ interface PlanCrudFormProps {
   /** Pre-selects the area picker (create mode only). */
   initialAreaId?: string;
   initialParticipantMemberIds?: string[];
+  initialReminders?: PlanReminder[];
   /** False when the person may only read the Plan. */
   canChange?: boolean;
   members?: {
@@ -55,6 +58,7 @@ export function PlanCrudForm({
   initialColor,
   initialAreaId,
   initialParticipantMemberIds,
+  initialReminders,
   canChange = true,
   members,
   onCancel,
@@ -103,6 +107,7 @@ export function PlanCrudForm({
   const [participantMemberIds, setParticipantMemberIds] = useState<string[]>(
     initialParticipantMemberIds ?? [],
   );
+  const [reminders, setReminders] = useState<PlanReminder[]>(initialReminders ?? []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -146,6 +151,7 @@ export function PlanCrudForm({
           color,
           areaId: selectedAreaId || null,
           participantMemberIds: child ? [child.memberId] : participantMemberIds.length > 0 ? participantMemberIds : undefined,
+          reminders,
         }),
       );
       setSubmitting(false);
@@ -184,12 +190,25 @@ export function PlanCrudForm({
         ...toAdd.map((id) => calendarApi.addEventParticipant(eventId, id)),
         ...toRemove.map((id) => calendarApi.removeEventParticipant(eventId, id)),
       ]);
+      await saveReminders(eventId);
 
       setSubmitting(false);
       await Promise.resolve(onSuccess());
     } catch (err) {
       setError((err as { message?: string }).message ?? tCommon("failed"));
       setSubmitting(false);
+    }
+  }
+
+  /** Sends only the reminders that changed, one after another, because they all change the same Plan. */
+  async function saveReminders(id: string) {
+    const before = initialReminders ?? [];
+    for (const { minutesBefore } of before)
+      if (!reminders.some((reminder) => reminder.minutesBefore === minutesBefore)) await calendarApi.removeReminder(id, minutesBefore);
+    for (const reminder of reminders) {
+      const saved = before.find((item) => item.minutesBefore === reminder.minutesBefore);
+      if (!saved) await calendarApi.addReminder(id, reminder);
+      else if (saved.atItsOwnTime !== reminder.atItsOwnTime) await calendarApi.setReminder(id, reminder);
     }
   }
 
@@ -378,6 +397,7 @@ export function PlanCrudForm({
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
+        <PlanReminders familyId={familyId} date={startDate} time={startTime} value={reminders} onChange={setReminders} isChild={Boolean(child)} />
         </fieldset>
 
         {mode === "edit" && eventId && (

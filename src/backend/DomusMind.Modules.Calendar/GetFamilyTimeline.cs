@@ -116,7 +116,8 @@ internal static class GetFamilyTimeline
                         e.ParticipantIds.Select(p => p.Value).ToList(),
                         participants,
                         e.Description,
-                        PlanPermissions.MayChange(reader, e));
+                        PlanPermissions.MayChange(reader, e),
+                        [.. e.ReminderOffsets.Order().Select(minutes => new PlanReminder(minutes, e.OwnTimeReminders.Contains(minutes)))]);
                 })
                 .ToList();
 

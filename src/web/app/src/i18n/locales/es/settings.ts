@@ -255,6 +255,10 @@ export default {
   household: {
     timeZone: "Zona horaria oficial (IANA)",
     timeZoneHelp: "Un administrador del hogar configura la zona de las fechas de la agenda delegada; por ejemplo, Europe/Madrid.",
+    quietHours: "Horas de silencio",
+    quietFrom: "Desde",
+    quietTo: "Hasta",
+    quietHelp: "DomusMind no envía recordatorios en estas horas. El que cae en ellas espera a que terminen, o sale antes si llegaría tarde.",
     title: "Hogar",
     name: "Nombre del hogar",
     language: "Idioma predeterminado",
