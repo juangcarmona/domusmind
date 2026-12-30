@@ -52,9 +52,10 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
         }
         if (access.Grant.AllowInference && work is not null)
         {
+            var exchange = memory is null ? null : await memory.HistoryAsync(row, ct);
             var input = new TelegramPlanningInput(new(row.Id, row.FamilyId, row.PairingId),
                 original, local, zone.Id, language, access.RequesterName,
-                memory is null ? [] : await memory.HistoryAsync(row, ct));
+                exchange?.Turns ?? [], exchange?.GroupMessagesSinceExchange == true);
             if (await work.InterpretWithFactsAsync(input, ct) is { } result)
             {
                 var displayName = names is null ? null : await names.FindAsync(row.FamilyId, "owl", ct);
@@ -85,7 +86,7 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
                                 .Concat(prepared.Answer.ToolEvidence ?? []).ToArray(),
                         })
                         : Sign(new(["I couldn’t prepare that action."], "DomusMind"));
-                var text = clarification?.Data.GetString() ?? result.Plan.Trim();
+                var text = clarification?.Data.GetString() ?? result.Plan?.Trim() ?? "";
                 if (string.IsNullOrWhiteSpace(text)) return Unavailable(row, access, language);
                 // Recognize a single plain question when a model answers without calling the tool.
                 var forceReply = text is { Length: <= 240 } && text[^1] == '?'
