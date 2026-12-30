@@ -47,15 +47,18 @@ internal static class UpdateMember
         private readonly FamilyDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IAuthUserRepository _accounts;
 
         public UpdateMemberCommandHandler(
             FamilyDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IAuthUserRepository accounts)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _accounts = accounts;
         }
 
         public async Task<UpdateMemberResponse> Handle(UpdateMemberCommand command, CancellationToken cancellationToken)
@@ -82,6 +85,11 @@ internal static class UpdateMember
             if (requestingMember is not { IsManager: true } && !ownDetails)
                 throw new FamilyException(FamilyErrorCode.AccessDenied, "Only household managers can edit the role of a person or the details of others.");
 
+            // Whoever changes somebody else stays a manager, so only a manager who gives up the role can leave the household without one.
+            if (requestingMember is { IsManager: true } && !command.IsManager && requestingMember.Id.Value == command.MemberId
+                && !await AnotherManagerHasAccessAsync(family, requestingMember, cancellationToken))
+                throw new FamilyException(FamilyErrorCode.InvalidInput, "A household needs a manager. Make somebody else a manager with access first.");
+
             var memberId = MemberId.From(command.MemberId);
             var now = DateTime.UtcNow;
 
@@ -106,6 +114,13 @@ internal static class UpdateMember
                 updatedMember.IsManager,
                 updatedMember.BirthDate,
                 updatedMember.JoinedAtUtc);
+        }
+
+        private async Task<bool> AnotherManagerHasAccessAsync(FamilyAggregate family, FamilyMember manager, CancellationToken cancellationToken)
+        {
+            var others = family.Members.Where(m => m.IsManager && m.Id != manager.Id && m.AuthUserId.HasValue).Select(m => m.AuthUserId!.Value).ToList();
+            var accounts = await _accounts.GetStatusByIdsAsync(others, cancellationToken);
+            return accounts.Values.Any(account => MemberAccess.StatusOf(account) == MemberAccessStatus.Active);
         }
     }
 }

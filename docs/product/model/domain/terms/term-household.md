@@ -15,7 +15,7 @@ provenance:
 
 ## Definition
 
-The home that DomusMind coordinates: the root unit of identity, permissions and visibility. Everything else in the product belongs to exactly one household. A household has a name and a stable identity that never changes, and it owns its people, pets and (once shipped) relationships (observed: openspec/specs/family/spec.md, Purpose and Household Creation; docs/_legacy/03_domain/ubiquitous-language.md, Family).
+The home that DomusMind coordinates: the root unit of identity, permissions and visibility. Everything else in the product belongs to exactly one household. A household has a name and a stable identity that never changes, and it owns its people and pets (observed: openspec/specs/family/spec.md, Purpose and Household Creation; docs/_legacy/03_domain/ubiquitous-language.md, Family).
 
 ## Distinguish From
 

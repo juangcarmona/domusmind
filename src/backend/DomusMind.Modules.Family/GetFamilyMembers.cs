@@ -96,31 +96,9 @@ internal static class GetFamilyMembers
             bool isRequestingManager,
             IReadOnlyDictionary<Guid, AuthUserStatusProjection> authStatus)
         {
-            MemberAccessStatus status;
-            string? linkedEmail = null;
-
-            if (!m.AuthUserId.HasValue)
-            {
-                status = MemberAccessStatus.NoAccess;
-            }
-            else if (authStatus.TryGetValue(m.AuthUserId.Value, out var projection))
-            {
-                linkedEmail = projection.Email;
-                if (projection.IsDisabled)
-                    status = MemberAccessStatus.Disabled;
-                else if (projection.IsUninvited)
-                    status = MemberAccessStatus.NoAccess;
-                else if (projection.MustChangePassword && projection.LastLoginAtUtc is null)
-                    status = MemberAccessStatus.InvitedOrProvisioned;
-                else if (projection.MustChangePassword)
-                    status = MemberAccessStatus.PasswordResetRequired;
-                else
-                    status = MemberAccessStatus.Active;
-            }
-            else
-            {
-                status = MemberAccessStatus.NoAccess;
-            }
+            AuthUserStatusProjection? account = m.AuthUserId is { } user && authStatus.TryGetValue(user, out var found) ? found : null;
+            var status = MemberAccess.StatusOf(account);
+            var linkedEmail = account?.Email;
 
             var isCurrentUser = m.AuthUserId == requestedByUserId;
             var hasAccount = m.AuthUserId.HasValue;

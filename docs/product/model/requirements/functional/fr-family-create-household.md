@@ -10,7 +10,7 @@ derived-from:
 verification:
   - scenario-ref: "SB-FAMILY-HOUSEHOLD-CREATED"
   - scenario-ref: "SB-FAMILY-HOUSEHOLD-EMPTY-NAME-REJECTED"
-  - scenario: "A person creates a household and is its manager"
+  - scenario-ref: "SB-FAMILY-SET-UP-ONCE"
 uses-terms:
   - TERM-HOUSEHOLD
 provenance:
@@ -21,7 +21,7 @@ provenance:
 
 ## Requirement
 
-The product MUST let a household be created with a name as the only required input. The new household MUST get a stable identity that never changes, MUST start with no pets or relationships, and MUST have the person who created it as its first manager (decided: Q-0022). The product MUST reject a missing or empty name (observed: openspec/specs/family/spec.md, Household Creation).
+The product MUST let a household be created with a name as the only required input. The new household MUST get a stable identity that never changes, MUST start with no pets, and MUST have the person who created it as its first manager (decided: Q-0022). The product MUST reject a missing or empty name (observed: openspec/specs/family/spec.md, Household Creation).
 
 ## Rationale
 

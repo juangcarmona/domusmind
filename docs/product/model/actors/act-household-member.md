@@ -28,6 +28,6 @@ A person who belongs to the household and has been given access to DomusMind. Th
 
 ## Boundaries
 
-- Does not perform household administration such as adding or removing people and pets, managing relationships, changing household settings, editing other members or provisioning their access; that is the Household Manager (observed: openspec/specs/family/spec.md; decided: Q-0024, Q-0025).
+- Does not perform household administration such as adding or removing people and pets, changing household settings, editing other members or provisioning their access; that is the Household Manager (observed: openspec/specs/family/spec.md; decided: Q-0024, Q-0025).
 - May change their own name and birth date, but not their own role (decided: Q-0023).
 - Members with the Pet role never act in the product: they cannot be given system access (observed: openspec/specs/family/spec.md, Pet Registration).
