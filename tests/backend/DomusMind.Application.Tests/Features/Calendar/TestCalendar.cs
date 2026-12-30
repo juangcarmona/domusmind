@@ -39,6 +39,11 @@ internal sealed class StubCalendarHouseholdReader : IHouseholdReader
 {
     private readonly Dictionary<Guid, Domain.Family.Family> _families = [];
 
+    /// <summary>A household where everybody belongs, for tests about something else.</summary>
+    public static StubCalendarHouseholdReader Everyone { get; } = new() { _everyone = true };
+
+    private bool _everyone;
+
     public void Add(Domain.Family.Family family) => _families[family.Id.Value] = family;
 
     public bool Contains(Guid familyId) => _families.ContainsKey(familyId);
@@ -49,7 +54,7 @@ internal sealed class StubCalendarHouseholdReader : IHouseholdReader
             : null);
 
     public Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) =>
-        Task.FromResult(_families.TryGetValue(familyId, out var family) && family.Members.Any(m => m.Id.Value == memberId));
+        Task.FromResult(_everyone || _families.TryGetValue(familyId, out var family) && family.Members.Any(m => m.Id.Value == memberId));
 
     public Task<HouseholdMember?> FindMemberAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<HouseholdMember?> FindMemberAsync(Guid memberId, CancellationToken cancellationToken) => throw new NotSupportedException();
