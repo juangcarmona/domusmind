@@ -426,7 +426,12 @@ export default {
     "prerelease": "Prelanzamiento",
     "stable": "Estable"
   },
-  "connectedCalendars": {
+    "connectedCalendars": {
+      "connectGoogle": "Conectar Google Calendar",
+      "connectGoogleDescription": "Conecta una cuenta de Google para importar los calendarios que elijas.",
+      "googleSharingExplanation": "Los calendarios aparecen solo en tu Agenda personal hasta que los compartas con la familia.",
+      "authorizeWithGoogle": "Autorizar con Google",
+      "shareWithHousehold": "Mostrar también en la Agenda familiar",
     "householdStatus": "Household connection status",
     "tabTitle": "Connected Calendars",
     "title": "Connected Calendars",

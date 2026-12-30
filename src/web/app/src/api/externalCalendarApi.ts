@@ -2,9 +2,12 @@ import { request } from "./request";
 
 // --- response types ---
 
+export type CalendarOAuthProvider = "outlook" | "google";
+
 export interface ExternalCalendarFeedSummary {
   feedId: string;
   defaultSharingLabel: string | null;
+  shareWithHousehold?: boolean | null;
   calendarId: string;
   calendarName: string;
   isSelected: boolean;
@@ -47,7 +50,7 @@ export interface ExternalCalendarConnectionDetail extends ExternalCalendarConnec
   availableCalendars: AvailableCalendar[];
 }
 
-export interface ConnectOutlookAccountRequest {
+export interface ConnectCalendarAccountRequest {
   authorizationCode: string;
   state: string;
   redirectUri: string;
@@ -95,6 +98,7 @@ export interface SyncConnectionResponse {
 export interface CalendarSharingChoice {
   mode: "inherit" | "full" | "label";
   label: string | null;
+  shareWithHousehold?: boolean;
 }
 
 export interface CalendarEntrySharing extends CalendarSharingChoice {
@@ -125,10 +129,14 @@ export const externalCalendarApi = {
   listHouseholdStatuses: (familyId: string) =>
     request<{ memberId: string; connectionStatus: string }[]>(`/api/families/${familyId}/external-calendar-statuses`),
 
-  getOutlookAuthUrl: (familyId: string, memberId: string, redirectUri: string) =>
-    request<{ authUrl: string }>(
-      `${baseUrl(familyId, memberId)}/outlook/auth-url?redirectUri=${encodeURIComponent(redirectUri)}`,
-    ),
+  getAuthUrl: async (familyId: string, memberId: string, provider: CalendarOAuthProvider, redirectUri: string) => {
+    const response = await request<{ authUrl?: string; authorizationUrl?: string }>(
+      `${baseUrl(familyId, memberId)}/${provider}/auth-url?redirectUri=${encodeURIComponent(redirectUri)}`,
+    );
+    const url = response.authUrl ?? response.authorizationUrl;
+    if (!url) throw new Error("The calendar authorization URL is missing.");
+    return url;
+  },
 
   listConnections: (familyId: string, memberId: string) =>
     request<ExternalCalendarConnectionSummary[]>(baseUrl(familyId, memberId)),
@@ -136,8 +144,8 @@ export const externalCalendarApi = {
   getConnectionDetail: (familyId: string, memberId: string, connectionId: string) =>
     request<ExternalCalendarConnectionDetail>(`${baseUrl(familyId, memberId)}/${connectionId}`),
 
-  connectOutlook: (familyId: string, memberId: string, body: ConnectOutlookAccountRequest) =>
-    request<ConnectOutlookAccountResponse>(`${baseUrl(familyId, memberId)}/outlook`, {
+  connectCalendar: (familyId: string, memberId: string, provider: CalendarOAuthProvider, body: ConnectCalendarAccountRequest) =>
+    request<ConnectOutlookAccountResponse>(`${baseUrl(familyId, memberId)}/${provider}`, {
       method: "POST",
       body: JSON.stringify(body),
     }),
