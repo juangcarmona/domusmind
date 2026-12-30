@@ -160,7 +160,7 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
     }
 
     internal async Task<string> InputForAsync(string payload, CancellationToken ct) =>
-        turns.Find(payload) is { } turn && AgentRequestPayload.FamilyIdOf(payload) == turn.Scope.HouseholdId
+        authority is not null && turns.Find(payload) is { } turn && AgentRequestPayload.FamilyIdOf(payload) == turn.Scope.HouseholdId
         && await authority.ResolveAsync(turn.Scope, ct) == turn.UserId
             ? turn.Data : """{"text":""}""";
 
