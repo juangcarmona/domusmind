@@ -94,6 +94,20 @@ public sealed class SubscriptionAndNoteBehaviours(ComposedApp app)
     }
 
     [Fact]
+    public async Task The_link_of_somebody_without_access_gives_nothing()
+    {
+        var home = await Household.CreateAsync(app);
+        await PlanAsync(home, home.PlanFor());
+        var (theirs, mine) = (await CreateAsync(home, home.Adult, "Phone"), await CreateAsync(home, home.Manager, "Phone"));
+        (await FeedAsync(theirs)).Should().Contain("Dentist");
+
+        await IsAsync(home.Manager.Client.PostAsync($"/api/families/{home.Id}/members/{home.Adult.MemberId}/disable-access", null), HttpStatusCode.OK);
+
+        await IsAsync(app.CreateClient().GetAsync($"/calendar/subscriptions/{Token(theirs)}.ics"), HttpStatusCode.NotFound);
+        (await FeedAsync(mine)).Should().Contain("Dentist");
+    }
+
+    [Fact]
     public async Task A_dated_note_appears_on_its_day_and_changes_no_Plan()
     {
         var home = await Household.CreateAsync(app);

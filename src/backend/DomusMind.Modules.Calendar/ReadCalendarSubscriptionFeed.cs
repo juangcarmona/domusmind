@@ -39,7 +39,7 @@ internal static class ReadCalendarSubscriptionFeed
         DateTime CreatedAtUtc);
 
     internal sealed class Handler(CalendarDbContext db, IEventLogWriter eventLog,
-        ICalendarSubscriptionTokenGenerator tokens, TimeProvider clock)
+        IFamilyAuthorizationService authorization, ICalendarSubscriptionTokenGenerator tokens, TimeProvider clock)
         : IQueryHandler<Query, CalendarSubscriptionFeed?>
     {
         public async Task<CalendarSubscriptionFeed?> Handle(Query query,
@@ -50,6 +50,9 @@ internal static class ReadCalendarSubscriptionFeed
                 x => x.TokenHash == hash, cancellationToken);
             var now = clock.GetUtcNow().UtcDateTime;
             if (subscription is null || subscription.RevokedAtUtc.HasValue || now >= subscription.ExpiresAtUtc)
+                return null;
+            // The link shows what its owner can see, so it gives nothing while they have no access.
+            if (!await authorization.CanAccessFamilyAsync(subscription.OwnerUserId, subscription.FamilyId, cancellationToken))
                 return null;
 
             var plans = await db.Set<Domain.Calendar.CalendarEvent>().AsNoTracking()
