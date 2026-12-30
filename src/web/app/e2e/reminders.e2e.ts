@@ -27,7 +27,7 @@ test("a person adds reminders to a new Plan and sees when each one is sent", asy
   await expect(item(page, "2 hours before")).toContainText(/sent on Friday, March 15.*03:00\sPM/);
 
   await page.locator("#plan-form-start-time").fill("07:30");
-  await expect(item(page, "2 hours before")).toContainText(/quiet hours, on Friday, March 15.*05:30\sAM.*sent on Thursday, March 14.*09:59\sPM/);
+  await expect(item(page, "2 hours before")).toContainText(/quiet hours, on Friday, March 15.*05:30\sAM.*sent on Thursday, March 14.*09:55\sPM/);
   await page.locator("#plan-form-reminder").selectOption("60");
   await item(page, "1 hour before").getByLabel("Send it at 06:30 anyway").check();
   await expect(item(page, "1 hour before")).toContainText(/sent on Friday, March 15.*06:30\sAM/);

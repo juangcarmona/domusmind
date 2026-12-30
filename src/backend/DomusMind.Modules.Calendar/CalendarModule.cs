@@ -56,6 +56,7 @@ public static class CalendarModule
         services.AddScoped<ICommandHandler<SyncMemberExternalCalendarConnections.Command, SyncMemberExternalCalendarConnectionsResponse>, SyncMemberExternalCalendarConnections.Handler>();
         services.AddCalendarPlanReader();
         services.AddScoped<ICalendarExternalEntryReader, CalendarExternalEntryReader>();
+        services.AddScoped<IPlanReminderReader, PlanReminderReader>();
         services.AddScoped<ICalendarWriter, CalendarWriter>();
         services.AddScoped<ICalendarQueries, CalendarQueries>();
         services.AddSingleton<ICalendarPlanTimes, CalendarPlanTimes>();

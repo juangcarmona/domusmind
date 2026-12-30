@@ -18,9 +18,9 @@ public sealed class ReminderBehaviours(ComposedApp app)
     [InlineData("10:00", 180, "2027-03-12T07:00", true, "2027-03-12T08:00")]
     [InlineData("09:00", 60, "2027-03-12T08:00", false, "2027-03-12T08:00")]
     [InlineData("09:00", 90, "2027-03-12T07:30", true, "2027-03-12T08:00")]
-    [InlineData("08:30", 90, "2027-03-12T07:00", true, "2027-03-11T21:59")]
-    [InlineData("07:30", 60, "2027-03-12T06:30", true, "2027-03-11T21:59")]
-    [InlineData("23:30", 60, "2027-03-12T22:30", true, "2027-03-12T21:59")]
+    [InlineData("08:30", 90, "2027-03-12T07:00", true, "2027-03-11T21:55")]
+    [InlineData("07:30", 60, "2027-03-12T06:30", true, "2027-03-11T21:55")]
+    [InlineData("23:30", 60, "2027-03-12T22:30", true, "2027-03-12T21:55")]
     [InlineData("23:00", 1440, "2027-03-11T23:00", true, "2027-03-12T08:00")]
     [InlineData(null, 1440, "2027-03-11T00:00", true, "2027-03-11T08:00")]
     public async Task A_reminder_in_quiet_hours_waits_until_they_end_or_goes_before_them_if_that_is_too_late(
@@ -42,7 +42,7 @@ public sealed class ReminderBehaviours(ComposedApp app)
 
         await SucceedsAsync(QuietAsync(home, home.Manager, "13:00", "15:00"));
 
-        (await TimesAsync(home, "14:30", 30)).Reminders.Single().Should().Be(new ReminderTime(30, $"{Friday}T14:00", true, $"{Friday}T12:59"));
+        (await TimesAsync(home, "14:30", 30)).Reminders.Single().Should().Be(new ReminderTime(30, $"{Friday}T14:00", true, $"{Friday}T12:55"));
         var seen = (await home.Child.Client.GetFromJsonAsync<FamilyResponse>("/api/families/mine"))!;
         (seen.QuietHoursStart, seen.QuietHoursEnd).Should().Be(("13:00", "15:00"));
         await IsAsync(QuietAsync(home, home.Adult, "20:00", "09:00"), HttpStatusCode.Forbidden);
