@@ -73,7 +73,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
 
         // Use the selected list's new distinct name for this separate request.
         var populated = (await scenario.Items(originalList)).Count > 0 ? originalList : duplicateList;
-        var chosen = await db.Lists.SingleAsync(row => row.Id == DomusMind.Domain.Lists.ValueObjects.ListId.From(populated));
+        var chosen = await db.Lists.SingleAsync(row => row.Id == ListId.From(populated));
         chosen.Rename(DomusMind.Domain.Lists.ValueObjects.ListName.Create("Christmas selection"), f.Clock.Now.UtcDateTime);
         await db.SaveListsAsync();
         model.OfferShopping(f, "mark", "Christmas selection", [new { name = "leche" }], purchased: true);
