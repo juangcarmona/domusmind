@@ -59,6 +59,9 @@ internal sealed class SuricataRuntime : IAsyncDisposable
         settings["Platform:Suricata:OwnerAccountId"] = AgentApiHost.Operator.ToString();
         settings["Platform:Suricata:Revision"] = Revision.ToString();
         settings["Platform:Queue:RequestDeadline"] = "00:03:00";
+        settings["Agents:Budget:ModelCalls"] = "4";
+        settings["Agents:Budget:Tokens"] = "8000";
+        settings["Agents:Budget:Children"] = "0";
         var operation = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
             ["ConnectionStrings:domusmind"] = database.ConnectionString }).Build();
         Core = await AgentApiHost.StartAsync(database, gateway: true, settings: settings, environment: "Development",
