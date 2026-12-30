@@ -1,4 +1,5 @@
 export default {
+  profile: { title: "My profile" },
   familyIcon: {"label": "Family icon", "hint": "Choose a PNG, JPEG or WebP up to 8 MB. It will appear in the header and browser tab.", "reset": "Use initials", "invalid": "Could not read the image. Try another file."},
   "homes": {
     "directory": {

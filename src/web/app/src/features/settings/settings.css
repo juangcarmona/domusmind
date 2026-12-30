@@ -37,6 +37,13 @@
   color: var(--text);
 }
 
+.settings-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
 .settings-section {
   padding-top: 0.25rem;
 }
