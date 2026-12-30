@@ -92,8 +92,9 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                         if (responseFormat.GetProperty("json_schema").GetProperty("name").GetString() == "telegram_group_plan")
                         {
                             current.Should().Be("@fixture_bot apúntalo");
-                            data.RootElement.GetProperty("recentGroupMessages").GetRawText()
-                                .Should().Contain("GROUP-CONTEXT-SENTINEL").And.NotContain("OLDEST-MESSAGE-SENTINEL");
+                            var group = data.RootElement.GetProperty("recentGroupMessages");
+                            group.GetArrayLength().Should().BeInRange(98, 100);
+                            group.GetRawText().Should().Contain("GROUP-CONTEXT-SENTINEL").And.NotContain("OLDEST-MESSAGE-SENTINEL");
                             return Task.FromResult(ScriptedModel.Text(modelName,
                                 JsonSerializer.Serialize(new { kind = "plan", title = "Cena en Toledo", date, time = "19:00", question = (string?)null })));
                         }
@@ -101,7 +102,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                         if (current == "@fixture_bot apúntalo") openOffers.EnumerateArray().Should().BeEmpty();
                         var source = current == "@fixture_bot apúntalo" ? "group"
                             : current == "@fixture_bot no, a las 22:00" ? "exchange" : "current";
-                        return Task.FromResult(ScriptedModel.Text(modelName, JsonSerializer.Serialize(new { source })));
+                        return Task.FromResult(ScriptedModel.Text(modelName, JsonSerializer.Serialize(new { source, limit = 100 })));
                     }
                     var history = data.RootElement.GetProperty("recentExchange").EnumerateArray().ToArray();
                     var outputsNow = messages.Where(message => message.GetProperty("role").GetString() == "tool").ToArray();
@@ -299,6 +300,8 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
             (await ReplyAsync(9, Sender, "accept", corrected.Value.Id, button: correctedButton)).Should().BeNull();
             (await trip.CountAsync("SELECT count(*) FROM calendar.calendar_events")).Should().Be(1);
 
+            var beforeOrdinary = await trip.CountAsync("SELECT count(*) FROM platform.work_items");
+            var historyBeforeOrdinary = await trip.CountAsync("SELECT count(*) FROM telegram_conversation_history");
             await using (var scope = trip.CoreServices.CreateAsyncScope())
             {
                 var store = scope.ServiceProvider.GetRequiredService<TelegramUpdateProcessor>();
@@ -309,6 +312,8 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                     [Ordinary(110, "Quedamos mañana a las 19:00 para cenar todos en Toledo. GROUP-CONTEXT-SENTINEL")], ct);
             }
             (await trip.CountAsync("SELECT count(*) FROM telegram_recent_messages")).Should().Be(100);
+            (await trip.CountAsync("SELECT count(*) FROM platform.work_items")).Should().Be(beforeOrdinary);
+            (await trip.CountAsync("SELECT count(*) FROM telegram_conversation_history")).Should().Be(historyBeforeOrdinary);
             var lookedBack = await ReplyAsync(111, Sender, "@fixture_bot apúntalo");
             lookedBack!.Value.Text.Should().Contain("19:00").And.Contain("Toledo").And.Contain("Consulté los mensajes recientes.");
             chat.Buttons.Should().Contain(button => button.CallbackData != null && button.CallbackData.StartsWith("fa:"));

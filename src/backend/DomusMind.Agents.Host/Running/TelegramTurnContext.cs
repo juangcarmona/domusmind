@@ -39,14 +39,18 @@ internal static class TelegramTurnContext
     private const string ChooseContext = """
         Clasifica de dónde sale la referencia que necesita el mensaje actual. Si pide apuntar, cambiar u operar sobre
         algo sin identificar y no hay una propuesta abierta que lo identifique, elige group. Si modifica la propuesta
-        abierta, elige exchange. Si el mensaje es autosuficiente, elige current. Solo devuelve el objeto JSON.
+        abierta, elige exchange. Si el mensaje es autosuficiente, elige current. Usa limit 12 para la última charla
+        y 100 solo cuando el miembro aluda a algo más antiguo. Solo devuelve el objeto JSON.
         """;
 
     private static readonly ChatResponseFormat Format = ChatResponseFormat.ForJsonSchema(JsonSerializer.Deserialize<JsonElement>("""
         {
           "type": "object",
-          "properties": { "source": { "type": "string", "enum": ["current", "exchange", "group"] } },
-          "required": ["source"],
+          "properties": {
+            "source": { "type": "string", "enum": ["current", "exchange", "group"] },
+            "limit": { "type": "integer", "enum": [12, 100] }
+          },
+          "required": ["source", "limit"],
           "additionalProperties": false
         }
         """), "telegram_context");
@@ -78,7 +82,10 @@ internal static class TelegramTurnContext
                 || !answer.RootElement.TryGetProperty("source", out var source)
                 || source.ValueKind != JsonValueKind.String || source.GetString() != "group") return input;
 
-            var result = await read.InvokeAsync(new AIFunctionArguments { ["reference"] = "other", ["limit"] = 12 }, ct);
+            var limit = answer.RootElement.TryGetProperty("limit", out var requestedLimit)
+                && requestedLimit.ValueKind == JsonValueKind.Number && requestedLimit.TryGetInt32(out var count) && count == 100
+                ? 100 : 12;
+            var result = await read.InvokeAsync(new AIFunctionArguments { ["reference"] = "other", ["limit"] = limit }, ct);
             if (JsonNode.Parse(result?.ToString() ?? "") is not JsonObject window
                 || window["recentMessages"] is not JsonArray group) return input;
             var payload = JsonNode.Parse(original)!.AsObject();
