@@ -40,8 +40,8 @@ The person edits a connection in their settings.
 ## Main Flow
 
 1. The person selects one or more provider calendars and a forward horizon of 30, 90, 180 or 365 days.
-2. The calendar owner chooses the default sharing detail for each calendar.
-3. DomusMind saves the selection, sharing defaults and horizon.
+2. The calendar owner chooses the default sharing detail for each calendar. For Google calendars, the owner also chooses whether the household may view the calendar.
+3. DomusMind saves the selection, audience where applicable, sharing defaults and horizon. An audience change applies on the next authorized Agenda read.
 4. Where the horizon changed or calendars were added, DomusMind discards their sync state so the next sync reloads them (observed: calendar spec).
 
 ## Alternative Flows

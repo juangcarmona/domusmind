@@ -23,9 +23,10 @@ DomusMind is an intelligent family platform that reduces the mental load of runn
 The product covers:
 
 - the household, its people and Areas of responsibility;
-- Plans, the Agenda, Phase 1 external calendars, read-only calendar subscriptions and dated family timeline notes;
+- Plans, the Agenda, Outlook and Google external calendars, read-only calendar subscriptions and dated family timeline notes;
 - Tasks, Routines and shared Lists;
 - meal planning and recipes;
+- private, on-demand review of a member’s authorized Gmail accounts;
 - household-managed things and their obligations, documents, references and history;
 - household documents: answers that cite the page, from the files that the family keeps and shares in the configured family storage;
 - one manager-paired closed Telegram family group per household, where members ask questions, decide supported household changes and receive reminders, notices and publications;
@@ -61,7 +62,7 @@ One person should not have to remember everything or operate several tools to ru
 
 ## Consequences
 
-- Outlook imports remain pull-only and do not write plans back to the provider (CON-CALENDAR-OUTLOOK-PULL-ONLY).
+- Outlook and Google Calendar imports remain pull-only and do not write plans back to the provider (CON-CALENDAR-OUTLOOK-PULL-ONLY).
 - A calendar subscription is a separate, outbound read-only projection.
 - Production sign-in uses the operator-configured OIDC provider (CON-PRODUCTION-OIDC-SIGN-IN).
 - Every Telegram conversation requires that all its people are known, linked members. It never receives what one of them may not read, or anything from another conversation, except remembered facts, as BR-REMEMBERED-FACTS allows.

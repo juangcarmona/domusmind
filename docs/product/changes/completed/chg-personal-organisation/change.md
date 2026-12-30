@@ -2,7 +2,7 @@
 id: CHG-PERSONAL-ORGANISATION
 type: product-change
 title: Private Gmail review and a personal Agenda across accounts
-status: approved
+status: applied
 base-revision: 'f4e1f2b3425ffb9b1f3f36d8b11a5e526939e763'
 operations:
   add:
