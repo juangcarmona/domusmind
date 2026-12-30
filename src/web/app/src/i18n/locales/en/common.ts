@@ -67,6 +67,7 @@ export default {
       "readFailed": "This chat is unavailable.",
       "actionFailed": "The change could not be completed.",
       "changed": "The agent’s availability or definition has changed. Check its current status.",
+      "mailScope": "This agent uses the local model to search and summarize your connected Gmail in private. It has read-only access and does not read attachment contents.",
       "agendaScope": "This agent uses the local model and can read the authorized household Agenda for your private answer. It cannot change household records.",
       "scope": "This version uses the household’s local model with your agent’s purpose and each question. It has no tools or access to household records. Earlier messages are visible below.",
       "shared": "The adults who manage your household can read your questions and replies.",
