@@ -278,6 +278,12 @@ internal sealed class AccessCases(Household home, Household neighbours)
         yield return new($"POST {Connections}/outlook", caller, async () =>
             Unrefused(await actor.Client.PostAsJsonAsync($"{connections}/outlook",
                 new ConnectOutlookAccountRequest("authorization-code", "state", redirect, null, null))));
+        const string googleCallback = "https://app.example.test/settings/oauth/google-calendar/callback";
+        yield return new($"GET {Connections}/google/auth-url", caller, async () =>
+            Unrefused(await actor.Client.GetAsync($"{connections}/google/auth-url?redirectUri={Uri.EscapeDataString(googleCallback)}")));
+        yield return new($"POST {Connections}/google", caller, async () =>
+            Unrefused(await actor.Client.PostAsJsonAsync($"{connections}/google",
+                new ConnectGoogleCalendarRequest("authorization-code", "state", googleCallback, null))));
         yield return Call($"GET {Connection}", entry => actor.Client.GetAsync($"{connections}/{entry.ConnectionId}"));
         yield return Call($"PUT {Connection}", entry => actor.Client.PutAsJsonAsync($"{connections}/{entry.ConnectionId}",
             new ConfigureExternalCalendarConnectionRequest([], 90, true, 60)));

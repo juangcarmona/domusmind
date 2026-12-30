@@ -17,9 +17,9 @@ public sealed class GoogleCalendarConnectionsController(IGoogleCalendarConnectio
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
-    public async Task<IActionResult> Start(Guid familyId, Guid memberId, string redirectUri, CancellationToken ct)
+    public async Task<IActionResult> Start(Guid familyId, Guid memberId, string? redirectUri, CancellationToken ct)
     {
-        try { return Ok(await connections.StartAsync(familyId, memberId, user.UserId!.Value, redirectUri, ct)); }
+        try { return Ok(await connections.StartAsync(familyId, memberId, user.UserId!.Value, redirectUri ?? string.Empty, ct)); }
         catch (CalendarException ex) { return Error(ex); }
     }
 
