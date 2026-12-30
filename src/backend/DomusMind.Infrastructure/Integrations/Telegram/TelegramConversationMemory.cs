@@ -95,7 +95,9 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
         if (botLeft) await db.Set<TelegramConversationTurn>().Where(x => pairings.Any(p => p.Id == x.PairingId)).ExecuteDeleteAsync(ct);
     }
 
-    internal async Task<IReadOnlyList<TelegramPlanningTurn>> HistoryAsync(TelegramExecutionRecord row, CancellationToken ct)
+    internal sealed record Exchange(IReadOnlyList<TelegramPlanningTurn> Turns, bool GroupMessagesSinceExchange);
+
+    internal async Task<Exchange> HistoryAsync(TelegramExecutionRecord row, CancellationToken ct)
     {
         var reply = await db.Set<TelegramConversationTurn>().Where(x => x.ExecutionId == row.Id)
             .Select(x => x.RepliedToBotMessageId).SingleOrDefaultAsync(ct);
@@ -128,7 +130,12 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
             result.Add(new(turn.SentAtUtc, request, answer, turn.Proposal, turn.ExecutionId == repliedTurn,
                 pendingPlans.Contains(turn.ExecutionId) ? turn.ExecutionId : null));
         }
-        return result;
+        // This cue lets a reference to the ongoing group discussion take precedence over a completed exchange.
+        var latestExchange = turns.Count == 0 ? 0 : turns.Max(turn => turn.MessageId);
+        var groupMessagesSinceExchange = await db.Set<TelegramRecentMessage>().AnyAsync(x =>
+            x.PairingId == row.PairingId && x.Generation == row.PairingGeneration && x.SenderId != null
+            && x.MessageId > latestExchange && x.MessageId < row.ReplyToMessageId, ct);
+        return new(result, groupMessagesSinceExchange);
     }
 
     internal async Task<IReadOnlyList<TelegramRecentLine>> RecentAsync(TelegramExecutionRecord row, long? requester, CancellationToken ct)

@@ -114,6 +114,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                     if (current == "@fixture_bot apúntalo" && outputsNow.Length == 0)
                     {
                         content.Should().NotContain("RESERVA-PRIVADA-DEL-GRUPO");
+                        data.RootElement.GetProperty("groupMessagesSinceExchange").GetBoolean().Should().BeTrue();
                         return Task.FromResult(ScriptedModel.ToolCalls(modelName, [(TelegramToolNames.ReadRecentMessages, "{}")]));
                     }
                     if (current == "@fixture_bot apúntalo")

@@ -68,6 +68,7 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
         {
             text = input.Text, localTime = input.LocalTime, localDayOfWeek = input.LocalTime.DayOfWeek.ToString(), timeZone = input.TimeZone,
             language = input.LanguageCode, requester = input.Requester, recentExchange = input.RecentExchange,
+            groupMessagesSinceExchange = input.GroupMessagesSinceExchange,
         });
         var canRecall = facts is not null && await authority.ResolveFactAudienceAsync(input.Scope, ct) == userId
             && await facts.HasFamilyFactsAsync(input.Scope.HouseholdId, ct);
@@ -194,6 +195,7 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
         var reference = Guid.NewGuid();
         var data = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(turn.Data)!;
         data.Remove("recentExchange");
+        data.Remove("groupMessagesSinceExchange");
         data["text"] = JsonSerializer.SerializeToElement(question);
         var child = turn with { Data = JsonSerializer.Serialize(data), ParentId = agent.ItemId,
             ParentGeneration = agent.Generation, Completion = new(TaskCreationOptions.RunContinuationsAsynchronously) };

@@ -44,12 +44,12 @@ public sealed class TelegramConversationMemoryPostgreSqlTests
             PairingId = pairingId, PairingGeneration = 1, BindingId = requester, BindingRevision = 1,
             ReplyToMessageId = 10, StreamEpoch = 2,
         };
-        Assert.Equal("plan de Juan", Assert.Single(await memory.HistoryAsync(request, default)).Request);
+        Assert.Equal("plan de Juan", Assert.Single((await memory.HistoryAsync(request, default)).Turns).Request);
         Assert.Equal("grupo uno", Assert.Single(await memory.RecentAsync(request, null, default)).Text);
         request.BindingId = otherBinding;
-        Assert.Equal("plan de Ana", Assert.Single(await memory.HistoryAsync(request, default)).Request);
+        Assert.Equal("plan de Ana", Assert.Single((await memory.HistoryAsync(request, default)).Turns).Request);
         request.PairingGeneration++;
-        Assert.Empty(await memory.HistoryAsync(request, default));
+        Assert.Empty((await memory.HistoryAsync(request, default)).Turns);
         Assert.Empty(await memory.RecentAsync(request, null, default));
 
         await reopened.Set<TelegramPairingRecord>().Where(x => x.Id == pairingId)
