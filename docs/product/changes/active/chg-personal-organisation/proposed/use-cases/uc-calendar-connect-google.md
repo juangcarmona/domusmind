@@ -25,7 +25,7 @@ The member chooses to connect a Google account in settings.
 ## Main Flow
 
 1. Associate the authorized account with the member.
-2. Let the member select calendars and set visibility.
+2. Let the member choose which calendars appear in their personal Agenda and which also appear in household Agenda views, and set shared-event detail.
 3. Import the selected calendars and show source and freshness in Agenda.
 
 ## Alternative Flows

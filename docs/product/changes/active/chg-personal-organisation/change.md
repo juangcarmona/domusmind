@@ -16,6 +16,7 @@ operations:
   modify:
     - CON-CALENDAR-OUTLOOK-PULL-ONLY
     - CON-PRODUCT-CURRENT-SCOPE
+    - BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
   remove: []
 ---
 
@@ -25,7 +26,7 @@ A member checks multiple mailboxes for messages requiring attention and multiple
 
 ## Intended Product Outcome
 
-A member reviews selected Gmail accounts together on request in a private conversation with their agent. Their personal Agenda combines selected Google and Outlook calendars, with the source and availability of each connection visible. Each Google account can grant mail and calendar access independently.
+A member reviews selected Gmail accounts together on request in a private conversation with their agent. Their personal Agenda combines selected Google and Outlook calendars, with the source and availability of each connection visible. For each calendar the owner chooses whether to include it and whether the household may see it, subject to the existing calendar detail and privacy rules. Each Google account can grant mail and calendar access independently.
 
 ## Rationale
 
@@ -38,7 +39,6 @@ Personal Agenda, external calendar connections, member settings, private convers
 ## Open Questions
 
 - Which private surfaces are eligible for mailbox review, and can a managed child account participate?
-- Should a connected Google calendar start visible only to its owner or follow the Outlook default, with a choice before import?
 - May answers containing mail excerpts be retained in conversation history, for how long, and what remains after revocation?
 - Which model targets may process mailbox content and which accounts may the member enable under their provider or employer policy?
 - What freshness must Agenda promise for Google Calendar, and how should a partial result be presented?
