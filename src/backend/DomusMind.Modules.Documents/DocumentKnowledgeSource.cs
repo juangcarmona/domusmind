@@ -10,7 +10,7 @@ namespace DomusMind.Modules.Documents;
 
 // BR-SEARCH-ONLY-WITHIN-SCOPE. The caller is an auth user; Documents owns member resolution and revision visibility.
 internal sealed class DocumentKnowledgeSource(DocumentsDbContext db, DocumentAccess access, IDocumentStorage storage,
-    IUserFamilyAccessReader families) : IPermittedVersionSource, IDocumentContentSource, ISourceVersions, IIndexableVersionSource
+    IUserFamilyAccessReader families) : IPermittedVersionSource, IDocumentContentSource, ISourceVersions, IIndexableVersionSource, IDocumentCitationSource
 {
     public string OwningModule => DocumentRemovalState.SourceKind;
 
@@ -24,6 +24,46 @@ internal sealed class DocumentKnowledgeSource(DocumentsDbContext db, DocumentAcc
         var member = await access.RequireMemberAsync(family, caller.UserId, cancellationToken);
         var files = await Eligible(access.Readable(family, member)).ToListAsync(cancellationToken);
         return files.Select(VersionOf).ToArray();
+    }
+
+    public async Task<IReadOnlyDictionary<PermittedVersion, DocumentCitationTarget>> ResolveAsync(
+        KnowledgeCaller caller, IReadOnlyCollection<PermittedVersion> approved, CancellationToken cancellationToken)
+    {
+        if (!storage.IsEnabled || !storage.IsAvailable ||
+            await families.GetFamilyIdForUserAsync(caller.UserId, cancellationToken) is not { } family)
+            return new Dictionary<PermittedVersion, DocumentCitationTarget>();
+
+        MemberId member;
+        try
+        {
+            member = await access.RequireMemberAsync(family, caller.UserId, cancellationToken);
+        }
+        catch (DocumentException error) when (error.Status is 403 or 404)
+        {
+            return new Dictionary<PermittedVersion, DocumentCitationTarget>();
+        }
+
+        var requested = approved.Where(version => version.OwningModule == OwningModule).ToHashSet();
+        var ids = requested.Select(version => Guid.TryParseExact(version.SourceId, "D", out var id) ? id : Guid.Empty)
+            .Where(id => id != Guid.Empty).Distinct().Select(id => new DocumentId(id)).ToArray();
+        var files = await Eligible(access.Readable(family, member).Where(document => ids.Contains(document.Id)))
+            .ToListAsync(cancellationToken);
+        var citations = new Dictionary<PermittedVersion, DocumentCitationTarget>();
+        foreach (var file in files)
+        {
+            var version = VersionOf(file);
+            if (!requested.Contains(version)) continue;
+            try
+            {
+                await using var original = storage.OpenPdf(file.FamilyId.Value, file.FileId);
+                citations.Add(version, new(file.Title, FormattableString.Invariant($"/documents/{file.Id.Value:D}?revision={file.Number}")));
+            }
+            catch (DocumentException error) when (error.Status == 503)
+            {
+                // A citation cannot name an original that can no longer be opened.
+            }
+        }
+        return citations;
     }
 
     public async Task<IReadOnlyList<PermittedVersion>> IndexableVersionsAsync(CancellationToken cancellationToken)

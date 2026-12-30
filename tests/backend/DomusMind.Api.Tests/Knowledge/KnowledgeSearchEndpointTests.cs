@@ -54,7 +54,18 @@ public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IC
                 : [new("documents", "dishwasher-warranty", "v1")]);
     }
 
-    private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false, bool fakeClock = false)
+    private sealed class DocumentLinks(bool allowed) : IDocumentCitationSource
+    {
+        public Task<IReadOnlyDictionary<PermittedVersion, DocumentCitationTarget>> ResolveAsync(
+            KnowledgeCaller caller, IReadOnlyCollection<PermittedVersion> approved, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<PermittedVersion, DocumentCitationTarget>>(allowed
+                ? approved.ToDictionary(version => version, version =>
+                    new DocumentCitationTarget(version.SourceId == "boiler-contract" ? "Boiler agreement" : "Dishwasher warranty",
+                        "/documents/8a155d15-4569-407a-9e82-c11b68089d31?revision=1"))
+                : new Dictionary<PermittedVersion, DocumentCitationTarget>());
+    }
+
+    private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false, bool fakeClock = false, bool citationAllowed = true)
     {
         var ledger = await KnowledgeLedgerSupport.CreateLedgerDatabaseAsync(database.ConnectionString);
         var host = await AgentApiHost.StartAsync(
@@ -68,6 +79,7 @@ public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IC
                 if (ledgerUnreadable) services.AddScoped<DomusMind.Modules.Removals.Contracts.IRemovalLedger, UnreadableLedger>();
                 services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>, WordEmbeddings>();
                 services.AddSingleton<IPermittedVersionSource, Permissions>();
+                services.AddSingleton<IDocumentCitationSource>(new DocumentLinks(citationAllowed));
             },
             configureApp: async app =>
             {
@@ -190,6 +202,33 @@ public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IC
         var found = await ReadAsync(await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, alice.WorkToken, new SearchKnowledgeRequest("service contract warranty", 5))));
 
         found.Passages.Should().ContainSingle().Which.SourceId.Should().Be("boiler-contract", "the requester may read the boiler contract and not the dishwasher warranty");
+    }
+
+    [Fact]
+    public async Task The_agent_receives_only_current_document_citations()
+    {
+        await using var host = await StartAsync();
+        var (_, _, claim) = await ClaimBeaverPartAsync(host, AgentApiHost.Alice);
+        var found = await ReadAsync(await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, claim.WorkToken,
+            new SearchKnowledgeRequest("boiler", 5))));
+
+        found.Passages.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            DocumentTitle = "Boiler agreement",
+            DocumentUrl = "/documents/8a155d15-4569-407a-9e82-c11b68089d31?revision=1&page=1",
+            Place = "page 1",
+        });
+    }
+
+    [Fact]
+    public async Task The_agent_gets_no_passage_if_the_document_is_restricted_before_citing_it()
+    {
+        await using var host = await StartAsync(citationAllowed: false);
+        var (_, _, claim) = await ClaimBeaverPartAsync(host, AgentApiHost.Alice);
+        var found = await ReadAsync(await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, claim.WorkToken,
+            new SearchKnowledgeRequest("boiler", 5))));
+
+        found.Passages.Should().BeEmpty();
     }
 
     [Fact]

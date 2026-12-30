@@ -229,7 +229,10 @@ internal static class ToolSet
         foreach (var p in result.Passages)
         {
             var body = p.Text.Length <= MaxPassageText ? p.Text : p.Text[..MaxPassageText] + "...";
-            text.AppendLine($"- [{p.SourceId} {p.Version}, {p.Place}] {body}");
+            var citation = p.DocumentTitle is { } title
+                ? $"{title.ReplaceLineEndings(" ")}, {p.Place}"
+                : $"{p.SourceId} {p.Version}, {p.Place}";
+            text.AppendLine(p.DocumentUrl is { } url ? $"- [{citation}]({url}) {body}" : $"- [{citation}] {body}");
         }
 
         return text.ToString().TrimEnd();

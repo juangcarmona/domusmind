@@ -48,6 +48,7 @@ public static class DocumentsModule
             services.AddHostedService<FamilyFilesWorker>();
         services.AddScoped<DocumentAccess>();
         services.AddScoped<DocumentKnowledgeSource>();
+        services.AddScoped<IDocumentCitationSource>(provider => provider.GetRequiredService<DocumentKnowledgeSource>());
         services.AddScoped<IPermittedVersionSource>(provider => provider.GetRequiredService<DocumentKnowledgeSource>());
         services.AddScoped<IDocumentContentSource>(provider => provider.GetRequiredService<DocumentKnowledgeSource>());
         services.AddScoped<ISourceVersions>(provider => provider.GetRequiredService<DocumentKnowledgeSource>());

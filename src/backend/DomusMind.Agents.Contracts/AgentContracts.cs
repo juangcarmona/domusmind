@@ -84,7 +84,8 @@ public sealed record HomeActionToolResponse(string Status, string? Description, 
 public sealed record KnowledgeSearchToolRequest(string Query, int? Limit);
 
 /// <summary>One passage of the household's papers that the requester may read, with where it came from.</summary>
-public sealed record KnowledgePassage(string OwningModule, string SourceId, string Version, string Place, string Text);
+public sealed record KnowledgePassage(string OwningModule, string SourceId, string Version, string Place, string Text,
+    string? DocumentTitle = null, string? DocumentUrl = null);
 
 /// <summary>The answer of the Knowledge agent search. <paramref name="MeaningAvailable"/> is false when the meaning search could not run.</summary>
 public sealed record KnowledgeSearchToolResponse(bool MeaningAvailable, IReadOnlyList<KnowledgePassage> Passages);

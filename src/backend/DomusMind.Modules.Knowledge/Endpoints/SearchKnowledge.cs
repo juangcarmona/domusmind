@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
@@ -102,7 +103,7 @@ internal static class SearchKnowledge
     }
 
     /// <summary>Returns null when no member can be named: no signed-in member on the web route.</summary>
-    internal sealed class Handler(ICurrentUser currentUser, ScopeResolver resolver, KnowledgeSearch search)
+    internal sealed class Handler(ICurrentUser currentUser, ScopeResolver resolver, KnowledgeSearch search, IEnumerable<IDocumentCitationSource> citations)
         : IQueryHandler<Query, SearchResult?>
     {
         public async Task<SearchResult?> Handle(Query query, CancellationToken cancellationToken)
@@ -112,8 +113,33 @@ internal static class SearchKnowledge
 
             var scope = await resolver.ResolveAsync(new KnowledgeCaller(id), cancellationToken);
             var result = await search.SearchAsync(scope, query.Text, query.Limit ?? DefaultLimit, cancellationToken);
+            if (query.Agent is null || result.Passages.Count == 0) return result;
 
-            return result;
+            var versions = result.Passages.Where(passage => passage.OwningModule == "documents").Select(VersionOf).Distinct().ToArray();
+            if (versions.Length == 0) return result;
+            var approved = new Dictionary<PermittedVersion, DocumentCitationTarget>();
+            foreach (var source in citations)
+                foreach (var pair in await source.ResolveAsync(new KnowledgeCaller(id), versions, cancellationToken))
+                    approved.TryAdd(pair.Key, pair.Value);
+
+            var cited = new List<SearchPassage>(result.Passages.Count);
+            foreach (var passage in result.Passages)
+            {
+                if (passage.OwningModule != "documents")
+                    cited.Add(passage);
+                else if (approved.TryGetValue(VersionOf(passage), out var target) &&
+                    passage.Place.StartsWith("page ", StringComparison.Ordinal) &&
+                    int.TryParse(passage.Place.AsSpan(5), NumberStyles.None, CultureInfo.InvariantCulture, out var page) && page > 0)
+                    cited.Add(passage with
+                    {
+                        DocumentTitle = target.Title,
+                        DocumentUrl = FormattableString.Invariant($"{target.RevisionUrl}&page={page}"),
+                    });
+            }
+
+            return result with { Passages = cited };
         }
+        private static PermittedVersion VersionOf(SearchPassage passage) =>
+            new(passage.OwningModule, passage.SourceId, passage.Version);
     }
 }

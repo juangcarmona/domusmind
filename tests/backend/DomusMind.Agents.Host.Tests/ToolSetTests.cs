@@ -46,7 +46,7 @@ public sealed class ToolSetTests
     public async Task Search_knowledge_calls_the_agent_search_with_the_work_token_and_names_nobody()
     {
         var core = Core(call => FakeCore.Json(HttpStatusCode.OK,
-            """{"meaningAvailable":true,"passages":[{"owningModule":"documents","sourceId":"boiler-contract","version":"v1","place":"page 1","text":"The boiler service contract renews every March.","score":0.9}]}"""));
+            """{"meaningAvailable":true,"passages":[{"owningModule":"documents","sourceId":"boiler-contract","version":"v1","place":"page 1","text":"The boiler service contract renews every March.","score":0.9,"documentTitle":"Boiler service agreement","documentUrl":"/documents/8a155d15-4569-407a-9e82-c11b68089d31?revision=1&page=1"}]}"""));
         var tools = new ToolFixture(core, "beaver", [ToolNames.SearchKnowledge]);
 
         var answer = await tools.InvokeAsync(ToolNames.SearchKnowledge, ("query", "boiler contract"));
@@ -59,7 +59,8 @@ public sealed class ToolSetTests
         using var body = JsonDocument.Parse(call.Body);
         body.RootElement.EnumerateObject().Select(p => p.Name.ToLowerInvariant()).Should().BeSubsetOf(["query", "limit"], "the tool never names a member, an agent or a scope");
         body.RootElement.GetProperty("query").GetString().Should().Be("boiler contract");
-        answer.Should().Contain("boiler-contract").And.Contain("renews every March").And.Contain("page 1");
+        answer.Should().Contain("Boiler service agreement").And.Contain("renews every March").And.Contain("page 1")
+            .And.Contain("/documents/8a155d15-4569-407a-9e82-c11b68089d31?revision=1&page=1");
     }
 
     [Fact]
