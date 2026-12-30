@@ -52,6 +52,7 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<ITelegramAgendaSettingsFence, TelegramLegacyAgendaFence>();
         services.AddScoped<TelegramReceiverRecovery>();
         services.AddScoped<ITelegramStreamEvidence>(p => p.GetRequiredService<TelegramStreamStore>());
+        services.AddScoped<TelegramConversationMemory>();
         services.AddScoped<TelegramUpdateProcessor>();
         services.AddScoped<ITelegramDocumentImportFence, TelegramDocumentImportFence>();
         services.AddScoped<TelegramDocumentImports>();

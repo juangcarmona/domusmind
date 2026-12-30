@@ -101,7 +101,9 @@ public sealed partial class TelegramConversationTools
         forOffer.IsFamilyPolicyRequest = policy;
         forOffer.ProcessOwnerId = row.ProcessOwnerId;
         forOffer.BodyExpiresAtUtc = row.BodyExpiresAtUtc;
-        if (await shopping.OfferAgentAsync(forOffer, intent, row.GrantId, ct) is not { } offerAnswer) return null;
+        var replaces = chosen.Tool == TelegramToolNames.OfferPlan
+            ? chosen.Data.Deserialize<TelegramPlanOffer>(Wire)?.ReplacesPendingPlan : null;
+        if (await shopping.OfferAgentAsync(forOffer, intent, row.GrantId, ct, replaces) is not { } offerAnswer) return null;
         return new(offerAnswer with { IsFamilyPolicyOffer = policy }, forOffer.GrantRevision);
     }
 
