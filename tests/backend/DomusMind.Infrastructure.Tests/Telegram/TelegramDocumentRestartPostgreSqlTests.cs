@@ -37,7 +37,8 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
         }, approveFamilyKnowledge: true);
         var fixture = harness.Fixture;
-        await EnableDocumentToolAsync(harness, model);
+        IServiceProvider currentProvider = fixture.Services;
+        await EnableDocumentToolAsync(harness, model, provider: () => currentProvider);
         await harness.ReceiveAsync("@fixture_bot /save_search Menú antes del reinicio", 300);
         await harness.ProcessAsync();
         HouseholdDocument original;
@@ -62,6 +63,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         registrations.AddSingleton(Options.Create(new TelegramOptions { RecoverVerifiedAudienceAfterRestart = true }));
         registrations.AddScoped<ITelegramStreamEvidence>(sp => sp.GetRequiredService<TelegramStreamStore>());
         await using var services = registrations.BuildServiceProvider();
+        currentProvider = services;
         long epoch;
         await using (var scope = services.CreateAsyncScope())
         {
@@ -118,7 +120,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
     private static void AssertMenuCitation(string text, Guid id)
     {
-        Assert.Contains("Herd · Documentos", text);
+        Assert.Contains("Shared document results", text);
         Assert.Contains("lentejas", text, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("pág. 1 · versión 1", text);
         Assert.Contains($"/documents/{id:D}?revision=1&page=1", text);

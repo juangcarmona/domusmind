@@ -297,7 +297,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         });
     }
 
-    private static async Task EnableDocumentToolAsync(ImportHarness import, TelegramFixtureConversation model, Func<Task>? afterRead = null, string query = "Synthetic indexed schedule", bool issueReadGrant = true)
+    private static async Task EnableDocumentToolAsync(ImportHarness import, TelegramFixtureConversation model, Func<Task>? afterRead = null, string query = "Synthetic indexed schedule", bool issueReadGrant = true, Func<IServiceProvider>? provider = null)
     {
         var f = import.Fixture;
         await SetCurrentDocumentAnswerConsent(f, true);
@@ -309,7 +309,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         }
         model.Script = async (input, ct) =>
         {
-            await using var scope = f.Services.CreateAsyncScope();
+            await using var scope = (provider?.Invoke() ?? f.Services).CreateAsyncScope();
             var tools = scope.ServiceProvider.GetRequiredService<ITelegramConversationTools>();
             var result = await tools.InvokeAsync(input.Scope, ToolNames.SearchKnowledge,
                 JsonSerializer.SerializeToElement(new { query }), ct);
