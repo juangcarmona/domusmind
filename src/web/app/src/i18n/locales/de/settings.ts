@@ -43,7 +43,7 @@ export default {
     quietHours: "Ruhezeit",
     quietFrom: "Von",
     quietTo: "Bis",
-    quietHelp: "In dieser Zeit sendet DomusMind keine Erinnerungen. Eine Erinnerung wartet bis zum Ende oder wird vorher gesendet, wenn sie sonst zu spät käme.",
+    quietHelp: "In dieser Zeit sendet DomusMind keine Erinnerungen. Eine Erinnerung wartet bis zum Ende oder wird vorher gesendet, wenn sie sonst zu spät käme. Die tägliche Übersicht wartet bis zum Ende.",
     save: "Einstellungen speichern",
     saving: "Speichert…",
     saved: "Einstellungen gespeichert.",
