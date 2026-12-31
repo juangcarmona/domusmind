@@ -22,10 +22,12 @@ public sealed partial class OperationMigrationPostgreSqlTests
         internal string ApplicationPolicy = new('a', 64);
 
         /// <summary>Contract fixture: persisted successful preparation evidence is synthetic; it does not qualify a real CLI or model.</summary>
-        internal async Task EnableApplicationAsync()
+        internal async Task EnableApplicationAsync(Func<RepositorySourceSnapshot, RepositorySourceSnapshot>? sourceTransform = null,
+            Func<RepositoryPreparationArtifact, RepositoryPreparationArtifact>? artifactTransform = null, bool complete = true)
         {
             var source = new RepositorySourceSnapshot(1, Metadata.WorkspaceId, Metadata.RepositoryFullName, Metadata.RepositoryId,
                 Metadata.BaseRevision, "node-test-v1", Metadata.TestRecipeSha256, ["src/example.js"], [new("src/example.js", "export const value = 1;\n")]);
+            source = sourceTransform?.Invoke(source) ?? source;
             Metadata = RepositorySnapshot.Metadata(source); await AdvertiseAsync();
             var preview = await ProposeAsync(Guid.NewGuid()); ApplicationPreparationId = preview.Id;
             await ConfirmAsync(preview.Id, preview.SpecificationDigest); var principal = await ClaimAsync();
@@ -34,22 +36,26 @@ public sealed partial class OperationMigrationPostgreSqlTests
             var artifact = RepositoryArtifact.Capture(offer.Execution.ExecutionId, source, Metadata.SourceSha256,
                 [new("src/example.js", "export const value = 2;\n")],
                 new(Metadata.TestRecipeSha256, "exited", 0, now, now, new string('b', 64), RepositoryPreparationProtocol.TestCommand), null);
+            artifact = artifactTransform?.Invoke(artifact) ?? artifact;
+            RepositoryArtifactRules.Valid(artifact).Should().BeTrue("the eligibility fixture must be a valid privately reviewable artifact");
             ApplicationArtifact = RepositoryArtifact.Digest(artifact);
             await CaptureAsync(offer.Execution.ExecutionId, new(offer.Execution.Generation, ApplicationArtifact, artifact));
+            if (complete)
             await using (var scope = new PreparationScope(this))
             {
                 var diagnoses = new OperatorNodeExecutionAccess(scope.Operation, new OperatorNodeReadAccess(scope.Operation), Options, Clock);
+                var succeeded = artifact.Test.Outcome == "exited" && artifact.Test.ExitCode == 0;
                 (await new AttachPreparationReceipt.Handler(scope.Operation, scope.Authority, scope.Leases, diagnoses, Clock)
-                    .Handle(new(Profiles.Value!.NodeId, offer.Execution.ExecutionId, offer.Execution.Generation, ApplicationArtifact), default)).Should().BeTrue();
+                    .Handle(new(Profiles.Value!.NodeId, offer.Execution.ExecutionId, offer.Execution.Generation, ApplicationArtifact), default)).Should().Be(succeeded);
                 var e = await scope.Operation.Executions.SingleAsync();
-                e.Record(1, e.Generation, ExecutionState.Succeeded, true, now, now).Should().BeTrue(); await scope.Operation.SaveChangesAsync();
-                await scope.Queue.CompleteAsync(new(principal.ItemId), principal.Generation,
+                e.Record(1, e.Generation, succeeded ? ExecutionState.Succeeded : ExecutionState.Failed, true, now, now).Should().BeTrue(); await scope.Operation.SaveChangesAsync();
+                if (succeeded) await scope.Queue.CompleteAsync(new(principal.ItemId), principal.Generation,
                     JsonSerializer.Serialize(new { answer = "synthetic stored preparation receipt" }), default);
             }
             Options.CurrentValue.RepositoryApplicationEnabled = true;
             ApplicationProfiles.Value = new(Profiles.Value!.OwnerAccountId, Profiles.Value.NodeId, Guid.NewGuid());
             ApplicationTarget = new(1, Guid.NewGuid(), Guid.NewGuid(), "Synthetic target", Metadata.RepositoryFullName, Metadata.RepositoryId,
-                Metadata.BaseRevision, "src/example.js", artifact.Changes[0].BeforeSha256!, new string('e', 64));
+                Metadata.BaseRevision, "src/example.js", Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(source.Files[0].Content))), new string('e', 64));
             await using (var operation = Operation())
             {
                 var capability = await operation.Capabilities.SingleAsync(c => c.Id == RepositoryApplicationProtocol.Profile);

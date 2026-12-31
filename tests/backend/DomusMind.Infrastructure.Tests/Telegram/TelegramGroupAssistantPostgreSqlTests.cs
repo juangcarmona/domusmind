@@ -3,6 +3,7 @@ using DomusMind.Agents.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Contracts.Chats.Telegram;
 using DomusMind.Infrastructure.Integrations.Telegram;
+using DomusMind.Infrastructure.Persistence.Configurations.Chats;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
@@ -23,45 +24,32 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
     [TelegramPostgreSqlFact]
-    public async Task The_permission_has_no_expiry_keeps_the_schedule_and_ends_when_it_is_withdrawn()
+    public async Task The_decision_has_no_expiry_keeps_the_schedule_and_ends_when_it_is_withdrawn()
     {
         var model = new TelegramFixtureConversation();
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
-        var h = await StartAsync(f, publish: true);
-        await AllowAsync(f, true);
+        var h = await TelegramAnswerHarness.CreateAsync(f, inference: true);
+        await f.SummaryAsync();
         f.Clock.Now = f.Clock.Now.AddDays(60);
         await RenewLeaseAsync(f);
 
         Assert.Equal("Synthetic answer", (await AskAsync(h, "@fixture_bot Synthetic question", 500)).Split('\n')[^1]);
         var settings = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
-        Assert.True(settings.AssistantAllowed);
-        Assert.True(settings.Publishing);
-
-        await AllowAsync(f, false);
-        Assert.Contains("no puedo interpretar", await AskAsync(h, "@fixture_bot Synthetic question", 501));
-        Assert.Equal(1, model.Calls);
-        settings = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
         Assert.True(settings.ConsentCurrent);
         Assert.True(settings.Publishing);
-    }
 
-    [TelegramPostgreSqlFact]
-    public async Task Only_a_manager_allows_the_assistant_for_the_current_consent()
-    {
-        await using var f = await TelegramDatabaseFixture.CreateAsync();
-        await StartAsync(f);
-        var settings = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
-        var disclosure = (await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId))).Disclosures.Revision;
-        AllowTelegramAssistant.Command Command(Guid user, long revision, string shown) =>
-            new(f.FamilyId, user, new(settings.GrantId!.Value, revision, shown, true));
-
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => f.Send(Command(f.MemberId, settings.GrantRevision!.Value, disclosure)));
-        await RefusedAsync(Command(f.ManagerId, settings.GrantRevision!.Value + 1, disclosure), "configuration_changed");
-        await RefusedAsync(Command(f.ManagerId, settings.GrantRevision!.Value, "earlier"), "disclosures_changed");
-        Assert.False((await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId))).AssistantAllowed);
-
-        async Task RefusedAsync(AllowTelegramAssistant.Command command, string code) =>
-            Assert.Equal(code, (await Assert.ThrowsAsync<TelegramOperationException>(() => f.Send(command))).Code);
+        var pairing = (await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId))).Pairing!;
+        await f.Send(new TelegramGroupAssistance.Command(f.FamilyId, f.ManagerId,
+            new(pairing.Id, pairing.Generation, (await f.DisclosureAsync()).Revision, false)));
+        await h.Process([TelegramIngressPrivacyTests.Update("@fixture_bot Synthetic question",
+            new[] { new { type = "mention", offset = 0, length = 12 } }, updateId: 501, sent: f.Clock.Now.UtcDateTime)]);
+        await using var db = f.Open();
+        Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(item => item.UpdateId == 501));
+        Assert.Equal(1, model.Calls);
+        Assert.Equal("Verified", (await db.Set<TelegramPairingRecord>().SingleAsync()).State);
+        settings = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
+        Assert.False(settings.ConsentCurrent);
+        Assert.False(settings.Publishing);
     }
 
     [TelegramPostgreSqlFact]
@@ -69,8 +57,7 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
     {
         var model = new TelegramFixtureConversation();
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
-        var h = await StartAsync(f);
-        await AllowAsync(f, true);
+        var h = await TelegramAnswerHarness.CreateAsync(f, inference: true);
         await AddRoutineAsync(f, h.Day);
         await AddNoteAsync(f, h.Day);
 
@@ -92,8 +79,7 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
     {
         var model = new TelegramFixtureConversation();
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
-        var h = await StartAsync(f);
-        await AllowAsync(f, true);
+        var h = await TelegramAnswerHarness.CreateAsync(f, inference: true);
         var memberId = await OtherAdultAsync(f);
         await ConnectAsync(f, f.ManagerPersonId, h.Day, ("REVISION DEL PROYECTO", "normal", 7), ("CITA PRIVADA", "private", 9));
         await ConnectAsync(f, memberId, h.Day, ("ENTREVISTA AJENA", "normal", 11));
@@ -118,12 +104,45 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task A_mention_inside_a_question_is_answered_in_the_group_and_kept_in_its_history()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services =>
+        {
+            model.Register(services);
+            services.AddScoped<TelegramConversationMemory>();
+        });
+        var h = await TelegramAnswerHarness.CreateAsync(f, inference: true);
+        await ConnectAsync(f, await OtherAdultAsync(f), h.Day, ("ENTREVISTA AJENA", "normal", 11));
+        TelegramReadProjection? read = null;
+        model.UseTool(f, ToolNames.ReadAgenda, new { from = h.Day, to = h.Day, mine = false }, "Hoy tienes la cita compartida.",
+            result => read = JsonSerializer.Deserialize<TelegramReadProjection>(result.Output, Web));
+        const string question = "Oye, @fixture_bot ¿qué hay hoy?";
+
+        var id = await h.Mention(question, 560);
+        Assert.True(await h.Produce(id));
+        await h.Deliver(id);
+
+        var answer = f.Messages.Sent.Last();
+        Assert.Equal(TelegramDatabaseFixture.ChatId, answer.ChatId);
+        Assert.StartsWith("Owl · Manager", answer.Text);
+        Assert.Contains("Hoy tienes la cita compartida.", answer.Text);
+        Assert.Contains(read!.Rows, row => row.Title == "Cita compartida");
+        Assert.Equal("Ocupado", Assert.Single(read.Rows, row => row.Kind == "Calendario personal" && row.PersonName == "Participant").Title);
+        Assert.DoesNotContain(read.Rows, row => row.Title.Contains("SENTINEL"));
+        await using var db = f.Open();
+        var kept = await db.Set<TelegramConversationTurn>().SingleAsync();
+        Assert.Equal(question, kept.Request);
+        Assert.Contains("Hoy tienes la cita compartida.", kept.Answer);
+        Assert.Equal(2, await db.CalendarEvents.CountAsync());
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task An_answer_says_whose_calendar_has_stopped_updating()
     {
         var model = new TelegramFixtureConversation();
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
-        var h = await StartAsync(f);
-        await AllowAsync(f, true);
+        var h = await TelegramAnswerHarness.CreateAsync(f, inference: true);
         Assert.DoesNotContain("sin actualizar", (await ReadAsync(f, h, model, h.Day, h.Day, mine: false, 530)).Coverage);
 
         await using (var db = f.Open())
@@ -144,8 +163,7 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
     {
         var model = new TelegramFixtureConversation { Script = (_, _) => Task.FromResult<Modules.Platform.Contracts.TelegramPlanningReply?>(null) };
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
-        var h = await StartAsync(f);
-        if (allowed) await AllowAsync(f, true);
+        var h = await TelegramAnswerHarness.CreateAsync(f, inference: allowed);
 
         var answer = await AskAsync(h, "@fixture_bot Añade 2 litros de leche", 540);
 
@@ -158,7 +176,7 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
     public async Task An_assignment_review_shows_the_verified_group_and_refuses_a_withdrawn_grant()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync();
-        await StartAsync(f);
+        await TelegramAnswerHarness.CreateAsync(f);
         await using var scope = f.Services.CreateAsyncScope();
         var reviewer = ActivatorUtilities.CreateInstance<TelegramRecurringAgendaAudience>(scope.ServiceProvider);
         var pairing = (await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId))).Pairing!;
@@ -169,37 +187,9 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
         Assert.Single(group.Recipients);
         Assert.Null(await reviewer.ReviewAsync(f.FamilyId, f.MemberId, CancellationToken.None));
 
-        var settings = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
-        await f.Send(new RevokeTelegramSharedAgendaCommand(f.FamilyId, f.ManagerId,
-            new(settings.GrantId!.Value, settings.GrantRevision!.Value)));
+        await f.WithdrawReadingAsync();
         Assert.Null(await reviewer.ReviewAsync(f.FamilyId, f.ManagerId, CancellationToken.None));
         Assert.Empty(f.Messages.Sent);
-    }
-
-    private static async Task<TelegramAnswerHarness> StartAsync(TelegramDatabaseFixture f, bool publish = false)
-    {
-        var harness = await TelegramAnswerHarness.CreateAsync(f);
-        await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
-        await using (var db = f.Open())
-        {
-            var household = await db.Families.SingleAsync(item => item.Id == FamilyId.From(f.FamilyId));
-            household.UpdateSettings(household.Name, "es", null, null, f.Clock.Now.UtcDateTime, "Europe/Madrid");
-            await db.SaveFamiliesAsync();
-            await db.SaveChangesAsync();
-        }
-        var pairing = (await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId))).Pairing!;
-        var disclosure = (await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId))).Disclosures.Revision;
-        await f.Send(new SaveTelegramSharedAgendaCommand(f.FamilyId, f.ManagerId,
-            new(pairing.Id, pairing.Generation, null, null, disclosure, true, publish, "09:00")));
-        return harness;
-    }
-
-    private static async Task AllowAsync(TelegramDatabaseFixture f, bool allow)
-    {
-        var settings = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
-        var disclosure = (await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId))).Disclosures.Revision;
-        await f.Send(new AllowTelegramAssistant.Command(f.FamilyId, f.ManagerId,
-            new(settings.GrantId!.Value, settings.GrantRevision!.Value, disclosure, allow)));
     }
 
     private static async Task<TelegramReadProjection> ReadAsync(TelegramDatabaseFixture f, TelegramAnswerHarness h, TelegramFixtureConversation model,

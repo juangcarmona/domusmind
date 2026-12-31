@@ -17,9 +17,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var pairing = settings.Pairing!;
         Assert.True(settings.DocumentAnswers!.Available);
         Assert.False(settings.DocumentAnswers.Enabled);
-        var disclosures = (await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId))).Disclosures;
-        await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
-            new(["Agenda"], true, [], "Europe/Madrid", 1, false, disclosures.Revision, true)));
+        await f.AllowReadingAsync();
         await using var db = f.Open();
         var grant = await db.Set<TelegramReadGrantRecord>().AsNoTracking().SingleAsync();
         var existingDelivery = new TelegramPublicationJobRecord

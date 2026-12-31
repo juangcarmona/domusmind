@@ -17,11 +17,11 @@ export interface Assistance { allowed: boolean; reason: string | null; timeZone:
 export interface AssistanceRequest { pairingId: string; pairingGeneration: number; disclosureRevision: string; allow: boolean }
 export interface DailySummary {
   grantRevision: number | null; jobRevision: number | null; atLocal: string | null; publishing: boolean;
-  nextAtUtc: string | null; lastState: string | null; lastReason: string | null;
+  nextAtUtc: string | null; lastState: string | null; lastReason: string | null; canRetry: boolean;
 }
 export interface DailySummaryRequest {
   pairingId: string; pairingGeneration: number; expectedGrantRevision: number | null; expectedJobRevision: number | null;
-  disclosureRevision: string; expectedTimeZone: string; consentToSharedAgenda: false; publish: boolean; atLocal: string;
+  disclosureRevision: string; expectedTimeZone: string; publish: boolean; atLocal: string;
 }
 export interface Snapshot { familyId: string; integration: Integration; setup: Setup; assistance: Assistance; daily: DailySummary }
 export type Run = <T>(operation: () => Promise<T>) => Promise<T | undefined>;

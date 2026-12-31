@@ -45,7 +45,7 @@ internal sealed class ShoppingLists(DbContextOptions<ListsDbContext> options) : 
             .Where(x => !x.IsArchived && x.Id == id).Include(x => x.Items).SingleOrDefaultAsync(cancellationToken);
         return list is null ? null : new ShoppingListSnapshot(list.Id.Value, list.Name.Value,
             list.Items.Select(i => new ShoppingListItemSnapshot(i.Id.Value, i.Name.Value, i.Quantity, i.Note,
-                i.Order, i.Checked)).ToArray());
+                i.Order, i.Checked, i.UpdatedAtUtc, i.UpdatedByMemberId?.Value)).ToArray(), list.Version);
     }
 
     public async Task<int> CountItemsAsync(Guid familyId, Guid listId, IReadOnlyCollection<Guid> itemIds,

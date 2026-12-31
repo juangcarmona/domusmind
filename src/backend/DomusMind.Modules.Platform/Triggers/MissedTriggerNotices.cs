@@ -45,7 +45,7 @@ internal sealed class MissedTriggerNotices(
                 continue;
             }
 
-            if (item.Assignment && InQuietHours(clock.GetUtcNow(), settings?.TimeZoneId)) continue;
+            if (item.Assignment && InQuietHours(clock.GetUtcNow(), settings)) continue;
 
             var key = $"trigger-missed:{item.Id.Value:N}";
             // A previous scheduler pass may have committed the notice before its occurrence update.
@@ -82,11 +82,10 @@ internal sealed class MissedTriggerNotices(
             : $"The run scheduled for {utc} did not start because its start window expired. DomusMind could not determine why it failed to start. To try again, open Agents → Automations and select Retry for that run.";
     }
 
-    private static bool InQuietHours(DateTimeOffset now, string? zoneId)
+    private static bool InQuietHours(DateTimeOffset now, HouseholdSettings? settings)
     {
-        if (!TriggerTiming.TryZone(zoneId, out var zone)) return true;
-        var local = TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
-        return local >= new TimeOnly(22, 0) || local < new TimeOnly(8, 0);
+        if (settings is null || !TriggerTiming.TryZone(settings.TimeZoneId, out var zone)) return true;
+        return settings.QuietHours.Contains(TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime));
     }
 
     private sealed record MissedOccurrence(OccurrenceId Id, Guid Household, Guid Owner, DateTimeOffset DueAt, bool Assignment);

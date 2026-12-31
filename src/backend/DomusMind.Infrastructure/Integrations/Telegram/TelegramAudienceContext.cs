@@ -25,20 +25,18 @@ public sealed class TelegramAudienceContext(IHouseholdReader household, IRespons
         var scope = authorization.Scope; var capability = question.Capability;
         if (capability is null || !scope.Allows(capability) || question.To < question.From
             || question.To.DayNumber - question.From.DayNumber > 30) throw new TelegramOperationException("read_scope_denied");
-        var householdRead = scope.AllSharedResources
-            && authorization.Grant.ExpiresAtUtc is null
-            && TelegramSharedAgenda.IsHouseholdReadScope(TelegramReadScope.Parse(authorization.Grant)?.Capabilities ?? []);
+        var householdRead = TelegramSharedAgenda.IsHouseholdReadScope(TelegramReadScope.Parse(authorization.Grant)?.Capabilities ?? []);
         var householdAgenda = householdRead && capability == "Agenda";
         var householdDay = householdAgenda && question.From == question.To;
         // Full household reads can use more of the existing four-part delivery budget.
-        // The agent needs the whole Agenda to answer about it (BR-AGENDA-ANSWER). Narrow grants keep the smaller bound.
+        // The agent needs the whole Agenda to answer about it (BR-AGENDA-ANSWER).
         var limit = householdAgenda && question.NeedsInference ? HouseholdAgendaToolLimit : !question.NeedsInference && (householdDay || householdRead && capability is ("Lists" or "Assets"))
             ? HouseholdDirectLimit : ScopedReadLimit;
         var family = FamilyId.From(authorization.Pairing.FamilyId); var rows = new List<TelegramReadRow>();
-        var all = scope.AllSharedResources; var sourceTruncated = false;
+        var sourceTruncated = false;
         if (capability == "Agenda")
         {
-            var scheduled = await plans.GetScheduledAsync(family.Value, all ? null : scope.ResourceIds,
+            var scheduled = await plans.GetScheduledAsync(family.Value, null,
                 question.From, question.To, limit + 1, ct);
             var roster = householdAgenda
                 ? (await household.GetMembersAsync(family.Value, ct) ?? []).ToDictionary(member => member.Id, member => member.DisplayName)
@@ -51,7 +49,7 @@ public sealed class TelegramAudienceContext(IHouseholdReader household, IRespons
             var includeUndated = capability == "Tasks" && !question.HasExplicitPeriod;
             var tasks = await taskReader.ListAsync(authorization.Pairing.FamilyId, new TaskListFilter(
                 PendingOnly: true, DueFrom: question.From, DueTo: question.To, IncludeUndated: includeUndated,
-                Ids: all ? null : scope.ResourceIds.ToArray(), Order: TaskOrder.ByDueDate, Limit: limit + 1), ct);
+                Ids: null, Order: TaskOrder.ByDueDate, Limit: limit + 1), ct);
             rows.AddRange(tasks.Select(x => new TelegramReadRow(x.Id, "Tarea", x.Title, x.DueDate, x.DueTime,
                 null, null, null, null, x.AssigneeId, null)));
         }
@@ -59,14 +57,14 @@ public sealed class TelegramAudienceContext(IHouseholdReader household, IRespons
         if (capability == "Areas")
         {
             var selectedAreas = await areas.GetActiveAsync(authorization.Pairing.FamilyId,
-                all ? null : scope.ResourceIds, limit + 1, ct);
+                null, limit + 1, ct);
             rows.AddRange(selectedAreas.Select(x => new TelegramReadRow(x.Id, "Área", x.Name,
                 null, null, null, null, null, null, x.PrimaryOwnerId, null)));
         }
         if (capability == "Assets")
         {
-            var overview = await assets.ListActiveAsync(authorization.Pairing.FamilyId, scope.ResourceIds,
-                all, question.PropertiesOnly, limit + 1, ct);
+            var overview = await assets.ListActiveAsync(authorization.Pairing.FamilyId, [],
+                true, question.PropertiesOnly, limit + 1, ct);
             rows.AddRange(overview.Select(asset => new TelegramReadRow(asset.Id, "Activo", asset.Name,
                 null, null, null, null, null, null, null, null, null, asset.Category)));
         }
@@ -100,15 +98,14 @@ public sealed class TelegramAudienceContext(IHouseholdReader household, IRespons
 
     private async Task<bool> AddLists(List<TelegramReadRow> rows, FamilyId family, TelegramReadScope scope, TelegramQuestion q, int limit, CancellationToken ct)
     {
-        IReadOnlyCollection<Guid>? allowed = scope.AllSharedResources ? null : scope.ResourceIds;
         if (q.Capability == "Lists")
         {
-            var headers = await listsReader.ReadHeadersAsync(family.Value, allowed, q.PendingShopping, q.ListCatalog,
+            var headers = await listsReader.ReadHeadersAsync(family.Value, null, q.PendingShopping, q.ListCatalog,
                 limit + 1, ct);
             rows.AddRange(headers.Select(x => new TelegramReadRow(x.Id, "Lista", x.Name)));
             if (q.ListCatalog) return headers.Count > limit;
             var selected = headers.Take(limit).Select(x => x.Id).ToArray();
-            rows.AddRange((await listsReader.ReadItemsAsync(family.Value, allowed, selected, q.PendingShopping,
+            rows.AddRange((await listsReader.ReadItemsAsync(family.Value, null, selected, q.PendingShopping,
                 q.PendingShopping, limit + 1, ct))
                 .Select(x => new TelegramReadRow(x.ListId, "Elemento", x.Name, null, null, null, null,
                     x.ListName, x.Checked, null, null, x.Quantity)));
@@ -119,7 +116,7 @@ public sealed class TelegramAudienceContext(IHouseholdReader household, IRespons
             throw new TelegramOperationException("date_zone_ambiguous");
         var fromUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(startLocal, scope.TimeZone));
         var untilUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(endLocal, scope.TimeZone));
-        var items = await listsReader.ReadDatedItemsAsync(family.Value, allowed, q.From, q.To, fromUtc, untilUtc,
+        var items = await listsReader.ReadDatedItemsAsync(family.Value, null, q.From, q.To, fromUtc, untilUtc,
             limit + 1, ct);
         foreach (var item in items)
         {

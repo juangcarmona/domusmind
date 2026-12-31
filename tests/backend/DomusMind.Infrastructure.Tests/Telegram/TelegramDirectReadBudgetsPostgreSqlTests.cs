@@ -18,7 +18,8 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
         var h = await TelegramAnswerHarness.CreateAsync(f, inference: true, capabilities: ["Agenda"]);
         Assert.Contains("no está autorizada", await AskAsync(h, "/lists@fixture_bot", 110));
-        await EnableHouseholdReadAsync(f);
+        await f.WithdrawReadingAsync();
+        await f.AllowReadingAsync(inference: true);
         await using var db = f.Open();
         var seeded = await db.Lists.SingleAsync(item => item.Id == ListId.From(h.SharedListId));
         seeded.Archive(f.Clock.Now.UtcDateTime);
@@ -51,7 +52,6 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync();
         var harness = await TelegramAnswerHarness.CreateAsync(f);
-        await EnableHouseholdReadAsync(f);
         await using var db = f.Open();
         var weekly = ShoppingList(f, "Compra semanal");
         AddProducts(f, weekly, 1, 40);
@@ -89,8 +89,7 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
     {
         var model = new TelegramFixtureConversation();
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
-        var harness = await TelegramAnswerHarness.CreateAsync(f, inference: true, capabilities: ["Agenda"]);
-        await EnableHouseholdReadAsync(f);
+        var harness = await TelegramAnswerHarness.CreateAsync(f, inference: true);
         await using var assetDb = f.OpenAssets();
         var assets = Enumerable.Range(1, 70).Select(number =>
             Asset.Create(AssetId.New(), FamilyId.From(f.FamilyId), $"Activo {number:D3}", "Property"));
@@ -104,7 +103,7 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         var queued = await harness.Mention("@fixture_bot Synthetic followup", 101);
         Assert.True(await harness.Produce(queued));
         await using var core = f.Open();
-        Assert.Equal(1, await core.Set<TelegramReadGrantRecord>().Where(grant => grant.ExpiresAtUtc == null)
+        Assert.Equal(1, await core.Set<TelegramReadGrantRecord>()
             .ExecuteUpdateAsync(setters => setters.SetProperty(grant => grant.RevokedAtUtc, f.Clock.Now.UtcDateTime)));
         await harness.Deliver(queued);
         Assert.Single(f.Messages.Sent);
@@ -113,11 +112,11 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task Temporary_direct_read_and_inference_keep_their_smaller_bound()
+    public async Task A_grant_without_every_kind_keeps_the_smaller_bound_for_direct_reads_and_inference()
     {
         var model = new TelegramFixtureConversation();
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
-        var harness = await TelegramAnswerHarness.CreateAsync(f, inference: true);
+        var harness = await TelegramAnswerHarness.CreateAsync(f, inference: true, capabilities: ["Agenda", "Tasks", "Lists", "Areas"]);
         await using var db = f.Open();
         var weekly = ShoppingList(f, "Compra semanal");
         AddProducts(f, weekly, 1, 40);
@@ -178,18 +177,5 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         Assert.InRange(newMessages.Length, 1, 4);
         Assert.All(newMessages, message => Assert.True(message.Text.Length <= 3500));
         return string.Join("\n", newMessages.Select(message => message.Text));
-    }
-
-    private static async Task EnableHouseholdReadAsync(TelegramDatabaseFixture f)
-    {
-        await using var db = f.Open();
-        var household = await db.Families.SingleAsync(x => x.Id == FamilyId.From(f.FamilyId));
-        household.UpdateSettings(household.Name, "es", null, null, f.Clock.Now.UtcDateTime, "Europe/Madrid");
-        await db.SaveFamiliesAsync();
-        await db.SaveChangesAsync();
-        var pairing = (await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId))).Pairing!;
-        var disclosure = (await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId))).Disclosures.Revision;
-        await f.Send(new SaveTelegramSharedAgendaCommand(f.FamilyId, f.ManagerId,
-            new(pairing.Id, pairing.Generation, null, null, disclosure, true, false, "09:00")));
     }
 }

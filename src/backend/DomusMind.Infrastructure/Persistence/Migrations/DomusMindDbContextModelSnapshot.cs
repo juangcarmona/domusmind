@@ -423,20 +423,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("source_sent_at_utc");
 
-                    b.Property<Guid?>("SpecialistExecutionId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("specialist_execution_id");
-
-                    b.Property<string>("SpecialistModel")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("specialist_model");
-
-                    b.Property<string>("SpecialistSource")
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)")
-                        .HasColumnName("specialist_source");
-
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(24)
@@ -717,10 +703,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("grant_revision");
 
-                    b.Property<bool>("IsSharedAgendaSchedule")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_shared_agenda_schedule");
-
                     b.Property<Guid?>("LastExecutionId")
                         .HasColumnType("uuid")
                         .HasColumnName("last_execution_id");
@@ -753,23 +735,18 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("producer");
 
-                    b.Property<TimeOnly>("QuietEnd")
-                        .HasColumnType("time without time zone")
-                        .HasColumnName("quiet_end");
-
-                    b.Property<TimeOnly>("QuietStart")
-                        .HasColumnType("time without time zone")
-                        .HasColumnName("quiet_start");
-
                     b.Property<string>("Reason")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("reason");
 
-                    b.Property<string>("ResourceIdsJson")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("resource_ids_json");
+                    b.Property<DateOnly?>("RetryDate")
+                        .HasColumnType("date")
+                        .HasColumnName("retry_date");
+
+                    b.Property<DateTime?>("RetryRequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retry_requested_at_utc");
 
                     b.Property<long>("Revision")
                         .IsConcurrencyToken()
@@ -795,8 +772,7 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PairingId")
-                        .IsUnique()
-                        .HasFilter("is_shared_agenda_schedule");
+                        .IsUnique();
 
                     b.HasIndex("State", "FamilyId");
 
@@ -826,20 +802,11 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
-                    b.Property<string>("DisclosedHerdRevision")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)")
-                        .HasColumnName("disclosed_herd_revision");
-
                     b.Property<string>("DisclosedRouteRevision")
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
                         .HasColumnName("disclosed_route_revision");
-
-                    b.Property<DateTime?>("ExpiresAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expires_at_utc");
 
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
@@ -859,11 +826,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("read_time_zone");
 
-                    b.Property<string>("ResourceIdsJson")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("resource_ids_json");
-
                     b.Property<long>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint")
@@ -875,13 +837,9 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex(new[] { "PairingId" }, "IX_telegram_read_grants_pairing_id")
+                    b.HasIndex("PairingId")
                         .IsUnique()
-                        .HasFilter("revoked_at_utc IS NULL AND expires_at_utc IS NOT NULL");
-
-                    b.HasIndex(new[] { "PairingId" }, "IX_telegram_read_grants_shared_agenda")
-                        .IsUnique()
-                        .HasFilter("revoked_at_utc IS NULL AND expires_at_utc IS NULL");
+                        .HasFilter("revoked_at_utc IS NULL");
 
                     b.ToTable("telegram_read_grants", (string)null);
                 });
@@ -1107,50 +1065,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("refresh_tokens", (string)null);
                 });
 
-            modelBuilder.Entity("DomusMind.Infrastructure.Integrations.Telegram.TelegramOwlReceipt", b =>
-                {
-                    b.Property<Guid>("ExecutionId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("execution_id");
-
-                    b.Property<DateTime?>("AcknowledgedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("acknowledged_at_utc");
-
-                    b.Property<bool>("Closed")
-                        .HasColumnType("boolean")
-                        .HasColumnName("closed");
-
-                    b.Property<DateTime>("ExpiresAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expires_at_utc");
-
-                    b.Property<string>("Outcome")
-                        .IsRequired()
-                        .HasMaxLength(24)
-                        .HasColumnType("character varying(24)")
-                        .HasColumnName("outcome");
-
-                    b.Property<Guid?>("ResourceId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("resource_id");
-
-                    b.Property<string>("ResourceName")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("resource_name");
-
-                    b.Property<Guid>("TurnId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("turn_id");
-
-                    b.HasKey("ExecutionId");
-
-                    b.HasIndex("Closed", "ExpiresAtUtc");
-
-                    b.ToTable("telegram_owl_receipts", (string)null);
-                });
-
             modelBuilder.Entity("DomusMind.Infrastructure.Integrations.Telegram.TelegramReminderRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1325,6 +1239,22 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<long>("StreamEpoch")
                         .HasColumnType("bigint")
                         .HasColumnName("stream_epoch");
+
+                    b.Property<Guid?>("UndoExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("undo_execution_id");
+
+                    b.PrimitiveCollection<Guid[]>("UndoItemIds")
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("undo_item_ids");
+
+                    b.PrimitiveCollection<DateTime[]>("UndoItemVersions")
+                        .HasColumnType("timestamp with time zone[]")
+                        .HasColumnName("undo_item_versions");
+
+                    b.Property<string>("UndoRemoved")
+                        .HasColumnType("text")
+                        .HasColumnName("undo_removed");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
@@ -1907,15 +1837,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasOne("DomusMind.Infrastructure.Auth.AuthUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("DomusMind.Infrastructure.Integrations.Telegram.TelegramOwlReceipt", b =>
-                {
-                    b.HasOne("DomusMind.Application.Features.Chats.Telegram.TelegramExecutionRecord", null)
-                        .WithOne()
-                        .HasForeignKey("DomusMind.Infrastructure.Integrations.Telegram.TelegramOwlReceipt", "ExecutionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

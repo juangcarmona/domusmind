@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
@@ -25,6 +23,7 @@ internal static class ProposeSkillVersion
                 Guid id, string skill, HttpContext http, ProposeSkillVersionRequest body, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
                 (await dispatcher.Dispatch(new Command(http.AgentPrincipal(), skill, body.Format, body.Content, body.Summary), cancellationToken))
                     .ToHttp(queued => Results.Accepted(uri: null, queued)))
+            .RequireTool(ToolNames.ProposeSkillVersion)
             .Produces<ProposedSkillResponse>(StatusCodes.Status202Accepted)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
@@ -44,8 +43,8 @@ internal static class ProposeSkillVersion
         public async Task<CallResult<ProposedSkillResponse>> Handle(Command command, CancellationToken cancellationToken)
         {
             var principal = command.Principal;
-            // An agent proposes only for the skill it uses, and only while it answers a request: skill work itself cannot propose.
-            if (SkillWorkKinds.Is(principal.Kind) || !string.Equals(principal.Agent, command.Skill, StringComparison.Ordinal))
+            // Only the work that an operator asked for holds the tool, and only for the skill of its agent.
+            if (!principal.MayUse(ToolNames.ProposeSkillVersion) || !string.Equals(principal.Agent, command.Skill, StringComparison.Ordinal))
                 return CallResult<ProposedSkillResponse>.Failed(CallStatus.Forbidden);
 
             var input = new SkillWorkInput(
@@ -54,16 +53,10 @@ internal static class ProposeSkillVersion
             var settings = options.Value;
             var id = await queue.EnqueueAsync(
                 new EnqueueRequest(
-                    SkillWorkKinds.Proposal, command.Skill, SkillWorkPayload.Create(input), KeyFor(principal, command),
+                    SkillWorkKinds.Proposal, command.Skill, SkillWorkPayload.Create(input), $"requested-skill-proposal:{principal.ItemId:N}",
                     clock.GetUtcNow() + settings.SkillWorkDeadline, settings.SkillWorkMaxAttempts),
                 cancellationToken);
             return CallResult<ProposedSkillResponse>.Ok(new ProposedSkillResponse(id.Value, AgentRequestStatuses.Queued));
         }
-
-        /// <summary>The same text proposed again from the same claimed item is the same proposal.</summary>
-        private static string KeyFor(AgentPrincipal principal, Command command) =>
-            principal.MayUse(ToolNames.ProposeSkillVersion)
-                ? $"requested-skill-proposal:{principal.ItemId:N}"
-                : $"skill-proposal:{principal.ItemId:N}:{command.Skill}:{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(command.Format + "\n" + command.Content)))}";
     }
 }

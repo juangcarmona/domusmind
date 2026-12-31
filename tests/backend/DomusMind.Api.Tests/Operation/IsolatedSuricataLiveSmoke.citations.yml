@@ -5,3 +5,5 @@ citations:
     digest: sha256:d7384fbe4ae8ed4e5769c9d971f312969f9cff841a7abd8da034d1ff61ebbde3
   - id: SB-ISOLATED-DIAGNOSIS-UNKNOWN
     digest: sha256:c69d1d27d5e37d171b29a0530d1b8ebc87e57d06e58ef138b893a9053413ce29
+  - id: SB-OPERATOR-ISOLATED-DIAGNOSIS
+    digest: sha256:a1b84cfa1ecac491621c92ea143dc33749dfd2b7e4b4d47fdef873995dcc5d87

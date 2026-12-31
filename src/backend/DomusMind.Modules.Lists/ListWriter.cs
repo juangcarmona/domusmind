@@ -20,4 +20,13 @@ internal sealed class ListWriter(ICommandDispatcher commands) : IListWriter
         Guid requestedByUserId, CancellationToken cancellationToken) =>
         commands.Dispatch(new CreateList.Command(familyId, name, kind, null, null, requestedByUserId),
             cancellationToken);
+
+    public Task<RemovedListItem> RemoveItemAsync(Guid listId, Guid itemId, Guid requestedByUserId, CancellationToken cancellationToken) =>
+        commands.Dispatch(new RemoveListItem.Command(listId, itemId, requestedByUserId), cancellationToken);
+
+    public Task PutBackItemAsync(Guid listId, RemovedListItem item, Guid requestedByUserId, CancellationToken cancellationToken) =>
+        commands.Dispatch(new PutBackListItem.Command(listId, item, requestedByUserId), cancellationToken);
+
+    public Task DeleteListAsync(Guid listId, Guid requestedByUserId, CancellationToken cancellationToken) =>
+        commands.Dispatch(new DeleteList.Command(listId, requestedByUserId), cancellationToken);
 }

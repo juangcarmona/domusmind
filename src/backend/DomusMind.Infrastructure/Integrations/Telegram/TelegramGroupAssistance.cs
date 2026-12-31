@@ -54,16 +54,9 @@ internal static class TelegramGroupAssistance
             var zone = await agenda.TimeZoneAsync(query.FamilyId, cancellationToken);
             var pairing = await agenda.PairingAsync(query.FamilyId, cancellationToken);
             var grant = pairing is null ? null : await agenda.GrantAsync(pairing.Id, cancellationToken);
-            var current = grant is not null && TelegramSharedAgenda.ConsentMatches(grant, pairing!, zone, disclosure.Revision)
-                && await IsManagerAsync(query.FamilyId, grant.AuthorizerUserId, cancellationToken);
+            var current = grant is not null && await agenda.IsCurrentAsync(grant, pairing!, zone, disclosure, cancellationToken);
             var allowed = current && grant!.AllowInference && TelegramShoppingAuthority.CanChangeShoppingProducts(pairing!);
             return new(allowed, grant is not null && !allowed ? "consent_review_required" : null, zone, disclosure.Revision, disclosure.Providers);
-        }
-
-        private async Task<bool> IsManagerAsync(Guid family, Guid user, CancellationToken ct)
-        {
-            try { return (await access.RequireManagerAsync(family, user, ct)).IsManager; }
-            catch (UnauthorizedAccessException) { return false; }
         }
     }
 
@@ -84,7 +77,6 @@ internal static class TelegramGroupAssistance
             var now = clock.GetUtcNow().UtcDateTime;
             var grant = await agenda.GrantAsync(pairing.Id, cancellationToken);
             var job = await agenda.JobAsync(pairing.Id, cancellationToken);
-            await EndEarlierPermissionsAsync(pairing.Id, now, cancellationToken);
             pairing.Revision++;
             pairing.FamilyActionConsentRevision++;
 
@@ -119,7 +111,7 @@ internal static class TelegramGroupAssistance
 
             if (grant is null)
             {
-                grant = new() { Id = Guid.NewGuid(), PairingId = pairing.Id, FamilyId = pairing.FamilyId, ResourceIdsJson = TelegramSharedAgenda.Resources };
+                grant = new() { Id = Guid.NewGuid(), PairingId = pairing.Id, FamilyId = pairing.FamilyId };
                 db.Set<TelegramReadGrantRecord>().Add(grant);
             }
             else grant.Revision++;
@@ -155,16 +147,6 @@ internal static class TelegramGroupAssistance
             job.DisclosedRouteRevision = grant.DisclosedRouteRevision;
             job.PairingGeneration = pairing.Generation;
             job.AuthorizedByUserId = manager;
-        }
-
-        private async Task EndEarlierPermissionsAsync(Guid pairing, DateTime now, CancellationToken ct)
-        {
-            foreach (var earlier in await db.Set<TelegramReadGrantRecord>().Where(item => item.PairingId == pairing
-                && item.RevokedAtUtc == null && item.ExpiresAtUtc != null).ToListAsync(ct))
-            {
-                earlier.RevokedAtUtc = now;
-                earlier.Revision++;
-            }
         }
     }
 }

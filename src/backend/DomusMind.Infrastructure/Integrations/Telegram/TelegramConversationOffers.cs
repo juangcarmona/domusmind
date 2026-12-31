@@ -16,7 +16,7 @@ public sealed partial class TelegramConversationTools
             ? Reply("A Plan may be offered for confirmation.", TelegramToolNames.OfferPlan, input) : null;
 
     private static TelegramToolResult? ShoppingOffer(TelegramShoppingOffer? input) =>
-        ToShoppingIntent(input) is not null ? Reply("A shopping change may be offered for confirmation.", TelegramToolNames.OfferShopping, input) : null;
+        ToShoppingIntent(input) is not null ? Reply("The core applies this shopping change or asks the requester first, and sends the answer. Do not write it yourself.", TelegramToolNames.OfferShopping, input) : null;
 
     private static TelegramToolResult? HomeOffer(TelegramHomeActionToolRequest? input)
     {
@@ -50,13 +50,14 @@ public sealed partial class TelegramConversationTools
         {
             "add" when input.Purchased is null => new TelegramFamilyIntent.AddShoppingProducts(input.List,
                 items.Select(item => new TelegramShoppingProduct(item.Name, item.Quantity, item.Note)).ToArray()),
-            "mark" when input.Purchased is true && items.All(item => item.Quantity is null && item.Note is null) =>
-                new TelegramFamilyIntent.PurchaseShoppingProducts(input.List, items.Select(item => item.Name).ToArray()),
+            "mark" or "unmark" or "remove" when input.Purchased == (input.Operation == "mark" ? true : null)
+                && items.All(item => item.Quantity is null && item.Note is null) =>
+                new TelegramFamilyIntent.PurchaseShoppingProducts(input.List, items.Select(item => item.Name).ToArray(), input.Operation),
             _ => null,
         };
     }
 
-    internal async Task<StagedOffer?> PrepareAsync(TelegramExecutionRecord row, TelegramToolEvidence chosen, TelegramConversationText copy, CancellationToken ct)
+    internal async Task<StagedOffer?> PrepareAsync(TelegramExecutionRecord row, TelegramToolEvidence chosen, TelegramConversationText copy, bool showFirst, CancellationToken ct)
     {
         if (await AccessAsync(row, ct) is not { } access) return null;
         if (chosen.Tool == ToolNames.OfferHomeAction && homeActions is not null
@@ -89,7 +90,6 @@ public sealed partial class TelegramConversationTools
         var policy = !TelegramShoppingAuthority.ConsentIsCurrent(access.Pairing, familyAction: true);
         if (intent is TelegramFamilyIntent.AddShoppingProducts or TelegramFamilyIntent.PurchaseShoppingProducts)
         {
-            if (!access.Scope.AllSharedResources) return null;
             policy = !TelegramShoppingAuthority.CanChangeShoppingProducts(access.Pairing);
         }
         if (policy && access.RequesterUserId != access.Pairing.ManagerUserId) return null;
@@ -103,7 +103,7 @@ public sealed partial class TelegramConversationTools
         forOffer.BodyExpiresAtUtc = row.BodyExpiresAtUtc;
         var replaces = chosen.Tool == TelegramToolNames.OfferPlan
             ? chosen.Data.Deserialize<TelegramPlanOffer>(Wire)?.ReplacesPendingPlan : null;
-        if (await shopping.OfferAgentAsync(forOffer, intent, row.GrantId, copy.ReplacedOfferUnavailable, ct, replaces) is not { } offerAnswer) return null;
+        if (await shopping.OfferAgentAsync(forOffer, intent, row.GrantId, copy.ReplacedOfferUnavailable, showFirst, ct, replaces) is not { } offerAnswer) return null;
         return new(offerAnswer with { IsFamilyPolicyOffer = policy }, forOffer.GrantRevision);
     }
 

@@ -60,7 +60,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         fixture.Clock.Now = fixture.Clock.Now.AddSeconds(61);
         var replacement = new TelegramProcessIdentity();
         registrations.AddSingleton(replacement);
-        registrations.AddSingleton(Options.Create(new TelegramOptions { RecoverVerifiedAudienceAfterRestart = true }));
         registrations.AddScoped<ITelegramStreamEvidence>(sp => sp.GetRequiredService<TelegramStreamStore>());
         await using var services = registrations.BuildServiceProvider();
         currentProvider = services;

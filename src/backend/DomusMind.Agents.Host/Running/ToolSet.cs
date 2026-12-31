@@ -256,7 +256,7 @@ internal static partial class ToolSet
                 case TelegramToolNames.OfferShopping:
                     tools.Add(AIFunctionFactory.Create((string operation, string list, TelegramShoppingItem[]? items, bool? purchased, CancellationToken ct) =>
                         Telegram(name, new { operation, list, items, purchased }, ct), name,
-                        "Offer a shopping change. Operation is create, add or mark. Use an exact shared list name. Add and mark need items. Mark also needs purchased. Requires confirmation."));
+                        "Make a shopping change that the user asks for now. Operation is create, add, mark, unmark or remove. Mark means bought, unmark means pending again, and remove takes the product off the list. Use an exact shared list name. Every operation except create needs items. Only mark needs purchased, set to true. The core applies it at once and offers Undo, or asks first when it has to."));
                     break;
                 case ToolNames.AskSpecialist:
                     tools.Add(AIFunctionFactory.Create(

@@ -266,7 +266,7 @@ export default {
     quietHours: "Quiet hours",
     quietFrom: "From",
     quietTo: "To",
-    quietHelp: "DomusMind sends no reminders in these hours. One that falls in them waits until they end, or goes before them if it would arrive too late.",
+    quietHelp: "DomusMind sends no reminders in these hours. One that falls in them waits until they end, or goes before them if it would arrive too late. The daily summary waits until they end.",
     title: "Household",
     name: "Household name",
     language: "Default language",

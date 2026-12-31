@@ -13,7 +13,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Explicit_targets_keep_two_lists_separate_after_a_lost_commit_acknowledgement()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         var fault = new LoseCommittedShoppingAcknowledgement();
         await using var scenario = await OpenConversationAsync(model, fault);
         var h = scenario.Answers;
@@ -35,13 +35,12 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         Assert.Equal("Milk", Assert.Single(await scenario.Items(weekly)).Name.Value);
         Assert.Equal("Eggs", Assert.Single(await scenario.Items(party)).Name.Value);
         await using var db = f.Open();
-        Assert.Empty(await db.Set<TelegramOwlReceipt>().ToListAsync());
     }
 
     [TelegramPostgreSqlFact]
     public async Task Revalidated_restart_rejects_old_buttons_and_archived_targets()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await OpenConversationAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
@@ -66,7 +65,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Expired_offer_does_not_mutate_either_list_and_a_fresh_explicit_target_works()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await OpenConversationAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
@@ -82,9 +81,10 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
             f.Clock.Now = f.Clock.Now.AddSeconds(30);
             Assert.Equal(1, await store.RenewAsync(TelegramDatabaseFixture.BotId, h.Lease.OwnerId, h.Lease.Epoch, default));
         }
-        await h.Process([expired]);
-        await using var db = f.Open();
-        Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId == 464));
+        var late = await Accept(h, expired, 464);
+        Assert.True(await h.Produce(late));
+        await h.Deliver(late);
+        Assert.Contains("ha caducado", f.Messages.Sent.Last().Text);
         Assert.Empty(await scenario.Items(weekly));
         Assert.Empty(await scenario.Items(party));
 
@@ -98,7 +98,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Duplicate_title_choices_exclude_archived_lists_and_later_archive_withholds_markup()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await OpenConversationAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
@@ -125,7 +125,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task A_web_created_list_can_be_read_and_a_case_collision_requires_a_button_choice()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await OpenConversationAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;

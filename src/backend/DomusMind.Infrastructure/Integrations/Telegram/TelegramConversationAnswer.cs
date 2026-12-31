@@ -76,14 +76,16 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
                 var offer = result.ToolEvidence?.SingleOrDefault(evidence => evidence.Tool is
                     TelegramToolNames.OfferPlan or TelegramToolNames.OfferShopping or ToolNames.OfferHomeAction);
                 if (offer is not null)
-                    return tools is not null && await tools.PrepareAsync(row, offer, copy, ct) is { } prepared
+                    return tools is not null && await tools.PrepareAsync(row, offer, copy, showFirst: lookedBack, ct) is { } prepared
                         ? Sign(prepared.Answer with
                         {
                             FamilyActionRevision = prepared.FamilyActionRevision,
                             ConversationGrantId = row.GrantId,
                             FactEvidence = result.FactEvidence,
-                            ToolEvidence = (result.ToolEvidence ?? []).Where(evidence => evidence != offer)
-                                .Concat(prepared.Answer.ToolEvidence ?? []).ToArray(),
+                            // An applied change makes earlier reads of the lists old. Its answer tells only the change.
+                            ToolEvidence = prepared.Answer is { ShoppingEvidence.Count: > 0, OfferExpiresAtUtc: null } ? null
+                                : (result.ToolEvidence ?? []).Where(evidence => evidence != offer)
+                                    .Concat(prepared.Answer.ToolEvidence ?? []).ToArray(),
                         })
                         : Sign(new([copy.ActionUnavailable], "DomusMind"));
                 var text = clarification?.Data.GetString() ?? result.Plan?.Trim() ?? "";

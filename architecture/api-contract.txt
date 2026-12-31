@@ -814,35 +814,6 @@ POST /api/families/{familyId}/telegram/identity/confirm body application/json: C
 POST /api/families/{familyId}/telegram/identity/confirm body text/json: ConfirmTelegramIdentityRequest
 POST /api/families/{familyId}/telegram/identity/confirm body application/*+json: ConfirmTelegramIdentityRequest
 POST /api/families/{familyId}/telegram/identity/confirm -> 200: TelegramMutationResult
-GET /api/families/{familyId}/telegram/jobs path familyId: string(uuid)
-GET /api/families/{familyId}/telegram/jobs -> 200: TelegramPublicationsResponse
-POST /api/families/{familyId}/telegram/jobs path familyId: string(uuid)
-POST /api/families/{familyId}/telegram/jobs body application/json: TelegramPublicationRequest
-POST /api/families/{familyId}/telegram/jobs body text/json: TelegramPublicationRequest
-POST /api/families/{familyId}/telegram/jobs body application/*+json: TelegramPublicationRequest
-POST /api/families/{familyId}/telegram/jobs -> 200: TelegramMutationResult
-PUT /api/families/{familyId}/telegram/jobs/{jobId} path familyId: string(uuid)
-PUT /api/families/{familyId}/telegram/jobs/{jobId} path jobId: string(uuid)
-PUT /api/families/{familyId}/telegram/jobs/{jobId} body application/json: TelegramPublicationRequest
-PUT /api/families/{familyId}/telegram/jobs/{jobId} body text/json: TelegramPublicationRequest
-PUT /api/families/{familyId}/telegram/jobs/{jobId} body application/*+json: TelegramPublicationRequest
-PUT /api/families/{familyId}/telegram/jobs/{jobId} -> 200: TelegramMutationResult
-DELETE /api/families/{familyId}/telegram/jobs/{jobId} query expectedRevision?: integer(int64)
-DELETE /api/families/{familyId}/telegram/jobs/{jobId} path familyId: string(uuid)
-DELETE /api/families/{familyId}/telegram/jobs/{jobId} path jobId: string(uuid)
-DELETE /api/families/{familyId}/telegram/jobs/{jobId} -> 200: TelegramMutationResult
-POST /api/families/{familyId}/telegram/jobs/{jobId}/enable path familyId: string(uuid)
-POST /api/families/{familyId}/telegram/jobs/{jobId}/enable path jobId: string(uuid)
-POST /api/families/{familyId}/telegram/jobs/{jobId}/enable body application/json: EnableTelegramPublicationRequest
-POST /api/families/{familyId}/telegram/jobs/{jobId}/enable body text/json: EnableTelegramPublicationRequest
-POST /api/families/{familyId}/telegram/jobs/{jobId}/enable body application/*+json: EnableTelegramPublicationRequest
-POST /api/families/{familyId}/telegram/jobs/{jobId}/enable -> 200: TelegramMutationResult
-POST /api/families/{familyId}/telegram/jobs/{jobId}/pause path familyId: string(uuid)
-POST /api/families/{familyId}/telegram/jobs/{jobId}/pause path jobId: string(uuid)
-POST /api/families/{familyId}/telegram/jobs/{jobId}/pause body application/json: TelegramPublicationRevisionRequest
-POST /api/families/{familyId}/telegram/jobs/{jobId}/pause body text/json: TelegramPublicationRevisionRequest
-POST /api/families/{familyId}/telegram/jobs/{jobId}/pause body application/*+json: TelegramPublicationRevisionRequest
-POST /api/families/{familyId}/telegram/jobs/{jobId}/pause -> 200: TelegramMutationResult
 POST /api/families/{familyId}/telegram/pairing path familyId: string(uuid)
 POST /api/families/{familyId}/telegram/pairing body application/json: PairTelegramGroupRequest
 POST /api/families/{familyId}/telegram/pairing body text/json: PairTelegramGroupRequest
@@ -850,47 +821,21 @@ POST /api/families/{familyId}/telegram/pairing body application/*+json: PairTele
 POST /api/families/{familyId}/telegram/pairing -> 200: TelegramMutationResult
 DELETE /api/families/{familyId}/telegram/pairing path familyId: string(uuid)
 DELETE /api/families/{familyId}/telegram/pairing -> 200: TelegramMutationResult
-GET /api/families/{familyId}/telegram/read-grant path familyId: string(uuid)
-GET /api/families/{familyId}/telegram/read-grant -> 200: TelegramReadSettings
-POST /api/families/{familyId}/telegram/read-grant path familyId: string(uuid)
-POST /api/families/{familyId}/telegram/read-grant body application/json: CreateTelegramReadGrantRequest
-POST /api/families/{familyId}/telegram/read-grant body text/json: CreateTelegramReadGrantRequest
-POST /api/families/{familyId}/telegram/read-grant body application/*+json: CreateTelegramReadGrantRequest
-POST /api/families/{familyId}/telegram/read-grant -> 200: TelegramMutationResult
-DELETE /api/families/{familyId}/telegram/read-grant path familyId: string(uuid)
-DELETE /api/families/{familyId}/telegram/read-grant -> 200: TelegramMutationResult
 GET /api/families/{familyId}/telegram/setup path familyId: string(uuid)
 GET /api/families/{familyId}/telegram/setup -> 200: TelegramSetupInfo
 GET /api/families/{familyId}/telegram/shared-agenda path familyId: string(uuid)
-GET /api/families/{familyId}/telegram/shared-agenda query previewAtLocal?: string
 GET /api/families/{familyId}/telegram/shared-agenda -> 200: TelegramSharedAgendaSettings
 PUT /api/families/{familyId}/telegram/shared-agenda path familyId: string(uuid)
 PUT /api/families/{familyId}/telegram/shared-agenda body application/json: SaveTelegramSharedAgendaRequest
 PUT /api/families/{familyId}/telegram/shared-agenda body text/json: SaveTelegramSharedAgendaRequest
 PUT /api/families/{familyId}/telegram/shared-agenda body application/*+json: SaveTelegramSharedAgendaRequest
 PUT /api/families/{familyId}/telegram/shared-agenda -> 200: TelegramMutationResult
-PUT /api/families/{familyId}/telegram/shared-agenda/assistant path familyId: string(uuid)
-PUT /api/families/{familyId}/telegram/shared-agenda/assistant body application/json: AllowTelegramAssistantRequest
-PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 200: TelegramMutationResult
-PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 401:
-PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 403:
-PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 409:
-PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 503:
-POST /api/families/{familyId}/telegram/shared-agenda/replace path familyId: string(uuid)
-POST /api/families/{familyId}/telegram/shared-agenda/replace body application/json: ReplaceTelegramAgendaPublicationRequest
-POST /api/families/{familyId}/telegram/shared-agenda/replace body text/json: ReplaceTelegramAgendaPublicationRequest
-POST /api/families/{familyId}/telegram/shared-agenda/replace body application/*+json: ReplaceTelegramAgendaPublicationRequest
-POST /api/families/{familyId}/telegram/shared-agenda/replace -> 200: TelegramMutationResult
-POST /api/families/{familyId}/telegram/shared-agenda/revoke path familyId: string(uuid)
-POST /api/families/{familyId}/telegram/shared-agenda/revoke body application/json: RevokeTelegramSharedAgendaRequest
-POST /api/families/{familyId}/telegram/shared-agenda/revoke body text/json: RevokeTelegramSharedAgendaRequest
-POST /api/families/{familyId}/telegram/shared-agenda/revoke body application/*+json: RevokeTelegramSharedAgendaRequest
-POST /api/families/{familyId}/telegram/shared-agenda/revoke -> 200: TelegramMutationResult
-PUT /api/families/{familyId}/telegram/shopping-action path familyId: string(uuid)
-PUT /api/families/{familyId}/telegram/shopping-action body application/json: TelegramShoppingConsentRequest
-PUT /api/families/{familyId}/telegram/shopping-action body text/json: TelegramShoppingConsentRequest
-PUT /api/families/{familyId}/telegram/shopping-action body application/*+json: TelegramShoppingConsentRequest
-PUT /api/families/{familyId}/telegram/shopping-action -> 200: TelegramMutationResult
+POST /api/families/{familyId}/telegram/shared-agenda/retry path familyId: string(uuid)
+POST /api/families/{familyId}/telegram/shared-agenda/retry body application/json: RetryTelegramSummaryRequest
+POST /api/families/{familyId}/telegram/shared-agenda/retry -> 200: TelegramMutationResult
+POST /api/families/{familyId}/telegram/shared-agenda/retry -> 401:
+POST /api/families/{familyId}/telegram/shared-agenda/retry -> 403:
+POST /api/families/{familyId}/telegram/shared-agenda/retry -> 409:
 GET /api/families/{familyId}/timeline path familyId: string(uuid)
 GET /api/families/{familyId}/timeline -> 200:
 GET /api/families/{familyId}/timeline/enriched path familyId: string(uuid)
@@ -1628,10 +1573,6 @@ AgentTokenRequest.clientId?: string
 AgentTokenRequest.clientSecret?: string
 AgentTokenResponse.accessToken?: string
 AgentTokenResponse.expiresInSeconds: integer(int32)
-AllowTelegramAssistantRequest.allow: boolean
-AllowTelegramAssistantRequest.disclosureRevision?: string
-AllowTelegramAssistantRequest.expectedGrantRevision: integer(int64)
-AllowTelegramAssistantRequest.grantId: string(uuid)
 AlternativeTimeSlot.date?: string
 AlternativeTimeSlot.endDate?: string
 AlternativeTimeSlot.endTime?: string
@@ -1913,15 +1854,6 @@ CreateTaskRequest.dueDate?: string
 CreateTaskRequest.dueTime?: string
 CreateTaskRequest.familyId: string(uuid)
 CreateTaskRequest.title?: string
-CreateTelegramReadGrantRequest.acknowledgeExternalProcessing: boolean
-CreateTelegramReadGrantRequest.allSharedResources: boolean
-CreateTelegramReadGrantRequest.allowInference: boolean
-CreateTelegramReadGrantRequest.capabilities?: string[]
-CreateTelegramReadGrantRequest.disclosureRevision?: string
-CreateTelegramReadGrantRequest.expiryDays: integer(int32)
-CreateTelegramReadGrantRequest.herdDisclosureRevision?: string
-CreateTelegramReadGrantRequest.readTimeZone?: string
-CreateTelegramReadGrantRequest.resourceIds?: string(uuid)[]
 CreateWeeklyTemplateRequest.familyId: string(uuid)
 CreateWeeklyTemplateRequest.name?: string
 CreateWeeklyTemplateRequest.slots?: TemplateSlotRequest[]
@@ -2009,9 +1941,6 @@ DocumentSynopsisModel.version: integer(int64)
 EditMemoryRequest.body?: string
 EnableHomeConnectionBody.enabled?: boolean
 EnableHomeConnectionBody.expectedRevision?: integer(int64)
-EnableTelegramPublicationRequest.acknowledgeExternalProcessing: boolean
-EnableTelegramPublicationRequest.disclosureRevision?: string
-EnableTelegramPublicationRequest.expectedRevision: integer(int64)
 ExternalCalendarConnectionDetailResponse.accountDisplayLabel?: string
 ExternalCalendarConnectionDetailResponse.accountEmail?: string
 ExternalCalendarConnectionDetailResponse.availableCalendars?: AvailableExternalCalendarResponse[]
@@ -2699,19 +2628,6 @@ RenameResponsibilityDomainRequest.name?: string
 RenameResponsibilityDomainResponse.name?: string
 RenameResponsibilityDomainResponse.responsibilityDomainId: string(uuid)
 ReorderListItemsRequest.itemIds?: string(uuid)[]
-ReplaceTelegramAgendaPublicationRequest.atLocal?: string
-ReplaceTelegramAgendaPublicationRequest.confirmReplacement: boolean
-ReplaceTelegramAgendaPublicationRequest.consentToSharedAgenda: boolean
-ReplaceTelegramAgendaPublicationRequest.disclosureRevision?: string
-ReplaceTelegramAgendaPublicationRequest.expectedGrantId?: string(uuid)
-ReplaceTelegramAgendaPublicationRequest.expectedGrantRevision?: integer(int64)
-ReplaceTelegramAgendaPublicationRequest.expectedJobId?: string(uuid)
-ReplaceTelegramAgendaPublicationRequest.expectedJobRevision?: integer(int64)
-ReplaceTelegramAgendaPublicationRequest.expectedLegacyRevision: integer(int64)
-ReplaceTelegramAgendaPublicationRequest.expectedTimeZone?: string
-ReplaceTelegramAgendaPublicationRequest.legacyJobId: string(uuid)
-ReplaceTelegramAgendaPublicationRequest.pairingGeneration: integer(int64)
-ReplaceTelegramAgendaPublicationRequest.pairingId: string(uuid)
 RepositoryApplicationAccepted.id: string(uuid)
 RepositoryApplicationAccepted.rootWorkId: string(uuid)
 RepositoryApplicationObservation.observedAt: string(date-time)
@@ -2872,6 +2788,7 @@ RestrictHomeEntityBody.expectedRevision?: integer(int64)
 RestrictHomeEntityBody.restricted?: boolean
 ResumeRoutineResponse.routineId: string(uuid)
 ResumeRoutineResponse.status?: string
+RetryTelegramSummaryRequest.expectedJobRevision: integer(int64)
 ReviewHomeAreasBody.expectedRevision?: integer(int64)
 ReviewHomeAreasBody.observedDefinitionHash?: string
 ReviewHomeCameraBody.expectedRevision?: integer(int64)
@@ -2880,8 +2797,6 @@ ReviewHomeCatalogueBody.expectedRevision?: integer(int64)
 ReviewHomeCatalogueBody.observedDefinitionHash?: string
 ReviewHomeReadStateBody.expectedRevision?: integer(int64)
 ReviewHomeReadStateBody.observedDefinitionHash?: string
-RevokeTelegramSharedAgendaRequest.expectedGrantRevision: integer(int64)
-RevokeTelegramSharedAgendaRequest.grantId: string(uuid)
 RoutineListItem.areaId?: string(uuid)
 RoutineListItem.color?: string
 RoutineListItem.createdAtUtc: string(date-time)
@@ -2909,7 +2824,6 @@ SavePersonalAgentDraft.revision?: string(uuid)
 SaveSuggestedHomeRoomsBody.expectedRevision?: integer(int64)
 SaveSuggestedHomeRoomsBody.fingerprint?: string
 SaveTelegramSharedAgendaRequest.atLocal?: string
-SaveTelegramSharedAgendaRequest.consentToSharedAgenda: boolean
 SaveTelegramSharedAgendaRequest.disclosureRevision?: string
 SaveTelegramSharedAgendaRequest.expectedGrantRevision?: integer(int64)
 SaveTelegramSharedAgendaRequest.expectedJobRevision?: integer(int64)
@@ -3104,12 +3018,6 @@ TelegramIntegrationStatus.familyActions: TelegramShoppingActionSettings
 TelegramIntegrationStatus.ownChallenge: TelegramChallengeModel
 TelegramIntegrationStatus.pairing: TelegramPairingModel
 TelegramIntegrationStatus.shoppingAction: TelegramShoppingActionSettings
-TelegramLegacyAgendaPublication.atLocal?: string
-TelegramLegacyAgendaPublication.id: string(uuid)
-TelegramLegacyAgendaPublication.name?: string
-TelegramLegacyAgendaPublication.nextAtUtc?: string(date-time)
-TelegramLegacyAgendaPublication.revision: integer(int64)
-TelegramLegacyAgendaPublication.timeZone?: string
 TelegramMutationResult.id: string(uuid)
 TelegramMutationResult.reason?: string
 TelegramMutationResult.state?: string
@@ -3124,73 +3032,19 @@ TelegramPairingModel.state?: string
 TelegramProviderDisclosure.hosting?: string
 TelegramProviderDisclosure.model?: string
 TelegramProviderDisclosure.name?: string
-TelegramPublicationModel.allSharedResources: boolean
-TelegramPublicationModel.atLocal?: string
-TelegramPublicationModel.grantId: string(uuid)
-TelegramPublicationModel.id: string(uuid)
-TelegramPublicationModel.isSharedAgendaSchedule: boolean
-TelegramPublicationModel.lastAtUtc?: string(date-time)
-TelegramPublicationModel.lastReason?: string
-TelegramPublicationModel.lastState?: string
-TelegramPublicationModel.name?: string
-TelegramPublicationModel.nextAtUtc?: string(date-time)
-TelegramPublicationModel.producer?: string
-TelegramPublicationModel.quietEnd?: string
-TelegramPublicationModel.quietStart?: string
-TelegramPublicationModel.reason?: string
-TelegramPublicationModel.resourceIds?: string(uuid)[]
-TelegramPublicationModel.revision: integer(int64)
-TelegramPublicationModel.state?: string
-TelegramPublicationModel.timeZone?: string
-TelegramPublicationRequest.allSharedResources: boolean
-TelegramPublicationRequest.atLocal?: string
-TelegramPublicationRequest.expectedRevision: integer(int64)
-TelegramPublicationRequest.grantId: string(uuid)
-TelegramPublicationRequest.name?: string
-TelegramPublicationRequest.quietEnd?: string
-TelegramPublicationRequest.quietStart?: string
-TelegramPublicationRequest.resourceIds?: string(uuid)[]
-TelegramPublicationRequest.timeZone?: string
-TelegramPublicationRevisionRequest.expectedRevision: integer(int64)
-TelegramPublicationsResponse.canManage: boolean
-TelegramPublicationsResponse.jobs?: TelegramPublicationModel[]
-TelegramReadDisclosures.explanation?: string
-TelegramReadDisclosures.herdDisclosureRevision?: string
-TelegramReadDisclosures.inboxCaptureUrl?: string
-TelegramReadDisclosures.providers?: TelegramProviderDisclosure[]
-TelegramReadDisclosures.revision?: string
-TelegramReadGrantModel.allSharedResources: boolean
-TelegramReadGrantModel.allowInference: boolean
-TelegramReadGrantModel.allowsHerd: boolean
-TelegramReadGrantModel.capabilities?: string[]
-TelegramReadGrantModel.expiresAtUtc: string(date-time)
-TelegramReadGrantModel.id: string(uuid)
-TelegramReadGrantModel.isCurrent: boolean
-TelegramReadGrantModel.readTimeZone?: string
-TelegramReadGrantModel.reason?: string
-TelegramReadGrantModel.resourceIds?: string(uuid)[]
-TelegramReadSettings.canManage: boolean
-TelegramReadSettings.disclosures: TelegramReadDisclosures
-TelegramReadSettings.grant: TelegramReadGrantModel
 TelegramSetupInfo.botAdministrator?: boolean
 TelegramSetupInfo.botUsername?: string
 TelegramSetupInfo.problem?: string
 TelegramSetupInfo.receiverConnected: boolean
 TelegramSetupInfo.suggestedChatId?: string
 TelegramSetupInfo.suggestedChatTitle?: string
-TelegramSharedAgendaSettings.assistantAllowed: boolean
 TelegramSharedAgendaSettings.atLocal?: string
+TelegramSharedAgendaSettings.canRetry: boolean
 TelegramSharedAgendaSettings.consentCurrent: boolean
-TelegramSharedAgendaSettings.consentReason?: string
-TelegramSharedAgendaSettings.existingPublicationName?: string
-TelegramSharedAgendaSettings.grantId?: string(uuid)
 TelegramSharedAgendaSettings.grantRevision?: integer(int64)
-TelegramSharedAgendaSettings.jobId?: string(uuid)
 TelegramSharedAgendaSettings.jobRevision?: integer(int64)
 TelegramSharedAgendaSettings.lastReason?: string
 TelegramSharedAgendaSettings.lastState?: string
-TelegramSharedAgendaSettings.legacyPublication: TelegramLegacyAgendaPublication
-TelegramSharedAgendaSettings.legacyTransitionBlock?: string
 TelegramSharedAgendaSettings.nextAtUtc?: string(date-time)
 TelegramSharedAgendaSettings.publishing: boolean
 TelegramSharedAgendaSettings.timeZone?: string
@@ -3198,12 +3052,6 @@ TelegramShoppingActionSettings.available: boolean
 TelegramShoppingActionSettings.disclosureRevision?: integer(int32)
 TelegramShoppingActionSettings.enabled: boolean
 TelegramShoppingActionSettings.revision: integer(int64)
-TelegramShoppingConsentRequest.disclosureRevision?: integer(int32)
-TelegramShoppingConsentRequest.enabled: boolean required
-TelegramShoppingConsentRequest.expectedRevision: integer(int64)
-TelegramShoppingConsentRequest.familyActions: boolean
-TelegramShoppingConsentRequest.pairingGeneration: integer(int64)
-TelegramShoppingConsentRequest.pairingId: string(uuid)
 TelegramToolCall.arguments: any
 TelegramToolCall.name?: string
 TelegramToolResponse.output?: string

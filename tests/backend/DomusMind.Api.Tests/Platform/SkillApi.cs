@@ -11,10 +11,11 @@ internal static class SkillApi
 
     public static string Hex(char c) => new(c, 64);
 
-    /// <summary>Queues a household request, claims it as Owl and returns the claim whose work token an agent would use.</summary>
+    /// <summary>The operator asks Owl to improve its skill. Only this work holds the proposal tool.</summary>
     public static async Task<ClaimWorkResponse> ClaimOwlAsync(AgentApiHost host)
     {
-        await host.PostRequestAsync(AgentApiHost.Alice, "What is for dinner on Friday?");
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests", AgentApiHost.Operator,
+            new { text = "Explain results in shorter sentences.", agent = "owl", skillImprovement = true }))).EnsureSuccessStatusCode();
         return (await host.ClaimAsync())!;
     }
 

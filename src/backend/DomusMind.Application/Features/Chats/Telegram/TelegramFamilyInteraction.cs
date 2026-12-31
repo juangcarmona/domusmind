@@ -16,6 +16,7 @@ public sealed record TelegramCallbackPress(string Id, long ChatId = 0, long Send
 public static class TelegramFamilyInteraction
 {
     public const string ConfirmAgendaAssignment = "confirm-agenda-assignment";
+    public const string Undo = "undo";
     internal static TelegramCallbackPress? ReadCallback(JsonElement update, TelegramBotIdentity bot)
     {
         if (!Object(update, "callback_query", out var callback) || ReadString(callback, "id") is not { Length: > 0 and <= 128 } id)
@@ -45,6 +46,7 @@ public static class TelegramFamilyInteraction
             ("rd:", "l") => "/lists",
             ("fa:", "y") => "accept",
             ("fa:", "x") => "cancel",
+            ("fa:", "u") => Undo,
             ("fa:", "1" or "2" or "3" or "4" or "5") => data[35..],
             _ => null,
         };

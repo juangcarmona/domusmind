@@ -12,11 +12,9 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task FirstFreshQuestionAfterTheOutageIsAnsweredWithoutAnotherVerification()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         await TelegramAnswerHarness.CreateAsync(f);
         await using var db = f.Open();
-        await db.Set<TelegramReadGrantRecord>().ExecuteUpdateAsync(s =>
-            s.SetProperty(x => x.ExpiresAtUtc, f.Clock.Now.UtcDateTime.AddDays(1)));
         var before = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync();
         f.Clock.Now = f.Clock.Now.AddHours(6);
         var lease = await Acquire(f, f.Process.Id);
@@ -34,12 +32,11 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task SixHourOutageAndDelayedChecksPreserveAuthorityScheduleAndFence()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         await TelegramAnswerHarness.CreateAsync(f);
         await using var db = f.Open();
         var pair = await db.Set<TelegramPairingRecord>().SingleAsync();
         var grant = await db.Set<TelegramReadGrantRecord>().SingleAsync();
-        grant.ExpiresAtUtc = null;
         var job = Job(f, pair, grant, "Enabled", null);
         db.Add(job); await db.SaveChangesAsync();
         f.Clock.Now = f.Clock.Now.AddHours(6);
@@ -64,7 +61,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task TemporaryTransportFailureRetriesWithoutManagerIntervention()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         await TelegramAnswerHarness.CreateAsync(f);
         f.Clock.Now = f.Clock.Now.AddHours(6);
         var lease = await Acquire(f);
@@ -82,7 +79,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task NetworkFaultAndASecondCrashResumeTheSameRecovery()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         var h = await TelegramAnswerHarness.CreateAsync(f);
         await using (var scope = f.Services.CreateAsyncScope())
             await scope.ServiceProvider.GetRequiredService<TelegramStreamStore>()
@@ -99,25 +96,20 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task AlreadyPausedLegacyInstallationRecoversOnlyPreviouslyActiveAuthority()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         await TelegramAnswerHarness.CreateAsync(f);
         await using var db = f.Open();
         var pair = await db.Set<TelegramPairingRecord>().SingleAsync();
         var old = pair.Generation;
         var grant = await db.Set<TelegramReadGrantRecord>().SingleAsync();
-        grant.ExpiresAtUtc = null;
         var auto = Job(f, pair, grant, "Paused", "audience_unverified");
-        var manual = Job(f, pair, grant, "Paused", "manager_paused"); manual.IsSharedAgendaSchedule = false;
         var revoked = new TelegramReadGrantRecord { Id = Guid.NewGuid(), PairingId = pair.Id,
             FamilyId = f.FamilyId, PairingGeneration = old, AuthorizerUserId = f.ManagerId,
-            ExpiresAtUtc = f.Clock.Now.UtcDateTime.AddDays(1), RevokedAtUtc = f.Clock.Now.UtcDateTime };
-        var expired = new TelegramReadGrantRecord { Id = Guid.NewGuid(), PairingId = pair.Id,
-            FamilyId = f.FamilyId, PairingGeneration = old, AuthorizerUserId = f.ManagerId,
-            ExpiresAtUtc = f.Clock.Now.UtcDateTime.AddSeconds(-1) };
+            RevokedAtUtc = f.Clock.Now.UtcDateTime };
         pair.State = "Paused"; pair.Reason = "receiver_restarted"; pair.Generation++;
         pair.FamilyActionAuthorizerUserId = f.ManagerId; pair.FamilyActionConsentGeneration = old;
         pair.DocumentAnswerAuthorizerUserId = f.ManagerId; pair.DocumentAnswerConsentGeneration = old;
-        db.AddRange(auto, manual, revoked, expired); await db.SaveChangesAsync();
+        db.AddRange(auto, revoked); await db.SaveChangesAsync();
         f.Clock.Now = f.Clock.Now.AddHours(6);
         var lease = await Acquire(f); await Recover(f, lease);
         db.ChangeTracker.Clear();
@@ -127,12 +119,9 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
         Assert.Equal(old + 1, recovered.DocumentAnswerConsentGeneration);
         Assert.Equal(old + 1, (await db.Set<TelegramReadGrantRecord>().SingleAsync(x => x.Id == grant.Id)).PairingGeneration);
         Assert.Equal(old, (await db.Set<TelegramReadGrantRecord>().SingleAsync(x => x.Id == revoked.Id)).PairingGeneration);
-        Assert.Equal(old, (await db.Set<TelegramReadGrantRecord>().SingleAsync(x => x.Id == expired.Id)).PairingGeneration);
         var resumed = await db.Set<TelegramPublicationJobRecord>().SingleAsync(x => x.Id == auto.Id);
         Assert.Equal("Enabled", resumed.State); Assert.Equal(resumed.Revision, resumed.EnabledRevision);
         Assert.Equal(auto.LocalDateFence, resumed.LocalDateFence);
-        Assert.Equal("Paused", (await db.Set<TelegramPublicationJobRecord>().SingleAsync(x => x.Id == manual.Id)).State);
-        Assert.Equal("manager_paused", (await db.Set<TelegramPublicationJobRecord>().SingleAsync(x => x.Id == manual.Id)).Reason);
         var revision = recovered.Revision;
         await Recover(f, lease);
         db.ChangeTracker.Clear();
@@ -140,16 +129,33 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task AlreadyPausedLegacyInstallationKeepsTheSummaryThatAManagerStopped()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
+        await TelegramAnswerHarness.CreateAsync(f);
+        await using var db = f.Open();
+        var pair = await db.Set<TelegramPairingRecord>().SingleAsync();
+        db.Add(Job(f, pair, await db.Set<TelegramReadGrantRecord>().SingleAsync(), "Paused", "manager_paused"));
+        pair.State = "Paused"; pair.Reason = "receiver_restarted"; pair.Generation++;
+        await db.SaveChangesAsync();
+        f.Clock.Now = f.Clock.Now.AddHours(6);
+        await Recover(f, await Acquire(f));
+        db.ChangeTracker.Clear();
+        Assert.Equal("Verified", (await db.Set<TelegramPairingRecord>().SingleAsync()).State);
+        var stopped = await db.Set<TelegramPublicationJobRecord>().SingleAsync();
+        Assert.Equal("Paused", stopped.State); Assert.Equal("manager_paused", stopped.Reason);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task SameEpochNetworkRecoveryDefersADueOccurrenceInsteadOfConsumingIt()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         var h = await TelegramAnswerHarness.CreateAsync(f);
         await using var db = f.Open();
         var pair = await db.Set<TelegramPairingRecord>().SingleAsync();
-        var grant = await db.Set<TelegramReadGrantRecord>().SingleAsync(); grant.ExpiresAtUtc = null;
+        var grant = await db.Set<TelegramReadGrantRecord>().SingleAsync();
         var job = Job(f, pair, grant, "Enabled", null);
         job.AtLocal = TimeOnly.FromDateTime(f.Clock.Now.UtcDateTime.AddHours(1));
-        job.QuietStart = new(0, 0); job.QuietEnd = new(0, 0);
         db.Add(job); await db.SaveChangesAsync();
         await using var scope = f.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<TelegramStreamStore>()
@@ -170,7 +176,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     {
         foreach (var reason in new[] { "manager_paused", "identity_revoked", "membership_changed", "receiver_conflict" })
         {
-            await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+            await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
             await TelegramAnswerHarness.CreateAsync(f);
             await using var db = f.Open();
             await db.Set<TelegramPairingRecord>().ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "Paused")
@@ -186,7 +192,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task OutageLongerThanTelegramRetentionChecksCurrentRosterAndResetsWeekOldCursor()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         var h = await TelegramAnswerHarness.CreateAsync(f);
         await h.Mention("/today@fixture_bot");
         f.Clock.Now = f.Clock.Now.AddDays(8);
@@ -200,11 +206,11 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
         TelegramReadGrantRecord grant, string state, string? reason) => new()
         {
             Id = Guid.NewGuid(), PairingId = pair.Id, FamilyId = f.FamilyId, GrantId = grant.Id,
-            IsSharedAgendaSchedule = true, State = state, Reason = reason, Revision = 3,
+            State = state, Reason = reason, Revision = 3,
             EnabledRevision = state == "Enabled" ? 3 : null, PairingGeneration = grant.PairingGeneration,
             GrantRevision = grant.Revision, AuthorizedByUserId = f.ManagerId,
             DisclosedRouteRevision = grant.DisclosedRouteRevision, TimeZoneId = "Europe/Madrid",
-            AtLocal = new(9, 0), QuietStart = new(22, 0), QuietEnd = new(8, 0),
+            AtLocal = new(9, 0),
             LocalDateFence = new(2026, 12, 13), CreatedByUserId = f.ManagerId,
             CreatedAtUtc = f.Clock.Now.UtcDateTime, EnabledAtUtc = f.Clock.Now.UtcDateTime
         };
@@ -212,8 +218,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
     private static async Task<TelegramStreamRecord> Acquire(TelegramDatabaseFixture f, Guid? owner = null)
     {
         await using var db = f.Open();
-        return (await new TelegramStreamStore(db, f.Clock, Options.Create(new TelegramOptions
-            { RecoverVerifiedAudienceAfterRestart = true })).AcquireAsync(TelegramDatabaseFixture.BotId, owner ?? Guid.NewGuid(), default))!;
+        return (await new TelegramStreamStore(db, f.Clock).AcquireAsync(TelegramDatabaseFixture.BotId, owner ?? Guid.NewGuid(), default))!;
     }
 
     private static async Task Recover(TelegramDatabaseFixture f, TelegramStreamRecord lease)

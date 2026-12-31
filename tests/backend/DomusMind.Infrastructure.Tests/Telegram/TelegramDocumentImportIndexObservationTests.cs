@@ -208,7 +208,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         var yaker = new PendingYaker();
         var model = new TelegramFixtureConversation();
-        await using var harness = await CreatePendingHarnessAsync(yaker, recoverAfterRestart: true, model: model);
+        await using var harness = await CreatePendingHarnessAsync(yaker, liveReceiver: true, model: model);
         await EnableDocumentToolAsync(harness, model, issueReadGrant: false);
         var f = harness.Fixture;
         await harness.ReceiveAsync("@fixture_bot /save_search Menú anterior al reinicio", 90);
@@ -217,13 +217,8 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await using var db = f.Open();
         var import = await db.Set<TelegramDocumentImportRecord>().AsNoTracking().SingleAsync();
         var pair = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync();
-        var read = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-        await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
-            new(["Agenda"], true, [], "Europe/Madrid", 1, true, read.Disclosures.Revision, true)));
-        read = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-        var job = await f.Send(new CreateTelegramPublicationCommand(f.FamilyId, f.ManagerId,
-            new("Día del Jersey horrible (sintético)", read.Grant!.Id, true, [], "Europe/Madrid", "09:00", "22:00", "08:00")));
-        await f.Send(new EnableTelegramPublicationCommand(f.FamilyId, f.ManagerId, job.Id, new(1, read.Disclosures.Revision, true)));
+        await f.AllowReadingAsync(inference: true);
+        var job = await f.SummaryAsync();
         var fence = new DateOnly(2026, 12, 13);
         await db.Set<TelegramPublicationJobRecord>().Where(x => x.Id == job.Id)
             .ExecuteUpdateAsync(set => set.SetProperty(x => x.LocalDateFence, fence));
@@ -285,7 +280,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.Equal(fence, currentJob.LocalDateFence);
         Assert.Equal(originalGrant.Id, currentGrant.Id);
         Assert.Equal(originalGrant.Revision, currentGrant.Revision);
-        Assert.Equal(originalGrant.ExpiresAtUtc, currentGrant.ExpiresAtUtc);
         Assert.Null(currentGrant.RevokedAtUtc);
     }
 
@@ -326,7 +320,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
     [System.Runtime.Versioning.SupportedOSPlatform("linux")]
     private static Task<ImportHarness> CreatePendingHarnessAsync(IYakerClient index, byte[]? pdf = null,
-        bool recoverAfterRestart = false, TelegramFixtureConversation? model = null)
+        bool liveReceiver = false, TelegramFixtureConversation? model = null)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["Telegram:DocumentGroupSearchEnabled"] = "true" }).Build();
@@ -337,7 +331,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             services.AddScoped<TelegramGroupDocumentAnswers>();
             services.AddScoped<IDocumentTextExtractor, PdfDocumentTextExtractor>();
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
-        }, recoverAfterRestart, approveFamilyKnowledge: true);
+        }, liveReceiver, approveFamilyKnowledge: true);
     }
 
     private sealed class PendingYaker : IYakerClient

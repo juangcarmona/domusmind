@@ -2,6 +2,8 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
+using DomusMind.Domain.Family;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Domain.Lists;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Lists.Persistence;
@@ -43,15 +45,18 @@ internal static class ToggleListItem
         private readonly ListsDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public Handler(
             ListsDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<ToggleListItemResponse> Handle(
@@ -81,7 +86,8 @@ internal static class ToggleListItem
 
             if (command.Checked is null || item.Checked != command.Checked)
             {
-                item = list.ToggleItem(itemId, null, DateTime.UtcNow);
+                var member = await _household.FindMemberByAccountAsync(list.FamilyId.Value, command.RequestedByUserId, cancellationToken);
+                item = list.ToggleItem(itemId, member is null ? null : MemberId.From(member.Id), DateTime.UtcNow);
                 await _eventLogWriter.WriteAsync([list], cancellationToken);
                 list.ClearDomainEvents();
                 await _dbContext.SaveChangesAsync(cancellationToken);

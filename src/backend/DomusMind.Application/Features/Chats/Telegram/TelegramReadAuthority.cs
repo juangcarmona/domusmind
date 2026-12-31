@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record AuthorizedTelegramRead(TelegramPairingRecord Pairing, TelegramReadGrantRecord Grant,
-    TelegramReadScope Scope, string? RequesterName, bool AllowsHerd = false, Guid? RequesterUserId = null);
+    TelegramReadScope Scope, string? RequesterName, Guid? RequesterUserId = null);
 
 public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess access, IHouseholdReader household,
     TelegramAudiencePolicy audience, TelegramReadDisclosurePolicy disclosures, TimeProvider clock)
@@ -14,15 +14,13 @@ public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess
     {
         var now = clock.GetUtcNow().UtcDateTime;
         var grant = await db.Set<TelegramReadGrantRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == grantId
-            && x.RevokedAtUtc == null && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now), ct);
-        if (grant is null || grant.CreatedAtUtc > now || grant.ExpiresAtUtc is { } expiry &&
-            (expiry < grant.CreatedAtUtc.AddDays(1) || expiry > grant.CreatedAtUtc.AddDays(30))) return null;
+            && x.RevokedAtUtc == null, ct);
+        if (grant is null || grant.CreatedAtUtc > now) return null;
         var p = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == grant.PairingId
             && x.State == "Verified" && x.Generation == grant.PairingGeneration && x.FamilyId == grant.FamilyId, ct);
         var scope = TelegramReadScope.Parse(grant);
         if (p is null || scope is null) return null;
-        if (grant.ExpiresAtUtc is null && grant.ReadTimeZone !=
-            (await household.GetSettingsAsync(grant.FamilyId, ct))?.TimeZoneId) return null;
+        if (grant.ReadTimeZone != (await household.GetSettingsAsync(grant.FamilyId, ct))?.TimeZoneId) return null;
         string? requester = null; Guid? requesterUser = null;
         try
         {
@@ -44,10 +42,9 @@ public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess
         var disclosure = await disclosures.ReadAsync(ct);
         if (grant.DisclosedRouteRevision != disclosure.Revision || disclosure.InboxCaptureUrl is null) return null;
         if (!await db.Set<TelegramReadGrantRecord>().AnyAsync(x => x.Id == grant.Id && x.Revision == grant.Revision
-            && x.RevokedAtUtc == null && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime), ct)) return null;
+            && x.RevokedAtUtc == null, ct)) return null;
         if (!await db.Set<TelegramPairingRecord>().AnyAsync(x => x.Id == p.Id && x.State == "Verified"
             && x.Generation == p.Generation && x.Revision == p.Revision && x.EvidenceEpoch == p.EvidenceEpoch, ct)) return null;
-        return new(p, grant, scope, requester,
-            grant.DisclosedHerdRevision is not null && grant.DisclosedHerdRevision == disclosure.HerdDisclosureRevision, requesterUser);
+        return new(p, grant, scope, requester, requesterUser);
     }
 }

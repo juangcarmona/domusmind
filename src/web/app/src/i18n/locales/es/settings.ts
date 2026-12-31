@@ -266,7 +266,7 @@ export default {
     quietHours: "Horas de silencio",
     quietFrom: "Desde",
     quietTo: "Hasta",
-    quietHelp: "DomusMind no envía recordatorios en estas horas. El que cae en ellas espera a que terminen, o sale antes si llegaría tarde.",
+    quietHelp: "DomusMind no envía recordatorios en estas horas. El que cae en ellas espera a que terminen, o sale antes si llegaría tarde. El resumen diario espera a que terminen.",
     title: "Hogar",
     name: "Nombre del hogar",
     language: "Idioma predeterminado",

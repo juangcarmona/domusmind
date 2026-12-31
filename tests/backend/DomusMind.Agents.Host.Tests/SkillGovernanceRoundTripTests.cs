@@ -22,8 +22,7 @@ internal static class SkillTrip
     /// <summary>Owl proposes a small wording change through the core, before the host runs. Returns the proposal item's id.</summary>
     public static async Task<Guid> OwlProposesAsync(RoundTrip trip, string line)
     {
-        await trip.Core.PostRequestAsync(trip.Member, "What is for dinner on Friday?");
-        var owl = (await trip.Core.ClaimAsync())!;
+        var owl = await SkillApi.ClaimOwlAsync(trip.Core);
         var current = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "skills", "owl", "v3.md"));
         var request = trip.Core.WithBearer(HttpMethod.Post, $"/api/agent/work/{owl.Item.Id}/skills/owl/proposals", owl.WorkToken,
             new ProposeSkillVersionRequest("markdown", current.TrimEnd() + "\n" + line + "\n", "Shorter sentences"));

@@ -15,7 +15,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Disclosure_two_expands_on_first_product_batch_through_the_typed_tool()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await CreateScenarioAsync(model);
         await ApprovePreviousDisclosure(scenario.Answers.Fixture);
         await CreateAddPurchaseAndReadAsync(scenario, model);
@@ -25,7 +25,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Fresh_approval_duplicate_choices_lost_commit_revocation_and_restart_are_fenced()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         var fault = new LoseCommittedShoppingAcknowledgement();
         await using var scenario = await CreateScenarioAsync(model, fault);
         var h = scenario.Answers;
@@ -108,7 +108,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Named_list_batch_rolls_back_policy_on_later_item_failure_and_sets_mixed_purchases()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         var fault = new RejectLaterProduct();
         await using var scenario = await CreateScenarioAsync(model, fault);
         var h = scenario.Answers;
@@ -155,7 +155,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Case_insensitive_named_list_collision_requires_a_choice()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await CreateScenarioAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
@@ -213,7 +213,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
         Assert.Contains("Navidad", await Reply(h, "@fixture_bot Crea una lista de la compra para Navidad", 300), StringComparison.OrdinalIgnoreCase);
         await ButtonReply(h, 301, "Crear lista");
         var list = Assert.Single(await db.Lists.AsNoTracking().ToListAsync());
-        var link = Assert.Single(f.Messages.Keyboards.Last().Buttons);
+        var link = f.Messages.Keyboards.Last().Buttons.Last();
         Assert.EndsWith($"/lists/{list.Id.Value:D}", link.Url);
         Assert.Equal(2, (await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync()).FamilyActionDisclosureRevision);
         model?.OfferShopping(f, "add", "Navidad", Products);
@@ -246,7 +246,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
         await Reply(h, "@fixture_bot Marca la leche como comprada", 306);
         Assert.All(await scenario.Items(list.Id.Value), item => Assert.False(item.Checked));
         await ButtonReply(h, 307, "Marcar comprados");
-        Assert.EndsWith($"/lists/{list.Id.Value:D}", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
+        Assert.EndsWith($"/lists/{list.Id.Value:D}", f.Messages.Keyboards.Last().Buttons.Last().Url);
         items = (await scenario.Items(list.Id.Value)).ToArray();
         Assert.Equal("leche", Assert.Single(items, i => i.Checked).Name.Value, ignoreCase: true);
         Assert.Equal("turrón", Assert.Single(items, i => !i.Checked).Name.Value, ignoreCase: true);
