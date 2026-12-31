@@ -18,6 +18,7 @@ Lighthouse profiles in `docs/profiles/` are engineering guidance; they do not ov
 ## How to work
 
 - Read the governing documents first and name them in your change.
+- This is a product that anyone can install, in a public repository. Never write a detail of one installation in it, nor in an issue, a pull request or a commit: names of machines, places or bots, addresses, network layout, accounts. Use invented names and `192.0.2.x`. The plan and the data of an installation live in its private repository.
 - Use the product model's terms. Do not invent business rules: when the documents are silent, stop and report the gap.
 - When behaviour or architecture changes, update the owning document (Product Change, arc42 section or ADR) instead of adding a parallel explanation.
 - An OpenSpec change lives while its issue is open. Its last task moves what is worth keeping to the product model, the architecture or an issue, and deletes the folder. Do not archive it.
