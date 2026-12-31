@@ -30,6 +30,7 @@ test("Agents, automations and private requests are reachable on desktop and mobi
   let sourceGranted = false;
   let published = false;
   const replies: Record<string, unknown> = {
+    "/api/operation/homes": [],
     "/api/agents": [
       { id: "owl", tools: ["ask_specialist"], delegates: ["beaver"] },
       { id: "beaver", tools: ["search_knowledge"], delegates: [] },
@@ -239,7 +240,7 @@ test("Agents, automations and private requests are reachable on desktop and mobi
   await expect(page.getByText("Sent once. The result is unknown.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Confirm action" })).toHaveCount(0);
 
-  await desktop.getByRole("link", { name: "Agents", exact: true }).click();
+  await page.getByRole("navigation", { name: "Chats" }).getByRole("link", { name: "Agents", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Owl", exact: true })).toBeVisible();
   await page.getByRole("navigation", { name: "Household agents" }).getByRole("link", { name: /Beaver/ }).click();
   await expect(page).toHaveURL(/\/agents\/beaver$/);
@@ -297,10 +298,11 @@ test("Agents, automations and private requests are reachable on desktop and mobi
   await expect(mobile.locator('a[href="/inbox"]')).toHaveCount(0);
   await expect(mobile.getByRole("link", { name: "Chats", exact: true })).toBeVisible();
 
-  await mobile.getByRole("link", { name: "Agents", exact: true }).click();
+  await mobile.getByRole("link", { name: "Chats", exact: true }).click();
+  await page.getByRole("navigation", { name: "Chats" }).getByRole("link", { name: "Agents", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Owl", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Automations", exact: true }).click();
-  await expect(page).toHaveURL(/\/agents\/automations$/);
+  await page.goto("/agents/automations");
+  await expect(page).toHaveURL(/\/administration\/automations$/);
   await page.getByRole("button", { name: /^Agenda summary/ }).click();
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   expect(automationState).toBe("enabled");

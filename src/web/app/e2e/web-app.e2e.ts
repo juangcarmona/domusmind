@@ -4,9 +4,9 @@ import { openHousehold } from "./household-session.fixture";
 
 // The shell that every surface shares, and Settings. Each surface has its own file.
 const PHONE = { width: 390, height: 844 };
-const SURFACES = [["Agenda", /\/agenda/], ["Lists", /\/lists/], ["Meals", /\/meal-planning/], ["Areas", /\/areas/], ["Chats", /\/chats/], ["Homes", /\/homes/], ["Inventory", /\/assets/]] as const;
+const SURFACES = [["Agenda", /\/agenda/], ["Chats", /\/chats/], ["Lists", /\/lists/], ["Meals", /\/meal-planning/], ["Areas", /\/areas/], ["Homes", /\/homes/], ["Inventory", /\/assets/]] as const;
 const rail = (page: Page) => page.getByRole("complementary", { name: "Primary navigation" });
-const current = (page: Page) => page.locator("nav [aria-current=page]").filter({ visible: true });
+const current = (page: Page) => rail(page).getByRole("navigation").locator("[aria-current=page]");
 
 test("a person moves between the surfaces inside the same shell, which marks where they are", async ({ page }) => {
   const home = await openHousehold(page);
@@ -66,21 +66,60 @@ test("a person adds things and reads them without leaving where they are", async
   await expect(page).toHaveURL(new RegExp(`/lists/${listId}`));
 });
 
-test("Settings opens on the profile of the person, with their calendars, and repeats no other surface", async ({ page }) => {
+test("the menu shows its groups in order, and a section marks the surface that holds it", async ({ page }) => {
+  await openHousehold(page);
+  await page.goto("/agenda");
+  const names = SURFACES.map(([name]) => name);
+  await expect(rail(page).getByRole("navigation").getByRole("link")).toHaveText([...names, ...await rail(page).getByRole("link", { name: "Documents", exact: true }).count() ? ["Documents"] : []]);
+  await expect(rail(page).getByRole("list", { name: "Family" }).getByRole("link")).toHaveText(["Lists", "Meals", "Areas"]);
+
+  await rail(page).getByRole("link", { name: "Chats", exact: true }).click();
+  await page.getByRole("navigation", { name: "Chats" }).getByRole("link", { name: "Agents" }).click();
+  await expect(page).toHaveURL(/\/agents/);
+  await expect(current(page)).toHaveText("Chats");
+});
+
+test("an address from before a surface moved opens it in its new place", async ({ page }) => {
+  await openHousehold(page);
+  await page.goto("/recipes");
+  await expect(page.getByRole("navigation", { name: "Meals" }).getByRole("link", { name: "Recipes" })).toHaveAttribute("aria-current", "page");
+  await expect(current(page)).toHaveText("Meals");
+
+  await page.goto("/settings?tab=people");
+  await expect(page).toHaveURL(/\/family-settings\?tab=people$/);
+  await expect(page.getByRole("button", { name: "Add member" })).toBeVisible();
+  await page.goto("/settings");
+  await expect(page).toHaveURL(/\/account$/);
+});
+
+test("My account opens on the profile of the person, which they can edit, with their calendars one step away", async ({ page }) => {
   const home = await openHousehold(page);
   const me = (await home.send<{ memberId: string; name: string }[]>("GET", `/api/families/${home.familyId}/members`)).find((person) => person.memberId === home.memberId)!;
   await page.goto("/agenda");
   await page.getByRole("button", { name: "Open account menu" }).click();
-  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await page.getByRole("menuitem", { name: "My account" }).click();
 
-  await expect(page.getByRole("tab", { name: "My profile" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab")).toHaveText(["Profile", "Calendars", "Access"]);
+  await expect(page.getByRole("tab", { name: "Profile" })).toHaveAttribute("aria-selected", "true");
   const panel = page.getByRole("tabpanel");
   await expect(panel).toContainText(me.name);
-  await expect(panel.getByRole("button", { name: "Connect Outlook" })).toBeInViewport();
-  await expect(panel.getByRole("heading", { name: "Account" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Edit profile" })).toBeVisible();
   await expect(rail(page)).toBeVisible();
-  await expect(page.getByRole("tab")).toHaveText(["My profile", "Household", "People", "Home connections", "Agent operations", "Telegram", "About"]);
-  await page.getByRole("tab", { name: "Household" }).click();
-  await expect(page).toHaveURL(/tab=household/);
-  await expect(panel.getByLabel("Household name")).toBeVisible();
+  await page.getByRole("tab", { name: "Calendars" }).click();
+  await expect(panel.getByRole("button", { name: "Connect Outlook" })).toBeInViewport();
+});
+
+test("Family settings holds what affects everyone, and only the operator finds Administration", async ({ page }) => {
+  await openHousehold(page);
+  await page.goto("/agenda");
+  const asked = page.waitForResponse((response) => response.url().includes("/api/operation/homes"));
+  await page.getByRole("button", { name: "Open account menu" }).click();
+  expect((await asked).status()).toBe(403);
+  await expect(page.getByRole("menuitem", { name: "Administration" })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "Family settings" }).click();
+  await expect(page.getByRole("tab")).toHaveText(["Household", "People", "Telegram", "Storage", "AI models"]);
+  await expect(page.getByRole("tabpanel").getByLabel("Household name")).toBeVisible();
+
+  await page.goto("/administration");
+  await expect(page).toHaveURL(/\/agenda/);
 });

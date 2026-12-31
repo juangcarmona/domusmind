@@ -81,7 +81,7 @@ test("a manager changes the quiet hours in Settings and the reminders follow the
   const home = await openHousehold(page);
   await quiet(home, "22:00", "08:00");
   try {
-    await page.goto("/settings?tab=household");
+    await page.goto("/family-settings?tab=household");
     const hours = page.getByRole("group", { name: "Quiet hours" });
     await expect(hours.getByLabel("From")).toHaveValue("22:00");
     await expect(hours.getByLabel("To")).toHaveValue("08:00");

@@ -4,7 +4,7 @@ import { openHousehold, signInAs, type HouseholdSession } from "./household-sess
 
 // What a person sees of the household and its people. Each test checks one or more Structured Behaviours of the product model.
 // The rules and refusals are checked through the API, in tests/backend/DomusMind.Api.Tests/Family/Behaviours.
-const people = "/settings?tab=people";
+const people = "/family-settings?tab=people";
 const card = (page: Page, name: string) => page.locator(".item-card").filter({ hasText: name });
 const panel = (page: Page, name: string) => page.getByRole("dialog", { name });
 const modal = (page: Page) => page.locator(".modal");
@@ -82,6 +82,7 @@ test("a person who is not a manager changes their own details and nothing else",
   await expect(panel(own, other).getByRole("button", { name: "Edit profile" })).toHaveCount(0);
   await panel(own, other).getByRole("button", { name: "Close", exact: true }).click();
 
+  await own.goto("/account");
   await own.getByRole("button", { name: "Edit profile" }).click();
   await expect(modal(own).locator("#ep-role")).toBeDisabled();
   await modal(own).locator("#ep-name").fill(`Luke ${tag}`);
@@ -92,7 +93,7 @@ test("a person who is not a manager changes their own details and nothing else",
   await page.goto(people);
   await expect(card(page, `Lu ${tag}`)).toContainText("Child");
 
-  await own.goto("/settings?tab=household");
+  await own.goto("/family-settings?tab=household");
   await expect(own.getByLabel("Household name")).toBeDisabled();
   await context.close();
 });
@@ -107,7 +108,7 @@ test("the name and the first day of the week that a manager sets are for everyon
   await signInAs(other, home, marta);
 
   try {
-    await page.goto("/settings?tab=household");
+    await page.goto("/family-settings?tab=household");
     await page.locator("#household-name").fill(`Casa ${tag}`);
     await page.locator("#first-day").selectOption("sunday");
     await page.getByRole("button", { name: "Save settings" }).click();
@@ -131,7 +132,7 @@ test("the icon that a manager picks is shown to everyone, until the initials com
   const other = await context.newPage();
   await signInAs(other, home, marta);
   const tabIcon = (on: Page) => on.locator('link[rel="icon"]');
-  await page.goto("/settings?tab=household");
+  await page.goto("/family-settings?tab=household");
   await expect(page.locator(".family-mark-initials").first()).toBeVisible();
 
   await page.getByLabel("Family icon").setInputFiles({ name: "icon.png", mimeType: "image/png",
@@ -141,7 +142,7 @@ test("the icon that a manager picks is shown to everyone, until the initials com
   await expect(page.locator("img.family-mark").first()).toBeVisible();
   const icon = (await page.locator("img.family-mark").first().getAttribute("src"))!;
 
-  await other.goto("/settings?tab=household");
+  await other.goto("/family-settings?tab=household");
   await expect(other.locator("img.family-mark").first()).toHaveAttribute("src", icon);
   await expect(tabIcon(other)).toHaveAttribute("href", icon);
   await expect(other.getByLabel("Family icon")).toHaveCount(0);

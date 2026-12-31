@@ -10,6 +10,7 @@ test("an operator can submit a skill draft or ask the agent for an independently
   const previous = { activeVersionId: versionId, versionId: "44444444-4444-4444-8444-444444444444", number: 1, digest: "b".repeat(64) };
   await page.addInitScript(() => localStorage.setItem("dm_access_token", "skills-browser-fixture"));
   const replies: Record<string, unknown> = {
+    "/api/operation/homes": [],
     "/api/session/mode": { mode: "local-jwt" },
     "/api/setup/status": { isInitialized: true },
     "/api/auth/me": { userId, email: "fixture@example.test" },
@@ -96,7 +97,7 @@ test("an operator can submit a skill draft or ask the agent for an independently
   });
 
   await page.setViewportSize({ width: 393, height: 852 });
-  await page.goto("/agents/owl");
+  await page.goto("/administration/agents/owl");
   await expect(page.getByText("Verification unavailable. The proposal was left inactive.")).toBeVisible();
   await expect(page.getByText("Post-activation verification was unavailable. The active version was kept.")).toBeVisible();
   await expect(page.getByText("Review verified version", { exact: true })).toHaveCount(0);
