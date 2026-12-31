@@ -203,6 +203,95 @@ public sealed class TelegramShoppingUndoPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task A_removed_product_comes_back_with_everything_it_had()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenAsync(model);
+        var (h, f) = (scenario.Answers, scenario.Answers.Fixture);
+        var list = await AddedAsync(scenario, model);
+        var milk = (await scenario.Items(list)).Single(item => item.Name.Value == "leche").Id.Value;
+        await f.Send(new UpdateListItem.Command(list, milk, "leche", "2 litros", "sin lactosa", f.ManagerId));
+        await f.Send(new SetItemImportance.Command(list, milk, true, f.ManagerId));
+        var before = await SnapshotAsync();
+        model.OfferShopping(f, "remove", "Compra", [new { name = "Leche" }]);
+
+        Assert.Contains("Quitados de «Compra»:\n• «leche» · 2 litros", await Reply(h, "@fixture_bot quita la leche", 790));
+        Assert.Equal(["pan", "turrón"], (await scenario.Items(list)).OrderBy(item => item.Order).Select(item => item.Name.Value));
+        await f.Send(new AddItemToList.Command(list, "velas", null, null, f.ManagerPersonId, f.ManagerId, f.FamilyId));
+        Assert.Equal("Deshecho. Vuelven a estar en «Compra»:\n• «leche» · 2 litros", await ButtonReply(h, 791, Undo));
+
+        Assert.Equal(before, (await SnapshotAsync()).Where(item => item.Name != "velas"));
+
+        async Task<(Guid Id, string Name, string? Quantity, string? Note, bool Important, bool Checked)[]> SnapshotAsync() =>
+            [.. (await scenario.Items(list)).OrderBy(item => item.Order).Select(item =>
+                (item.Id.Value, item.Name.Value, item.Quantity, item.Note, item.Importance, item.Checked))];
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_removed_product_is_not_put_back_twice_or_after_a_day()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenAsync(model);
+        var (h, f) = (scenario.Answers, scenario.Answers.Fixture);
+        var list = await AddedAsync(scenario, model);
+        await RemoveAsync("leche", 800);
+        await f.Send(new AddItemToList.Command(list, "Leche", null, null, f.ManagerPersonId, f.ManagerId, f.FamilyId));
+        Assert.Equal("No he deshecho nada: «leche» ya está otra vez en «Compra».", await ButtonReply(h, 801, Undo));
+        await RemoveAsync("turrón", 802);
+        await using (var db = f.Open())
+        {
+            await DomusMind.Infrastructure.BackgroundJobs.Telegram.TelegramExecutionRetention.PurgeAsync(db,
+                f.Services.GetRequiredService<DomusMind.Application.Abstractions.Integrations.Telegram.ITelegramTransientBodies>(), f.Clock.Now.UtcDateTime.AddHours(25), default);
+            Assert.All(await db.Set<TelegramShoppingProposal>().AsNoTracking().ToListAsync(), change => Assert.Null(change.UndoRemoved));
+        }
+
+        Assert.Equal("No he deshecho nada: ha pasado demasiado tiempo.", await ButtonReply(h, 803, Undo));
+
+        Assert.Equal(["pan", "Leche"], (await scenario.Items(list)).OrderBy(item => item.Order).Select(item => item.Name.Value));
+
+        async Task RemoveAsync(string product, long update)
+        {
+            model.OfferShopping(f, "remove", "Compra", [new { name = product }]);
+            Assert.Contains("Quitados de «Compra»", await Reply(h, "@fixture_bot Synthetic request", update));
+        }
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Removing_asks_which_of_two_products_with_the_same_name()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenAsync(model);
+        var (h, f) = (scenario.Answers, scenario.Answers.Fixture);
+        var list = await AddedAsync(scenario, model);
+        await f.Send(new AddItemToList.Command(list, "leche", null, "de avena", f.ManagerPersonId, f.ManagerId, f.FamilyId));
+        model.OfferShopping(f, "remove", "Compra", [new { name = "leche" }]);
+
+        Assert.Contains("¿Qué producto corresponde a «leche»?", await Reply(h, "@fixture_bot quita la leche", 810));
+        Assert.Equal(4, (await scenario.Items(list)).Count);
+        await ButtonReply(h, 811, f.Messages.Keyboards.Last().Buttons[1].Text);
+
+        Assert.Equal("2 litros", Assert.Single(await scenario.Items(list), item => item.Name.Value == "leche").Quantity);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_product_marked_by_mistake_is_pending_again()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenAsync(model);
+        var (h, f) = (scenario.Answers, scenario.Answers.Fixture);
+        var list = await AddedAsync(scenario, model);
+        var milk = (await scenario.Items(list)).Single(item => item.Name.Value == "leche").Id.Value;
+        await f.Send(new ToggleListItem.Command(list, milk, f.MemberId, Checked: true));
+        model.OfferShopping(f, "unmark", "Compra", [new { name = "leche" }]);
+
+        Assert.Contains("Pendientes otra vez en «Compra»:\n• «leche»", await Reply(h, "@fixture_bot Synthetic request", 820));
+        Assert.DoesNotContain(await scenario.Items(list), item => item.Checked);
+        Assert.Contains("Vuelven a estar comprados en «Compra»", await ButtonReply(h, 821, Undo));
+
+        Assert.Equal("leche", Assert.Single(await scenario.Items(list), item => item.Checked).Name.Value);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task Undo_deletes_a_new_list_until_somebody_uses_it()
     {
         var model = new TelegramFixtureConversation();

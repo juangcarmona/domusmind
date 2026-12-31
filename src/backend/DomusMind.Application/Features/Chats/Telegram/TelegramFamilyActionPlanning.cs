@@ -19,7 +19,7 @@ public abstract record TelegramFamilyIntent(string Kind)
 
     public sealed record CreateShoppingList(string Name) : TelegramFamilyIntent("shopping.create");
     public sealed record AddShoppingProducts(string? ListName, TelegramShoppingProduct[] Items) : TelegramFamilyIntent("shopping.add");
-    public sealed record PurchaseShoppingProducts(string? ListName, string[] Items) : TelegramFamilyIntent("shopping.purchase");
+    public sealed record PurchaseShoppingProducts(string? ListName, string[] Items, string Change = "mark") : TelegramFamilyIntent("shopping.purchase");
     public sealed record ReadAgenda(DateOnly Date, bool ByMember) : TelegramFamilyIntent("agenda.read");
     public sealed record ResumeShopping(string ListName) : TelegramFamilyIntent("shopping.resume");
     public sealed record ReadPendingShopping(string? ListName) : TelegramFamilyIntent("shopping.pending");

@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Text.Json;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Modules.Lists.Contracts;
@@ -10,11 +11,16 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 internal sealed partial class TelegramShoppingActions
 {
     private const string Created = "created";
-    private const string Purchased = "purchased";
+
+    private static string ResultOf(string change) => change switch { "mark" => "purchased", Unmark => "unmarked", Remove => "removed", _ => "added" };
+    private static string ChangeOf(string result) => result switch { "purchased" => "mark", "unmarked" => Unmark, "removed" => Remove, _ => "add" };
+
+    private static RemovedListItem[]? Removed(TelegramShoppingProposal proposal) =>
+        proposal.UndoRemoved is { } kept ? JsonSerializer.Deserialize<RemovedListItem[]>(kept) : null;
 
     private IQueryable<TelegramShoppingProposal> Undoable(Guid origin) => db.Set<TelegramShoppingProposal>()
         .Where(row => row.DecisionExecutionId == origin && row.IsFamilyAction && row.UndoExecutionId == null
-            && (row.ShoppingResult == Created || row.UndoItemIds != null && row.UndoItemIds.Length > 0));
+            && (row.ShoppingResult == Created || row.ShoppingResult == "removed" || row.UndoItemIds != null && row.UndoItemIds.Length > 0));
 
     private static TelegramInlineButton[] UndoAnd(TelegramExecutionRecord execution, TelegramInlineButton[]? others) =>
         [Option(execution, "Deshacer", "u"), .. others ?? []];
@@ -41,6 +47,7 @@ internal sealed partial class TelegramShoppingActions
             var answer = await RevertAsync(change, current, ct);
             // A refusal also uses the button: the member can ask for what they want now.
             change.UndoExecutionId = execution.Id;
+            change.UndoRemoved = null;
             await db.SaveChangesAsync(ct);
             if (await authority.CurrentAsync(execution, false, ct) is null) return null;
             await tx.CommitAsync(ct);
@@ -74,20 +81,30 @@ internal sealed partial class TelegramShoppingActions
             return FamilyReply($"Deshecho. He borrado la lista «{name}».");
         }
 
+        var undone = Wording(ChangeOf(change.ShoppingResult!)).Undone;
+        if (change.ShoppingResult == ResultOf(Remove))
+        {
+            if (Removed(change) is not { } removed) return NotUndone("ha pasado demasiado tiempo");
+            if (removed.FirstOrDefault(item => list.Items.Any(other => other.Name.Equals(item.Name, StringComparison.OrdinalIgnoreCase))) is { } again)
+                return NotUndone($"«{SingleLine(again.Name)}» ya está otra vez en «{name}»");
+            foreach (var item in removed.OrderBy(item => item.Order)) await listWriter.PutBackItemAsync(list.Id, item, user, ct);
+            return Undone(removed.Select(item => new TelegramShoppingProduct(item.Name, item.Quantity)));
+        }
+
         var items = list.Items.Where(item => ids.Contains(item.Id)).OrderBy(item => item.Order).ToArray();
         if (items.FirstOrDefault(item => item.ChangedAtUtc != change.UndoItemVersions![Array.IndexOf(ids, item.Id)]) is { } changed)
             return NotUndone($"{await WhoAsync(change.FamilyId, changed, ct)} ha cambiado «{SingleLine(changed.Name)}» después");
         if (items.Length != ids.Length) return NotUndone($"algún producto ya no está en «{name}»");
 
-        var purchased = change.ShoppingResult == Purchased;
         foreach (var item in items)
         {
-            if (purchased) await listWriter.SetItemCheckedAsync(list.Id, item.Id, false, user, ct);
-            else await listWriter.RemoveItemAsync(list.Id, item.Id, user, ct);
+            if (change.ShoppingResult == ResultOf("add")) await listWriter.RemoveItemAsync(list.Id, item.Id, user, ct);
+            else await listWriter.SetItemCheckedAsync(list.Id, item.Id, change.ShoppingResult == ResultOf(Unmark), user, ct);
         }
-        return FamilyReply($"Deshecho. {(purchased ? "Vuelven a estar pendientes" : "Ya no están")} en «{name}»:\n"
-            + string.Join("\n", items.Select(item => "• " + Product(new(item.Name, item.Quantity)))),
-            buttons: OpenLink("Abrir lista", ListUrl(list.Id)));
+        return Undone(items.Select(item => new TelegramShoppingProduct(item.Name, item.Quantity)));
+
+        TelegramProducedAnswer Undone(IEnumerable<TelegramShoppingProduct> products) => FamilyReply($"Deshecho. {undone} «{name}»:\n"
+            + string.Join("\n", products.Select(product => "• " + Product(product))), buttons: OpenLink("Abrir lista", ListUrl(list.Id)));
     }
 
     private static TelegramProducedAnswer NotUndone(string reason) => FamilyReply($"No he deshecho nada: {reason}.");

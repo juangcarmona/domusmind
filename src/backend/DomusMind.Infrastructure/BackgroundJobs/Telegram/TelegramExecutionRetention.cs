@@ -68,6 +68,8 @@ public static class TelegramExecutionRetention
         await db.Set<TelegramPublicationJobRecord>().Where(x => x.RevokedAtUtc <= cutoff).ExecuteDeleteAsync(ct);
         await db.Set<TelegramShoppingProposal>().Where(x => x.Ciphertext != null && x.ExpiresAtUtc <= now)
             .ExecuteUpdateAsync(set => set.SetProperty(x => x.Ciphertext, (byte[]?)null), ct);
+        await db.Set<TelegramShoppingProposal>().Where(x => x.UndoRemoved != null && x.ExpiresAtUtc <= now.AddDays(-1))
+            .ExecuteUpdateAsync(set => set.SetProperty(x => x.UndoRemoved, (string?)null), ct);
         await db.Set<TelegramShoppingProposal>().Where(x => x.ExpiresAtUtc <= now.AddDays(-30)).ExecuteDeleteAsync(ct);
         if (bodies is TelegramTransientBodies memory) memory.SweepExpired();
     }
