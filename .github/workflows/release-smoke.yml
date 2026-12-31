@@ -41,8 +41,8 @@ jobs:
           "$RUNNER_TEMP/smoke-bin/restic" version
           echo "$RUNNER_TEMP/smoke-bin" >> "$GITHUB_PATH"
 
-      - name: Test removal ledger restore decisions
-        run: bash tests/release-smoke/restore-ledger.test.sh
-
       - name: Install, back up, wipe, restore
         run: tests/release-smoke/run.sh
+
+      - name: Test removal ledger restore decisions
+        run: bash tests/release-smoke/restore-ledger.test.sh

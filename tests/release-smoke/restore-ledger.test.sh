@@ -7,8 +7,6 @@ work="$(mktemp -d)"
 export COMPOSE_PROJECT_NAME="dmledger$$"
 export DOMUSMIND_DEPLOY_DIR="$work"
 export DOMUSMIND_BACKUP_ENV="$work/backup.env"
-export RESTIC_REPOSITORY="$work/repository" RESTIC_PASSWORD=synthetic
-export BACKUP_STAGING="$work"
 compose() { (cd "$work" && docker compose "$@"); }
 cleanup() {
   compose down --volumes >/dev/null 2>&1 || true
@@ -16,12 +14,21 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if ! command -v restic >/dev/null; then
+restic_bin="$(command -v restic || true)"
+if [ -z "$restic_bin" ]; then
   restic_container="$(docker create restic/restic:0.18.1)"
   docker cp "$restic_container:/usr/bin/restic" "$work/restic" || { docker rm "$restic_container"; exit 1; }
   docker rm "$restic_container" >/dev/null
-  export RESTIC_BIN="$work/restic"
+  restic_bin="$work/restic"
 fi
+
+cat > "$DOMUSMIND_BACKUP_ENV" <<ENV
+RESTIC_REPOSITORY=$work/repository
+RESTIC_PASSWORD=$(openssl rand -hex 24)
+RESTIC_BIN=$restic_bin
+BACKUP_STAGING=$work
+ENV
+chmod 600 "$DOMUSMIND_BACKUP_ENV"
 
 cat > "$work/compose.yml" <<'YAML'
 services:
