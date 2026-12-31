@@ -154,7 +154,7 @@ test("Gmail connects a second mailbox through consent and disconnects it indepen
     }
   });
 
-  await page.goto("/settings");
+  await page.goto("/account?tab=calendars");
   await expect(page.getByText(primary.address, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Connect an account" }).click();
   await expect(page.getByText(secondary.address, { exact: true })).toBeVisible();

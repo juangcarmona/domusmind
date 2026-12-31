@@ -30,7 +30,7 @@ export function CalendarRefreshNotice({ familyId, memberId }: { familyId: string
     <>
       {outlookExpired && (
         <p className="agenda-outlook-notice" role="status">
-          {t("outlookExpired")} <Link to="/settings">{t("outlookReconnect")}</Link>
+          {t("outlookExpired")} <Link to="/account?tab=calendars">{t("outlookReconnect")}</Link>
         </p>
       )}
       {googleUnavailable.map((connection) => (
@@ -39,7 +39,7 @@ export function CalendarRefreshNotice({ familyId, memberId }: { familyId: string
           {connection.lastSuccessfulSyncUtc && t("calendarLastRefresh", {
             time: new Date(connection.lastSuccessfulSyncUtc).toLocaleString(i18n.language),
           })}{" "}
-          <Link to="/settings">{t("calendarConnections")}</Link>
+          <Link to="/account?tab=calendars">{t("calendarConnections")}</Link>
         </p>
       ))}
     </>
