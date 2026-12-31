@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Example recipe: removes files that nobody changed for 30 days from one folder. `plan` changes nothing; `apply <plan>` changes only what the plan lists."""
+import json, os, sys, time
+
+FOLDER = '/var/tmp/domusmind-example'
+AGE = 30 * 24 * 3600
+
+
+def judge(name):
+    """Whether one file would go, and why. Uncertain means it stays."""
+    path = os.path.join(FOLDER, name)
+    if os.path.islink(path) or not os.path.isfile(path):
+        return 'Kept', 'it is not a plain file'
+    if time.time() - os.lstat(path).st_mtime < AGE:
+        return 'Kept', 'it changed in the last 30 days'
+    return 'Change', 'nobody changed it for 30 days'
+
+
+def plan():
+    names = sorted(os.listdir(FOLDER)) if os.path.isdir(FOLDER) else []
+    return [dict(zip(('name', 'result', 'reason'), (name, *judge(name)))) for name in names[:500]]
+
+
+def apply(plan_file):
+    with open(plan_file) as source:
+        planned = [item['name'] for item in json.load(source)['items'] if item['result'] == 'Change']
+    items = []
+    for name in planned:
+        result, reason = judge(name)
+        if result == 'Change':
+            try:
+                os.unlink(os.path.join(FOLDER, name))
+                result = 'Changed'
+            except OSError as error:
+                result, reason = 'Failed', error.strerror
+        items.append({'name': name, 'result': result, 'reason': reason})
+    return items
+
+
+if __name__ == '__main__':
+    print(json.dumps({'items': plan() if sys.argv[1:] == ['plan'] else apply(sys.argv[2])}))

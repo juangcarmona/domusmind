@@ -1,0 +1,6 @@
+{
+  "name": "example",
+  "version": "1",
+  "title": "Remove old files from the example folder",
+  "maximumChanges": 20
+}
