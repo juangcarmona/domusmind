@@ -118,7 +118,17 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         if (current is null) return null;
         var proposal = await db.Set<TelegramShoppingProposal>().SingleOrDefaultAsync(x => origin != null ? x.OriginExecutionId == origin : x.CodeDigest == digest, ct);
         if (proposal is null || !proposal.BelongsTo(execution, current.Binding)) return Reply(InvalidProposal);
-        if (origin is not null && (proposal.DecisionExecutionId is not null || proposal.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)) return null;
+        if (origin is not null && proposal.DecisionExecutionId is not null) return null;
+        if (origin is not null && proposal.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
+        {
+            // Consumed by this answer: pressing again does not repeat it.
+            proposal.DecisionExecutionId = execution.Id;
+            proposal.Ciphertext = null;
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            bodies.Forget(proposal.Id);
+            return FamilyReply("Esta propuesta ha caducado y no he cambiado nada. Si aún la quieres, pídemela otra vez.");
+        }
         if (proposal.DecisionExecutionId is not null) return proposal.IsFamilyAction
             ? FamilyReply("Ese código ya se usó. Revisa el resultado en DomusMind.") : Reply(AlreadyUsed);
         if (proposal.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime) return Reply(InvalidProposal);
@@ -159,8 +169,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
             }
             if (proposed.Agenda is { } agenda && proposal.IsFamilyAction)
             {
-                answer = await CreateAgendaAsync(execution, current, proposal, agenda, ct);
-                if (proposal.CreatedPlanId is null) return answer;
+                answer = await CreateAgendaAsync(execution, current, proposal, agenda, proposed.ShownOverlaps ?? [], ct);
             }
             else if (proposal.IsFamilyAction && proposed.Batch is { })
             {
@@ -294,7 +303,8 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
 
     private sealed record ProposalBody(string? Item = null, string? ListName = null,
         TelegramFamilyIntent.CreateSelfAgendaEvent? Agenda = null, AgendaTimePrompt? Clarification = null,
-        bool ApprovesPolicy = false, int? DisclosureRevision = null, ShoppingBatch? Batch = null, ShoppingChoice? Choice = null, string? ShoppingRequestText = null, TelegramOwlCompletion? Owl = null, bool OwlTopicChoice = false, bool? OwlPendingRead = null, Guid? ConversationGrantId = null);
+        bool ApprovesPolicy = false, int? DisclosureRevision = null, ShoppingBatch? Batch = null, ShoppingChoice? Choice = null, string? ShoppingRequestText = null, TelegramOwlCompletion? Owl = null, bool OwlTopicChoice = false, bool? OwlPendingRead = null, Guid? ConversationGrantId = null,
+        Guid[]? ShownOverlaps = null);
 
     private sealed record AgendaTimePrompt(string Text, DateTime SentAtUtc, TimeOnly First, TimeOnly Second, bool UseOwl = false);
 }

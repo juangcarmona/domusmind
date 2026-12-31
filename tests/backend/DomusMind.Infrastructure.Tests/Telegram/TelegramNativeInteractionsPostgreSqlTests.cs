@@ -122,7 +122,10 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             Assert.Equal(1, await renewal.ServiceProvider.GetRequiredService<TelegramStreamStore>()
                 .RenewAsync(TelegramDatabaseFixture.BotId, h.Lease.OwnerId, h.Lease.Epoch, default));
         }
-        await h.Process([expired]);
+        var late = await Accept(h, expired, 241);
+        Assert.True(await h.Produce(late));
+        await h.Deliver(late);
+        Assert.Contains("ha caducado", f.Messages.Sent.Last().Text);
         await RetireAsync(f);
         Assert.Single(f.Messages.RemovedKeyboards);
 
@@ -140,7 +143,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         await using var db = f.Open();
         Assert.Equal(h.Lease.Epoch + 1, next.Epoch);
         Assert.Equal("Verified", (await db.Set<TelegramPairingRecord>().SingleAsync()).State);
-        Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId == 241 || row.UpdateId == 243));
+        Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId == 243));
         Assert.Empty(await db.Lists.ToListAsync());
         Assert.Contains("callback-243", f.Messages.AcknowledgedCallbacks);
     }

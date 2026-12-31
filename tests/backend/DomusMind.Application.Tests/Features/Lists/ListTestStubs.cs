@@ -57,7 +57,7 @@ internal sealed class StubCalendarPlanReader : DomusMind.Modules.Calendar.Contra
     public Task<IReadOnlyList<DomusMind.Modules.Calendar.Contracts.CalendarPlanRecord>> GetScheduledAsync(Guid familyId, IReadOnlyCollection<Guid>? onlyIds, DateOnly from, DateOnly to, int take, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<IReadOnlyList<DomusMind.Modules.Calendar.Contracts.CalendarPlanOption>> GetScheduledOptionsAsync(Guid familyId, int take, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<IReadOnlyCollection<Guid>> GetExistingIdsAsync(Guid familyId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) => throw new NotSupportedException();
-    public Task<bool> HasContainingPlanAsync(Guid familyId, Guid memberId, DateOnly date, TimeOnly time, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<IReadOnlyList<DomusMind.Modules.Calendar.Contracts.CalendarPlanRecord>> GetContainingPlansAsync(Guid familyId, Guid memberId, DateOnly date, TimeOnly time, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<IReadOnlyList<DomusMind.Modules.Calendar.Contracts.CalendarTimelineNoteRecord>> GetNotesAsync(Guid familyId, DateOnly day, int take, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
