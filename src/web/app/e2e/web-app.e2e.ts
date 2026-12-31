@@ -115,6 +115,7 @@ test("Family settings holds what affects everyone, and only the operator finds A
   const asked = page.waitForResponse((response) => response.url().includes("/api/operation/homes"));
   await page.getByRole("button", { name: "Open account menu" }).click();
   expect((await asked).status()).toBe(403);
+  for (const name of ["My account", "Family settings", "About"]) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Administration" })).toHaveCount(0);
   await page.getByRole("menuitem", { name: "Family settings" }).click();
   await expect(page.getByRole("tab")).toHaveText(["Household", "People", "Telegram", "Storage", "AI models"]);
