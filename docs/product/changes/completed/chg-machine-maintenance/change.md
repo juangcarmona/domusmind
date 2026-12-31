@@ -2,7 +2,7 @@
 id: CHG-MACHINE-MAINTENANCE
 type: product-change
 title: Maintain machines with approved recipes and open work
-status: approved
+status: applied
 base-revision: '691c220f'
 operations:
   add:
