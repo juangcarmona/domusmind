@@ -202,7 +202,7 @@ Implementation checks will include the repository-required Release build, full b
 
 ## Phase 1 implementation and runtime evidence
 
-The approved Product Change `CHG-OPERATOR-NODE-READ` is applied on the integration branch. Platform admits a separate `operator-node-request` for the configured owner, node and profile revision. Operation queues only memory, load and uptime; `read_node` rechecks the live work lease and current grants. The private surface is `/administration/machines`. The profile defaults disabled and requires explicit installation configuration and reviewed node grants.
+The approved Product Change `CHG-OPERATOR-NODE-READ` is applied on the integration branch. Platform admits a separate `operator-node-request` for the configured owner, node and profile revision. Operation queues only memory, load and uptime; `read_node` rechecks the live work lease and current grants. The private surface is `/administration/machines/suricata`. The profile defaults disabled and requires explicit installation configuration and reviewed node grants.
 
 On 30 December 2026, an isolated qualification on a development host joined the production Agents.Host and Node entry points through the core. The node enrolled with an ephemeral client certificate, polled over real mTLS, enforced a read-only local policy and collected real Linux `/proc` observations. The local `qwen4-ninfer` provider completed two core-mediated model calls with non-stub receipts; three successful readings retained their source, observation time and policy version. No action was queued.
 

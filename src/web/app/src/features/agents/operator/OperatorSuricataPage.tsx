@@ -70,12 +70,12 @@ export function OperatorSuricataPage() {
 
   const pending = turn && ["queued", "claimed"].includes(turn.status);
   return <div className="chats-page personal-agent-chat">
-    <header className="chats-header"><h2>Suricata</h2></header>
+    <header className="chats-header"><Link to="/administration/machines">{es ? "Máquinas" : "Machines"}</Link><h2>Suricata</h2></header>
     <p>{es ? "Conversación privada del operador. Solo lectura de memoria, carga y tiempo de actividad del nodo seleccionado."
       : "Private operator conversation. Read-only memory, load and uptime of the selected node."}</p>
     {profile && !failed && <p><strong>{profile.nodeName}</strong></p>}
-    {profile && !failed && <p><Link to="/administration/machines/isolated">{es ? "Abrir diagnóstico aislado" : "Open isolated diagnosis"}</Link></p>}
-    {profile && !failed && <p><Link to="/administration/machines/preparation">{es ? "Preparar cambios de código" : "Prepare source changes"}</Link></p>}
+    {profile && !failed && <p><Link to="/administration/machines/suricata/isolated">{es ? "Abrir diagnóstico aislado" : "Open isolated diagnosis"}</Link></p>}
+    {profile && !failed && <p><Link to="/administration/machines/suricata/preparation">{es ? "Preparar cambios de código" : "Prepare source changes"}</Link></p>}
     {failed ? <p role="alert">{copy.readFailed} <button type="button" onClick={() => setVersion(value => value + 1)}>{copy.reload}</button></p>
       : !profile ? <p role="status">{copy.loading}</p> : <section className="chats-conversation" aria-label="Suricata">
         <div className="chats-messages" role="log" aria-live="polite">

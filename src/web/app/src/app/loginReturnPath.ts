@@ -3,7 +3,7 @@ const knownRoutes = new RegExp(
   `^/(?:agenda(?:/members/${id})?|chats|lists(?:/${id})?|` +
   `documents(?:/(?:telegram-imports|search|${id}))?|meal-planning(?:/[0-9]{4}-[0-9]{2}-[0-9]{2})?|` +
   `recipes|areas(?:/${id})?|assets(?:/(?:new|${id}))?|settings|account|family-settings|about|agents(?:/[a-z0-9-]+)?|homes(?:/${id}(?:/manage)?)?|` +
-  `administration(?:/[a-z]+){0,2})/?$`,
+  `administration(?:/[a-z]+){0,3})/?$`,
   "i",
 );
 

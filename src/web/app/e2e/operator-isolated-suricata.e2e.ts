@@ -52,7 +52,7 @@ async function open(page: Page, width: number, options: { completed?: boolean; b
     } });
     return route.fulfill({ status: 404 });
   });
-  await page.goto(`/administration/machines/isolated${options.completed ? `?request=${id}` : ""}`);
+  await page.goto(`/administration/machines/suricata/isolated${options.completed ? `?request=${id}` : ""}`);
   return state;
 }
 

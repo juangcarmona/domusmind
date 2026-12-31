@@ -94,7 +94,7 @@ The agent group has no route that confirms a change: confirming is an operator c
 3. `RecipeScheduler` runs every 30 seconds where the node listener is enabled. It queues the runs that are due, reads the answers, writes the private notice and removes records after 90 days. A run that did not start within an hour is missed.
 4. When the node claims a run, the core checks the approval again. The node checks its policy and the digest, plans again and applies only within the limit.
 
-The page of the operator is `/agents/operator/maintenance`. It also registers a machine, creates its enrolment code and grants what maintenance needs.
+The page of the operator is `/administration/machines`. It also registers a machine, creates its enrolment code and grants what maintenance needs.
 
 ## What is built and what remains
 
@@ -118,7 +118,7 @@ When enabling `Operation:NodeEndpoint`, explicitly configure the household liste
 
 [Operator-agent evolution](operator-agents-and-remote-execution.md) defines the migration and later execution phases. The first operator-owned profile is configured with `Platform:Suricata:OwnerAccountId`, `NodeId` and `Revision` (all required and default empty). Its owner must also be in `Platform:Operators:UserIds`. A changed owner, node or revision invalidates old work. Never use a family-agent name as authority.
 
-The private web surface is `/administration/machines`. The core admits `operator-node-request` work and only the typed `read_node` tool. Operation queues memory, load and uptime readings against its existing registry, checks reviewed central grants and retains the node's local-policy refusals. It exposes no machine action to this profile. Node request claims recheck the originating operator work so cancelled or expired work cannot start queued reads. Already in-flight reads may finish, but cancelled work cannot disclose their result.
+The private web surface is `/administration/machines/suricata`. The core admits `operator-node-request` work and only the typed `read_node` tool. Operation queues memory, load and uptime readings against its existing registry, checks reviewed central grants and retains the node's local-policy refusals. It exposes no machine action to this profile. Node request claims recheck the originating operator work so cancelled or expired work cannot start queued reads. Already in-flight reads may finish, but cancelled work cannot disclose their result.
 
 The agent work token remains generation-bound; all model calls use the core with local-only routing. A profile starts disabled until an owner, revision and enrolled node with all three reviewed grants are configured. Real-machine enrollment, policy and certificate continuity must be qualified separately from source tests.
 
