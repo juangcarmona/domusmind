@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { DAY_ORDER, addMonths } from "../../agenda-today/utils/dateUtils";
@@ -40,6 +41,7 @@ export function AgendaMiniCalendar({
   firstDayOfWeek,
   onSelectDate,
 }: AgendaMiniCalendarProps) {
+  const { t: uiText } = useUiTranslation("common");
   const { t, i18n } = useTranslation("agenda");
 
   // Mini calendar has its own displayed month (can drift from selectedDate).
@@ -104,7 +106,7 @@ export function AgendaMiniCalendar({
   }
 
   return (
-    <div className="agenda-mini-cal" aria-label="Date navigator">
+    <div className="agenda-mini-cal" aria-label={uiText("literal.dateNavigator")}>
       {/* Month nav */}
       <div className="amc-nav">
         <button
