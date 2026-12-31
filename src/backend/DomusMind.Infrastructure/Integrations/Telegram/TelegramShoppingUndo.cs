@@ -44,6 +44,7 @@ internal sealed partial class TelegramShoppingActions
             await db.SaveChangesAsync(ct);
             if (await authority.CurrentAsync(execution, false, ct) is null) return null;
             await tx.CommitAsync(ct);
+            openLists?.Publish(change.ListId);
             return answer;
         }
         catch (Exception error) when (error is DbException or IOException or TimeoutException)
