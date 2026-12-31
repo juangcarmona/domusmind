@@ -3,13 +3,14 @@ using DomusMind.Node.Identity;
 using DomusMind.Node.Policy;
 using DomusMind.Node.Polling;
 using DomusMind.Node.Readers;
+using DomusMind.Node.Recipes;
 using DomusMind.Node.Reporting;
 using DomusMind.Node.Telemetry;
 using Microsoft.Extensions.Logging;
 
 namespace DomusMind.Node.Hosting;
 
-/// <summary>The program entry: <c>enrol &lt;config&gt; &lt;token&gt;</c>, <c>run &lt;config&gt;</c> and <c>check-policy &lt;path&gt;</c>. Exit codes: 0 done, 1 failed, 2 usage.</summary>
+/// <summary>The program entry: <c>enrol &lt;config&gt; &lt;token&gt;</c>, <c>run &lt;config&gt;</c>, <c>check-policy &lt;path&gt;</c> and <c>recipe-digest &lt;folder&gt;</c>. Exit codes: 0 done, 1 failed, 2 usage.</summary>
 public static class NodeHost
 {
     private static readonly TimeSpan DefaultInterval = TimeSpan.FromSeconds(30);
@@ -22,12 +23,17 @@ public static class NodeHost
                 var state = PolicyLoader.Load(path);
                 output.WriteLine($"policy version={state.Info.Version} hash={state.Info.Hash} usable={state.Policy is not null}");
                 return state.Policy is null ? 1 : 0;
+            case ["recipe-digest", var folder]:
+                var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+                var recipe = InstalledRecipe.Load(Path.GetDirectoryName(full) ?? string.Empty, Path.GetFileName(full));
+                output.WriteLine(recipe?.Digest ?? "the folder is not a valid recipe");
+                return recipe is null ? 1 : 0;
             case ["enrol", var configPath, var token]:
                 return await WithIdentityAsync(configPath, error, (config, identity) => EnrolAsync(config, identity, token, output, error, cancellationToken));
             case ["run", var configPath]:
                 return await WithIdentityAsync(configPath, error, (config, identity) => PollAsync(config, identity, output, pollInterval ?? DefaultInterval, cancellationToken));
             default:
-                error.WriteLine("usage: domusmind-node enrol <config> <token> | run <config> | check-policy <path>");
+                error.WriteLine("usage: domusmind-node enrol <config> <token> | run <config> | check-policy <path> | recipe-digest <folder>");
                 return 2;
         }
     }
@@ -86,9 +92,11 @@ public static class NodeHost
         var reporter = new ResultReporter(config.NodeName, clock, metrics, logger);
         var units = new SystemctlUnitControl();
         var readings = new ReadingRunner(new ProcHostProbe(), units, reporter);
+        var keys = new FileIdempotencyStore(config.StateDirectory);
         var executor = new RequestExecutor(
             readings,
-            new ActionRunner(units, new FileIdempotencyStore(config.StateDirectory), reporter));
+            new ActionRunner(units, keys, reporter),
+            new RecipeRunner(units, keys, reporter, clock));
         using var http = Client(config, identity);
         var poller = new RequestPoller(
             new CoreClient(http),

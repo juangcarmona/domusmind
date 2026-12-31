@@ -104,7 +104,7 @@ public sealed class RequestPollerTests : IAsyncLifetime
         var reporter = Samples.Reporter(metrics);
         var units = new FakeUnitControl();
         var executor = new RequestExecutor(new ReadingRunner(new FakeProbe(), units, reporter),
-            new ActionRunner(units, new InMemoryStore(), reporter));
+            new ActionRunner(units, new InMemoryStore(), reporter), new DomusMind.Node.Recipes.RecipeRunner(units, new InMemoryStore(), reporter, TimeProvider.System));
         _core.Pending.Enqueue(Samples.Request("uptime", key: "k1"));
         _core.Pending.Enqueue(Samples.Request("disk", new() { ["mount"] = "/etc" }, key: "k2"));
         var poller = Poller(new CoreClient(_files.CreateClient()), executor, metrics);

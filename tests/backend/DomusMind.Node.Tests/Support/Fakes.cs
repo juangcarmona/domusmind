@@ -27,6 +27,15 @@ internal sealed class FakeUnitControl : IUnitControl
         Restarted.Add(unit);
         return RestartThrows is null ? Task.FromResult(RestartSucceeds) : throw RestartThrows;
     }
+
+    public List<string> Ran { get; } = [];
+    public Func<string, bool> OnRun { get; set; } = _ => true;
+
+    public Task<bool> RunAsync(string unit, TimeSpan limit, CancellationToken cancellationToken)
+    {
+        Ran.Add(unit);
+        return Task.FromResult(OnRun(unit));
+    }
 }
 
 internal sealed class FakeProbe : IHostProbe
