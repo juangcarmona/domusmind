@@ -30,6 +30,11 @@ internal sealed class TelegramShoppingProposal
     public string? ShoppingResult { get; set; }
     public Guid[]? ShoppingItemIds { get; set; }
 
+    /// <summary>The products that this change touched, with the time of their last change right after it. A later time means that somebody changed them.</summary>
+    public Guid[]? UndoItemIds { get; set; }
+    public DateTime[]? UndoItemVersions { get; set; }
+    public Guid? UndoExecutionId { get; set; }
+
     public bool BelongsTo(TelegramExecutionRecord execution, TelegramIdentityBindingRecord actor) =>
         PairingId == execution.PairingId && FamilyId == execution.FamilyId && BotId == execution.BotId
         && ChatId == execution.ChatId && PairingGeneration == execution.PairingGeneration
@@ -68,6 +73,9 @@ internal sealed class TelegramShoppingProposalConfiguration : IEntityTypeConfigu
         builder.Property(x => x.AddedItemId).HasColumnName("added_item_id");
         builder.Property(x => x.ShoppingResult).HasColumnName("shopping_result").HasMaxLength(16);
         builder.Property(x => x.ShoppingItemIds).HasColumnName("shopping_item_ids");
+        builder.Property(x => x.UndoItemIds).HasColumnName("undo_item_ids");
+        builder.Property(x => x.UndoItemVersions).HasColumnName("undo_item_versions");
+        builder.Property(x => x.UndoExecutionId).HasColumnName("undo_execution_id");
         builder.HasIndex(x => x.OriginExecutionId).IsUnique();
         builder.HasIndex(x => x.CodeDigest).IsUnique();
         builder.HasIndex(x => x.ExpiresAtUtc);

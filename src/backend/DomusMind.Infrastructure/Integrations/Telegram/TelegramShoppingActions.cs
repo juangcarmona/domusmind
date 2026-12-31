@@ -7,6 +7,7 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +18,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, TelegramShoppingAuthority authority,
     TelegramStreamStore streams, TelegramProcessIdentity process, ITelegramTransientBodies bodies,
     ICommandDispatcher commands, IShoppingLists shopping, IListWriter listWriter, ICalendarWriter calendarWriter,
-    ICalendarPlanReader calendarPlans, ITelegramPublicLinks links, TimeProvider clock, IHouseholdProposalAdmission proposals,
+    ICalendarPlanReader calendarPlans, IHouseholdReader household, ITelegramPublicLinks links, TimeProvider clock, IHouseholdProposalAdmission proposals,
     TelegramFamilyActionPlanning? familyActions = null, TelegramReadAuthority? readAuthority = null,
     TelegramOwlReceipts? owlReceipts = null) : ITelegramShoppingActions
 {
@@ -95,11 +96,11 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
                     ListUrl(proposal.ListId), [new(proposal.ListId, null)]);
 
             bodies.Forget(proposal.Id);
-            if (proposal.ShoppingResult is "added" or "purchased") return await RecoverShoppingBatchAsync(proposal, ct);
+            if (proposal.ShoppingResult is "added" or "purchased") return await RecoverShoppingBatchAsync(execution, proposal, ct);
             if (proposal.CreatedPlanId is not null) return await RecoverAgendaAsync(proposal, ct);
             if (proposal.IsFamilyAction)
                 return proposal.ListId == Guid.Empty ? FamilyReply("La propuesta se canceló.")
-                    : ListCreated(proposal.ListId, await ShoppingListNameAsync(proposal.FamilyId, proposal.ListId, ct));
+                    : ListCreated(execution, proposal.ListId, await ShoppingListNameAsync(proposal.FamilyId, proposal.ListId, ct));
             return proposal.AddedItemId is not null
                 ? Reply("El artículo quedó añadido a la lista de compra.", ListUrl(proposal.ListId), [new(proposal.ListId, null)])
                 : Reply("La propuesta se canceló.");
@@ -183,8 +184,8 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
                 var created = await listWriter.CreateListAsync(execution.FamilyId, name, "shopping",
                     current.Binding.UserId, ct);
                 proposal.ListId = created.ListId;
-                proposal.ShoppingResult = "created";
-                answer = ListCreated(proposal.ListId, created.Name);
+                proposal.ShoppingResult = Created;
+                answer = ListCreated(execution, proposal.ListId, created.Name);
                 owlResourceName = created.Name;
             }
             else if (proposed.Item is not null && !proposal.IsFamilyAction)

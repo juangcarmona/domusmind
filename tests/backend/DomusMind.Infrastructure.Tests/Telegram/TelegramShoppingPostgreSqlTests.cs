@@ -168,7 +168,7 @@ public sealed class TelegramShoppingPostgreSqlTests
         fault.Arm();
         Assert.Contains("Añadidos", await ButtonReply(h, 106, "Añadir productos"));
         Assert.True(fault.FaultOccurred);
-        Assert.Contains("/lists/", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
+        Assert.Contains("/lists/", f.Messages.Keyboards.Last().Buttons.Last().Url);
         await h.Process([Press(f, 107, "Añadir productos")]);
         Assert.Equal("leche", Assert.Single(await scenario.Items(list)).Name.Value);
     }

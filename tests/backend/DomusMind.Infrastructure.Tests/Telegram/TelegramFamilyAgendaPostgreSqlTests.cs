@@ -55,11 +55,11 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         var shoppingOffer = await Reply(h, "@fixture_bot crea una lista de la compra para Navidad", 173);
         Assert.Contains("Navidad", shoppingOffer);
         Assert.Contains("He creado", await ButtonReply(h, 174, "Crear lista"));
-        Assert.Contains("/lists/", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
+        Assert.Contains("/lists/", f.Messages.Keyboards.Last().Buttons.Last().Url);
         var typoOffer = await Reply(h, "@fixture_bot CVrea una lsita de la comrpa para navbidad", 175);
         Assert.Contains("Navidad", typoOffer);
         Assert.Contains("He creado", await ButtonReply(h, 176, "Crear lista"));
-        Assert.Contains("/lists/", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
+        Assert.Contains("/lists/", f.Messages.Keyboards.Last().Buttons.Last().Url);
         Assert.Equal(2, await db.Lists.CountAsync());
         Assert.Equal(3, model.Calls);
     }
