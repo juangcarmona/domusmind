@@ -52,6 +52,8 @@ public sealed class ComposedApp : IAsyncLifetime
             builder.UseSetting("Jwt:SigningKey", "dev-only-signing-key-for-the-end-to-end-test-0001");
             builder.ConfigureServices(services => Registrations = [.. services]);
             builder.UseSetting("ExternalCalendarRefresh:JitterMaxSeconds", "0");
+            // The tests run the refresh themselves. One that starts on its own would read the connected accounts between their steps.
+            builder.UseSetting("ExternalCalendarRefresh:StartupDelaySeconds", "86400");
             // No test calls Microsoft: each one controls its own simulated account.
             builder.ConfigureTestServices(services => services.AddScoped<IExternalCalendarAuthService, SimulatedOutlook>()
                 .AddScoped<IExternalCalendarProviderClient, SimulatedOutlook>());
