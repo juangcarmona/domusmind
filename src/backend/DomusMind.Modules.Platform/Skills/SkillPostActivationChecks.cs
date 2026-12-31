@@ -12,7 +12,7 @@ internal static class SkillPostActivationChecks
         var input = new SkillWorkInput(
             SkillActions.Check, skill, versionId, digest, null, null, null,
             SkillActorKinds.Product, "post-activation-check", AutoActivation: false);
-        return queue.EnqueueAsync(new EnqueueRequest(
+        return queue.EnqueueOrRepeatAsync(new EnqueueRequest(
             SkillWorkKinds.Decision, skill, SkillWorkPayload.Create(input),
             $"skill-check:{versionId:N}:{digest}", clock.GetUtcNow() + options.SkillWorkDeadline, options.SkillWorkMaxAttempts),
             cancellationToken);

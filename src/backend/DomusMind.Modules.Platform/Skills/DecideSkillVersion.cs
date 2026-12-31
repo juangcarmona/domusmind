@@ -78,13 +78,13 @@ internal static partial class DecideSkillVersion
                 action, notice.Skill, command.VersionId, command.Digest, null, null, null,
                 isOperator ? SkillActorKinds.Operator : SkillActorKinds.Manager, user.ToString(), AutoActivation: false);
             var settings = options.Value;
-            var id = await queue.EnqueueAsync(
+            var work = await queue.EnqueueOrRepeatAsync(
                 new EnqueueRequest(
                     SkillWorkKinds.Decision, notice.Skill, SkillWorkPayload.Create(input),
                     $"skill-decision:{command.VersionId:N}:{command.Digest}:{action}:{user:N}",
                     clock.GetUtcNow() + settings.SkillWorkDeadline, settings.SkillWorkMaxAttempts),
                 cancellationToken);
-            return CallResult<ProposedSkillResponse>.Ok(new ProposedSkillResponse(id.Value, AgentRequestStatuses.Queued));
+            return CallResult<ProposedSkillResponse>.Ok(new ProposedSkillResponse(work.Id.Value, work.Status));
         }
     }
 }
