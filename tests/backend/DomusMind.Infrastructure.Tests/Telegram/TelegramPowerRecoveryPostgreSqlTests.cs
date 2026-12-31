@@ -156,7 +156,6 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
         var grant = await db.Set<TelegramReadGrantRecord>().SingleAsync();
         var job = Job(f, pair, grant, "Enabled", null);
         job.AtLocal = TimeOnly.FromDateTime(f.Clock.Now.UtcDateTime.AddHours(1));
-        job.QuietStart = new(0, 0); job.QuietEnd = new(0, 0);
         db.Add(job); await db.SaveChangesAsync();
         await using var scope = f.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<TelegramStreamStore>()
@@ -211,7 +210,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
             EnabledRevision = state == "Enabled" ? 3 : null, PairingGeneration = grant.PairingGeneration,
             GrantRevision = grant.Revision, AuthorizedByUserId = f.ManagerId,
             DisclosedRouteRevision = grant.DisclosedRouteRevision, TimeZoneId = "Europe/Madrid",
-            AtLocal = new(9, 0), QuietStart = new(22, 0), QuietEnd = new(8, 0),
+            AtLocal = new(9, 0),
             LocalDateFence = new(2026, 12, 13), CreatedByUserId = f.ManagerId,
             CreatedAtUtc = f.Clock.Now.UtcDateTime, EnabledAtUtc = f.Clock.Now.UtcDateTime
         };

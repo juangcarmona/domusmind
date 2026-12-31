@@ -12,8 +12,6 @@ public sealed class TelegramPublicationJobRecord
     public string Producer { get; set; } = "DailyAgenda";
     public string TimeZoneId { get; set; } = "";
     public TimeOnly AtLocal { get; set; }
-    public TimeOnly QuietStart { get; set; } = new(22, 0);
-    public TimeOnly QuietEnd { get; set; } = new(8, 0);
     public string State { get; set; } = "Disabled";
     public string? Reason { get; set; }
     public long Revision { get; set; } = 1;

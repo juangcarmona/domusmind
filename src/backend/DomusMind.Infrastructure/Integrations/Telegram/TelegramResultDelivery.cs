@@ -35,7 +35,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             if (!await CanDeliverAsync(row, result, ct))
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct); return; }
             if (await publications.DeliveryReasonAsync(row, ct) is { } blocked)
-            { await finalizer.CloseAsync(id, "Skipped", blocked, ct); return; }
+            { await finalizer.WaitOrSkipAsync(row, blocked, null, ct); return; }
             var claim = Guid.NewGuid(); var part = await ClaimAsync(row, claim, ct);
             if (part is null) return;
             var index = part.Index;
@@ -48,7 +48,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             if (row.BodyExpiresAtUtc <= sendNow || row.SourceSentAtUtc.AddMinutes(30) < sendNow || result.OfferExpiresAtUtc <= sendNow)
             { await finalizer.CloseAsync(id, "Skipped", "invocation_expired", ct, true); return; }
             if (await publications.DeliveryReasonAsync(row, ct) is { } blockedAtSend)
-            { await finalizer.CloseAsync(id, "Skipped", blockedAtSend, ct, true); return; }
+            { await finalizer.WaitOrSkipAsync(row, blockedAtSend, claim, ct); return; }
             if (result.HomeDisclosure is { } disclosure && !await IsHomeDisclosureCurrentAsync(row, disclosure, ct))
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct, true); return; }
             var text = result.Parts[index];
@@ -162,7 +162,8 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
         {
             var next = clock.GetUtcNow().UtcDateTime.Add(TelegramPublicationTiming.RetryDelay(row.RetryCount + 1,
                 outcome.RetryAfterSeconds, System.Security.Cryptography.RandomNumberGenerator.GetInt32(1001)));
-            if (next <= row.SourceSentAtUtc.AddMinutes(30) && await publications.DeliveryReasonAsync(row, ct) is null)
+            // A retry that quiet hours reach is not lost: the next attempt makes it wait until they end.
+            if (next <= row.SourceSentAtUtc.AddMinutes(30))
             {
                 row.RetryCount++; row.State = "Produced"; part.State = "Pending"; part.NextAttemptAtUtc = next;
                 await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return true;

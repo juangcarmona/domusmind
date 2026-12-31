@@ -735,14 +735,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("producer");
 
-                    b.Property<TimeOnly>("QuietEnd")
-                        .HasColumnType("time without time zone")
-                        .HasColumnName("quiet_end");
-
-                    b.Property<TimeOnly>("QuietStart")
-                        .HasColumnType("time without time zone")
-                        .HasColumnName("quiet_start");
-
                     b.Property<string>("Reason")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")

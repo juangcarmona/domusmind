@@ -19,8 +19,6 @@ public sealed class TelegramPublicationJobConfiguration : IEntityTypeConfigurati
         b.Property(x => x.Producer).HasColumnName("producer").HasMaxLength(40);
         b.Property(x => x.TimeZoneId).HasColumnName("time_zone_id").HasMaxLength(128);
         b.Property(x => x.AtLocal).HasColumnName("at_local");
-        b.Property(x => x.QuietStart).HasColumnName("quiet_start");
-        b.Property(x => x.QuietEnd).HasColumnName("quiet_end");
         b.Property(x => x.State).HasColumnName("state").HasMaxLength(24);
         b.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(64);
         b.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken();

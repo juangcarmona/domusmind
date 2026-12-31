@@ -106,15 +106,14 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task The_next_summary_uses_the_civil_day_and_quiet_hours_are_refused()
+    public async Task The_next_summary_uses_the_civil_day_and_waits_for_the_end_of_quiet_hours()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync();
         f.Clock.Now = new DateTimeOffset(2026, 12, 22, 8, 15, 0, TimeSpan.Zero);
         await TelegramAnswerHarness.CreateAsync(f);
 
-        var quiet = await Assert.ThrowsAsync<TelegramOperationException>(() => f.SummaryAsync(at: "07:30"));
-        Assert.Equal("quiet_hours", quiet.Code);
-        await using (var db = f.Open()) Assert.Empty(await db.Set<TelegramPublicationJobRecord>().ToListAsync());
+        await f.SummaryAsync(at: "07:30");
+        Assert.Equal(new DateTime(2026, 12, 23, 7, 0, 0, DateTimeKind.Utc), await NextAsync(f));
         await f.SummaryAsync(at: "09:30");
         Assert.Equal(new DateTime(2026, 12, 22, 8, 30, 0, DateTimeKind.Utc), await NextAsync(f));
         await f.SummaryAsync(at: "08:30");

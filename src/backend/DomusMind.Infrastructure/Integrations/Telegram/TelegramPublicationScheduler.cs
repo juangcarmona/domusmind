@@ -6,7 +6,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 // External audience evidence is obtained before the short stream/job fence transaction.
 public sealed class TelegramPublicationScheduler(DomusMindDbContext db, TelegramStreamStore streams,
-    TelegramProcessIdentity process, TelegramPublicationPolicy policy, TelegramExecutionFinalizer finalizer, TimeProvider clock)
+    TelegramProcessIdentity process, TelegramPublicationPolicy policy, TelegramExecutionFinalizer finalizer, TelegramSharedAgenda agenda, TimeProvider clock)
 {
     public async Task<Guid?> ScheduleAsync(Guid id, CancellationToken ct)
     {
@@ -24,7 +24,8 @@ public sealed class TelegramPublicationScheduler(DomusMindDbContext db, Telegram
                 await finalizer.CloseAsync(interrupted, "Skipped", invalid, ct);
             return null;
         }
-        if (TelegramPublicationTiming.Due(expected, now) is not { } slot) return null;
+        var quiet = await agenda.QuietHoursAsync(expected.FamilyId, ct);
+        if (TelegramPublicationTiming.Due(expected, quiet, now) is not { } slot) return null;
         var pair = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == expected.PairingId, ct);
         if (pair is null || pair.State != "Verified") return null;
         var streamEvidence = await db.Set<TelegramStreamRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.BotId == pair.BotId, ct);
@@ -38,7 +39,7 @@ public sealed class TelegramPublicationScheduler(DomusMindDbContext db, Telegram
             || stream.LastPollAtUtc < clock.GetUtcNow().UtcDateTime.AddSeconds(-60)) return null;
         var job = await db.Set<TelegramPublicationJobRecord>().FromSqlInterpolated(
             $"SELECT * FROM telegram_publication_jobs WHERE id = {id} FOR UPDATE").SingleAsync(ct);
-        if (job.Revision != expected.Revision || TelegramPublicationTiming.Due(job, clock.GetUtcNow().UtcDateTime) is not { } current
+        if (job.Revision != expected.Revision || TelegramPublicationTiming.Due(job, quiet, clock.GetUtcNow().UtcDateTime) is not { } current
             || current.Date != slot.Date || current.Time != slot.Time) return null;
         if (job.ActiveExecutionId is { } active && await db.Set<TelegramExecutionRecord>().AnyAsync(x => x.Id == active
             && !TelegramExecutionFinalizer.Terminal.Contains(x.State), ct)) return null;
@@ -48,7 +49,7 @@ public sealed class TelegramPublicationScheduler(DomusMindDbContext db, Telegram
             BotId = pair.BotId, ChatId = pair.ChatId, ProcessOwnerId = process.Id, GrantId = job.GrantId,
             PairingGeneration = job.PairingGeneration, GrantRevision = job.GrantRevision, StreamEpoch = stream.Epoch,
             JobId = job.Id, JobRevision = job.Revision, ScheduledLocalDate = slot.Date, ScheduledLocalTime = slot.Time,
-            DueAtUtc = slot.DueAtUtc, SourceSentAtUtc = slot.DueAtUtc ?? now, ReceivedAtUtc = now, BodyExpiresAtUtc = now.AddHours(24),
+            DueAtUtc = slot.DueAtUtc, SourceSentAtUtc = slot.SendAtUtc ?? now, ReceivedAtUtc = now, BodyExpiresAtUtc = now.AddHours(24),
             State = reason is null ? "Accepted" : "Skipped", Reason = reason };
         if (reason is null && (!await policy.IsCurrentAsync(row, ct) || authorized is null)) return null;
         db.Set<TelegramExecutionRecord>().Add(row);
