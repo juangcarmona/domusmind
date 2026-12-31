@@ -203,10 +203,8 @@ public sealed class SkillStaleProposalEndToEndTests(AgentApiDatabase core, Agent
         await using var trip = await RoundTrip.StartAsync(core, agents, new RoundTripOptions(
             HostServices: services => services.AddSingleton<IVerifierModel>(
                 new ScriptedVerifierModel((_, _) => new VerifierReply("I do not know that.", [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult])))));
-        await trip.Core.PostRequestAsync(trip.Member, "What is for dinner on Friday?");
-        await trip.Core.PostRequestAsync(trip.Member, "What is for dinner on Saturday?");
-        var firstClaim = (await trip.Core.ClaimAsync())!;
-        var secondClaim = (await trip.Core.ClaimAsync())!;
+        var firstClaim = await SkillApi.ClaimOwlAsync(trip.Core);
+        var secondClaim = await SkillApi.ClaimOwlAsync(trip.Core);
         var current = (await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "skills", "owl", "v3.md"))).TrimEnd();
         foreach (var (claim, line) in new[] { (firstClaim, "- Use short sentences."), (secondClaim, "- Offer a short summary first.") })
         {

@@ -241,7 +241,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
     private sealed class FixedHouseholds(IConfiguration settings) : IUserFamilyAccessReader
     {
         public Task<Guid?> GetFamilyIdForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
-            Task.FromResult<Guid?>(userId == Alice || userId == Brian ? Household : userId == Carol ? (settings.GetValue<bool>("Tests:ChildInHousehold") ? Household : OtherHousehold) : null);
+            Task.FromResult<Guid?>(userId == Alice || userId == Brian || userId == Operator ? Household : userId == Carol ? (settings.GetValue<bool>("Tests:ChildInHousehold") ? Household : OtherHousehold) : null);
     }
 
     /// <summary>Alice manages the household; Brian is an adult member who does not.</summary>
@@ -256,6 +256,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
         [
             new(Guid.NewGuid(), "Alice", "Alice", AgentApiHost.Alice, "Adult", true),
             new(Guid.NewGuid(), "Brian", "Brian", AgentApiHost.Brian, "Adult", false),
+            new(Guid.NewGuid(), "Oscar", "Oscar", AgentApiHost.Operator, "Adult", false),
         ];
         private static readonly HouseholdMember[] Other =
         [
