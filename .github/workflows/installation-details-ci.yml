@@ -1,0 +1,41 @@
+name: installation-details-ci
+
+# Fails a pull request that publishes a detail of one installation: a private address, or a name of its machines, places
+# or bots. The names are in the INSTALLATION_WORDS secret. A pull request without access to it gets the other checks.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: installation details
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Test the check
+        run: node --test scripts/check-installation-details.test.mjs
+
+      - name: Verify that no detail of an installation is published
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          INSTALLATION_WORDS: ${{ secrets.INSTALLATION_WORDS }}
+          PR_TEXT: |
+            ${{ github.event.pull_request.title }}
+            ${{ github.event.pull_request.body }}
+        run: node scripts/check-installation-details.mjs "origin/$BASE_REF"

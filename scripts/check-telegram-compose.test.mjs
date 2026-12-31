@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { checkTelegramCompose } from "./check-telegram-compose.mjs";
 const config = () => ({ services: { domusmind: { image: `ghcr.io/juangcarmona/domusmind@sha256:${"a".repeat(64)}`,
   environment: { Telegram__Enabled: "false", Telegram__BotTokenFile: "/run/secrets/telegram_bot_token",
-    Telegram__ApplicationBaseUrl: "http://node-home.fixture.invalid:24365", DOTNET_DbgEnableMiniDump: "0", COMPlus_DbgEnableMiniDump: "0" },
+    Telegram__ApplicationBaseUrl: "http://domusmind.fixture.invalid:24365", DOTNET_DbgEnableMiniDump: "0", COMPlus_DbgEnableMiniDump: "0" },
   volumes: [{ type: "bind", source: "/protected/synthetic-token-file", target: "/run/secrets/telegram_bot_token", read_only: true, bind: { create_host_path: false } }],
   mem_limit: 1073741824, memswap_limit: 1073741824, ulimits: { core: { soft: 0, hard: 0 } } } } });
 test("staged disabled configuration is valid without granting any household authority", () => assert.equal(checkTelegramCompose(config()), true));
