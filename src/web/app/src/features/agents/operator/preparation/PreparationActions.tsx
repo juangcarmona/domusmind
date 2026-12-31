@@ -1,3 +1,4 @@
+import translationCatalog from "../../../../i18n";
 import { useEffect, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { preparationApi as api, preparationPending, type PreparationTurn } from "./preparationApi";
@@ -10,11 +11,11 @@ export function PreparationActions({ turn, ready, es, refresh }: { turn: Prepara
   const cancel = useMutation({ mutationFn: () => api.cancel(turn.preview.id, scope.current?.signal),
     onSuccess: () => { if (scope.current?.signal.aborted === false) refresh(); } });
   return <div>
-    {(confirm.isError || cancel.isError) && <p role="alert">{es ? "No se confirmó la operación. Puedes recuperar la misma petición." : "Operation unconfirmed. You can recover the same request."}</p>}
+    {(confirm.isError || cancel.isError) && <p role="alert">{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator135")}</p>}
     {turn.status === "AwaitingConfirmation" && <button type="button" className="c-button" disabled={!ready || confirm.isPending}
-      onClick={() => confirm.mutate()}>{es ? "Confirmar esta preparación" : "Confirm this preparation"}</button>}
+      onClick={() => confirm.mutate()}>{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator136")}</button>}
     {preparationPending(turn) && (cancel.isSuccess || turn.status === "Stopping"
-      ? <p role="status">{es ? "Parada solicitada; esperando confirmación del nodo." : "Stop requested; waiting for node confirmation."}</p>
-      : <button type="button" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{es ? "Solicitar parada" : "Request stop"}</button>)}
+      ? <p role="status">{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator137")}</p>
+      : <button type="button" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator138")}</button>)}
   </div>;
 }

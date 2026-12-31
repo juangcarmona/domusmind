@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { IngredientDetail, RecipeDetail, RecipeSummary } from "../../../api/types/mealPlanningTypes";
@@ -35,6 +36,7 @@ export function RecipeFormModal({
   onSubmit,
   onCancel,
 }: RecipeFormModalProps) {
+  const { t: uiText } = useUiTranslation("common");
   const { t } = useTranslation("recipeLibrary");
   const { t: tMeals } = useTranslation("mealPlanning");
 
@@ -220,7 +222,7 @@ export function RecipeFormModal({
               id="rl-tags"
               type="text"
               className="mp-form-input"
-              placeholder="e.g. quick, vegetarian, summer"
+              placeholder={uiText("literal.recipeTagsExample")}
               value={tagsRaw}
               onChange={(e) => setTagsRaw(e.target.value)}
             />

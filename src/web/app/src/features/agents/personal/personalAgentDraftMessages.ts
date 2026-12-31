@@ -1,62 +1,8 @@
-const messages = {
-  en: {
-    title: "Personal agents",
-    draft: "Draft",
-    confirmed: "Confirmed",
-    openChat: "Open private chat",
-    draftScope: "Prepare a definition. Drafts cannot access data, take actions or join chats.",
-    childNotice: "The adults who manage your household can read your new personal agent drafts. Only you can change them.",
-    acknowledge: "I understand who can read my draft.",
-    loading: "Loading drafts…",
-    loadFailed: "Could not load your drafts.",
-    retry: "Reload",
-    create: "Create draft",
-    edit: "Edit",
-    remove: "Delete draft",
-    confirmRemove: "Confirm deletion",
-    cancel: "Cancel",
-    name: "Agent name",
-    agentType: "Agent type",
-    currentType: "Current definition",
-    agendaTool: "Can read your household Agenda when confirmed.",
-    noTools: "This definition has no household tools for your account.",
-    portrait: "Agent icon",
-    portraits: { initial: "Initial", owl: "Owl", beaver: "Beaver", elephant: "Elephant", squirrel: "Squirrel", gecko: "Gecko" },
-    purpose: "What do you want this agent to help you with?",
-    save: "Save draft",
-    saveFailed: "Could not save your change.",
-    changed: "Someone changed this draft. Reload before trying again.",
-  },
-  es: {
-    title: "Agentes personales",
-    draft: "Borrador",
-    confirmed: "Confirmado",
-    openChat: "Abrir chat privado",
-    draftScope: "Prepara una definición. Los borradores aún no tienen acceso a datos, acciones ni chats.",
-    childNotice: "Los adultos que gestionan tu hogar pueden leer tus nuevos borradores de agentes personales. Solo tú puedes cambiarlos.",
-    acknowledge: "Entiendo quién puede leer mi borrador.",
-    loading: "Cargando borradores…",
-    loadFailed: "No se pudieron cargar los borradores.",
-    retry: "Volver a cargar",
-    create: "Crear borrador",
-    edit: "Editar",
-    remove: "Eliminar borrador",
-    confirmRemove: "Confirmar eliminación",
-    cancel: "Cancelar",
-    name: "Nombre del agente",
-    agentType: "Tipo de agente",
-    currentType: "Definición actual",
-    agendaTool: "Puede leer la Agenda de tu hogar tras la confirmación.",
-    noTools: "Esta definición no tiene herramientas del hogar para tu cuenta.",
-    portrait: "Icono del agente",
-    portraits: { initial: "Inicial", owl: "Búho", beaver: "Castor", elephant: "Elefante", squirrel: "Ardilla", gecko: "Gecko" },
-    purpose: "¿Con qué quieres que te ayude este agente?",
-    save: "Guardar borrador",
-    saveFailed: "No se pudo guardar el cambio.",
-    changed: "Este borrador ha cambiado. Vuelve a cargar antes de intentarlo.",
-  },
-};
+import i18n from "../../../i18n";
+import type common from "../../../i18n/locales/en/common";
 
-export function personalAgentDraftMessages(language?: string) {
-  return language?.toLowerCase().split("-")[0] === "es" ? messages.es : messages.en;
+type Messages = typeof common.embedded.personalDraft;
+
+export function personalAgentDraftMessages(language?: string): Messages {
+  return i18n.getFixedT(language ?? i18n.language, "common")("embedded.personalDraft", { returnObjects: true }) as Messages;
 }

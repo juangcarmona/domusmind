@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { RecipeSummary } from "../../../api/types/mealPlanningTypes";
@@ -24,6 +25,7 @@ export function RecipePickerPanel({
   onSelect,
   onCreateNew,
 }: RecipePickerPanelProps) {
+  const { t: uiText } = useUiTranslation("common");
   const { t } = useTranslation("mealPlanning");
   const [search, setSearch] = useState("");
 
@@ -95,8 +97,7 @@ export function RecipePickerPanel({
                 <span className="mp-recipe-picker-item-name">{recipe.name}</span>
                 {recipe.cookTimeMinutes && (
                   <span className="mp-recipe-picker-item-meta">
-                    {recipe.cookTimeMinutes} min
-                  </span>
+                    {recipe.cookTimeMinutes} {uiText("literal.minutes")}</span>
                 )}
               </button>
             </li>

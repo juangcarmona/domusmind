@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useState } from "react";
 import { useAppSelector } from "../../../../store/hooks";
 import { MEMBER_AVATAR_COLORS } from "./memberAvatarColors";
@@ -24,6 +25,7 @@ export interface AvatarPickerProps {
  * Missing assets degrade gracefully to a numbered placeholder.
  */
 export function AvatarPicker({ initial, iconId, colorId, onIconChange, onColorChange }: AvatarPickerProps) {
+  const { t: uiText } = useUiTranslation("common");
   const theme = useAppSelector((s) => s.ui.theme);
   const isDark =
     theme === "dark" ||
@@ -50,12 +52,12 @@ export function AvatarPicker({ initial, iconId, colorId, onIconChange, onColorCh
 
       {/* Color section */}
       <div className="avatar-picker-section">
-        <span className="avatar-picker-label">Color</span>
+        <span className="avatar-picker-label">{uiText("literal.color")}</span>
         <div className="avatar-picker-colors">
           {/* Default (CSS-variable primary — theme-adaptive) */}
           <button
             type="button"
-            aria-label="Default color"
+            aria-label={uiText("literal.defaultColor")}
             aria-pressed={!colorId}
             className={`avatar-color-swatch${!colorId ? " is-selected" : ""}`}
             style={{
@@ -73,7 +75,7 @@ export function AvatarPicker({ initial, iconId, colorId, onIconChange, onColorCh
               <button
                 key={c.id}
                 type="button"
-                aria-label={`Color ${c.id}`}
+                aria-label={uiText("literal.colorNumber", { number: c.id })}
                 aria-pressed={selected}
                 className={`avatar-color-swatch${selected ? " is-selected" : ""}`}
                 style={{
@@ -90,12 +92,12 @@ export function AvatarPicker({ initial, iconId, colorId, onIconChange, onColorCh
 
       {/* Icon section */}
       <div className="avatar-picker-section">
-        <span className="avatar-picker-label">Icon</span>
+        <span className="avatar-picker-label">{uiText("literal.icon")}</span>
         <div className="avatar-picker-icons">
           {/* "No icon" — show initials */}
           <button
             type="button"
-            aria-label="No icon — use initials"
+            aria-label={uiText("literal.useInitials")}
             aria-pressed={!iconId}
             className={`avatar-icon-cell${!iconId ? " is-selected" : ""}`}
             onClick={() => onIconChange(null)}
@@ -110,7 +112,7 @@ export function AvatarPicker({ initial, iconId, colorId, onIconChange, onColorCh
               <button
                 key={icon.id}
                 type="button"
-                aria-label={`Icon ${icon.id}`}
+                aria-label={uiText("literal.iconNumber", { number: icon.id })}
                 aria-pressed={selected}
                 className={`avatar-icon-cell${selected ? " is-selected" : ""}`}
                 onClick={() => onIconChange(icon.id)}

@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 interface UserAvatarProps {
   name: string;
   imageUrl?: string;
@@ -6,6 +7,7 @@ interface UserAvatarProps {
 }
 
 export function UserAvatar({ name, imageUrl, size = 32, onClick }: UserAvatarProps) {
+  const { t: uiText } = useUiTranslation("common");
   const initial = name.trim() ? name.trim()[0].toUpperCase() : "?";
 
   return (
@@ -13,7 +15,7 @@ export function UserAvatar({ name, imageUrl, size = 32, onClick }: UserAvatarPro
       className="user-avatar"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}
       onClick={onClick}
-      aria-label="Open user menu"
+      aria-label={uiText("literal.openUserMenu")}
       title={name}
       type="button"
     >

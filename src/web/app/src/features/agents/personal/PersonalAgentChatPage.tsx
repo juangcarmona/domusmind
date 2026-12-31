@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -16,6 +17,7 @@ export function PersonalAgentChatPage() {
 }
 
 function PrivateChat({ agentId }: { agentId: string }) {
+  const { t: uiText } = useUiTranslation("common");
   const { i18n } = useTranslation();
   const copy = personalAgentChatMessages(i18n.resolvedLanguage);
   const navigate = useNavigate();
@@ -82,7 +84,7 @@ function PrivateChat({ agentId }: { agentId: string }) {
 
   return <div className="chats-page personal-agent-chat">
     <header className="chats-header">
-      <Link to="/chats">Chats</Link>
+      <Link to="/chats">{uiText("literal.chats")}</Link>
       <div className="personal-agent-portrait-row">
         {chat && <AgentPortrait name={chat.name} portrait={chat.portrait} />}
         <h1>{chat?.name ?? copy.title}</h1>

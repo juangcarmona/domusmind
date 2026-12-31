@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { setTheme, type Theme } from "../store/uiSlice";
 
@@ -11,6 +12,7 @@ function useResolvedTheme(): "light" | "dark" {
 }
 
 export function ThemeToggle() {
+  const { t: uiText } = useUiTranslation("common");
   const dispatch = useAppDispatch();
   const resolved = useResolvedTheme();
   const isDark = resolved === "dark";
@@ -24,10 +26,10 @@ export function ThemeToggle() {
     <button
       type="button"
       className="theme-toggle"
-      aria-label="Toggle theme"
+      aria-label={uiText("literal.toggleTheme")}
       aria-pressed={isDark}
       onClick={toggle}
-      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      title={isDark ? uiText("literal.lightMode") : uiText("literal.darkMode")}
     >
       {isDark ? (
         /* Sun icon - shown when dark, clicking switches to light */

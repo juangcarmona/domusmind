@@ -1,3 +1,4 @@
+import translationCatalog from "../../../../i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { preparationApi as api, type NewPreparation } from "./preparationApi";
@@ -18,11 +19,11 @@ export function PreparationComposer({ revision, blocked, es, accepted }: { revis
     propose.mutate(attempt.current);
   }
   return <form className="personal-agent-composer" onSubmit={submit}>
-    <label htmlFor="preparation-question">{es ? "Cambio que quieres preparar" : "Change to prepare"}</label>
+    <label htmlFor="preparation-question">{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator139")}</label>
     <textarea id="preparation-question" required maxLength={4000} rows={3} value={text} disabled={blocked}
       readOnly={propose.isPending || propose.isError} onChange={event => setText(event.target.value)} />
-    {propose.isError && <p role="alert">{es ? "No se confirmó la propuesta. Recupera la misma petición." : "Proposal unconfirmed. Recover the same request."}</p>}
+    {propose.isError && <p role="alert">{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator140")}</p>}
     <button className="c-button" type="submit" disabled={blocked || propose.isPending || !text.trim()}>
-      {propose.isError ? es ? "Recuperar petición" : "Recover request" : es ? "Ver alcance" : "Preview scope"}</button>
+      {propose.isError ? translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator141") : translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator142")}</button>
   </form>;
 }

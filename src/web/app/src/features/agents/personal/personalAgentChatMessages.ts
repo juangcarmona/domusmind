@@ -1,50 +1,8 @@
-const messages = {
-  en: {
-    title: "Private chat",
-    loading: "Loading chat…",
-    reload: "Reload",
-    readFailed: "This chat is unavailable.",
-    actionFailed: "The change could not be completed.",
-    changed: "The agent’s availability or definition has changed. Check its current status.",
-    agendaScope: "This agent uses the local model and can read the authorized household Agenda for your private answer. It cannot change household records.",
-    scope: "This version uses the household’s local model with your agent’s purpose and each question. It has no tools or access to household records. Earlier messages are visible below.",
-    shared: "The adults who manage your household can read your questions and replies.",
-    confirm: "Confirm and start chatting",
-    pause: "Pause agent",
-    resume: "Resume agent",
-    ask: "Message your agent",
-    send: "Send",
-    you: "You",
-    empty: "Send a question to start this conversation.",
-    readOnly: "You can read this chat.",
-    state: { draft: "Draft", running: "Available", paused: "Paused", household_stopped: "Household agents are paused", superseded: "This definition was replaced. Edit it to continue.",
-      role_changed: "Your household role changed. Create a new personal agent to keep chatting." },
-    status: { queued: "Queued", claimed: "Working", completed: "Answered", failed: "Failed", expired: "Timed out", cancelled: "Cancelled" },
-  },
-  es: {
-    title: "Chat privado",
-    loading: "Cargando chat…",
-    reload: "Volver a cargar",
-    readFailed: "Este chat no está disponible.",
-    actionFailed: "No se pudo completar el cambio.",
-    changed: "La disponibilidad o definición del agente ha cambiado. Comprueba su estado.",
-    agendaScope: "Este agente usa el modelo local y puede leer la Agenda del hogar autorizada para responderte en privado. No puede cambiar datos del hogar.",
-    scope: "Esta versión usa el modelo local de tu hogar con el propósito del agente y cada pregunta. No tiene herramientas ni acceso a datos del hogar. Puedes leer el historial más abajo.",
-    shared: "Los adultos que gestionan tu hogar pueden leer tus preguntas y respuestas.",
-    confirm: "Confirmar y empezar a chatear",
-    pause: "Pausar agente",
-    resume: "Reanudar agente",
-    ask: "Escribe a tu agente",
-    send: "Enviar",
-    you: "Tú",
-    empty: "Envía una pregunta para empezar.",
-    readOnly: "Puedes leer este chat.",
-    state: { draft: "Borrador", running: "Disponible", paused: "Pausado", household_stopped: "Los agentes del hogar están pausados", superseded: "Esta definición se sustituyó. Edítala para continuar.",
-      role_changed: "Tu rol en el hogar ha cambiado. Crea un agente personal para seguir chateando." },
-    status: { queued: "En cola", claimed: "Trabajando", completed: "Respondida", failed: "Fallida", expired: "Tiempo agotado", cancelled: "Cancelada" },
-  },
-};
+import i18n from "../../../i18n";
+import type common from "../../../i18n/locales/en/common";
 
-export function personalAgentChatMessages(language?: string) {
-  return language?.toLowerCase().split("-")[0] === "es" ? messages.es : messages.en;
+type Messages = typeof common.embedded.personalChat;
+
+export function personalAgentChatMessages(language?: string): Messages {
+  return i18n.getFixedT(language ?? i18n.language, "common")("embedded.personalChat", { returnObjects: true }) as Messages;
 }
