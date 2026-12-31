@@ -118,7 +118,7 @@ public sealed partial class DeployFilesTests
     }
 
     [Fact]
-    public void The_polkit_template_lets_only_the_node_user_restart_only_listed_units()
+    public void The_polkit_template_lets_only_the_node_user_restart_listed_units_and_start_listed_recipes()
     {
         var rules = File.ReadAllText(DeployPath("50-domusmind-node.rules"));
 
@@ -127,7 +127,22 @@ public sealed partial class DeployFilesTests
             .And.Contain("verb === \"restart\"")
             .And.Contain("allowedUnits.indexOf(unit) !== -1")
             .And.Contain("polkit.Result.NO");
-        rules.Split("polkit.Result.YES").Should().HaveCount(2, "there is exactly one allow, and it is conditional on the unit list");
+        rules.Should().Contain("verb === \"start\" && recipe !== null && allowedRecipes.indexOf(recipe[2]) !== -1");
+        rules.Split("polkit.Result.YES").Should().HaveCount(3, "each of the two allows is conditional on its list");
+    }
+
+    [Theory]
+    [InlineData("plan", "read-only")]
+    [InlineData("apply", "yes")]
+    public void A_recipe_unit_is_never_root_and_its_file_system_is_read_only_until_a_drop_in_opens_it(string operation, string home)
+    {
+        var unit = Directives(File.ReadAllText(DeployPath($"recipes/domusmind-recipe-{operation}@.service"))).Where(d => d.Section == "Service").ToArray();
+
+        unit.Should().Contain(("Service", "User", "domusmind-recipe")).And.Contain(("Service", "NoNewPrivileges", "yes"))
+            .And.Contain(("Service", "ProtectSystem", "strict")).And.Contain(("Service", "ProtectHome", home))
+            .And.Contain(("Service", "CapabilityBoundingSet", "")).And.Contain(("Service", "TimeoutStartSec", "15min"));
+        unit.Should().NotContain(d => d.Key == "ReadWritePaths");
+        unit.Single(d => d.Key == "ExecStart").Value.Should().StartWith($"/etc/domusmind-recipes/%i/run {operation}");
     }
 
     [Fact]

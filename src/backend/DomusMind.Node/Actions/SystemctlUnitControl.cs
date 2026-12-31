@@ -19,13 +19,19 @@ public sealed class SystemctlUnitControl(string executable = "/usr/bin/systemctl
         return exitCode == 0;
     }
 
-    private async Task<(int ExitCode, string Output)> RunAsync(string[] arguments, CancellationToken cancellationToken)
+    public async Task<bool> RunAsync(string unit, TimeSpan limit, CancellationToken cancellationToken)
+    {
+        var (exitCode, _) = await RunAsync(SystemctlCommand.Start(unit), cancellationToken, limit);
+        return exitCode == 0;
+    }
+
+    private async Task<(int ExitCode, string Output)> RunAsync(string[] arguments, CancellationToken cancellationToken, TimeSpan? longer = null)
     {
         using var process = Process.Start(SystemctlCommand.StartInfo(executable, arguments))
             ?? throw new InvalidOperationException("systemctl did not start.");
         process.StandardInput.Close();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        limit.CancelAfter(_timeout);
+        limit.CancelAfter(longer ?? _timeout);
         try
         {
             var output = await process.StandardOutput.ReadToEndAsync(limit.Token);

@@ -12,6 +12,8 @@ namespace DomusMind.Node.Protocol;
 [JsonSerializable(typeof(PolicyInfo))]
 [JsonSerializable(typeof(NodeEnrolment))]
 [JsonSerializable(typeof(NodeRequest[]))]
+[JsonSerializable(typeof(RecipeReport))]
+[JsonSerializable(typeof(List<RecipeDescription>))]
 public sealed partial class NodeProtocolJson : JsonSerializerContext
 {
 }

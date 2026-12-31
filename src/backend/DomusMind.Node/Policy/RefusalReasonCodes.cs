@@ -6,6 +6,9 @@ public static class RefusalReasonCodes
     /// <summary>The policy names a unit that is not a plain service name. Refused before any process starts.</summary>
     public const string InvalidUnit = "invalid_unit";
 
+    /// <summary>The installed recipe is not the one that the policy names.</summary>
+    public const string RecipeChanged = "recipe_changed";
+
     public static IReadOnlyList<string> All { get; } =
     [
         Code(RefusalReason.PolicyUnavailable),
@@ -13,7 +16,8 @@ public static class RefusalReasonCodes
         Code(RefusalReason.NotListed),
         Code(RefusalReason.ExtraArgument),
         Code(RefusalReason.ArgumentMismatch),
-        InvalidUnit
+        InvalidUnit,
+        RecipeChanged
     ];
 
     public static string Code(RefusalReason reason) => reason switch

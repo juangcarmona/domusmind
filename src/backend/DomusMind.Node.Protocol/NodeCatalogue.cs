@@ -1,7 +1,7 @@
 namespace DomusMind.Node.Protocol;
 
 /// <summary>
-/// The closed catalogue of what a node can do (ADR-0019). Readings observe; the one action changes a unit's state.
+/// The closed catalogue of what a node can do (ADR-0019, ADR-0033). Readings observe; an action restarts a unit or applies a reviewed recipe.
 /// Nothing outside this list exists for the node, whatever a request or a policy says.
 /// </summary>
 public static class NodeCatalogue
@@ -13,15 +13,28 @@ public static class NodeCatalogue
     public const string Load = "load";
     public const string RestartService = "restart-service";
 
+    /// <summary>Says which recipes the machine holds, with their digest. Changes nothing.</summary>
+    public const string RecipeList = "recipe-list";
+
+    /// <summary>Asks a recipe what it would change and keep. Changes nothing.</summary>
+    public const string RecipePlan = "recipe-plan";
+
+    public const string RecipeApply = "recipe-apply";
+
     /// <summary>Argument name that carries a systemd unit.</summary>
     public const string UnitArgument = "unit";
 
     /// <summary>Argument name that carries a mount point.</summary>
     public const string MountArgument = "mount";
 
-    public static IReadOnlyList<string> Readings { get; } = [ServiceState, Uptime, Disk, Memory, Load];
+    public const string RecipeArgument = "recipe";
 
-    public static IReadOnlyList<string> Actions { get; } = [RestartService];
+    /// <summary>Argument name that carries the SHA-256 of the installed recipe.</summary>
+    public const string DigestArgument = "digest";
+
+    public static IReadOnlyList<string> Readings { get; } = [ServiceState, Uptime, Disk, Memory, Load, RecipeList, RecipePlan];
+
+    public static IReadOnlyList<string> Actions { get; } = [RestartService, RecipeApply];
 
     public static bool IsReading(string id) => Readings.Contains(id, StringComparer.Ordinal);
 
@@ -32,6 +45,7 @@ public static class NodeCatalogue
     {
         ServiceState or RestartService => [UnitArgument],
         Disk => [MountArgument],
+        RecipePlan or RecipeApply => [RecipeArgument, DigestArgument],
         _ => []
     };
 }

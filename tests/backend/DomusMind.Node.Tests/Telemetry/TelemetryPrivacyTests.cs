@@ -27,7 +27,8 @@ public sealed class TelemetryPrivacyTests : IDisposable
         var reporter = new ResultReporter("node-a", new FixedClock(Samples.Now), metrics, logger);
         var units = new FakeUnitControl { RestartThrows = new IOException($"cannot start {Marker}") };
         var probe = new FakeProbe();
-        var executor = new RequestExecutor(new ReadingRunner(probe, units, reporter), new ActionRunner(units, new InMemoryStore(), reporter));
+        var executor = new RequestExecutor(new ReadingRunner(probe, units, reporter), new ActionRunner(units, new InMemoryStore(), reporter),
+            new DomusMind.Node.Recipes.RecipeRunner(units, new InMemoryStore(), reporter, TimeProvider.System));
         var state = Samples.State(unit);
         metrics.SetPolicy(state.Info);
 

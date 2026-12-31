@@ -30,7 +30,8 @@ public sealed class ResultReporterTests
         var reporter = Samples.Reporter();
         var executor = new RequestExecutor(
             new DomusMind.Node.Readers.ReadingRunner(new FakeProbe(), units, reporter),
-            new DomusMind.Node.Actions.ActionRunner(units, new InMemoryStore(), reporter));
+            new DomusMind.Node.Actions.ActionRunner(units, new InMemoryStore(), reporter),
+            new DomusMind.Node.Recipes.RecipeRunner(units, new InMemoryStore(), reporter, TimeProvider.System));
 
         var read = await executor.ExecuteAsync(Samples.Request("uptime"), Samples.State(), default);
         var act = await executor.ExecuteAsync(Samples.Request("restart-service", new() { ["unit"] = Samples.Unit }), Samples.State(), default);

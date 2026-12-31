@@ -6,10 +6,10 @@ namespace DomusMind.Node.Tests.Protocol;
 public sealed class ProtocolTests
 {
     [Fact]
-    public void The_catalogue_is_closed_to_five_readings_and_one_action()
+    public void The_catalogue_is_closed_to_seven_readings_and_two_actions()
     {
-        NodeCatalogue.Readings.Should().BeEquivalentTo("service-state", "uptime", "disk", "memory", "load");
-        NodeCatalogue.Actions.Should().BeEquivalentTo("restart-service");
+        NodeCatalogue.Readings.Should().BeEquivalentTo("service-state", "uptime", "disk", "memory", "load", "recipe-list", "recipe-plan");
+        NodeCatalogue.Actions.Should().BeEquivalentTo("restart-service", "recipe-apply");
         NodeCatalogue.Readings.Intersect(NodeCatalogue.Actions).Should().BeEmpty();
     }
 

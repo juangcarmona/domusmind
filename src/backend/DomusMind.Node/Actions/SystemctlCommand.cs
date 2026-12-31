@@ -18,6 +18,8 @@ public static class SystemctlCommand
 
     public static string[] Restart(string unit) => ["restart", "--", Checked(unit)];
 
+    public static string[] Start(string unit) => ["start", "--", Checked(unit)];
+
     public static string[] Show(string unit) => ["show", "--property=LoadState,ActiveState,SubState", "--", Checked(unit)];
 
     public static ProcessStartInfo StartInfo(string executable, string[] arguments)
