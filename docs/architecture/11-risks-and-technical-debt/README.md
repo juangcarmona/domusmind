@@ -79,7 +79,6 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 | The bot gives the complete day for any date or person, with personal calendars as their owner's entries or busy time | It does so in the family group; there are no other conversations yet | #458 |
 | An agent tells the day in its own words and looks ahead | One fixed list | #466 |
 | Reminders reach the family group; one quiet-hours setting for the household | The bot publishes reminders and the daily summary under the quiet hours of the household; the chat cannot set them | #462 |
-| A publication that falls in quiet hours waits until they end; one that did not run can be retried until the end of its day | It waits. One that did not run cannot be retried, and nobody is told | #462, #442 |
 | DomusMind manages selected local files, finds papers by subject, and answers with page evidence | The configured filesystem stores managed PDFs. The native PDF index and document flows are available with explicit configuration. Arbitrary intake from known folders is pending | [#515](https://github.com/juangcarmona/domusmind/issues/515) and [#448](https://github.com/juangcarmona/domusmind/issues/448) |
 | Other private Telegram conversations; kept history; the last 100 messages available to an agent; notices | One family group, no stored conversation, no notices | To be refined |
 | Managers can read a child's private lists and imported calendar entries | Imported entries are shown only to their owner, and nobody can make a list private | To be refined |

@@ -76,7 +76,6 @@ Render text with `parse_mode` omitted and link previews disabled. Interactive re
 
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507" -->
 <!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:aa8bb931aeface3221f94880f430b5a060a35b2ce38ccdae6217e69566296e71" -->
-<!-- pdac-drift ids="BR-TELEGRAM-JOB-POLICY" summary="Work past due plus 30 minutes closes as skipped and is never retried; the model also tells the responsible manager that the job did not run and lets them retry it once until the end of that day (#442)" -->
 
 ## Credentials, retention and stale-work fences
 
