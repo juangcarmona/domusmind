@@ -120,14 +120,15 @@ internal sealed class SharedList : AggregateRoot<ListId>
         ListItemName name,
         string? quantity,
         string? note,
-        DateTime now)
+        DateTime now,
+        MemberId? updatedByMemberId = null)
     {
         EnsureActive();
 
         var item = _items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new InvalidOperationException($"Item '{itemId.Value}' does not exist in this list.");
 
-        item.Update(name, quantity, note, now);
+        item.Update(name, quantity, note, now, updatedByMemberId);
         Touch();
 
         RaiseDomainEvent(new ListItemUpdated(

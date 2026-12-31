@@ -11,9 +11,10 @@ public sealed record ShoppingListQuery(Guid FamilyId, string? ExactName = null, 
 public sealed record ShoppingListSummary(Guid Id, string Name, int ItemCount);
 
 public sealed record ShoppingListItemSnapshot(Guid Id, string Name, string? Quantity, string? Note, int Order,
-    bool Checked);
+    bool Checked, DateTime ChangedAtUtc, Guid? ChangedByMemberId);
 
-public sealed record ShoppingListSnapshot(Guid Id, string Name, IReadOnlyList<ShoppingListItemSnapshot> Items);
+/// <summary>The version changes with every change of the list or of its items.</summary>
+public sealed record ShoppingListSnapshot(Guid Id, string Name, IReadOnlyList<ShoppingListItemSnapshot> Items, long Version);
 
 /// <summary>Reads and row locks over the active shared shopping lists of a household group.</summary>
 public interface IShoppingLists

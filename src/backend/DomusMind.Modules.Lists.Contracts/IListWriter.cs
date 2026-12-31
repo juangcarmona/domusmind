@@ -11,4 +11,8 @@ public interface IListWriter
 
     Task<CreateListResponse> CreateListAsync(Guid familyId, string name, string? kind, Guid requestedByUserId,
         CancellationToken cancellationToken);
+
+    Task RemoveItemAsync(Guid listId, Guid itemId, Guid requestedByUserId, CancellationToken cancellationToken);
+
+    Task DeleteListAsync(Guid listId, Guid requestedByUserId, CancellationToken cancellationToken);
 }
