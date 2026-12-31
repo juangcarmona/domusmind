@@ -52,7 +52,7 @@ The `Family` aggregate and the family identifier that scopes every module's data
 
 Imported external calendar entries are stored as read-only `ExternalCalendarEntry` records outside the `CalendarEvent` aggregate.
 
-<!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-ENTRY" digest="sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa" -->
+<!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-ENTRY" digest="sha256:0533552574ab97a6c8bf5473ce9b482a9bf644300224b8bfd0bde079d78a4097" -->
 
 ## Integrated platform proposal — issue #442
 

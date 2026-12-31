@@ -2,8 +2,8 @@
 id: CHG-HELP-AND-HOUSEHOLD-TIME
 type: product-change
 title: Describe the help of the bot and the hour of connected entries
-status: approved
-base-revision: '56374f43'
+status: applied
+base-revision: 'aa7db30d'
 operations:
   add:
     - SB-TELEGRAM-HELP-EXAMPLES

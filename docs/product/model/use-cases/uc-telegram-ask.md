@@ -42,6 +42,7 @@ Every person in the conversation is a known, linked member. The member may read 
 
 ## Alternative Flows
 
+- The member writes /help: the bot answers with examples of what the group can ask and what has to be turned on first. It uses no model and gives no household information.
 - The request depends on what was just being said: the agent opens the recent messages of that conversation, and its answer says so.
 - A detail is still missing: the agent asks, and the same person answers by replying.
 - The member asks for a change: UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION applies.
