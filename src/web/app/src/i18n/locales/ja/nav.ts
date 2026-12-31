@@ -25,5 +25,19 @@ export default {
   agentChanges: "エージェントの変更",
   connections: "接続",
   administrationLoading: "管理を読み込んでいます…",
-  administrationEmpty: "管理するものはまだありません。",
+  overview: {
+    title: "概要",
+    waiting: "あなたの判断待ち",
+    attention: "確認が必要",
+    nothing: "判断待ちも確認が必要なものもありません。",
+    unread: "読み込めませんでした: {{sources}}。状態は不明です。",
+    kinds: {
+      recipe: "承認できる計画",
+      skill: "確認待ちの新しいバージョン",
+      draft: "未公開の下書き",
+      missedRun: "実行されませんでした",
+      unverifiedConnection: "未確認の接続",
+      unknownMachine: "状態不明",
+    },
+  },
 } as const;

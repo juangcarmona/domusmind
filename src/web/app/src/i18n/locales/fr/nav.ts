@@ -25,5 +25,19 @@ export default {
   agentChanges: "Changements des agents",
   connections: "Connexions",
   administrationLoading: "Chargement de l’administration…",
-  administrationEmpty: "Il n’y a encore rien à administrer.",
+  overview: {
+    title: "Vue d’ensemble",
+    waiting: "En attente de votre décision",
+    attention: "À surveiller",
+    nothing: "Rien n’est en attente et rien ne demande d’attention.",
+    unread: "Lecture impossible : {{sources}}. Son état est inconnu.",
+    kinds: {
+      recipe: "Plan prêt à approuver",
+      skill: "Nouvelle version à examiner",
+      draft: "Brouillon non publié",
+      missedRun: "Non exécutée",
+      unverifiedConnection: "Connexion non vérifiée",
+      unknownMachine: "État inconnu",
+    },
+  },
 } as const;

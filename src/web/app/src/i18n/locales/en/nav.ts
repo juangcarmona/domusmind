@@ -25,5 +25,19 @@ export default {
   agentChanges: "Agent changes",
   connections: "Connections",
   administrationLoading: "Loading administration…",
-  administrationEmpty: "There is nothing to run yet.",
+  overview: {
+    title: "Overview",
+    waiting: "Waiting for your decision",
+    attention: "Needs attention",
+    nothing: "Nothing is waiting and nothing needs attention.",
+    unread: "This could not be read: {{sources}}. Its state is unknown.",
+    kinds: {
+      recipe: "Plan ready to approve",
+      skill: "New version to review",
+      draft: "Draft not published",
+      missedRun: "Did not run",
+      unverifiedConnection: "Connection not verified",
+      unknownMachine: "State unknown",
+    },
+  },
 } as const;

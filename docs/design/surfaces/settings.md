@@ -82,7 +82,7 @@ Settings is two pages, opened from the account menu. Their sections are tabs, in
 | **My account** (`/account`) | Profile, which the person edits there; Calendars; Access |
 | **Family settings** (`/family-settings`) | Household; People; Telegram; Storage, only for managers; AI models |
 
-The account menu also leads to **Administration** (`/administration`), only for the platform operator, and to **About** (`/about`). Administration is not part of Settings: it holds Machines, Automations, Agent changes and Connections. Its overview is defined in FR-WEB-ADMINISTRATION-SURFACE and is not built yet.
+The account menu also leads to **Administration** (`/administration`), only for the platform operator, and to **About** (`/about`). Administration is not part of Settings: it holds an Overview, Machines, Automations, Agent changes and Connections. The overview shows what waits for a decision and what needs attention, and only links to the section where the operator acts. For an automation it looks at the last run, so a later run that works clears an earlier one that did not happen.
 
 Addresses of the form `/settings?tab=` lead to the new place of each section. The return from Outlook keeps its address and opens Calendars.
 

@@ -61,6 +61,7 @@ responses, so they are not evidence of the composed system:
 
 | Spec | What it exercises |
 | --- | --- |
+| `administration` | The overview of Administration, its links and a source that cannot be read |
 | `agent-skills` | Skill draft submission and independently checked proposals |
 | `archived-sections` | Agents, automations, private requests and child chat disclosure |
 | `remembered-home-references` | Review and undo a private boiler reference on desktop and phone |
