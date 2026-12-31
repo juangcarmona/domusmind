@@ -6,6 +6,7 @@ status: draft
 applies-to:
   - BC-HOMES-AND-OPERATION
 uses-terms:
+  - TERM-MAINTENANCE-RECIPE
   - TERM-INTEGRATION-CONNECTION
 ---
 
@@ -13,7 +14,7 @@ uses-terms:
 
 - The platform operator's own agents are personal agents of the operator. Nobody else can use them, and they are not family agents.
 - Only the operator, and agents the operator allows, observe machines and services. The operator's own agents observe and diagnose them whenever the operator asks, without a confirmation.
-- When the operator asks them to change a machine or service, for example to restart a service, they MUST show the change first. The operator confirms it once. No change runs without the operator's request.
+- When the operator asks them to change a machine or service, for example to restart a service, they MUST show the change first. The operator confirms it once. No change runs without the operator's request, except an approved maintenance recipe on its approved schedule (BR-MAINTENANCE-RECIPES).
 - No other agent changes machines. A request from anyone else to change or inspect a machine is refused.
 - Running the platform gives these agents no access to family content. Like any personal agent, they read documents, memory and conversations only as far as the operator may read them as a member. Machine permissions and family permissions are separate and never come from one another.
 - When an adult stops all agents, Owl asks whether to stop these too.
@@ -31,4 +32,4 @@ The owner decided on 23 December 2026 to have operator agents that can act on ma
 
 ## Exceptions
 
-None.
+An approved maintenance recipe runs again without a new confirmation (BR-MAINTENANCE-RECIPES). A task in which the agent decides the steps follows BR-OPEN-MACHINE-WORK.
