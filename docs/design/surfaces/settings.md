@@ -26,8 +26,7 @@ Settings is where phase 1 Outlook calendar connections are managed. The [Homes d
 
 ## Entry Points
 
-- main navigation → `Settings`
-- profile or account menu → `Settings`
+- account menu → `My account` or `Family settings`
 - link from the Agenda of a person when their Outlook has to be connected again
 - post-connect or sync-failure recovery link
 
@@ -76,17 +75,18 @@ Mobile:
 
 ## Information Architecture
 
-The sections are tabs, in this order:
+Settings is two pages, opened from the account menu. Their sections are tabs, in this order:
 
-- `My profile`: who the person is, their calendar connections, their private calendar links and their account
-- `Household`
-- `People`
-- `Home connections`
-- `Agent operations`
-- `Telegram`
-- `About`
+| Page | Sections |
+| --- | --- |
+| **My account** (`/account`) | Profile, which the person edits there; Calendars; Access |
+| **Family settings** (`/family-settings`) | Household; People; Telegram; Storage, only for managers; AI models |
 
-Settings repeats no other surface: Areas has its own.
+The account menu also leads to **Administration** (`/administration`), only for the platform operator, and to **About** (`/about`). Administration is not part of Settings: it holds Machines, Automations, Agent changes and Connections. Its overview is defined in FR-WEB-ADMINISTRATION-SURFACE and is not built yet.
+
+Addresses of the form `/settings?tab=` lead to the new place of each section. The return from Outlook keeps its address and opens Calendars.
+
+Settings repeats no other surface: Areas has its own, and the devices of a home are managed in Homes.
 
 Settings must not become a dumping ground for unrelated product state.
 
@@ -94,15 +94,7 @@ Settings must not become a dumping ground for unrelated product state.
 
 ## Default View
 
-Default Settings entry opens `My profile`.
-
-The profile view should show:
-
-- member identity summary
-- account identity summary
-- calendar connections section
-
-The connection section must remain scannable without opening deep drill-down first.
+My account opens on the profile: who the person is, with the action to edit it. Their calendar connections are one tab away, and must remain scannable without opening deep drill-down first.
 
 ---
 
@@ -195,7 +187,7 @@ The edit state contains:
 
 Expected flow:
 
-1. user starts connect from Settings/Profile
+1. user starts connect from the calendars of My account
 2. explain that eligible entries are shared with the household by default, how calendar defaults and event overrides work, and that Outlook-private entries show Busy and time
 3. provider auth flow completes
 4. user returns to Settings
@@ -321,7 +313,7 @@ Settings succeeds when:
 
 ## Telegram group configuration
 
-The tab at `/settings?tab=telegram` links one private group and lets the bot help in it. It asks for few decisions, in the words of the family.
+The tab at `/family-settings?tab=telegram` links one private group and lets the bot help in it. It asks for few decisions, in the words of the family.
 
 - **Until the group is linked,** it shows three steps and opens only the pending one: the group, the account of each person, and that everyone is there. The bot proposes the group where it was just added, by its name. Its number is a last resort.
 - **After that,** it shows one card for each thing: the group, the help of the bot, the family documents and the daily summary. Each has its state, one sentence and one button. The daily summary appears only when the bot helps.

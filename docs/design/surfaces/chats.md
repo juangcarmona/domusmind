@@ -27,7 +27,7 @@ Each thread is a private conversation between one member and the household's age
 
 On wide screens, the history and **New chat** stay to the left of the conversation. The history and the conversation scroll independently, with the composer at the bottom. On a phone, **History** opens the list, and nothing scrolls sideways.
 
-The header leads to the agents, the remembered references, the notices, the cameras and, for a manager, the chats of the children. Each one replaces the conversation, and the same button returns to it.
+The tabs of the header are **Conversations** and **Agents**. Cameras are shown in each home, not here. The header also leads to the remembered references, the notices and, for a manager, the chats of the children. Each one replaces the conversation, and the same button returns to it.
 
 ## Messages
 

@@ -33,7 +33,7 @@ combine data from several modules without owning it. This is the main reason the
 backend is a modular monolith with strict module boundaries rather than one shared
 model.
 
-<!-- pdac:cite id="CON-PRODUCT-SEPARATE-AXES" digest="sha256:f0adb53673dfbfd7051791182578f9ee2f44e0a37b7699c16258854579342a13" -->
+<!-- pdac:cite id="CON-PRODUCT-SEPARATE-AXES" digest="sha256:52907608cc98a5b9cdc0a9ecbf43c840741d24e8661c610c28bc77560295741f" -->
 
 ## Quality Goals
 

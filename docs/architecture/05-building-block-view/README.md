@@ -83,7 +83,7 @@ The second module is `Operation` (`DomusMind.Modules.Operation`, schema `operati
 
 Each bounded context is a module that appears with the same name in `Domain`, `Application/Features`, `Contracts` and, through controllers, in `Api`. The module boundaries follow the product's separation of time, execution, ownership and capture.
 
-<!-- pdac:cite id="CON-PRODUCT-SEPARATE-AXES" digest="sha256:f0adb53673dfbfd7051791182578f9ee2f44e0a37b7699c16258854579342a13" -->
+<!-- pdac:cite id="CON-PRODUCT-SEPARATE-AXES" digest="sha256:52907608cc98a5b9cdc0a9ecbf43c840741d24e8661c610c28bc77560295741f" -->
 
 ![Bounded context modules](./diagrams/bounded-context-modules.png)
 <!-- diagram-source: ./diagrams/bounded-context-modules.mmd sha256:528cf1e3f8bea9e3b81465fa9e81ffda75cfeb65b95e60ac10bfc44793782927 png-sha256:7149f0676c09cf94125f13cbcb3174ac7b8d039d8d18d564e3976fe8f2d19070 -->
