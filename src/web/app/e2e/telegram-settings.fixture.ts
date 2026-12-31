@@ -77,7 +77,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
 
   try {
     await page.setViewportSize({ width: 1440, height: 960 });
-    await page.goto("/settings?tab=telegram");
+    await page.goto("/family-settings?tab=telegram");
 
     // Three steps, one at a time.
     await expect(page.getByText("Waiting for you to add the bot…")).toBeVisible();

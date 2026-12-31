@@ -154,13 +154,13 @@ test("onboard a generated household and cover primary workflows at desktop and p
   });
 
   await test.step("redirect retired Inbox and preserve Telegram settings through real login", async () => {
-    for (const destination of ["/inbox", "/settings?tab=telegram"]) {
+    for (const destination of ["/inbox", "/family-settings?tab=telegram"]) {
       const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL as string });
       const entry = await context.newPage(); await entry.goto(destination);
       await entry.getByLabel("Email", { exact: true }).fill(email); await entry.getByLabel("Password", { exact: true }).fill(password);
       await entry.getByRole("button", { name: "Sign in", exact: true }).click();
-      await expect(entry).toHaveURL(destination === "/inbox" ? /\/agenda(?:\?.*)?$/ : /\/settings\?tab=telegram$/);
-      if (destination.startsWith("/settings")) await expect(entry.getByText("Telegram is not configured on this installation.", { exact: false })).toBeVisible();
+      await expect(entry).toHaveURL(destination === "/inbox" ? /\/agenda(?:\?.*)?$/ : /\/family-settings\?tab=telegram$/);
+      if (destination.startsWith("/family-settings")) await expect(entry.getByText("Telegram is not configured on this installation.", { exact: false })).toBeVisible();
       await context.close();
     }
   });
@@ -221,7 +221,7 @@ test("onboard a generated household and cover primary workflows at desktop and p
   });
 
   await test.step("provision a member account through household settings", async () => {
-    await page.goto("/settings");
+    await page.goto("/family-settings");
     await page.getByRole("tab", { name: "People" }).click();
     const memberCard = page.locator(".item-card").filter({
       has: page.getByRole("button", { name: "E2E Member details" }),

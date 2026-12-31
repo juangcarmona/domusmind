@@ -21,6 +21,7 @@ async function open(page: Page, width: number, options: { completed?: boolean; b
     if (path === "/api/session/mode") return route.fulfill({ json: { mode: options.bff ? "oidc-bff" : "local-jwt" } });
     if (path === "/api/session/csrf") return route.fulfill({ json: { token: "browser-test-csrf" } });
     if (path === "/api/setup/status") return route.fulfill({ json: { isInitialized: true } });
+    if (path === "/api/operation/homes") return route.fulfill({ json: [] });
     if (path === "/api/auth/me") return route.fulfill({ json: { userId: "operator", email: "operator@example.test" } });
     if (path === "/api/families/mine") return route.fulfill({ status: 404 });
     if (path === base) return route.fulfill(state.allowed ? { json: profile } : { status: 403 });
@@ -51,7 +52,7 @@ async function open(page: Page, width: number, options: { completed?: boolean; b
     } });
     return route.fulfill({ status: 404 });
   });
-  await page.goto(`/chats/operator/suricata/isolated${options.completed ? `?request=${id}` : ""}`);
+  await page.goto(`/administration/machines/isolated${options.completed ? `?request=${id}` : ""}`);
   return state;
 }
 

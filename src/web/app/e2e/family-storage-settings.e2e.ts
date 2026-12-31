@@ -31,7 +31,7 @@ test("household settings show configured family storage only to a manager", asyn
     await route.fulfill(response === undefined ? { status: 404 } : { json: response });
   });
 
-  await page.goto("/settings?tab=household");
+  await page.goto("/family-settings?tab=storage");
   const storage = page.getByRole("region", { name: "Family storage", exact: true });
   await expect(storage.getByText("/test/family-storage", { exact: true }).first()).toBeVisible();
   await expect(storage.getByRole("status")).toHaveText("Available");
@@ -74,7 +74,7 @@ test("the household name and icon update the browser and persist across sessions
   });
 
   await page.setViewportSize({ width: 393, height: 852 });
-  await page.goto("/settings?tab=household");
+  await page.goto("/family-settings?tab=household");
   await expect(page).toHaveTitle("Synthetic household");
   const favicon = page.locator('link[rel="icon"]');
   await expect(favicon).toHaveAttribute("type", "image/png");

@@ -19,6 +19,7 @@ async function open(page: Page, width: number, allowed = true) {
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/session/mode") return route.fulfill({ json: { mode: "local-jwt" } });
     if (path === "/api/setup/status") return route.fulfill({ json: { isInitialized: true } });
+    if (path === "/api/operation/homes") return route.fulfill({ json: [] });
     if (path === "/api/auth/me") return route.fulfill({ json: { userId: "operator", email: "operator@example.test" } });
     if (path === "/api/families/mine") return route.fulfill({ status: 404 });
     if (path === base) return route.fulfill(allowed ? { json: profile } : { status: 403 });
@@ -35,7 +36,7 @@ async function open(page: Page, width: number, allowed = true) {
     if (path === `${base}/requests/${id}`) return route.fulfill({ json: { id, question: "How is the node?", status, answer: null } });
     return route.fulfill({ status: 404 });
   });
-  await page.goto("/chats/operator/suricata");
+  await page.goto("/administration/machines");
   return { counts: () => ({ sends, cancels }) };
 }
 

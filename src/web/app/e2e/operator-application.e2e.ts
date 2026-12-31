@@ -18,6 +18,7 @@ async function open(page: Page, width: number) {
     const request = route.request(); const path = new URL(request.url()).pathname;
     if (path === "/api/session/mode") return route.fulfill({ json: { mode: "local-jwt" } });
     if (path === "/api/setup/status") return route.fulfill({ json: { isInitialized: true } });
+    if (path === "/api/operation/homes") return route.fulfill({ json: [] });
     if (path === "/api/auth/me") return route.fulfill({ json: { userId: "operator", email: "operator@example.test" } });
     if (path === preparation) return route.fulfill({ json: { revision: "preparation-revision", nodeId: "node-one", nodeName: "Synthetic node", ready: true } });
     if (path === `${preparation}/requests/${parent}`) return route.fulfill({ json: {
@@ -49,7 +50,7 @@ async function open(page: Page, width: number) {
         operationFinished: true, observedSha256: scope.afterSha256, observedBaseRevision: scope.baseRevision, observedAt: "2026-12-30T15:00:00Z" } : null } });
     return route.fulfill({ status: 404 });
   });
-  await page.goto(`/chats/operator/suricata/preparation?request=${parent}`); return state;
+  await page.goto(`/administration/machines/preparation?request=${parent}`); return state;
 }
 for (const width of [320, 1440]) test(`exact file preview needs a separate confirmation at ${width}px`, async ({ page }) => {
   const state = await open(page, width);

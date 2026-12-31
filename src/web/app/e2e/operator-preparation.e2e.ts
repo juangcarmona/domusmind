@@ -18,6 +18,7 @@ async function open(page: Page, width: number, reviewed = false) {
     const request = route.request(); const path = new URL(request.url()).pathname;
     if (path === "/api/session/mode") return route.fulfill({ json: { mode: "local-jwt" } });
     if (path === "/api/setup/status") return route.fulfill({ json: { isInitialized: true } });
+    if (path === "/api/operation/homes") return route.fulfill({ json: [] });
     if (path === "/api/auth/me") return route.fulfill({ json: { userId: "operator", email: "operator@example.test" } });
     if (path === "/api/families/mine") return route.fulfill({ status: 404 });
     if (path === base) return route.fulfill(state.allowed ? { json: { revision: "revision-one", nodeId: "node-one", nodeName: "Synthetic node", ready: state.ready } } : { status: 403 });
@@ -42,7 +43,7 @@ async function open(page: Page, width: number, reviewed = false) {
     } });
     return route.fulfill({ status: 404 });
   });
-  await page.goto(`/chats/operator/suricata/preparation${reviewed ? `?request=${id}` : ""}`);
+  await page.goto(`/administration/machines/preparation${reviewed ? `?request=${id}` : ""}`);
   return state;
 }
 for (const width of [320, 1440]) test(`preview precedes confirmation and accepted cancellation waits for node at ${width}px`, async ({ page }) => {

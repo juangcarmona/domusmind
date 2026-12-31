@@ -37,7 +37,7 @@ async function simulate(page: Page, home: HouseholdSession, connections: Connect
   });
   return saved;
 }
-const open = (page: Page) => page.goto("/settings");
+const open = (page: Page) => page.goto("/account?tab=calendars");
 const card = (page: Page, label: string) => page.locator(".calendar-connection-card").filter({ hasText: label });
 
 test("each connection shows its account, its calendars, how far it reads and its state", async ({ page }) => {
@@ -66,7 +66,7 @@ test("a person syncs one calendar or all of them, and one that fails is not hidd
   await card(page, "Work").getByRole("button").first().click();
   await card(page, "Work").getByRole("button", { name: "Sync now" }).click();
   await expect(card(page, "Work").getByRole("button", { name: "Sync now" })).toBeEnabled();
-  await expect(page).toHaveURL(/\/settings/);
+  await expect(page).toHaveURL(/\/(account|settings)/);
 });
 
 test("a person changes how far a connection reads and stops its automatic refresh", async ({ page }) => {

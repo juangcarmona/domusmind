@@ -359,7 +359,7 @@ test("the operator discovers and verifies an entity before giving the household 
   });
 
   await page.setViewportSize({ width: 393, height: 852 });
-  await page.goto("/settings?tab=homes");
+  await page.goto("/administration/connections");
   await page.locator("summary").filter({ hasText: "Register a connection" }).click();
   await page.getByLabel("Configured connection").selectOption({ label: "Staged connection" });
   await page.getByLabel("Home name").fill(connection.name);
@@ -404,7 +404,7 @@ test("the operator discovers and verifies an entity before giving the household 
   await sensor.getByLabel("Type", { exact: true }).fill("temperature");
   await sensor.getByRole("button", { name: "Save classification" }).click();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
-  await page.goto("/settings?tab=homes");
+  await page.goto("/administration/connections");
   await operatorPanel.getByText(connection.name, { exact: true }).click();
   await expect(operatorPanel.getByRole("link", { name: "Manage household access" })).toBeVisible();
   await operatorPanel.getByText("Cameras and services", { exact: true }).click();
@@ -435,10 +435,9 @@ test("Chats shows only the requested camera image and clears it when the panel c
     "/api/auth/me": { userId, email: "fixture@example.test" },
     "/api/families/mine": { familyId, name: "Synthetic household", primaryLanguageCode: "en" },
     [`/api/families/${familyId}/members`]: [{ memberId: userId, familyId, name: "Member", isCurrentUser: true, role: "Adult" }],
-    "/api/agent-conversations": [],
-    "/api/agents": [{ id: "owl", enabled: true, tools: [], delegates: [] }],
-    "/api/chats": [],
-    "/api/home/action-offers/": [],
+    [`${base}/directory`]: { canManage: false, homes: [
+      { id: connectionId, name: "Test home", status: "connected", connectionIds: [connectionId], rooms: [], hasCameras: true },
+    ] },
   };
   await page.route(url => url.pathname.startsWith("/api/"), async route => {
     const path = new URL(route.request().url()).pathname;
@@ -461,8 +460,7 @@ test("Chats shows only the requested camera image and clears it when the panel c
   });
 
   await page.setViewportSize({ width: 393, height: 852 });
-  await page.goto("/chats");
-  await page.getByRole("button", { name: "Cameras" }).click();
+  await page.goto(`/homes/${connectionId}`);
   await expect(page.getByRole("button", { name: "Show snapshot" })).toBeDisabled();
   await page.getByLabel("Camera", { exact: true }).selectOption(`${connectionId}/${patio}`);
   expect(requested).toEqual([]);
@@ -470,10 +468,9 @@ test("Chats shows only the requested camera image and clears it when the panel c
   const photograph = page.getByRole("img", { name: "Camera snapshot from Test home · Patio" });
   await expect(photograph).toBeVisible();
   expect(requested).toEqual([patio]);
-  await page.getByRole("button", { name: "Back to chat" }).click();
-  await expect(photograph).toHaveCount(0);
   visible = false;
-  await page.getByRole("button", { name: "Cameras" }).click();
+  await page.reload();
+  await expect(photograph).toHaveCount(0);
   await expect(page.getByText("There are no cameras available to you.")).toBeVisible();
   expect(requested).toEqual([patio]);
 });
