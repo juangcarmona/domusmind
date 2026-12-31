@@ -96,7 +96,7 @@ internal sealed partial class TelegramShoppingActions
         var verb = body.Agenda is { } eventPlan ? "Añadir " + ButtonTitle(eventPlan.Title) : "Crear lista";
         if (execution.IsFamilyPolicyRequest)
         {
-            proposal += "\nAl activar las acciones, los miembros vinculados podrán crear listas de compra, añadir productos, marcarlos como comprados y añadir planes para sí mismos. La compra se cambia al momento y se puede deshacer; un plan se confirma antes.";
+            proposal += "\nAl activar las acciones, los miembros vinculados podrán crear listas de compra, añadir productos, quitarlos, marcarlos como comprados y añadir planes para sí mismos. La compra se cambia al momento y se puede deshacer; un plan se confirma antes.";
             verb = body.Agenda is null ? "Activar y crear" : "Activar y añadir";
         }
         return FamilyReply(proposal, expires: expires,

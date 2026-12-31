@@ -50,8 +50,9 @@ public sealed partial class TelegramConversationTools
         {
             "add" when input.Purchased is null => new TelegramFamilyIntent.AddShoppingProducts(input.List,
                 items.Select(item => new TelegramShoppingProduct(item.Name, item.Quantity, item.Note)).ToArray()),
-            "mark" when input.Purchased is true && items.All(item => item.Quantity is null && item.Note is null) =>
-                new TelegramFamilyIntent.PurchaseShoppingProducts(input.List, items.Select(item => item.Name).ToArray()),
+            "mark" or "unmark" or "remove" when input.Purchased == (input.Operation == "mark" ? true : null)
+                && items.All(item => item.Quantity is null && item.Note is null) =>
+                new TelegramFamilyIntent.PurchaseShoppingProducts(input.List, items.Select(item => item.Name).ToArray(), input.Operation),
             _ => null,
         };
     }

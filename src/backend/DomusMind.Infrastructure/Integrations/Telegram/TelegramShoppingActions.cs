@@ -104,7 +104,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
 
             bodies.Forget(proposal.Id);
             if (proposal.ShoppingResult is not null) openLists?.Publish(proposal.ListId);
-            if (proposal.ShoppingResult is "added" or "purchased") return await RecoverShoppingBatchAsync(execution, proposal, ct);
+            if (proposal.ShoppingItemIds is not null) return await RecoverShoppingBatchAsync(execution, proposal, ct);
             if (proposal.CreatedPlanId is not null) return await RecoverAgendaAsync(proposal, ct);
             if (proposal.IsFamilyAction)
                 return proposal.ListId == Guid.Empty ? FamilyReply("La propuesta se canceló.")

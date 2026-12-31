@@ -11,7 +11,7 @@ internal sealed partial class TelegramShoppingActions
     private const int ShoppingChoiceLimit = 5;
 
     private sealed record ShoppingTarget(Guid Id, string Name, string? Quantity = null, string? Note = null, int Order = 0);
-    private sealed record ShoppingBatch(string? RequestedList, TelegramShoppingProduct[] Products, ShoppingTarget?[]? Purchase = null, TelegramOwlCompletion? Owl = null, Guid? ConversationGrantId = null, bool ShowFirst = false);
+    private sealed record ShoppingBatch(string? RequestedList, TelegramShoppingProduct[] Products, ShoppingTarget?[]? Targets = null, string Change = "add", TelegramOwlCompletion? Owl = null, Guid? ConversationGrantId = null, bool ShowFirst = false);
     private sealed record ShoppingChoice(int? ProductIndex, ShoppingTarget[] Options);
 
     private async Task<TelegramProducedAnswer?> PlanShoppingAsync(TelegramExecutionRecord execution,
@@ -21,7 +21,7 @@ internal sealed partial class TelegramShoppingActions
         {
             AddShoppingProducts add => new ShoppingBatch(add.ListName, add.Items, ConversationGrantId: conversationGrantId, ShowFirst: showFirst),
             PurchaseShoppingProducts purchase => new ShoppingBatch(purchase.ListName,
-                purchase.Items.Select(name => new TelegramShoppingProduct(name)).ToArray(), new ShoppingTarget?[purchase.Items.Length],
+                purchase.Items.Select(name => new TelegramShoppingProduct(name)).ToArray(), new ShoppingTarget?[purchase.Items.Length], purchase.Change,
                 ConversationGrantId: conversationGrantId, ShowFirst: showFirst),
             _ => throw new InvalidOperationException("Unsupported shopping intent."),
         };
@@ -68,19 +68,20 @@ internal sealed partial class TelegramShoppingActions
         }
 
         var chosen = available[0];
-        if (batch.Purchase is { } purchase)
+        if (batch.Targets is { } targets)
         {
             var list = await shopping.GetAsync(execution.FamilyId, chosen.Id, ListsSession(), ct)
                 ?? throw new InvalidOperationException("The chosen shopping list is no longer available.");
-            for (var index = 0; index < purchase.Length; index++)
+            for (var index = 0; index < targets.Length; index++)
             {
-                if (purchase[index] is not null) continue;
+                if (targets[index] is not null) continue;
                 var name = batch.Products[index].Name.Trim();
-                var matches = list.Items.Where(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
-                    .OrderBy(item => item.Order).Take(ShoppingChoiceLimit + 1).Select(Target).ToArray();
+                var named = list.Items.Where(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).ToArray();
+                if (batch.Change == Unmark && named.Any(item => item.Checked)) named = [.. named.Where(item => item.Checked)];
+                var matches = named.OrderBy(item => item.Order).Take(ShoppingChoiceLimit + 1).Select(Target).ToArray();
                 if (matches.Length == 0)
                 {
-                    var unused = list.Items.Where(item => !item.Checked && purchase.All(p => p?.Id != item.Id))
+                    var unused = list.Items.Where(item => (batch.Change == Remove || item.Checked == (batch.Change == Unmark)) && targets.All(p => p?.Id != item.Id))
                         .OrderBy(item => item.Order).Take(ShoppingChoiceLimit + 1).Select(Target).ToArray();
                     if (unused.Length is > 0 and <= ShoppingChoiceLimit)
                         return await ShoppingChoicesAsync(tx, execution, current, batch, chosen.Id, index, unused, previous, ct);
@@ -90,9 +91,9 @@ internal sealed partial class TelegramShoppingActions
                     return FamilyReply($"Hay demasiadas coincidencias para «{SingleLine(name)}». Distingue los productos en la lista.");
                 if (matches.Length > 1)
                     return await ShoppingChoicesAsync(tx, execution, current, batch, chosen.Id, index, matches, previous, ct);
-                purchase[index] = matches[0];
+                targets[index] = matches[0];
             }
-            if (purchase.Select(p => p!.Id).Distinct().Count() != purchase.Length)
+            if (targets.Select(p => p!.Id).Distinct().Count() != targets.Length)
                 return FamilyReply("La petición identifica el mismo producto más de una vez. Indica cada producto una sola vez.");
         }
 
@@ -103,7 +104,7 @@ internal sealed partial class TelegramShoppingActions
             producing.IsFamilyPolicyRequest = true;
         }
 
-        var fields = batch.Purchase is null ? batch.Products : batch.Purchase.Select(p => new TelegramShoppingProduct(p!.Name, p.Quantity, p.Note)).ToArray();
+        var fields = batch.Targets is null ? batch.Products : batch.Targets.Select(p => new TelegramShoppingProduct(p!.Name, p.Quantity, p.Note)).ToArray();
         var preview = string.Join("\n", fields.Select(p => "• " + Product(p)));
         if (preview.Length > 2350) return FamilyReply("Esta selección es demasiado larga para una sola propuesta. Pide menos productos.");
         if (!expand && !batch.ShowFirst)
@@ -111,11 +112,11 @@ internal sealed partial class TelegramShoppingActions
         var (_, expires) = await RecordOfferAsync(tx, execution, current, chosen.Id,
             new(ListName: chosen.Name, ApprovesPolicy: expand, DisclosureRevision: expand ? TelegramShoppingAuthority.CurrentFamilyActionDisclosure : null,
                 Batch: batch, Owl: batch.Owl), ct, previous);
-        var adding = batch.Purchase is null;
-        var question = (adding ? "¿Añado a" : "¿Marco como comprados en") + $" «{SingleLine(chosen.Name)}»?\n" + preview;
+        var wording = Wording(batch.Change);
+        var question = $"¿{wording.Question} «{SingleLine(chosen.Name)}»?\n" + preview;
         if (expand)
-            question += "\nLa autorización del grupo incluirá crear listas, añadir productos, marcarlos como comprados y añadir planes propios. La compra se cambia al momento y se puede deshacer; un plan se confirma antes.";
-        var label = adding ? (expand ? "Activar y añadir" : "Añadir productos") : (expand ? "Activar y marcar" : "Marcar comprados");
+            question += "\nLa autorización del grupo incluirá crear listas, añadir productos, quitarlos, marcarlos como comprados y añadir planes propios. La compra se cambia al momento y se puede deshacer; un plan se confirma antes.";
+        var label = expand ? "Activar y " + char.ToLowerInvariant(wording.Button[0]) + wording.Button.Split(' ')[0][1..] : wording.Button;
         return FamilyReply(question, expires: expires, evidence: [new(chosen.Id, chosen.Name, RequiresListsRead: expand)],
             buttons: [Option(execution, label, "y"), Option(execution, "Cancelar", "x")]);
     }
@@ -135,7 +136,7 @@ internal sealed partial class TelegramShoppingActions
         var pending = await db.Set<TelegramShoppingProposal>().SingleAsync(p => p.Id == snapshot.Id, ct);
         if (!pending.BelongsTo(execution, current.Binding) || pending.DecisionExecutionId is not null
             || pending.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime) return null;
-        if (choice.ProductIndex is { } index) batch.Purchase![index] = chosen;
+        if (choice.ProductIndex is { } index) batch.Targets![index] = chosen;
         var listId = choice.ProductIndex is null ? chosen.Id : pending.ListId;
         return await OfferShoppingAsync(tx, execution, current, batch, listId, pending, ct);
     }
@@ -177,6 +178,17 @@ internal sealed partial class TelegramShoppingActions
         }
         return scopes.ToArray();
     }
+
+    private const string Unmark = "unmark";
+    private const string Remove = "remove";
+
+    private static (string Question, string Button, string Done, string Undone) Wording(string change) => change switch
+    {
+        "mark" => ("Marco como comprados en", "Marcar comprados", "Comprados en", "Vuelven a estar pendientes en"),
+        Unmark => ("Dejo otra vez como pendientes en", "Dejar pendientes", "Pendientes otra vez en", "Vuelven a estar comprados en"),
+        Remove => ("Quito de", "Quitar productos", "Quitados de", "Vuelven a estar en"),
+        _ => ("Añado a", "Añadir productos", "Añadidos en", "Ya no están en"),
+    };
 
     private static ShoppingTarget Target(ShoppingListItemSnapshot item) => new(item.Id, item.Name, item.Quantity, item.Note, item.Order);
     private static bool SameTarget(ShoppingListItemSnapshot item, ShoppingTarget target) => item.Id == target.Id

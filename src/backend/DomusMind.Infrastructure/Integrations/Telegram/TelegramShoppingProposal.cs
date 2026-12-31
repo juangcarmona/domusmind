@@ -35,6 +35,9 @@ internal sealed class TelegramShoppingProposal
     public DateTime[]? UndoItemVersions { get; set; }
     public Guid? UndoExecutionId { get; set; }
 
+    /// <summary>The removed products as they were, kept for a day so that they can be put back.</summary>
+    public string? UndoRemoved { get; set; }
+
     public bool BelongsTo(TelegramExecutionRecord execution, TelegramIdentityBindingRecord actor) =>
         PairingId == execution.PairingId && FamilyId == execution.FamilyId && BotId == execution.BotId
         && ChatId == execution.ChatId && PairingGeneration == execution.PairingGeneration
@@ -76,6 +79,7 @@ internal sealed class TelegramShoppingProposalConfiguration : IEntityTypeConfigu
         builder.Property(x => x.UndoItemIds).HasColumnName("undo_item_ids");
         builder.Property(x => x.UndoItemVersions).HasColumnName("undo_item_versions");
         builder.Property(x => x.UndoExecutionId).HasColumnName("undo_execution_id");
+        builder.Property(x => x.UndoRemoved).HasColumnName("undo_removed");
         builder.HasIndex(x => x.OriginExecutionId).IsUnique();
         builder.HasIndex(x => x.CodeDigest).IsUnique();
         builder.HasIndex(x => x.ExpiresAtUtc);

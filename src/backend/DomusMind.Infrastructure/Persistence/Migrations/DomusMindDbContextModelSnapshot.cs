@@ -1288,6 +1288,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone[]")
                         .HasColumnName("undo_item_versions");
 
+                    b.Property<string>("UndoRemoved")
+                        .HasColumnType("text")
+                        .HasColumnName("undo_removed");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
