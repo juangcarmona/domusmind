@@ -2,8 +2,8 @@
 id: CHG-MACHINE-MAINTENANCE
 type: product-change
 title: Maintain machines with approved recipes and open work
-status: draft
-base-revision: '7865f19d'
+status: approved
+base-revision: '691c220f'
 operations:
   add:
     - TERM-MAINTENANCE-RECIPE
@@ -17,8 +17,10 @@ operations:
     - SB-RECIPE-KEEPS-WORK-IN-USE
     - SB-MACHINE-WORK-SHOWS-CHANGE
     - SB-MACHINE-WORK-CONNECTION-RETURNS
+    - SB-RECIPE-STOPS-WITH-AGENTS
   modify:
     - BR-MACHINE-CHANGES
+    - BR-STOPPING-AGENTS
   remove: []
 unaffected:
   - id: BC-HOMES-AND-OPERATION
@@ -31,7 +33,7 @@ unaffected:
     cause: BR-MAINTENANCE-RECIPES
     relationship: applies-to
     digest: sha256:6f6e0f7321bdcca2d21aad1e1add3390314a4a5f505705f168c9d011206708bc
-    cause-digest: sha256:50cc044b9f4fbcfce7cc6f92b1e59caf9321e0c54b62c98e4cf61e576953fbab
+    cause-digest: sha256:4ba52c5a93b568afe10c61cf02f35ddcfdd30ea00e93078177609b49ada60bfd
     reason: "The context already owns machines and their changes. Its text needs no change."
   - id: BC-HOMES-AND-OPERATION
     cause: BR-OPEN-MACHINE-WORK
@@ -39,6 +41,18 @@ unaffected:
     digest: sha256:6f6e0f7321bdcca2d21aad1e1add3390314a4a5f505705f168c9d011206708bc
     cause-digest: sha256:e1d2d9734affb488022f0d96507dbadc480d3c9ead0f617b5cf9546025ef139f
     reason: "The context already owns machines and their changes. Its text needs no change."
+  - id: BC-AGENTS
+    cause: BR-STOPPING-AGENTS
+    relationship: applies-to
+    digest: sha256:b5e11ce0d85204011e5be0bdb31efb0ab6718be411e1f2fdef1e126581e74cde
+    cause-digest: sha256:53944bbb9018468e9a0cafbe39111732e963213b2532ecb6e3811c5b715a4c4e
+    reason: "Stopping and starting the agents of the family do not change. Only scheduled recipes are added."
+  - id: FR-STOP-AGENTS
+    cause: BR-STOPPING-AGENTS
+    relationship: derived-from
+    digest: sha256:333d8060212e6c8c06b2dbb482bbfebc85e3b4682f3c9aa47cef895d5f58271e
+    cause-digest: sha256:53944bbb9018468e9a0cafbe39111732e963213b2532ecb6e3811c5b715a4c4e
+    reason: "Stopping and starting the agents of the family do not change. Only scheduled recipes are added."
   - id: UC-ASK-OPERATOR-SURICATA
     cause: BR-MACHINE-CHANGES
     relationship: governed-by
@@ -63,6 +77,12 @@ unaffected:
     digest: sha256:5072e3bfcda65e80293e3b9a16b51325c6b4d61b6cc73fed5d76f6230f5f55b3
     cause-digest: sha256:fbc9f80691b061b67ef6c76dd8f890a4692d476359b110940c9af7374f14f612
     reason: "Observation and single changes keep their rule. Only approved recipes gain an exception."
+  - id: UC-STOP-AGENTS
+    cause: BR-STOPPING-AGENTS
+    relationship: governed-by
+    digest: sha256:cbba32543ff83110de3f8d9d5473cff99c38a5e9b86b706fb05845f343504b6b
+    cause-digest: sha256:53944bbb9018468e9a0cafbe39111732e963213b2532ecb6e3811c5b715a4c4e
+    reason: "Stopping and starting the agents of the family do not change. Only scheduled recipes are added."
 ---
 
 ## Problem
@@ -83,9 +103,7 @@ Homes and operation, and the agents of the operator. The family sees no change.
 
 ## Open Questions
 
-1. A recipe is approved for one machine. May the operator approve it for several machines at once?
-2. How long are the records of the runs kept? The proposal is 90 days.
-3. When an adult stops all agents, Owl asks whether to stop the agents of the operator too. Does that also stop the scheduled recipes? The proposal is yes.
+None.
 
 ## Product Acceptance
 

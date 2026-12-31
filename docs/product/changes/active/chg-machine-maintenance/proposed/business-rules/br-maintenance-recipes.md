@@ -18,7 +18,8 @@ uses-terms:
 - An agent MUST NOT approve, schedule or widen a recipe. It may propose one.
 - A recipe keeps anything that is in use, not finished, not saved elsewhere or uncertain, and says so. It never removes the data of a service or a backup.
 - A run that would go beyond its limits stops before it changes anything and asks the operator.
-- Every run leaves a record that the operator can read: what changed, what was kept and why, and what the machine reports afterwards. The operator is told when a run changed something, failed or has a doubt. A run with nothing to do stays silent.
+- Every run leaves a record that the operator can read: what changed, what was kept and why, and what the machine reports afterwards. The operator is told when a run changed something, failed or has a doubt. A run with nothing to do stays silent. The record is kept for 90 days.
+- When an adult stops all agents, scheduled recipes stop too, without asking. A run that has not started does not start. The operator starts them again.
 - When the result of a run is not known, the product says so and does not repeat it.
 
 ## Rationale
