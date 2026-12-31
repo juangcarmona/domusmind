@@ -196,6 +196,22 @@ export default {
       "RegistryUnavailable": "无法读取 Home Assistant 注册表。",
       "HomeNotFound": "在您的家里没有找到那个家。",
       "AmbiguousHome": "有多个连接使用该名称。检查该房屋的连接。"
+    },
+    "kind": {
+      "temperature": "温度",
+      "humidity": "湿度",
+      "thermostat": "恒温器",
+      "light": "光",
+      "fan": "风扇",
+      "motion": "运动",
+      "occupancy": "入住率",
+      "presence": "在场",
+      "power": "电源",
+      "energy": "能源",
+      "pressure": "压力",
+      "battery": "电池",
+      "illuminance": "照度",
+      "moisture": "水分"
     }
   },
   "reviewHomeSetup": "检查设备设置",

@@ -196,6 +196,22 @@ export default {
       "RegistryUnavailable": "Impossibile leggere il registro di Home Assistant.",
       "HomeNotFound": "Quella casa non è stata trovata nel tuo nucleo familiare.",
       "AmbiguousHome": "Diverse connessioni utilizzano quel nome. Controlla la connessione per questa casa."
+    },
+    "kind": {
+      "temperature": "Temperatura",
+      "humidity": "Umidità",
+      "thermostat": "Termostato",
+      "light": "Luce",
+      "fan": "Ventilatore",
+      "motion": "Movimento",
+      "occupancy": "Occupazione",
+      "presence": "Presenza",
+      "power": "Potenza",
+      "energy": "Energia",
+      "pressure": "Pressione",
+      "battery": "Batteria",
+      "illuminance": "Illuminamento",
+      "moisture": "Umidità"
     }
   },
   "reviewHomeSetup": "Esamina la configurazione del dispositivo",
