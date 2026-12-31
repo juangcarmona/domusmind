@@ -20,7 +20,7 @@ reader can search. Yaker maps them to the same `domusmind` consumer and a single
 `household-documents-dev` domain for synthetic documents. The client always uses
 the configured domain and never accepts a caller-supplied destination.
 
-The application must enforce its household access rules before using this port with real data. An Asset Document's metadata and source require explicit document access. A Yaker domain grants access to all documents inside it. Real integration therefore requires an approved mapping that preserves household separation and document-level access, including revocation and withdrawal. Sharing sources with Herd or another application also requires a product decision about access.
+The application must enforce its household access rules before using this port with real data. An Asset Document's metadata and source require explicit document access. A Yaker domain grants access to all documents inside it. Real integration therefore requires an approved mapping that preserves household separation and document-level access, including revocation and withdrawal. Sharing sources with another application also requires a product decision about access.
 
 ## Development setup
 
