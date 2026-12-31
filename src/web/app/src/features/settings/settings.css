@@ -1,4 +1,10 @@
 /* ---- Settings styles ---- */
+@media (max-width: 640px) {
+  .settings-page {
+    padding: 1rem 0.75rem;
+  }
+}
+
 .settings-tabs {
   display: flex;
   overflow-x: auto;

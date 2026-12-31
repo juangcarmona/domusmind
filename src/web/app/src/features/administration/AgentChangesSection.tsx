@@ -34,7 +34,7 @@ export function AgentChangesSection() {
   if (!roster) return <p role="status">{t("loadingAgents")}</p>;
   if (!roster.length) return <p>{t("noAgents")}</p>;
 
-  return <div className="agents-page agents-layout">
+  return <div className="agents-page"><div className="agents-layout">
     <nav className="agents-roster" aria-label={t("familyAgents")}>
       {roster.map(agent => <Link className="agent-entry" key={agent.id} to={`/administration/agents/${encodeURIComponent(agent.id)}`}
         aria-current={selected?.id === agent.id ? "page" : undefined}>
@@ -43,8 +43,10 @@ export function AgentChangesSection() {
       </Link>)}
     </nav>
     {selected ? <article className="agent-detail">
-      <h2>{name(selected)}</h2>
-      <AgentSkillProposals key={selected.id} skill={selected.id} agentName={name(selected)} />
+      <div className="agent-detail-body">
+        <h2>{name(selected)}</h2>
+        <AgentSkillProposals key={selected.id} skill={selected.id} agentName={name(selected)} />
+      </div>
     </article> : <p>{t("agentUnavailable")}</p>}
-  </div>;
+  </div></div>;
 }
