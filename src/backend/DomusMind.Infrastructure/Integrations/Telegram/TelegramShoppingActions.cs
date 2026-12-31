@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Calendar.Contracts;
@@ -20,7 +21,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
     ICommandDispatcher commands, IShoppingLists shopping, IListWriter listWriter, ICalendarWriter calendarWriter,
     ICalendarPlanReader calendarPlans, IHouseholdReader household, ITelegramPublicLinks links, TimeProvider clock, IHouseholdProposalAdmission proposals,
     TelegramFamilyActionPlanning? familyActions = null, TelegramReadAuthority? readAuthority = null,
-    TelegramOwlReceipts? owlReceipts = null) : ITelegramShoppingActions
+    TelegramOwlReceipts? owlReceipts = null, IListChangePublisher? openLists = null) : ITelegramShoppingActions
 {
     private const string Producer = "DomusMind · Compra";
     private const string ItemPurpose = "shopping-proposal";
@@ -102,6 +103,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
                     ListUrl(proposal.ListId), [new(proposal.ListId, null)]);
 
             bodies.Forget(proposal.Id);
+            if (proposal.ShoppingResult is not null) openLists?.Publish(proposal.ListId);
             if (proposal.ShoppingResult is "added" or "purchased") return await RecoverShoppingBatchAsync(execution, proposal, ct);
             if (proposal.CreatedPlanId is not null) return await RecoverAgendaAsync(proposal, ct);
             if (proposal.IsFamilyAction)
@@ -214,6 +216,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
                 && x.OwnerId == process.Id && x.Epoch == execution.StreamEpoch && x.LeaseExpiresAtUtc > now, ct)) return null;
         await tx.CommitAsync(ct);
         bodies.Forget(proposal.Id);
+        if (proposal.ShoppingResult is not null || proposal.AddedItemId is not null) openLists?.Publish(proposal.ListId);
         return answer;
     }
 

@@ -1,4 +1,5 @@
 using DomusMind.Agents.Contracts;
+using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Modules.Lists;
@@ -42,6 +43,35 @@ public sealed class TelegramShoppingUndoPostgreSqlTests
         Assert.Equal([("leche", "2 litros"), ("turrón", null)], (await scenario.Items(list)).OrderBy(item => item.Order).Select(item => (item.Name.Value, item.Quantity)));
         await using var db = f.Open();
         Assert.Equal(1, await db.Set<TelegramShoppingProposal>().CountAsync());
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task An_open_list_is_told_about_each_change_after_it_is_saved()
+    {
+        var model = new TelegramFixtureConversation();
+        var open = new OpenLists();
+        await using var scenario = await OpenAsync(model, configure: services => services.AddSingleton<IListChangePublisher>(open));
+        var (h, f) = (scenario.Answers, scenario.Answers.Fixture);
+        var list = await scenario.AddList("Compra", "shopping");
+        open.Seen = async id =>
+        {
+            await using var other = f.Open();
+            return (await other.Lists.Include(row => row.Items).SingleAsync(row => row.Id == DomusMind.Domain.Lists.ListId.From(id))).Items.Count;
+        };
+        model.OfferShopping(f, "add", "Compra", Products);
+
+        await Reply(h, "@fixture_bot Synthetic request", 780);
+        await ButtonReply(h, 781, Undo);
+
+        Assert.Equal([(list, 2), (list, 0)], open.Told);
+    }
+
+    /// <summary>What another connection reads at the moment in which the screens are told.</summary>
+    private sealed class OpenLists : IListChangePublisher
+    {
+        public Func<Guid, Task<int>> Seen { get; set; } = null!;
+        public List<(Guid, int)> Told { get; } = [];
+        public void Publish(Guid listId) => Told.Add((listId, Task.Run(() => Seen(listId)).GetAwaiter().GetResult()));
     }
 
     [TelegramPostgreSqlFact]
@@ -238,12 +268,14 @@ public sealed class TelegramShoppingUndoPostgreSqlTests
         await scope.ServiceProvider.GetRequiredService<TelegramKeyboardRetirement>().RetireOneAsync(default);
     }
 
-    private static async Task<ShoppingScenario> OpenAsync(TelegramFixtureConversation model, LoseCommittedShoppingAcknowledgement? fault = null)
+    private static async Task<ShoppingScenario> OpenAsync(TelegramFixtureConversation model, LoseCommittedShoppingAcknowledgement? fault = null,
+        Action<IServiceCollection>? configure = null)
     {
         var scenario = await ShoppingScenario.CreateAsync(fault, configure: services =>
         {
             model.Register(services);
             services.AddScoped<TelegramFamilyActionPlanning>();
+            configure?.Invoke(services);
         }, enableLegacyApproval: false, inference: true);
         await SetConsent(scenario.Answers.Fixture, true);
         return scenario;

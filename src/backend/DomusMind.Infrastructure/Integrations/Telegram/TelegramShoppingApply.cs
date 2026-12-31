@@ -28,6 +28,8 @@ internal sealed partial class TelegramShoppingActions
         if (await authority.CurrentAsync(execution, false, ct) is null) return null;
         await tx.CommitAsync(ct);
         if (previous is not null) bodies.Forget(previous.Id);
+        // The screens that have this list open read it again, as after a change on the web.
+        openLists?.Publish(applied.ListId);
         return answer;
     }
 
@@ -50,6 +52,7 @@ internal sealed partial class TelegramShoppingActions
             db.ChangeTracker.Clear();
             if (await db.Set<TelegramShoppingProposal>().AsNoTracking().SingleOrDefaultAsync(row =>
                 row.OriginExecutionId == execution.Id && row.DecisionExecutionId == execution.Id, ct) is not { } applied) throw;
+            openLists?.Publish(applied.ListId);
             return applied.ShoppingResult == Created
                 ? ListCreated(execution, applied.ListId, await ShoppingListNameAsync(applied.FamilyId, applied.ListId, ct))
                 : await RecoverShoppingBatchAsync(execution, applied, ct);
