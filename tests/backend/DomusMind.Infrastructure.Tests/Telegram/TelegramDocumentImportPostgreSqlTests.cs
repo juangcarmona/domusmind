@@ -282,13 +282,13 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
         [SupportedOSPlatform("linux")]
         public static async Task<ImportHarness> CreateAsync(byte[]? pdf = null, IConfiguration? configuration = null,
-            Action<IServiceCollection>? configure = null, bool recoverAfterRestart = false, bool approveFamilyKnowledge = false)
+            Action<IServiceCollection>? configure = null, bool liveReceiver = false, bool approveFamilyKnowledge = false)
         {
             var volume = Path.Combine(Path.GetTempPath(), $"dm-import-{Guid.NewGuid():N}");
             Directory.CreateDirectory(volume, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             var files = new FakeFiles { Bytes = pdf ?? FakeFiles.MakePdf() };
             var commit = new CommitControl();
-            var fixture = await TelegramDatabaseFixture.CreateAsync(recoverAfterRestart ? new FakeTelegramUpdates() : null, configure: services =>
+            var fixture = await TelegramDatabaseFixture.CreateAsync(liveReceiver ? new FakeTelegramUpdates() : null, configure: services =>
             {
                 services.AddSingleton<IConfiguration>(configuration ?? new ConfigurationBuilder().Build());
                 services.AddSingleton<ITelegramDocumentFiles>(files);
@@ -305,13 +305,13 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
                 services.AddScoped<IEventLogWriter, EventLogWriter>();
                 configure?.Invoke(services);
                 if (approveFamilyKnowledge) AddFamilyIntakeApproval(services);
-            }, recoverAfterRestart: recoverAfterRestart);
+            });
 
             await fixture.Pair();
             await using var scope = fixture.Services.CreateAsyncScope();
             var lease = (await scope.ServiceProvider.GetRequiredService<TelegramStreamStore>()
                 .AcquireAsync(TelegramDatabaseFixture.BotId, fixture.Process.Id, default))!;
-            if (recoverAfterRestart) await new TelegramAnswerHarness(fixture, lease).Process([]);
+            if (liveReceiver) await new TelegramAnswerHarness(fixture, lease).Process([]);
             var first = await fixture.Bind(fixture.ManagerId);
             var second = await fixture.Bind(fixture.MemberId, TelegramDatabaseFixture.HumanId + 1);
             fixture.Stream.Snapshot = new(true, lease.Epoch);

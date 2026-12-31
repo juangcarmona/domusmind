@@ -4,6 +4,8 @@ namespace DomusMind.Modules.Knowledge.Domain;
 internal sealed class MemoryEntry
 {
     public MemoryEntryId Id { get; set; }
+    public Guid? HouseholdId { get; set; }
+    public bool LegacyUnscoped { get; set; }
     public string Type { get; set; } = string.Empty;
     public string Owner { get; set; } = string.Empty;
     public string Audience { get; set; } = string.Empty;

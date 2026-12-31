@@ -37,6 +37,43 @@ public sealed class SkillDecisionEndpointTests(AgentApiDatabase database) : ICla
     }
 
     [Theory]
+    [InlineData("expired")]
+    [InlineData("failed")]
+    public async Task The_same_person_can_decide_again_when_the_first_decision_ended_without_effect(string ended)
+    {
+        await using var host = await AgentApiHost.StartAsync(database, fakeClock: true);
+        var (version, digest) = await SkillApi.WaitingAsync(host, "Wide", "topic:documents");
+        var first = await DecideAsync();
+        (await DecideAsync()).Should().Be(first, "a repeated click has one effect");
+        first.Status.Should().Be(AgentRequestStatuses.Queued);
+        if (ended == "expired") host.Clock!.Advance(TimeSpan.FromMinutes(16));
+        else
+        {
+            var claimed = (await host.ClaimAsync())!;
+            (await DecideAsync()).Should().Be(first with { Status = AgentRequestStatuses.Claimed });
+            (await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{first.Id}/fail", claimed.WorkToken,
+                new FailWorkRequest(AgentOutcomeCodes.ModelUnavailable, Retryable: false)))).EnsureSuccessStatusCode();
+        }
+
+        var again = await Task.WhenAll(DecideAsync(), DecideAsync());
+
+        again[1].Should().Be(again[0]);
+        again[0].Id.Should().NotBe(first.Id);
+        again[0].Status.Should().Be(AgentRequestStatuses.Queued);
+        var retried = (await host.ClaimAsync())!;
+        retried.Item.Id.Should().Be(again[0].Id);
+        SkillApi.InputOf(retried).GetProperty("versionId").GetGuid().Should().Be(version);
+        (await host.ClaimAsync()).Should().BeNull();
+
+        async Task<ProposedSkillResponse> DecideAsync()
+        {
+            var response = await host.Client.SendAsync(SkillApi.Decide(host, AgentApiHost.Operator, version, digest, "approve"));
+            response.StatusCode.Should().Be(HttpStatusCode.Accepted);
+            return (await response.Content.ReadFromJsonAsync<ProposedSkillResponse>())!;
+        }
+    }
+
+    [Theory]
     [InlineData("Small")]
     [InlineData("Wide")]
     public async Task A_manager_may_decide_when_only_the_family_is_affected(string reach)

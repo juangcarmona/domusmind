@@ -24,6 +24,21 @@ public sealed class GetExternalCalendarEntryTests
         result.Title.Should().Be("Family appointment");
     }
 
+    [Fact]
+    public async Task TimesFollowTheHouseholdTimeZone()
+    {
+        var (db, familyId, memberId, entryId) = await SeedEntry(timeZone: "Europe/Madrid");
+        var entry = await db.Set<ExternalCalendarEntry>().SingleAsync();
+        entry.StartsAtUtc = new DateTime(2026, 7, 14, 22, 30, 0, DateTimeKind.Utc);
+        entry.EndsAtUtc = new DateTime(2026, 7, 14, 23, 0, 0, DateTimeKind.Utc);
+        await db.SaveChangesAsync();
+        var handler = new GetExternalCalendarEntry.Handler(db, new StubCalendarAuthorizationService(), TestCalendar.Household(db));
+
+        var result = await handler.Handle(new(familyId, memberId, entryId, Guid.NewGuid()), CancellationToken.None);
+
+        (result.Date, result.Time, result.EndDate, result.EndTime).Should().Be(("2026-07-15", "00:30", "2026-07-15", "01:00"));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("   ")]
@@ -118,7 +133,7 @@ public sealed class GetExternalCalendarEntryTests
         await act.Should().ThrowAsync<CalendarException>().Where(e => e.Code == CalendarErrorCode.EventNotFound);
     }
 
-    private static async Task<(CalendarDbContext Db, Guid FamilyId, Guid MemberId, Guid EntryId)> SeedEntry(bool selected = true, string? sensitivity = "normal")
+    private static async Task<(CalendarDbContext Db, Guid FamilyId, Guid MemberId, Guid EntryId)> SeedEntry(bool selected = true, string? sensitivity = "normal", string? timeZone = null)
     {
         var db = new CalendarDbContext(new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
@@ -127,6 +142,7 @@ public sealed class GetExternalCalendarEntryTests
         var memberId = MemberId.New();
         var family = Domain.Family.Family.Create(familyId, FamilyName.Create("Family"), null, now);
         family.AddMember(memberId, MemberName.Create("Member"), MemberRole.Adult, now);
+        if (timeZone is not null) family.TryInitializeTimeZone(timeZone, now);
         TestCalendar.Household(db).Add(family);
         var connectionId = ExternalCalendarConnectionId.New();
         db.Set<ExternalCalendarConnection>().Add(ExternalCalendarConnection.Connect(connectionId, familyId, memberId,

@@ -2,6 +2,9 @@ export default {
   sharing: {"destination": "Destino del documento", "family": "Documento familiar", "private": "Documento privado", "automatic": "Los PDF familiares se indexan automáticamente. Puedes preguntar por Telegram cuando las respuestas estén habilitadas para el grupo.", "wholeFamily": "Toda la familia, incluidos nuevos miembros", "restrictHelp": "Para restringir el acceso, desmarca toda la familia y elige lectores. Los administradores conservan la gestión."},
   deletion: {"heading": "Eliminar documento", "warning": "Guarda una copia si la necesitas. La eliminación retira el documento y sus evidencias de búsqueda. No hay archivo ni restauración. Las copias del proveedor externo no se eliminan.", "confirm": "¿Eliminar este documento?", "action": "Eliminar"},
   questions: {
+    reading: "DomusMind todavía está leyendo los documentos.",
+    partial: "DomusMind solo pudo leer parte de los documentos.",
+    unreadable: "DomusMind no pudo leer los documentos. Puedes abrir los originales.",
     dateLabel: "Fechas consultadas: {{dates}}",
     heading: "Preguntas sobre documentos",
     disclosure: "Pregunta sobre los PDF indexados que puedes leer. Tu pregunta y los fragmentos pertinentes se procesan en local.",
@@ -111,7 +114,12 @@ export default {
     textTooLarge: "El texto extraído supera el límite del índice.",
     withdrawalUnconfirmed: "El documento ya no participa en búsquedas. Vuelve a comprobar la retirada del índice cuando haya conexión.",
     pdfRequired: "Se requiere un PDF con texto extraíble.",
+    missingPages: "Páginas sin texto extraíble: {{pages}}.",
+    retrying: "Falló la lectura. DomusMind volverá a intentarlo.",
     state: {
+      reading: "DomusMind está leyendo esta versión.",
+      partial: "DomusMind solo pudo leer parte de esta versión.",
+      unreadable: "No se pudo leer el PDF. El original sigue disponible para descargar.",
       no_text: "Sin texto extraíble. El original sigue disponible para descargar.",
       too_large: "El texto extraído supera el límite del índice.",
       disabled: "Sin indexar.",

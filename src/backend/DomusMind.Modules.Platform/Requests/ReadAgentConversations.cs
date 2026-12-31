@@ -39,7 +39,7 @@ internal static class ReadAgentConversations
     internal sealed record List(int Offset, Guid? ChildId) : IQuery<CallResult<IReadOnlyList<AgentConversationSummary>>>;
     internal sealed record Detail(Guid Id, int Offset, Guid? ChildId) : IQuery<CallResult<AgentConversation>>;
 
-    internal sealed class Handler(ICurrentUser user, IUserFamilyAccessReader households, WorkQueue queue, IHouseholdReader members)
+    internal sealed class Handler(ICurrentUser user, IUserFamilyAccessReader households, WorkQueue queue, IHouseholdReader members, AgentDocumentEvidence evidence)
         : IQueryHandler<List, CallResult<IReadOnlyList<AgentConversationSummary>>>, IQueryHandler<Detail, CallResult<AgentConversation>>
     {
         public async Task<CallResult<IReadOnlyList<AgentConversationSummary>>> Handle(List query, CancellationToken ct)
@@ -75,8 +75,14 @@ internal static class ReadAgentConversations
 
             var page = items.Take(WorkQueue.ConversationPageSize).Reverse().ToArray();
             var parts = await queue.ReadConversationContributionsAsync([.. page.Select(item => item.Id)], ct);
-            var turns = page.Select(item => new AgentConversationTurn(AgentRequestPayload.TextOf(item.Payload), item.CreatedAt,
-                GetAgentRequest.ToResponse(item, parts.GetValueOrDefault(item.Id) ?? []))).ToArray();
+            var turns = new List<AgentConversationTurn>(page.Length);
+            foreach (var item in page)
+            {
+                var response = GetAgentRequest.ToResponse(item, parts.GetValueOrDefault(item.Id) ?? []);
+                if (response.Answer is not null && !await evidence.IsCurrentAsync(item, owner, ct))
+                    response = AgentDocumentEvidence.Withhold(response);
+                turns.Add(new(AgentRequestPayload.TextOf(item.Payload), item.CreatedAt, response));
+            }
             if (disclosedChild == true && await VisibleOwnerAsync(household, owner, query.ChildId, ct) != target)
                 return CallResult<AgentConversation>.Failed(CallStatus.NotFound);
             return CallResult<AgentConversation>.Ok(new AgentConversation(query.Id, turns, items.Count > WorkQueue.ConversationPageSize));

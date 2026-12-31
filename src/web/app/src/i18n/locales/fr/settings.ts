@@ -43,7 +43,7 @@ export default {
     quietHours: "Heures calmes",
     quietFrom: "De",
     quietTo: "À",
-    quietHelp: "DomusMind n'envoie aucun rappel pendant ces heures. Un rappel qui y tombe attend leur fin, ou part avant s'il arrivait trop tard.",
+    quietHelp: "DomusMind n'envoie aucun rappel pendant ces heures. Un rappel qui y tombe attend leur fin, ou part avant s'il arrivait trop tard. Le résumé quotidien attend leur fin.",
     save: "Enregistrer les paramètres",
     saving: "Enregistrement…",
     saved: "Paramètres enregistrés.",

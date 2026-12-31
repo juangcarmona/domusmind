@@ -2,8 +2,6 @@
 
 This opt-in overlay augments the existing installation. It adds no bot service, database, model, webhook or public port. Read the [accepted placement and handover](../docs/architecture/07-deployment-view/README.md#proposed-telegram-placement-and-cutover) first. Settings, source verification, installed health, Telegram acceptance and human/device receipt are separate facts.
 
-For the supervised deterministic Agenda pilot, use the [isolated rehearsal and receipt checklist](README-telegram-agenda-pilot.md).
-
 ## Prepare a reviewable installation
 
 1. Bind the rollout to `juangcarmona/domusmind`, repository ID `1176806574`, the reviewed main revision and its published GHCR image digest. Verify the image's `org.opencontainers.image.revision`; never substitute `edge` or `latest`.
@@ -26,7 +24,7 @@ The checker prints only a fixed success/failure category. Its tests run in Light
 1. Finish or stop the existing Herd interactive pairing poll for this bot. Preserve Herd's send-only configuration and missions. Do not run that pairing poll after DomusMind owns ingress. Verify no webhook or competing consumer exists; never delete a webhook or drop pending updates automatically.
 2. Change only the protected operator flag to `TELEGRAM_ENABLED=true`, revalidate and replace only the app service with `up -d --no-deps domusmind`. Leave PostgreSQL and unrelated host services running. No pairing, identity, read grant or enabled job is created by deployment.
 3. Inspect the running image/revision, mounted secret permissions, core/minidump settings, cgroup memory and swap limits, HTTP health and fresh polling lease/epoch. Only inspect redacted control metadata; never dump update bodies, transient executions, prompts or raw outbound URLs. A 409/webhook conflict stops the receiver for operator reconciliation.
-4. Open `/settings?tab=telegram` through the real private-network app address. The owner chooses the private group and grants the bot minimum administrator status. Each person signs in and posts/confirms their own one-use command. The manager verifies the complete audience, issues a scoped/expiring read permission, and separately enables any desired job. No operator DB edit, fabricated session or inherited Herd identity substitutes for these steps.
+4. Open `/settings?tab=telegram` through the real private-network app address. The owner chooses the private group and grants the bot minimum administrator status. Each person signs in and posts/confirms their own one-use command. The manager verifies the complete audience, decides once what the bot can do in the group, and separately chooses the hour of the daily summary. No operator DB edit, fabricated session or inherited Herd identity substitutes for these steps.
 5. Qualify an actual eligible Spanish mention, ordinary-message rejection, audience/revocation pause, explicitly enabled publication and continued Herd sending under the correct authority. Confirmed means accepted by Telegram; a person must separately confirm device receipt. Direct reads and DailyAgenda need no model. Preserve the saved assistant route; a configured target is not evidence that inference is reachable.
 
 ## Retention, recovery and rollback

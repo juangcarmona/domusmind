@@ -103,14 +103,8 @@ internal static class GetExternalCalendarEntry
             var feedName = feed.CalendarName;
             var providerLabel = ExternalCalendarProviderNames.ToProviderLabel(connection.Provider);
 
-            var date = DateOnly.FromDateTime(entry.StartsAtUtc).ToString("yyyy-MM-dd");
-            var time = entry.IsAllDay ? null : entry.StartsAtUtc.ToString("HH:mm");
-            var endDate = entry.EndsAtUtc.HasValue
-                ? DateOnly.FromDateTime(entry.EndsAtUtc.Value).ToString("yyyy-MM-dd")
-                : null;
-            var endTime = entry.IsAllDay || !entry.EndsAtUtc.HasValue
-                ? null
-                : entry.EndsAtUtc.Value.ToString("HH:mm");
+            var zone = (await _household.GetSettingsAsync(query.FamilyId, cancellationToken))?.TimeZoneId;
+            var times = ExternalEntryTimes.For(entry.StartsAtUtc, entry.EndsAtUtc, entry.IsAllDay, zone);
 
             var reducedTitle = ExternalCalendarDisclosure.ReducedTitle(entry, feed);
             var busyOnly = reducedTitle is not null;
@@ -118,10 +112,10 @@ internal static class GetExternalCalendarEntry
             return new GetExternalCalendarEntryResponse(
                 entry.Id,
                 reducedTitle ?? entry.Title,
-                date,
-                time,
-                endDate,
-                endTime,
+                times.Date.ToString("yyyy-MM-dd"),
+                times.Time?.ToString("HH:mm"),
+                times.EndDate?.ToString("yyyy-MM-dd"),
+                times.EndTime?.ToString("HH:mm"),
                 entry.IsAllDay,
                 busyOnly ? "busy" : entry.Status,
                 busyOnly ? null : entry.Location,

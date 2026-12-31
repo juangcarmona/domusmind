@@ -76,15 +76,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var herd = new GroupAnswerHerd(_ => throw new InvalidOperationException()) { PersonalQuestionsEnabled = false };
         await using var import = await CreateAnswerHarness(index, herd, model);
         var f = import.Fixture;
-        await using (var db = f.Open())
-        {
-            var family = await db.Families.SingleAsync();
-            family.UpdateSettings(family.Name, family.PrimaryLanguageCode, family.FirstDayOfWeek,
-                family.DateFormatPreference, f.Clock.Now.UtcDateTime, "America/Los_Angeles");
-            await db.SaveFamiliesAsync();
-            await db.SaveChangesAsync();
-        }
-        await EnableDocumentToolAsync(import, model, query: "2026-12-13 to 2026-12-14");
+        await EnableDocumentToolAsync(import, model, query: "2026-12-13 to 2026-12-14", zone: "America/Los_Angeles");
         var document = await ImportIndexedDocument(import, 175, "Synthetic schedule", shared: true);
         var script = model.Script!;
         model.Script = (input, ct) =>
@@ -126,6 +118,27 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.Contains($"/documents/{shared:D}?revision=1&page=1", reply);
         Assert.DoesNotContain("PRIVATE-SENTINEL", reply);
         Assert.Equal(1, model.Calls);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_scripted_document_search_cites_the_title_and_original_second_page()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        const string quote = "Tuesday: chickpeas and an apple.";
+        var index = new GroupAnswerIndex { Page = 2, Quote = quote };
+        var model = new TelegramFixtureConversation();
+        await using var import = await CreateAnswerHarness(index, new GroupAnswerHerd(_ => throw new InvalidOperationException()), model, quote);
+        await EnableDocumentToolAsync(import, model, query: "Synthetic Tuesday menu");
+        var document = await ImportIndexedDocument(import, 184, "Synthetic school menu", shared: true);
+        var execution = await import.Answers.Mention("@fixture_bot Synthetic request", 185);
+
+        Assert.True(await import.Answers.Produce(execution));
+        await import.Answers.Deliver(execution);
+        var reply = import.Fixture.Messages.Sent.Last().Text;
+        Assert.Contains("Synthetic school menu", reply);
+        Assert.Contains("pág. 2", reply);
+        Assert.Contains($"/documents/{document:D}?revision=1&page=2", reply);
+        Assert.Contains(quote, reply);
     }
 
     [TelegramPostgreSqlFact]
@@ -275,12 +288,14 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
     [SupportedOSPlatform("linux")]
     private static Task<ImportHarness> CreateAnswerHarness(GroupAnswerIndex index, GroupAnswerHerd herd,
-        TelegramFixtureConversation? model = null)
+        TelegramFixtureConversation? model = null, string? secondPage = null)
     {
         var builder = new PdfDocumentBuilder();
         var font = builder.AddStandard14Font(Standard14Font.Helvetica);
         var page = builder.AddPage(595, 842);
         page.AddText("Lunes: lentejas, arroz y pera. Boda: ceremonia a las 18:00; cena a las 20:00.", 14, new PdfPoint(50, 760), font);
+        if (secondPage is not null)
+            builder.AddPage(595, 842).AddText(secondPage, 14, new PdfPoint(50, 760), font);
         var config = new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["Telegram:DocumentGroupSearchEnabled"] = "true" }).Build();
         return ImportHarness.CreateAsync(builder.Build(), config, services =>
@@ -297,16 +312,11 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         });
     }
 
-    private static async Task EnableDocumentToolAsync(ImportHarness import, TelegramFixtureConversation model, Func<Task>? afterRead = null, string query = "Synthetic indexed schedule", bool issueReadGrant = true, Func<IServiceProvider>? provider = null)
+    private static async Task EnableDocumentToolAsync(ImportHarness import, TelegramFixtureConversation model, Func<Task>? afterRead = null, string query = "Synthetic indexed schedule", bool issueReadGrant = true, Func<IServiceProvider>? provider = null, string zone = "Europe/Madrid")
     {
         var f = import.Fixture;
         await SetCurrentDocumentAnswerConsent(f, true);
-        if (issueReadGrant)
-        {
-            var read = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-            await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
-                new(["Agenda"], true, [], "Europe/Madrid", 1, true, read.Disclosures.Revision, true)));
-        }
+        if (issueReadGrant) await f.AllowReadingAsync(inference: true, zone: zone);
         model.Script = async (input, ct) =>
         {
             await using var scope = (provider?.Invoke() ?? f.Services).CreateAsyncScope();
@@ -370,6 +380,8 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         private readonly Dictionary<string, YakerPublication> _published = new();
         public int Searches { get; private set; }
         public bool Unavailable { get; set; }
+        public int Page { get; init; } = 1;
+        public string? Quote { get; init; }
         public string? LastQuery { get; private set; }
         public IReadOnlyList<YakerSourceRevision> LastScope { get; private set; } = [];
 
@@ -389,7 +401,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             if (Unavailable) throw new YakerRequestException(System.Net.HttpStatusCode.ServiceUnavailable, "synthetic_outage", true);
             // Include even unrequested candidates to exercise DomusMind's own scope check.
             return Task.FromResult<IReadOnlyList<YakerPassage>>(_published.Select(pair =>
-                new YakerPassage(pair.Value.Text, pair.Key, pair.Value.Revision, null, 1, 1)).ToArray());
+                new YakerPassage(Quote ?? pair.Value.Text, pair.Key, pair.Value.Revision, null, Page, Page)).ToArray());
         }
 
         public Task<IReadOnlyList<YakerPassage>> SearchAsync(string query, YakerSearchMode mode, int limit, CancellationToken ct) =>

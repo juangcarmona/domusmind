@@ -26,7 +26,7 @@ public sealed class TelegramShoppingPostgreSqlTests
     public async Task Outstanding_shopping_offer_cannot_be_confirmed_while_agents_are_stopped()
     {
         var gate = new ShoppingDecisionGate();
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await AgentShoppingAsync(model, configure: services =>
             services.AddSingleton<IHouseholdProposalAdmission>(gate));
         var h = scenario.Answers;
@@ -77,7 +77,7 @@ public sealed class TelegramShoppingPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task ExactlyOneItemEvenWithOtherPersonDoubleConfirmationAndUncertainReceipt()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await ShoppingScenario.CreateAsync(configure: services =>
         {
             model.Register(services);
@@ -134,7 +134,7 @@ public sealed class TelegramShoppingPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task ExpiryCancellationAndLostCommitNeverRepeatTheWrite()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         var fault = new LoseCommittedShoppingAcknowledgement();
         await using var scenario = await AgentShoppingAsync(model, fault);
         var h = scenario.Answers;
@@ -156,15 +156,19 @@ public sealed class TelegramShoppingPostgreSqlTests
             Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<TelegramStreamStore>()
                 .RenewAsync(TelegramDatabaseFixture.BotId, h.Lease.OwnerId, h.Lease.Epoch, default));
         }
-        await h.Process([expired]);
+        var late = await Accept(h, expired, 104);
+        Assert.True(await h.Produce(late));
+        await h.Deliver(late);
+        Assert.Contains("ha caducado", f.Messages.Sent.Last().Text);
+        Assert.Empty(await scenario.Items(list));
         await using var db = f.Open();
-        Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId == 102 || row.UpdateId == 104));
+        Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId == 102));
 
         await OfferMilkAsync(scenario, model, 105);
         fault.Arm();
         Assert.Contains("Añadidos", await ButtonReply(h, 106, "Añadir productos"));
         Assert.True(fault.FaultOccurred);
-        Assert.Contains("/lists/", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
+        Assert.Contains("/lists/", f.Messages.Keyboards.Last().Buttons.Last().Url);
         await h.Process([Press(f, 107, "Añadir productos")]);
         Assert.Equal("leche", Assert.Single(await scenario.Items(list)).Name.Value);
     }
@@ -172,7 +176,7 @@ public sealed class TelegramShoppingPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task RevocationDuringLiveAuditAndChangedRosterStopWrites()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await AgentShoppingAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
@@ -200,7 +204,7 @@ public sealed class TelegramShoppingPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task AmbiguousListTitleIsRecheckedBeforeDeliveryAndArchivedListCannotBeMutated()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await AgentShoppingAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
@@ -253,7 +257,7 @@ public sealed class TelegramShoppingPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task ReceiverRecoveryKeepsManagerConsentButClosesOldProposalEpoch()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await AgentShoppingAsync(model);
         var old = scenario.Answers;
         var f = old.Fixture;
@@ -284,14 +288,9 @@ public sealed class TelegramShoppingPostgreSqlTests
     {
         await using var scenario = await ShoppingScenario.CreateAsync();
         var f = scenario.Answers.Fixture;
-        await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
-        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-        var grant = await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId, new(["Agenda"],
-            true, [], "Europe/Madrid", 1, false, settings.Disclosures.Revision, true)));
-        var job = await f.Send(new CreateTelegramPublicationCommand(f.FamilyId, f.ManagerId,
-            new("Agenda familiar", grant.Id, true, [], "Europe/Madrid", "09:00", "22:00", "08:00")));
-        await f.Send(new EnableTelegramPublicationCommand(f.FamilyId, f.ManagerId, job.Id,
-            new(1, settings.Disclosures.Revision, true)));
+        await f.WithdrawReadingAsync();
+        var grant = await f.AllowReadingAsync();
+        var job = await f.SummaryAsync();
         await using (var db = f.Open())
         {
             await db.Set<TelegramPublicationJobRecord>().Where(x => x.Id == job.Id)
@@ -346,8 +345,7 @@ public sealed class TelegramShoppingPostgreSqlTests
                 {
                     if (enableRuntime) RegisterShopping(services);
                     configure?.Invoke(services);
-                },
-                recoverAfterRestart: true, interceptor: fault);
+                }, interceptor: fault);
             try
             {
                 await f.Pair();
@@ -362,9 +360,7 @@ public sealed class TelegramShoppingPostgreSqlTests
                 var member = await f.Bind(f.MemberId, TelegramDatabaseFixture.HumanId + 1);
                 Assert.Equal("Verified", (await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId,
                     [manager, member]))).State);
-                var read = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-                await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId, new(readCapabilities ?? ["Lists"],
-                    true, [], "Europe/Madrid", 1, inference, read.Disclosures.Revision, true)));
+                await f.AllowReadingAsync(inference, readCapabilities ?? ["Lists"]);
                 var scenario = new ShoppingScenario(h);
                 if (enableRuntime && enableLegacyApproval) await scenario.SetConsent(true);
                 return scenario;

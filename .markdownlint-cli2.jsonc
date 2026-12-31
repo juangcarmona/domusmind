@@ -10,7 +10,6 @@
   },
   "ignores": [
     "**/node_modules/**",
-    ".product/**",
-    "openspec/changes/archive/**"
+    ".product/**"
   ]
 }

@@ -1,6 +1,6 @@
 # Household Assets: implementation impact and verification map
 
-This is a documentation-only map for #356, based on source revision `f1b31eefb9ff9d8b03614a876c628a8afe62d708`. It records accepted intent and implementation implications, not a delivered Assets capability or an approval of a new product rule. ProductShape uses PDaC `v1alpha2`; the repository pins ProductShape `0.26.0` in `package.json`. The [product model](product/README.md) owns product intent, [OpenSpec](../openspec/specs/) owns behavioral specifications, and [ADRs](architecture/09-architecture-decisions/README.md) own accepted architecture decisions.
+This is a documentation-only map for #356, based on source revision `f1b31eefb9ff9d8b03614a876c628a8afe62d708`. It records accepted intent and implementation implications, not a delivered Assets capability or an approval of a new product rule. ProductShape uses PDaC `v1alpha2`; the repository pins ProductShape `0.26.0` in `package.json`. The [product model](product/README.md) owns product intent, and [ADRs](architecture/09-architecture-decisions/README.md) own accepted architecture decisions.
 
 ## Product-to-specification impact
 

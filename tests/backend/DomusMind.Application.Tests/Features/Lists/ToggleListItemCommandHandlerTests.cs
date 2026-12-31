@@ -1,3 +1,4 @@
+using DomusMind.Application.Tests.Features.Tasks;
 using DomusMind.Modules.Lists;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
@@ -23,7 +24,7 @@ public sealed class ToggleListItemCommandHandlerTests
         var context = db ?? CreateDb();
         return new ToggleListItem.Handler(
             context, new StubListEventLogWriter(),
-            auth ?? new StubListAuthorizationService());
+            auth ?? new StubListAuthorizationService(), new StubHouseholdReader());
     }
 
     private static async Task<(ListsDbContext db, SharedList list, ListItemId itemId)> SeedListWithItemAsync()
@@ -170,7 +171,7 @@ public sealed class ToggleListItemCommandHandlerTests
     {
         var (db, list, itemId) = await SeedListWithItemAsync();
         var eventLog = new StubListEventLogWriter();
-        var handler = new ToggleListItem.Handler(db, eventLog, new StubListAuthorizationService());
+        var handler = new ToggleListItem.Handler(db, eventLog, new StubListAuthorizationService(), new StubHouseholdReader());
 
         await handler.Handle(
             new ToggleListItem.Command(list.Id.Value, itemId.Value, Guid.NewGuid()),

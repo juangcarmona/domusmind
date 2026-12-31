@@ -1,3 +1,4 @@
+using DomusMind.Application.Tests.Features.Tasks;
 using DomusMind.Modules.Lists;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
@@ -23,7 +24,7 @@ public sealed class UpdateListItemCommandHandlerTests
         var context = db ?? CreateDb();
         return new UpdateListItem.Handler(
             context, new StubListEventLogWriter(),
-            auth ?? new StubListAuthorizationService());
+            auth ?? new StubListAuthorizationService(), new StubHouseholdReader());
     }
 
     private static async Task<(ListsDbContext db, SharedList list, ListItemId itemId)> SeedListWithItemAsync()

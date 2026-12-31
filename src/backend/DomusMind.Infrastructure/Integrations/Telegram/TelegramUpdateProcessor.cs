@@ -8,7 +8,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStreamStore streams,
     TelegramInvocationAdmission admission, TelegramIdentityObservationPolicy observations, ITelegramTransientBodies bodies,
     TimeProvider clock, TelegramDocumentImports? imports = null, ITelegramMessages? messages = null,
-    TelegramReceiverRecovery? recovery = null, ITelegramSetupHints? hints = null)
+    TelegramReceiverRecovery? recovery = null, ITelegramSetupHints? hints = null, TelegramConversationMemory? memory = null)
 {
     public async Task<long> ProcessAsync(TelegramBotIdentity bot, Guid owner, long epoch,
         IReadOnlyList<TelegramIngressUpdate> batch, CancellationToken ct)
@@ -29,11 +29,14 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
                 var changedChat = item.ChangedChat;
                 if (changedChat is { } group) hints?.ObserveGroup(group);
                 if (changedChat is not null)
+                {
                     await db.Set<TelegramPairingRecord>().Where(x => x.BotId == bot.Id && x.ChatId == changedChat && x.State != "Revoked")
                         .ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "Paused")
                             .SetProperty(x => x.Reason, "membership_changed")
                             .SetProperty(x => x.Generation, x => x.Generation + 1)
                             .SetProperty(x => x.Revision, x => x.Revision + 1), ct);
+                    if (memory is not null) await memory.ClearAsync(bot.Id, changedChat.Value, item.BotLeft, ct);
+                }
             }
             stream.LastPollAtUtc = clock.GetUtcNow().UtcDateTime; stream.IsContinuous = true; stream.Fault = null;
             await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
@@ -61,6 +64,9 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
                 execution = await admission.EvaluateAsync(message, bot.Id, item.Id, epoch, ct);
             var proof = message?.Nonce is not null ? await observations.PrepareAsync(new ObserveTelegramIdentityCommand(
                 bot.Id, message.ChatId, message.SenderId, item.Id, message.Nonce, true, false, false, false), ct) : null;
+            var notice = memory is not null && messages is not null && execution is not null
+                && item.Message is { HelpTopic: null }
+                ? await memory.AnnounceAsync(execution, messages, ct) : null;
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var stream = await streams.LockAsync(bot.Id, ct);
             RequireOwner(stream, owner, epoch);
@@ -77,6 +83,10 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
                 execution.InputCiphertext = bodies.Protect(execution.Id, "input", input, execution.BodyExpiresAtUtc);
                 db.Set<TelegramExecutionRecord>().Add(execution);
             }
+            if (memory is not null && (item.OrdinaryText ?? (item.Callback is null ? message : null)) is { } retained
+                && retained.SentAtUtc >= stream.TimeFloorUtc)
+                await memory.CaptureAsync(bot.Id, epoch, retained,
+                    execution is not null && db.Entry(execution).State == EntityState.Added ? execution : null, notice, ct);
             stream.NextOffset = item.Id + 1;
             RequireOwner(stream, owner, epoch);
             try { await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); }

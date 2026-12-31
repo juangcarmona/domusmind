@@ -94,6 +94,20 @@ public sealed class SkillProposalEndpointTests(AgentApiDatabase database) : ICla
         proposed.AllowedTools.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Work_that_an_operator_did_not_ask_for_cannot_propose()
+    {
+        await using var host = await AgentApiHost.StartAsync(database);
+        await host.PostRequestAsync(AgentApiHost.Alice, "What is for dinner on Friday?");
+        var family = (await host.ClaimAsync())!;
+        family.AllowedTools.Should().NotContain(ToolNames.ProposeSkillVersion);
+
+        var response = await host.Client.SendAsync(SkillApi.Propose(host, family, "owl"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await host.ClaimAsync()).Should().BeNull("nothing was queued");
+    }
+
     [Theory]
     [InlineData("beaver")]
     [InlineData("Owl")]
@@ -201,7 +215,7 @@ public sealed class SkillProposalEndpointTests(AgentApiDatabase database) : ICla
     }
 
     [Fact]
-    public async Task Repeating_the_same_proposal_from_the_same_claim_queues_one_item_and_a_different_text_queues_another()
+    public async Task One_request_for_an_improvement_gives_one_proposal_whatever_the_agent_repeats()
     {
         await using var host = await AgentApiHost.StartAsync(database);
         var owl = await SkillApi.ClaimOwlAsync(host);
@@ -212,8 +226,7 @@ public sealed class SkillProposalEndpointTests(AgentApiDatabase database) : ICla
 
         var firstId = (await first.Content.ReadFromJsonAsync<ProposedSkillResponse>())!.Id;
         (await again.Content.ReadFromJsonAsync<ProposedSkillResponse>())!.Id.Should().Be(firstId);
-        (await other.Content.ReadFromJsonAsync<ProposedSkillResponse>())!.Id.Should().NotBe(firstId);
-        (await host.ClaimAsync()).Should().NotBeNull();
+        (await other.Content.ReadFromJsonAsync<ProposedSkillResponse>())!.Id.Should().Be(firstId);
         (await host.ClaimAsync()).Should().NotBeNull();
         (await host.ClaimAsync()).Should().BeNull();
     }

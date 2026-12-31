@@ -11,7 +11,7 @@ public sealed record TelegramOriginalPdf(long ChatId, long SenderId, long Messag
     string FileId, long Bytes, string ProposedTitle, bool ShareWithFamily, bool AllowGroupSearch);
 
 public sealed record TelegramIngressUpdate(long Id, long? ChangedChat, TelegramOriginalText? Message,
-    TelegramOriginalPdf? Pdf = null, TelegramCallbackPress? Callback = null);
+    TelegramOriginalPdf? Pdf = null, TelegramCallbackPress? Callback = null, TelegramOriginalText? OrdinaryText = null, bool BotLeft = false);
 
 public static class TelegramMentionFilter
 {
@@ -40,7 +40,7 @@ public static class TelegramMentionFilter
         finally { Array.Clear(updates); }
     }
 
-    public static TelegramOriginalText? Read(JsonElement update, TelegramBotIdentity bot)
+    public static TelegramOriginalText? Read(JsonElement update, TelegramBotIdentity bot, bool includeOrdinary = false)
     {
         var original = OriginalMessage(update);
         if (original is not { } m || !m.Message.TryGetProperty("text", out var textJson)
@@ -58,7 +58,8 @@ public static class TelegramMentionFilter
             if (!m.Message.TryGetProperty("reply_to_message", out var reply) || reply.ValueKind != JsonValueKind.Object
                 || !Number(reply, "message_id", out var replyId) || replyId <= 0
                 || !reply.TryGetProperty("from", out var sender) || sender.ValueKind != JsonValueKind.Object
-                || !Number(sender, "id", out var fromId) || fromId != bot.Id) return null;
+                || !Number(sender, "id", out var fromId) || fromId != bot.Id)
+                return includeOrdinary ? new(m.ChatId, m.SenderId, m.MessageId, m.SentAtUtc, text, null, false) : null;
             return new(m.ChatId, m.SenderId, m.MessageId, m.SentAtUtc, text, null, false, ReplyToBotMessageId: replyId);
         }
         var explicitStart = mention && HasBotMention(m.Message, "entities", text, bot, startsCaption: true);
@@ -151,7 +152,6 @@ public static class TelegramMentionFilter
         "video", "video_note", "voice", "contact", "location", "venue", "poll", "dice", "game", "paid_media", "story" }
         .Any(key => m.TryGetProperty(key, out _));
 }
-
 
 public enum TelegramDirectCommand { Today, Tomorrow, Lists }
 

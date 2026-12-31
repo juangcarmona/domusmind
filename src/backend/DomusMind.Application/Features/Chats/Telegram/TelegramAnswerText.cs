@@ -172,6 +172,6 @@ public sealed record TelegramProducedAnswer(IReadOnlyList<string> Parts, string 
     Guid? TargetId = null, string? Model = null, bool FallbackOccurred = false, IReadOnlyList<GroupDocumentEvidence>? DocumentEvidence = null,
     TelegramSpecialistProvenance? Specialist = null,
     IReadOnlyList<TelegramShoppingEvidence>? ShoppingEvidence = null, DateTime? OfferExpiresAtUtc = null,
-    bool IsFamilyTimePrompt = false, TelegramAgendaActionEvidence? AgendaActionEvidence = null, IReadOnlyList<TelegramInlineButton>? Buttons = null, TelegramOwlCompletion? Owl = null,
+    bool IsFamilyTimePrompt = false, TelegramAgendaActionEvidence? AgendaActionEvidence = null, IReadOnlyList<TelegramInlineButton>? Buttons = null,
     IReadOnlyList<HomeReadRevision>? HomeDisclosure = null, IReadOnlyList<RememberedFactVersion>? FactEvidence = null,
-    IReadOnlyList<TelegramToolEvidence>? ToolEvidence = null, long? FamilyActionRevision = null, bool IsFamilyPolicyOffer = false, Guid? ConversationGrantId = null);
+    IReadOnlyList<TelegramToolEvidence>? ToolEvidence = null, long? FamilyActionRevision = null, bool IsFamilyPolicyOffer = false, Guid? ConversationGrantId = null, bool ForceReply = false, bool FormatText = false);

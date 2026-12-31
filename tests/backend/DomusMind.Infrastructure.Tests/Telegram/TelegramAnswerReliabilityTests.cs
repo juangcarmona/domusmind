@@ -31,7 +31,7 @@ public sealed class TelegramAnswerReliabilityTests
         var id = await h.Mention("@fixture_bot compara las tareas pendientes");
         model.Script = async (_, _) =>
         {
-            await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
+            await f.WithdrawReadingAsync();
             return new("Synthetic result after revocation.", []);
         };
         Assert.False(await h.Produce(id)); await h.Deliver(id);
@@ -50,7 +50,7 @@ public sealed class TelegramAnswerReliabilityTests
         {
             await using var probe = f.Open();
             if (!revoked && await probe.Set<TelegramExecutionRecord>().AnyAsync(x => x.State == "Sending"))
-            { revoked = true; await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId)); }
+            { revoked = true; await f.WithdrawReadingAsync(); }
         };
         await h.Deliver(id); Assert.True(revoked); Assert.Empty(f.Messages.Sent);
         await using var db = f.Open(); Assert.Equal("Cancelled", (await db.Set<TelegramExecutionRecord>().SingleAsync()).State);
@@ -109,7 +109,7 @@ public sealed class TelegramAnswerReliabilityTests
         var h = await TelegramAnswerHarness.CreateAsync(f, true);
         var id = await h.Mention("@fixture_bot Synthetic request"); Assert.True(await h.Produce(id));
         await using (var ready = f.Open()) Assert.True(await ready.Set<TelegramDeliveryPartRecord>().CountAsync() > 1);
-        f.Messages.DuringSend = async () => { await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId)); };
+        f.Messages.DuringSend = async () => { await f.WithdrawReadingAsync(); };
         await h.Deliver(id); Assert.Single(f.Messages.Sent);
         await using var db = f.Open(); var parts = await db.Set<TelegramDeliveryPartRecord>().OrderBy(x => x.Index).ToListAsync();
         Assert.Equal("Confirmed", parts[0].State); Assert.All(parts.Skip(1), x => Assert.Equal("Cancelled", x.State));

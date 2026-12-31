@@ -24,7 +24,6 @@ internal sealed class TelegramAnswerHarness(TelegramDatabaseFixture fixture, Tel
     public TelegramDatabaseFixture Fixture { get; } = fixture;
     public TelegramStreamRecord Lease { get; } = lease;
     public Guid SharedListId { get; private set; }
-    public Guid PrivateListId { get; private set; }
     public Guid AreaId { get; private set; }
     public DateOnly Day => DateOnly.FromDateTime(Fixture.Clock.Now.UtcDateTime);
     public static async Task<TelegramAnswerHarness> CreateAsync(TelegramDatabaseFixture f, bool inference = false, IReadOnlyList<string>? capabilities = null)
@@ -38,9 +37,7 @@ internal sealed class TelegramAnswerHarness(TelegramDatabaseFixture fixture, Tel
         var binding = await f.Bind(f.ManagerId); f.Stream.Snapshot = new(true, lease.Epoch);
         await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [binding]));
         await h.SeedSources();
-        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-        await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId, new(capabilities ?? ["Agenda", "Tasks", "Lists", "Areas"],
-            true, [], "Europe/Madrid", 1, inference, settings.Disclosures.Revision, true)));
+        await f.AllowReadingAsync(inference, capabilities);
         return h;
     }
     public async Task<Guid> Mention(string text, long id = 100)
@@ -82,7 +79,7 @@ internal sealed class TelegramAnswerHarness(TelegramDatabaseFixture fixture, Tel
         list.SetItemTemporal(item.Id, Day, null, null, now); SharedListId = list.Id.Value; db.Lists.Add(list);
         var hidden = SharedList.Create(ListId.New(), family, ListName.Create("PRIVATE-LIST-SENTINEL"), ListKind.Create("general"), null, null, null, now);
         var privateItem = hidden.AddItem(ListItemId.New(), ListItemName.Create("PRIVATE-ITEM-SENTINEL"), null, null, now);
-        hidden.SetItemTemporal(privateItem.Id, Day, null, null, now); PrivateListId = hidden.Id.Value;
+        hidden.SetItemTemporal(privateItem.Id, Day, null, null, now);
         db.Lists.Add(hidden); db.ListsContext.Entry(hidden).Property(x => x.Visibility).CurrentValue = ListVisibility.Private;
         var unknown = SharedList.Create(ListId.New(), family, ListName.Create("UNKNOWN-LIST-SENTINEL"), ListKind.Create("general"), null, null, null, now);
         db.Lists.Add(unknown); db.ListsContext.Entry(unknown).Property(x => x.Visibility).CurrentValue = ListVisibility.Unknown;

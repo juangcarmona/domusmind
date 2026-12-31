@@ -31,8 +31,8 @@ public interface ICalendarPlanReader
     Task<IReadOnlyCollection<Guid>> GetExistingIdsAsync(Guid familyId, IReadOnlyCollection<Guid> ids,
         CancellationToken cancellationToken);
 
-    /// <summary>True when a scheduled timed Plan of the member contains the instant (date, time).</summary>
-    Task<bool> HasContainingPlanAsync(Guid familyId, Guid memberId, DateOnly date, TimeOnly time,
+    /// <summary>Scheduled Plans of the member with a start and an end that contain the instant (date, time), earliest first.</summary>
+    Task<IReadOnlyList<CalendarPlanRecord>> GetContainingPlansAsync(Guid familyId, Guid memberId, DateOnly date, TimeOnly time,
         CancellationToken cancellationToken);
 
     /// <summary>Timeline Notes of one day, oldest first; at most take rows.</summary>

@@ -13,15 +13,17 @@ public static class TelegramInfrastructureRegistration
 {
     public static IEndpointRouteBuilder MapTelegramEndpoints(this IEndpointRouteBuilder routes)
     {
-        AllowTelegramAssistant.MapEndpoint(routes);
         TelegramGroupAssistance.MapEndpoints(routes);
+        RetryTelegramSummary.MapEndpoint(routes);
         return routes;
     }
 
-    internal static IServiceCollection AddTelegramGroupAssistance(this IServiceCollection services)
+    internal static IServiceCollection AddTelegramGroupSettings(this IServiceCollection services)
     {
         services.AddScoped<IQueryHandler<TelegramGroupAssistance.Query, TelegramAssistance>, TelegramGroupAssistance.QueryHandler>();
         services.AddScoped<ICommandHandler<TelegramGroupAssistance.Command, TelegramMutationResult>, TelegramGroupAssistance.CommandHandler>();
+        services.AddScoped<IQueryHandler<GetTelegramSharedAgendaQuery, TelegramSharedAgendaSettings>, GetTelegramSharedAgendaHandler>();
+        services.AddScoped<ICommandHandler<RetryTelegramSummary.Command, TelegramMutationResult>, RetryTelegramSummary.Handler>();
         return services;
     }
 
@@ -37,8 +39,7 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<IRecurringAgendaPublication>(sp => sp.GetRequiredService<TelegramRecurringAgendaAudience>());
         services.AddScoped<IPublicationChannel, TelegramAgendaAssignmentChannel>();
         services.AddScoped<TelegramAssignmentConversation>();
-        services.AddTelegramGroupAssistance();
-        services.AddScoped<ICommandHandler<AllowTelegramAssistant.Command, TelegramMutationResult>, AllowTelegramAssistant.Handler>();
+        services.AddTelegramGroupSettings();
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
         services.AddScoped<ITelegramBotApi>(p => p.GetRequiredService<TelegramBotApi>());
         services.AddSingleton<TelegramProcessIdentity>();
@@ -49,9 +50,10 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<ITelegramPublicLinks, TelegramPublicLinks>();
         services.AddSingleton<ITelegramSetupHints, TelegramSetupHints>();
         services.AddScoped<TelegramStreamStore>();
-        services.AddScoped<ITelegramAgendaSettingsFence, TelegramLegacyAgendaFence>();
+        services.AddScoped<ITelegramAgendaSettingsFence, TelegramAgendaSettingsFence>();
         services.AddScoped<TelegramReceiverRecovery>();
         services.AddScoped<ITelegramStreamEvidence>(p => p.GetRequiredService<TelegramStreamStore>());
+        services.AddScoped<TelegramConversationMemory>();
         services.AddScoped<TelegramUpdateProcessor>();
         services.AddScoped<ITelegramDocumentImportFence, TelegramDocumentImportFence>();
         services.AddScoped<TelegramDocumentImports>();
@@ -67,13 +69,13 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<TelegramAnswerExecution>();
         if (config.GetValue<bool>("Telegram:DocumentGroupSearchEnabled"))
             services.AddScoped<TelegramGroupDocumentAnswers>();
+        services.AddScoped<TelegramSummaryNotices>();
         services.AddScoped<TelegramPublicationScheduler>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramPublicationWorker>();
         services.AddScoped<TelegramReminders>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramReminderWorker>();
         services.AddScoped<TelegramResultDelivery>();
         services.AddScoped<TelegramKeyboardRetirement>();
-        services.AddScoped<TelegramOwlReceipts>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramAnswerWorker>();
         services.AddSingleton<ITelegramTransientBodies, TelegramTransientBodies>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramIngressWorker>();

@@ -18,6 +18,7 @@ internal sealed class ListItem : Entity<ListItemId>
     public string? Note { get; private set; }
     public int Order { get; private set; }
     public DateTime UpdatedAtUtc { get; private set; }
+    /// <summary>Who made the last change, or null when it is not recorded.</summary>
     public MemberId? UpdatedByMemberId { get; private set; }
 
     public bool Importance { get; private set; }
@@ -68,6 +69,16 @@ internal sealed class ListItem : Entity<ListItemId>
         DateTime createdAtUtc)
         => new(id, name, quantity, note, order, createdAtUtc);
 
+    /// <summary>An item that was removed, as it was. Only the time of its last change is new.</summary>
+    internal static ListItem PutBack(ListItemId id, ListItemName name, string? quantity, string? note, int order, bool isChecked,
+        bool importance, DateOnly? dueDate, DateTimeOffset? reminder, string? repeat, DateOnly? repeatSetOn,
+        Guid? itemAreaId, Guid? targetMemberId, DateTime now) =>
+        new(id, name, quantity, note, order, now)
+        {
+            Checked = isChecked, Importance = importance, DueDate = dueDate, Reminder = reminder, Repeat = repeat,
+            RepeatSetOn = repeatSetOn, ItemAreaId = itemAreaId, TargetMemberId = targetMemberId,
+        };
+
     internal void Toggle(MemberId? updatedByMemberId, DateTime updatedAtUtc)
     {
         Checked = !Checked;
@@ -75,12 +86,13 @@ internal sealed class ListItem : Entity<ListItemId>
         UpdatedAtUtc = updatedAtUtc;
     }
 
-    internal void Update(ListItemName name, string? quantity, string? note, DateTime updatedAtUtc)
+    internal void Update(ListItemName name, string? quantity, string? note, DateTime updatedAtUtc, MemberId? updatedByMemberId = null)
     {
         Name = name;
         Quantity = quantity;
         Note = note;
         UpdatedAtUtc = updatedAtUtc;
+        UpdatedByMemberId = updatedByMemberId;
     }
 
     internal void SetOrder(int order)
@@ -92,6 +104,7 @@ internal sealed class ListItem : Entity<ListItemId>
     {
         Importance = importance;
         UpdatedAtUtc = updatedAtUtc;
+        UpdatedByMemberId = null;
     }
 
     /// <summary>
@@ -125,6 +138,7 @@ internal sealed class ListItem : Entity<ListItemId>
         if ((DueDate ?? RepeatSetOn) is { } startsOn) Repeat = RepeatExpansion.WithoutUnusedAnswer(Repeat, startsOn);
 
         UpdatedAtUtc = updatedAtUtc;
+        UpdatedByMemberId = null;
 
         return !wasTemporalBefore && HasTemporalData;
     }
@@ -141,6 +155,7 @@ internal sealed class ListItem : Entity<ListItemId>
         Repeat = null;
         RepeatSetOn = null;
         UpdatedAtUtc = updatedAtUtc;
+        UpdatedByMemberId = null;
         return hadTemporalData;
     }
 
@@ -149,6 +164,7 @@ internal sealed class ListItem : Entity<ListItemId>
         ItemAreaId = itemAreaId;
         TargetMemberId = targetMemberId;
         UpdatedAtUtc = updatedAtUtc;
+        UpdatedByMemberId = null;
     }
 }
 

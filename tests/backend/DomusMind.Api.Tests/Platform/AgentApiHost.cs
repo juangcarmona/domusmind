@@ -238,10 +238,10 @@ internal sealed class AgentApiHost : IAsyncDisposable
         NpgsqlConnection.ClearAllPools();
     }
 
-    private sealed class FixedHouseholds : IUserFamilyAccessReader
+    private sealed class FixedHouseholds(IConfiguration settings) : IUserFamilyAccessReader
     {
         public Task<Guid?> GetFamilyIdForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
-            Task.FromResult<Guid?>(userId == Alice || userId == Brian ? Household : userId == Carol ? OtherHousehold : null);
+            Task.FromResult<Guid?>(userId == Alice || userId == Brian || userId == Operator ? Household : userId == Carol ? (settings.GetValue<bool>("Tests:ChildInHousehold") ? Household : OtherHousehold) : null);
     }
 
     /// <summary>Alice manages the household; Brian is an adult member who does not.</summary>
@@ -256,6 +256,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
         [
             new(Guid.NewGuid(), "Alice", "Alice", AgentApiHost.Alice, "Adult", true),
             new(Guid.NewGuid(), "Brian", "Brian", AgentApiHost.Brian, "Adult", false),
+            new(Guid.NewGuid(), "Oscar", "Oscar", AgentApiHost.Operator, "Adult", false),
         ];
         private static readonly HouseholdMember[] Other =
         [
@@ -263,8 +264,8 @@ internal sealed class AgentApiHost : IAsyncDisposable
         ];
 
         public Task<IReadOnlyList<HouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<HouseholdMember>?>(familyId == AgentApiHost.Household ? Main
-                : familyId == AgentApiHost.OtherHousehold ? Other : null);
+            Task.FromResult<IReadOnlyList<HouseholdMember>?>(familyId == AgentApiHost.Household ? (settings.GetValue<bool>("Tests:ChildInHousehold") ? [.. Main, .. Other] : Main)
+                : familyId == AgentApiHost.OtherHousehold && !settings.GetValue<bool>("Tests:ChildInHousehold") ? Other : null);
 
         public async Task<HouseholdMember?> FindMemberByAccountAsync(Guid familyId, Guid userId, CancellationToken cancellationToken) =>
             (await GetMembersAsync(familyId, cancellationToken))?.SingleOrDefault(member => member.AuthUserId == userId);

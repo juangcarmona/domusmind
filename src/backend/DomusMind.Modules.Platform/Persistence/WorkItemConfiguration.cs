@@ -39,6 +39,7 @@ internal sealed class WorkItemConfiguration : IEntityTypeConfiguration<WorkItem>
         builder.Property(x => x.Requester).HasColumnName("requester");
         builder.Property(x => x.Routing).HasColumnName("routing").HasMaxLength(16).IsRequired();
         builder.Property(x => x.DocumentDerived).HasColumnName("document_derived");
+        builder.Property(x => x.DocumentEvidence).HasColumnName("document_evidence").HasColumnType("jsonb").HasDefaultValueSql("'[]'::jsonb");
         builder.Property(x => x.CancelledAt).HasColumnName("cancelled_at");
         builder.HasIndex(x => x.RootId).HasDatabaseName("ix_work_items_root_id");
         builder.HasIndex(x => x.ParentId).HasDatabaseName("ix_work_items_parent_id");

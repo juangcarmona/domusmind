@@ -14,10 +14,11 @@ public sealed class TelegramKeyboardRetirement(DomusMindDbContext db, TelegramSt
         var candidate = await (from part in db.Set<TelegramDeliveryPartRecord>().AsNoTracking()
             join execution in db.Set<TelegramExecutionRecord>() on part.ExecutionId equals execution.Id
             join stream in db.Set<TelegramStreamRecord>() on execution.BotId equals stream.BotId
-            join proposal in db.Set<TelegramShoppingProposal>() on execution.Id equals proposal.OriginExecutionId
             where part.State == "Confirmed" && part.MessageId != null
-                && part.KeyboardRetirementAttemptedAtUtc == null && part.KeyboardExpiresAtUtc != null
-                && (part.KeyboardExpiresAtUtc <= now || proposal.DecisionExecutionId != null || execution.StreamEpoch != stream.Epoch)
+                && part.KeyboardRetirementAttemptedAtUtc == null
+                && (part.KeyboardExpiresAtUtc != null && db.Set<TelegramShoppingProposal>().Any(offer => offer.OriginExecutionId == execution.Id
+                        && (part.KeyboardExpiresAtUtc <= now || offer.DecisionExecutionId != null || execution.StreamEpoch != stream.Epoch))
+                    || db.Set<TelegramShoppingProposal>().Any(change => change.DecisionExecutionId == execution.Id && change.UndoExecutionId != null))
                 && stream.OwnerId == process.Id && stream.LeaseExpiresAtUtc > now
             orderby part.KeyboardExpiresAtUtc, part.ExecutionId
             select new { part.ExecutionId, part.Index, execution.ChatId, execution.BotId, stream.Epoch, MessageId = part.MessageId!.Value })

@@ -4,6 +4,9 @@ internal sealed class ExternalCalendarRefreshOptions
 {
     public const string SectionName = "ExternalCalendarRefresh";
 
+    /// <summary>How long the worker waits after the application starts, so that other services initialize first (seconds).</summary>
+    public int StartupDelaySeconds { get; set; } = 15;
+
     /// <summary>How often the worker wakes to check for due connections (seconds).</summary>
     public int WorkerCycleSeconds { get; set; } = 300;
 

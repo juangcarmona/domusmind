@@ -33,18 +33,12 @@ public sealed class TelegramReadGrantConfiguration : IEntityTypeConfiguration<Te
         b.Property(x => x.PairingGeneration).HasColumnName("pairing_generation");
         b.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken();
         b.Property(x => x.CapabilitiesJson).HasColumnName("capabilities_json");
-        b.Property(x => x.ResourceIdsJson).HasColumnName("resource_ids_json");
         b.Property(x => x.ReadTimeZone).HasColumnName("read_time_zone").HasMaxLength(128);
         b.Property(x => x.AllowInference).HasColumnName("allow_inference");
-        b.Property(x => x.DisclosedHerdRevision).HasColumnName("disclosed_herd_revision").HasMaxLength(128);
         b.Property(x => x.DisclosedRouteRevision).HasColumnName("disclosed_route_revision").HasMaxLength(128);
         b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
-        b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
         b.Property(x => x.RevokedAtUtc).HasColumnName("revoked_at_utc");
-        b.HasIndex(x => x.PairingId, "IX_telegram_read_grants_pairing_id")
-            .IsUnique().HasFilter("revoked_at_utc IS NULL AND expires_at_utc IS NOT NULL");
-        b.HasIndex(x => x.PairingId, "IX_telegram_read_grants_shared_agenda")
-            .IsUnique().HasFilter("revoked_at_utc IS NULL AND expires_at_utc IS NULL");
+        b.HasIndex(x => x.PairingId).IsUnique().HasFilter("revoked_at_utc IS NULL");
         b.HasOne<TelegramPairingRecord>().WithMany().HasForeignKey(x => x.PairingId).OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -92,9 +86,6 @@ public sealed class TelegramExecutionConfiguration : IEntityTypeConfiguration<Te
         b.Property(x => x.BodyExpiresAtUtc).HasColumnName("body_expires_at_utc");
         b.Property(x => x.InputCiphertext).HasColumnName("input_ciphertext");
         b.Property(x => x.ResultCiphertext).HasColumnName("result_ciphertext");
-        b.Property(x => x.SpecialistSource).HasColumnName("specialist_source").HasMaxLength(40);
-        b.Property(x => x.SpecialistExecutionId).HasColumnName("specialist_execution_id");
-        b.Property(x => x.SpecialistModel).HasColumnName("specialist_model").HasMaxLength(200);
         b.Property(x => x.ClaimId).HasColumnName("claim_id");
         b.Property(x => x.ClaimExpiresAtUtc).HasColumnName("claim_expires_at_utc");
         b.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken();

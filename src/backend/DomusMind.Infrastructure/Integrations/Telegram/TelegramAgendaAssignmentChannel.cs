@@ -1,5 +1,6 @@
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
@@ -32,7 +33,7 @@ internal sealed class TelegramAgendaAssignmentChannel(TelegramRecurringAgendaAud
             var local = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById(live.HouseholdZone));
             if (DateOnly.FromDateTime(local.DateTime) != day)
                 return new(sent == 0 ? DeliveryOutcome.Failed : DeliveryOutcome.Uncertain, "agenda_day_ended");
-            if (TelegramPublicationTiming.IsQuiet(TimeOnly.FromDateTime(local.DateTime), live.QuietStart, live.QuietEnd))
+            if (new QuietHours(live.QuietStart, live.QuietEnd).Contains(TimeOnly.FromDateTime(local.DateTime)))
                 return new(sent == 0 ? DeliveryOutcome.Failed : DeliveryOutcome.Uncertain, "quiet_hours");
 
             var result = await messages.SendPlainAsync(refreshed.Access.Pairing.ChatId, part, null, ct);

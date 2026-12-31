@@ -63,6 +63,12 @@ internal sealed class MemoryWorld : IAsyncDisposable
     public static readonly string SessionB = MemoryActors.Session(Guid.Parse("bbbbbbbb-0000-0000-0000-00000000000b"));
     public static readonly string SessionC = MemoryActors.Session(Guid.Parse("cccccccc-0000-0000-0000-00000000000c"));
 
+    public static readonly Guid Household = Guid.Parse("dddddddd-0000-0000-0000-000000000001");
+
+    public static MemoryActor Actor(string name, string role = "Adult") =>
+        new(name, Household, MemoryActors.IsMember(name) ? Guid.Parse(name["member:".Length..]) : Alice,
+            _ => Task.FromResult<string?>(role), (_, _, _) => Task.FromResult(true));
+
     public required KnowledgeDbContext Db { get; init; }
     public required FixedClock Clock { get; init; }
     public required FakeSourceVersions Agenda { get; init; }
@@ -77,13 +83,14 @@ internal sealed class MemoryWorld : IAsyncDisposable
         var clock = new FixedClock(new DateTimeOffset(2026, 6, 1, 9, 0, 0, TimeSpan.Zero));
         var agenda = new FakeSourceVersions("agenda");
         var recheck = new SourceRecheck(db, [agenda]);
+        var reader = new MemoryReader(db, recheck, clock, new OpenGate());
         return new MemoryWorld
         {
             Db = db, Clock = clock, Agenda = agenda,
             Entries = new MemoryEntries(db, clock, new FakeAuthority(Alice), recheck, new OpenGate(), new InMemoryLedger()),
-            Reader = new MemoryReader(db, recheck, clock, new OpenGate()),
+            Reader = reader,
             Sender = new HandoffSender(db, clock, new OpenGate()),
-            Receiver = new HandoffReceiver(db, recheck, clock, new OpenGate()),
+            Receiver = new HandoffReceiver(db, recheck, clock, new OpenGate(), reader),
         };
     }
 
@@ -91,7 +98,7 @@ internal sealed class MemoryWorld : IAsyncDisposable
 
     public async Task<MemoryView> RecordAsync(string owner, string type, string audience, string body, int days = 30, MemorySourceRef? source = null)
     {
-        var outcome = await Entries.RecordAsync(owner, new RecordMemoryRequest(type, audience, body, InDays(days), source), CancellationToken.None);
+        var outcome = await Entries.RecordAsync(Actor(owner), new RecordMemoryRequest(type, audience, body, InDays(days), source), CancellationToken.None);
         outcome.IsOk.Should().BeTrue($"recording '{body}' should work, got {outcome.Code}");
         return outcome.Value!;
     }

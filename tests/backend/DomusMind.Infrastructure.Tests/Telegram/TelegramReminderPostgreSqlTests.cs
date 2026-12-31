@@ -213,10 +213,6 @@ public sealed class TelegramReminderPostgreSqlTests
     {
         var f = await TelegramDatabaseFixture.CreateAsync();
         await TelegramAnswerHarness.CreateAsync(f);
-        await using (var scope = f.Services.CreateAsyncScope())
-            await scope.ServiceProvider.GetRequiredService<FamilyDbContext>().Database.ExecuteSqlAsync($"UPDATE family.families SET time_zone_id = 'Europe/Madrid'");
-        await using (var db = f.Open())
-            await db.Set<TelegramReadGrantRecord>().ExecuteUpdateAsync(set => set.SetProperty(x => x.ExpiresAtUtc, x => x.CreatedAtUtc.AddDays(20)));
         if (look) await AtAsync(f, "2026-12-16T12:00");
         return f;
     }

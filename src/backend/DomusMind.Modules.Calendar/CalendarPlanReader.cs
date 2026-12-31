@@ -88,7 +88,7 @@ internal sealed class CalendarPlanReader(CalendarDbContext db) : ICalendarPlanRe
         return found.Select(x => x.Value).ToArray();
     }
 
-    public async Task<bool> HasContainingPlanAsync(Guid familyId, Guid memberId, DateOnly date, TimeOnly time,
+    public async Task<IReadOnlyList<CalendarPlanRecord>> GetContainingPlansAsync(Guid familyId, Guid memberId, DateOnly date, TimeOnly time,
         CancellationToken cancellationToken)
     {
         var family = FamilyId.From(familyId);
@@ -99,8 +99,9 @@ internal sealed class CalendarPlanReader(CalendarDbContext db) : ICalendarPlanRe
             && item.Time.Time != null && item.Time.EndTime != null && item.Time.EndDate != null
             && (item.Time.Date < date || item.Time.Date == date && item.Time.Time <= time)
             && (item.Time.EndDate > date || item.Time.EndDate == date && item.Time.EndTime > time))
+            .OrderBy(item => item.Time.Date).ThenBy(item => item.Time.Time).ThenBy(item => item.Id)
             .ToListAsync(cancellationToken);
-        return candidates.Any(item => item.ParticipantIds.Contains(member));
+        return candidates.Where(item => item.ParticipantIds.Contains(member)).Select(item => item.ToRecord()).ToArray();
     }
 
     public async Task<IReadOnlyList<CalendarTimelineNoteRecord>> GetNotesAsync(Guid familyId, DateOnly day, int take,

@@ -40,7 +40,7 @@ internal sealed class TelegramRecurringAgendaAudience(TelegramSharedAgenda agend
             || await agenda.GrantAsync(pairing.Id, ct) is not { } grant
             || await reads.AuthorizeAsync(grant.Id, null, ct) is not { } authorized
             || authorized.Pairing.FamilyId != household || authorized.Pairing.Id != pairing.Id
-            || !authorized.Scope.AllSharedResources || !TelegramSharedAgenda.IsHouseholdReadScope(authorized.Scope.Capabilities))
+            || !TelegramSharedAgenda.IsHouseholdReadScope(authorized.Scope.Capabilities))
             return null;
 
         var ids = JsonSerializer.Deserialize<Guid[]>(authorized.Pairing.AttestedBindingIdsJson) ?? [];
@@ -60,7 +60,7 @@ internal sealed class TelegramRecurringAgendaAudience(TelegramSharedAgenda agend
             || !await db.Set<TelegramReadGrantRecord>().AsNoTracking().AnyAsync(row => row.Id == authorized.Grant.Id
                 && row.Revision == authorized.Grant.Revision && row.RevokedAtUtc == null, ct))
             return null;
-        var job = await agenda.JobAsync(pairing.Id, ct);
+        var quiet = await agenda.QuietHoursAsync(household, ct);
         var scopeVersion = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new
         {
             pairing.Id, pairing.Generation, pairing.ChatId, pairing.BotId,
@@ -68,7 +68,6 @@ internal sealed class TelegramRecurringAgendaAudience(TelegramSharedAgenda agend
             Bindings = ids.Order().ToArray(),
         }))));
         return (authorized, new(scopeVersion, pairing.Id, authorized.Scope.TimeZone.Id, authorized.Pairing.ChatTitle,
-            roster, authorized.Grant.AllowInference, job?.QuietStart ?? TelegramSharedAgenda.QuietStart,
-            job?.QuietEnd ?? TelegramSharedAgenda.QuietEnd));
+            roster, authorized.Grant.AllowInference, quiet.Start, quiet.End));
     }
 }

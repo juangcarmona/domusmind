@@ -23,11 +23,11 @@ The household concepts behind the system: family, members, responsibilities, eve
 
 [Domain docs](https://github.com/juangcarmona/domusmind/tree/main/docs/product/model/domain)
 
-## Specs and features
+## Product model
 
-Behaviour specifications for each area of the product: Family, Areas, Calendar, Tasks, Lists, Meal Planning and the web app.
+The rules, use cases and examples for each area of the product: Family, Areas, Calendar, Tasks, Lists, Meal Planning and the web app.
 
-[Specs](https://github.com/juangcarmona/domusmind/tree/main/openspec/specs)
+[Product model](https://github.com/juangcarmona/domusmind/tree/main/docs/product/model)
 
 ## Roadmap
 

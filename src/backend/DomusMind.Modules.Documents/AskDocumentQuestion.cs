@@ -58,7 +58,8 @@ internal static class AskDocumentQuestion
                 QuestionLocale(query.Locale), (time ?? TimeProvider.System).GetUtcNow(), ct);
             question = resolved.Text;
             var hits = await search.SearchForQuestionAsync(searchRequest, scope, question, ct);
-            if (hits.Count == 0) return new("insufficient_evidence", [], resolved.DateLabel);
+            if (hits.Count == 0)
+                return new(await search.QuestionStatusWithoutEvidenceAsync(searchRequest, scope, ct), [], resolved.DateLabel);
 
             var evidence = new DocumentAnswerEvidence(hits);
             await search.RequireCurrentQuestionEvidenceAsync(searchRequest, scope, evidence.Revisions, ct);

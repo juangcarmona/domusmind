@@ -48,6 +48,9 @@ public sealed class DisconnectTelegramGroupHandler(IDomusMindDbContext db, Teleg
         foreach (var grant in await db.Set<TelegramReadGrantRecord>()
                      .Where(x => x.PairingId == pairing.Id && x.RevokedAtUtc == null).ToListAsync(ct))
         { grant.RevokedAtUtc = now; grant.Revision++; }
+        foreach (var job in await db.Set<TelegramPublicationJobRecord>()
+                     .Where(x => x.PairingId == pairing.Id && x.RevokedAtUtc == null).ToListAsync(ct))
+        { TelegramPublicationConfiguration.Pause(job, "disconnected"); job.State = "Revoked"; job.RevokedAtUtc = now; }
         foreach (var challenge in await db.Set<TelegramBindingChallengeRecord>()
                      .Where(x => x.PairingId == pairing.Id).ToListAsync(ct))
             db.Set<TelegramBindingChallengeRecord>().Remove(challenge);

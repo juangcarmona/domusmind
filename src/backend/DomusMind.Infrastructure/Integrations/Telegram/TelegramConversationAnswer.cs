@@ -9,7 +9,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramConversationAnswer(TelegramAudienceContext context, IHouseholdReader household,
     TimeProvider clock, ITelegramPublicLinks links, ITelegramPlanningWork? work = null, TelegramConversationTools? tools = null,
-    IFamilyAgentNames? names = null, TelegramAssignmentConversation? assignments = null)
+    IFamilyAgentNames? names = null, TelegramAssignmentConversation? assignments = null, TelegramConversationMemory? memory = null)
 {
     internal async Task<TelegramProducedAnswer?> ProduceAsync(TelegramExecutionRecord row, AuthorizedTelegramRead access, string original, CancellationToken ct)
     {
@@ -52,30 +52,50 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
         }
         if (access.Grant.AllowInference && work is not null)
         {
+            var exchange = memory is null ? null : await memory.HistoryAsync(row, ct);
             var input = new TelegramPlanningInput(new(row.Id, row.FamilyId, row.PairingId),
-                original, local, zone.Id, language, access.RequesterName);
+                original, local, zone.Id, language, access.RequesterName,
+                exchange?.Turns ?? [], exchange?.GroupMessagesSinceExchange == true);
             if (await work.InterpretWithFactsAsync(input, ct) is { } result)
             {
+                var displayName = names is null ? null : await names.FindAsync(row.FamilyId, "owl", ct);
+                var signature = TelegramAnswerText.SingleLine(displayName ?? "Owl");
+                var copy = TelegramConversationText.In(language);
+                var lookedBack = result.ToolEvidence?.Any(e => e.Tool == TelegramToolNames.ReadRecentMessages) == true;
+                var disclosure = lookedBack ? $"\n{copy.UsedRecentMessages}" : "";
+                TelegramProducedAnswer Sign(TelegramProducedAnswer answer) => answer with
+                {
+                    Parts = answer.Parts.Select(part => $"{signature}\n{part}{disclosure}").ToArray(),
+                    FormatText = true,
+                };
                 if (assignments is not null && result.ToolEvidence?.SingleOrDefault(e => e.Tool == "assignment-preview") is { } assignment)
                     return await assignments.RenderAsync(row, assignment, ct);
 
-                if (string.IsNullOrWhiteSpace(result.Plan)) return Unavailable(row, access, language);
+                var clarification = result.ToolEvidence?.SingleOrDefault(e => e.Tool == TelegramToolNames.AskClarification);
+                var evidence = result.ToolEvidence?.Where(e => e != clarification).ToArray();
                 var offer = result.ToolEvidence?.SingleOrDefault(evidence => evidence.Tool is
                     TelegramToolNames.OfferPlan or TelegramToolNames.OfferShopping or ToolNames.OfferHomeAction);
                 if (offer is not null)
-                    return tools is not null && await tools.PrepareAsync(row, offer, ct) is { } prepared
-                        ? prepared.Answer with
+                    return tools is not null && await tools.PrepareAsync(row, offer, copy, showFirst: lookedBack, ct) is { } prepared
+                        ? Sign(prepared.Answer with
                         {
                             FamilyActionRevision = prepared.FamilyActionRevision,
                             ConversationGrantId = row.GrantId,
                             FactEvidence = result.FactEvidence,
-                            ToolEvidence = (result.ToolEvidence ?? []).Where(evidence => evidence != offer)
-                                .Concat(prepared.Answer.ToolEvidence ?? []).ToArray(),
-                        }
-                        : new(["I couldn’t prepare that action."], "DomusMind");
-                var displayName = names is null ? null : await names.FindAsync(row.FamilyId, "owl", ct);
-                return new(TelegramAnswerText.Parts(displayName ?? "Owl", result.Plan, null), "Owl",
-                    FactEvidence: result.FactEvidence, ToolEvidence: result.ToolEvidence);
+                            // An applied change makes earlier reads of the lists old. Its answer tells only the change.
+                            ToolEvidence = prepared.Answer is { ShoppingEvidence.Count: > 0, OfferExpiresAtUtc: null } ? null
+                                : (result.ToolEvidence ?? []).Where(evidence => evidence != offer)
+                                    .Concat(prepared.Answer.ToolEvidence ?? []).ToArray(),
+                        })
+                        : Sign(new([copy.ActionUnavailable], "DomusMind"));
+                var text = clarification?.Data.GetString() ?? result.Plan?.Trim() ?? "";
+                if (string.IsNullOrWhiteSpace(text)) return Unavailable(row, access, language);
+                // Recognize a single plain question when a model answers without calling the tool.
+                var forceReply = text is { Length: <= 240 } && text[^1] == '?'
+                    && text.Count(character => character == '?') == 1 && !text.Any(char.IsControl);
+                var attribution = signature + (access.RequesterName is { } requester ? $" · {TelegramAnswerText.SingleLine(requester)}" : "");
+                return new(TelegramAnswerText.Parts(attribution, text + disclosure, null), "Owl",
+                    FactEvidence: result.FactEvidence, ToolEvidence: evidence, ForceReply: forceReply, FormatText: true);
             }
         }
 

@@ -27,7 +27,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Direct_commands_use_shared_sources_and_erase_bodies_after_same_group_delivery()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f);
+        await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f, capabilities: ["Agenda", "Tasks", "Lists", "Areas"]);
         var cases = new[] { ("/today@fixture_bot", "Cita compartida"), ("/lists@fixture_bot", "Pan compartido") };
         long update = 100;
         foreach (var (question, expected) in cases)
@@ -66,12 +66,10 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         var color = HexColor.From("#AABBCC");
         var allowed = CalendarEvent.Create(CalendarEventId.New(), family, EventTitle.Create("Ensayo compartido"),
             null, EventTime.Moment(date, new TimeOnly(9, 0)), color, f.Clock.Now.UtcDateTime);
-        var excluded = CalendarEvent.Create(CalendarEventId.New(), family, EventTitle.Create("OUTSIDE-AGENDA-GRANT"),
-            null, EventTime.Day(date), color, f.Clock.Now.UtcDateTime);
         var nextDay = CalendarEvent.Create(CalendarEventId.New(), family, EventTitle.Create("OTHER-CIVIL-DAY"),
             null, EventTime.Day(date.AddDays(1)), color, f.Clock.Now.UtcDateTime);
         await using var db = f.Open();
-        db.CalendarEvents.AddRange(allowed, excluded, nextDay);
+        db.CalendarEvents.AddRange(allowed, nextDay);
         await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
         await using (var tasksDb = f.OpenTasks())
@@ -82,11 +80,6 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         }
 
         await db.SaveCalendarAsync();
-        await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
-        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-        await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
-            new(["Agenda"], false, [allowed.Id.Value, nextDay.Id.Value], "Europe/Madrid", 1, false,
-                settings.Disclosures.Revision, true)));
 
         f.Sql.Readers.Clear();
         var sentAt = f.Clock.Now.UtcDateTime;
@@ -109,7 +102,6 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.Contains("DomusMind · consulta directa", reply.Text);
         Assert.Contains("Agenda · martes 22 de diciembre de 2026 · Europe/Madrid", reply.Text);
         Assert.Contains("Ensayo compartido", reply.Text);
-        Assert.DoesNotContain("OUTSIDE-AGENDA-GRANT", reply.Text);
         Assert.DoesNotContain("ROUTINE-OUTSIDE-SELECTED-GRANT", reply.Text);
         Assert.DoesNotContain("OTHER-CIVIL-DAY", reply.Text);
         Assert.DoesNotContain("OWNER-ONLY-", reply.Text);
@@ -132,20 +124,8 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         await db.SaveChangesAsync();
 
         await db.SaveCalendarAsync();
-        var harness = await TelegramAnswerHarness.CreateAsync(f, capabilities: ["Agenda"]);
-        await using (var settingsDb = f.Open())
-        {
-            var household = await settingsDb.Families.SingleAsync(x => x.Id == family);
-            household.UpdateSettings(household.Name, "es", null, null, f.Clock.Now.UtcDateTime, "Europe/Madrid");
-            await settingsDb.SaveFamiliesAsync();
-            await settingsDb.SaveChangesAsync();
-        }
-        await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
-        var setup = await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId));
-        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-        var job = await f.Send(new SaveTelegramSharedAgendaCommand(f.FamilyId, f.ManagerId,
-            new(setup.Pairing!.Id, setup.Pairing.Generation, null, null, settings.Disclosures.Revision,
-                true, true, "09:00")));
+        var harness = await TelegramAnswerHarness.CreateAsync(f);
+        await f.SummaryAsync();
         var configured = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
         Assert.True(configured.ConsentCurrent);
         Assert.True(configured.Publishing);
@@ -183,7 +163,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         mealDb.Set<MealPlan>().Add(meals);
         await mealDb.SaveChangesAsync();
         await db.SaveListsAsync();
-        await f.Send(new PauseTelegramPublicationCommand(f.FamilyId, f.ManagerId, job.Id, configured.JobRevision!.Value));
+        await f.SummaryAsync(publish: false);
         var paused = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
         Assert.True(paused.ConsentCurrent);
         Assert.False(paused.Publishing);
@@ -204,7 +184,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.DoesNotContain("OWNER-ONLY-EXTERNAL-SENTINEL", text);
         await using var readers = f.Services.CreateAsyncScope();
         var publicScope = readers.ServiceProvider.GetRequiredService<TelegramReadAuthority>();
-        var householdGrant = await db.Set<TelegramReadGrantRecord>().SingleAsync(row => row.ExpiresAtUtc == null);
+        var householdGrant = await db.Set<TelegramReadGrantRecord>().SingleAsync();
         var access = await publicScope.AuthorizeAsync(householdGrant.Id, null, default);
         Assert.NotNull(access);
         var projector = readers.ServiceProvider.GetRequiredService<TelegramAudienceContext>();
@@ -245,8 +225,9 @@ public sealed class TelegramReadAnswerPostgreSqlTests
             await seed.SaveListsAsync();
         }
         await using var scope = f.Services.CreateAsyncScope();
-        var grant = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-        var access = await scope.ServiceProvider.GetRequiredService<TelegramReadAuthority>().AuthorizeAsync(grant.Grant!.Id, null, default);
+        await using var db = f.Open();
+        var grant = await db.Set<TelegramReadGrantRecord>().AsNoTracking().SingleAsync();
+        var access = await scope.ServiceProvider.GetRequiredService<TelegramReadAuthority>().AuthorizeAsync(grant.Id, null, default);
         Assert.NotNull(access);
         var projection = await scope.ServiceProvider.GetRequiredService<TelegramAudienceContext>()
             .ReadAsync(access, new("Lists", harness.Day, harness.Day, false, false, null, PendingShopping: true), default);
@@ -343,19 +324,15 @@ public sealed class TelegramReadAnswerPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task CapabilityResourceAndVisibilityLimitsCannotExpandThroughTheQuestion()
+    public async Task CapabilityAndVisibilityLimitsCannotExpandThroughTheQuestion()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f, false, ["Areas"]);
         var id = await h.Mention("/lists@fixture_bot");
         Assert.True(await h.Produce(id)); await h.Deliver(id);
         Assert.Contains("no está autorizada", Assert.Single(f.Messages.Sent).Text);
         Assert.DoesNotContain("Pan compartido", f.Messages.Sent[0].Text);
-        await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
-        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-        await Assert.ThrowsAsync<TelegramOperationException>(() => f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
-            new(["Lists"], false, [h.PrivateListId], "Europe/Madrid", 1, false, settings.Disclosures.Revision, true))));
-        await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
-            new(["Lists"], false, [h.SharedListId], "Europe/Madrid", 1, false, settings.Disclosures.Revision, true)));
+        await f.WithdrawReadingAsync();
+        await f.AllowReadingAsync(capabilities: ["Lists"]);
         var second = await h.Mention("/lists@fixture_bot", 101);
         Assert.True(await h.Produce(second)); await h.Deliver(second);
         Assert.Contains("Pan compartido", f.Messages.Sent[^1].Text); Assert.DoesNotContain("PRIVATE-", f.Messages.Sent[^1].Text);

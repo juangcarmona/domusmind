@@ -3,6 +3,8 @@ using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Domain.Lists.ValueObjects;
+using DomusMind.Domain.Family;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Domain.Lists;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Lists.Persistence;
@@ -47,15 +49,18 @@ internal static class UpdateListItem
         private readonly ListsDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public Handler(
             ListsDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<UpdateListItemResponse> Handle(
@@ -92,11 +97,13 @@ internal static class UpdateListItem
                 throw new ListException(ListErrorCode.InvalidInput, ex.Message);
             }
 
+            var member = await _household.FindMemberByAccountAsync(list.FamilyId.Value, command.RequestedByUserId, cancellationToken);
             var itemId = ListItemId.From(command.ItemId);
             ListItem item;
             try
             {
-                item = list.UpdateItem(itemId, itemName, command.Quantity, command.Note, DateTime.UtcNow);
+                item = list.UpdateItem(itemId, itemName, command.Quantity, command.Note, DateTime.UtcNow,
+                    member is null ? null : MemberId.From(member.Id));
             }
             catch (InvalidOperationException)
             {

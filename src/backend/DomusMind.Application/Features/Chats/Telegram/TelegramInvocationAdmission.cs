@@ -32,7 +32,7 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             var addressed = await db.Set<TelegramExecutionRecord>().AsNoTracking()
                 .Where(row => row.PairingId == pairing.Id && row.ChatId == pairing.ChatId && row.BotId == botId
                     && row.BindingId == binding.Id && row.BindingRevision == binding.Revision
-                    && row.PairingGeneration == pairing.Generation && row.StreamEpoch == epoch
+                    && row.PairingGeneration == pairing.Generation && (message.CallbackOrigin == null || message.Text == TelegramFamilyInteraction.Undo || row.StreamEpoch == epoch)
                     && (message.CallbackOrigin == null || message.CallbackOrigin == Guid.Empty || row.Id == message.CallbackOrigin))
                 .Join(db.Set<TelegramDeliveryPartRecord>().Where(part => part.State == "Confirmed" && part.MessageId == replyTo),
                     row => row.Id, part => part.ExecutionId, (row, part) => new { row, part.KeyboardExpiresAtUtc })
@@ -45,8 +45,9 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             }
             else if (message.CallbackOrigin is not null && command is null)
             {
-                if (!addressed.row.IsFamilyAction || addressed.KeyboardExpiresAtUtc <= now || shopping is null || shoppingAuthority is null
-                    || !await shopping.IsLiveFamilyPromptAsync(addressed.row.Id, ct)) return null;
+                // An offer that has expired is admitted once, so that the bot can say so.
+                if (!addressed.row.IsFamilyAction || shopping is null || shoppingAuthority is null
+                    || !await shopping.AcceptsAsync(addressed.row.Id, message.Text, ct)) return null;
                 execution.FamilyPromptId = addressed.row.Id;
                 execution.IsShoppingAction = true;
                 execution.IsFamilyAction = true;
@@ -59,12 +60,8 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
 
         var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking()
             .Where(x => x.PairingId == pairing.Id && x.FamilyId == pairing.FamilyId && x.RevokedAtUtc == null
-                && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now) && x.PairingGeneration == pairing.Generation).ToListAsync(ct);
-        var candidates = command is { } direct
-            ? grants.OrderByDescending(grant => TelegramReadScope.Parse(grant)?.Allows(TelegramDirectCommands.Capability(direct)) == true)
-                .ThenBy(grant => grant.ExpiresAtUtc.HasValue)
-            : grants.OrderByDescending(grant => grant.AllowInference).ThenBy(grant => grant.ExpiresAtUtc.HasValue);
-        foreach (var grant in candidates)
+                && x.PairingGeneration == pairing.Generation).ToListAsync(ct);
+        foreach (var grant in grants)
         {
             var authorized = await authority.AuthorizeAsync(grant.Id, binding.Id, ct);
             if (authorized is null || authorized.Pairing.Generation != pairing.Generation
@@ -94,7 +91,6 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             && (execution.IsDocumentSearch
                 ? documents is not null && execution.JobId is null && execution.GrantId == Guid.Empty
                 : await db.Set<TelegramReadGrantRecord>().AnyAsync(x => x.Id == execution.GrantId
-                && x.RevokedAtUtc == null && x.Revision == execution.GrantRevision
-                && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now), ct));
+                && x.RevokedAtUtc == null && x.Revision == execution.GrantRevision, ct));
     }
 }

@@ -1,20 +1,17 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed class TelegramPublicationPolicy(IDomusMindDbContext db, TelegramReadAuthority reads,
-    TelegramAccess access, TelegramReadDisclosurePolicy disclosures, TimeProvider clock)
+    TelegramAccess access, TelegramReadDisclosurePolicy disclosures, TelegramSharedAgenda agenda, TimeProvider clock)
 {
-    public static TelegramReadScope? Scope(TelegramPublicationJobRecord job, TelegramReadScope grant)
-    {
-        if (!grant.Allows("Agenda")) return null;
-        var scope = TelegramReadScope.Parse(new() { CapabilitiesJson = "[\"Agenda\"]",
-            ResourceIdsJson = job.ResourceIdsJson, ReadTimeZone = job.TimeZoneId, ExpiresAtUtc = DateTime.UnixEpoch });
-        if (scope is null || scope.AllSharedResources && !grant.AllSharedResources
-            || !scope.AllSharedResources && !grant.AllSharedResources && scope.ResourceIds.Any(x => !grant.ResourceIds.Contains(x))) return null;
-        return scope;
-    }
+    public const string QuietHoursStarted = "quiet_hours";
+
+    private static TelegramReadScope? Scope(TelegramPublicationJobRecord job, TelegramReadScope grant) =>
+        grant.Allows("Agenda") && TelegramPublicationTiming.TryZone(job.TimeZoneId, out var zone) ? new(["Agenda"], zone!) : null;
+
     public async Task<string?> InvalidationReasonAsync(TelegramPublicationJobRecord job, CancellationToken ct)
     {
         if (job.State != "Enabled") return null;
@@ -22,8 +19,7 @@ public sealed class TelegramPublicationPolicy(IDomusMindDbContext db, TelegramRe
         try { await access.RequireManagerAsync(job.FamilyId, job.AuthorizedByUserId.Value, ct); }
         catch (UnauthorizedAccessException) { return "authorization_revoked"; }
         var grant = await db.Set<TelegramReadGrantRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == job.GrantId, ct);
-        if (grant is null || grant.RevokedAtUtc is not null || (grant.ExpiresAtUtc is { } expiry && expiry <= clock.GetUtcNow().UtcDateTime)
-            || (grant.ExpiresAtUtc is null) != job.IsSharedAgendaSchedule || grant.Revision != job.GrantRevision) return "grant_unavailable";
+        if (grant is null || grant.RevokedAtUtc is not null || grant.Revision != job.GrantRevision) return "grant_unavailable";
         try { await access.RequireManagerAsync(job.FamilyId, grant.AuthorizerUserId, ct); }
         catch (UnauthorizedAccessException) { return "authorization_revoked"; }
         if (!await db.Set<TelegramPairingRecord>().AnyAsync(x => x.Id == job.PairingId && (x.State == "Verified" || x.State == "RecoveryPending"
@@ -39,7 +35,7 @@ public sealed class TelegramPublicationPolicy(IDomusMindDbContext db, TelegramRe
         try { await access.RequireManagerAsync(job.FamilyId, job.AuthorizedByUserId.Value, ct); }
         catch (UnauthorizedAccessException) { return null; }
         var read = await reads.AuthorizeAsync(job.GrantId, null, ct);
-        if (read is null || (read.Grant.ExpiresAtUtc is null) != job.IsSharedAgendaSchedule || read.Pairing.Id != job.PairingId || read.Pairing.FamilyId != job.FamilyId
+        if (read is null || read.Pairing.Id != job.PairingId || read.Pairing.FamilyId != job.FamilyId
             || read.Pairing.Generation != job.PairingGeneration || read.Grant.Revision != job.GrantRevision
             || read.Grant.DisclosedRouteRevision != job.DisclosedRouteRevision) return null;
         var scope = Scope(job, read.Scope);
@@ -60,7 +56,7 @@ public sealed class TelegramPublicationPolicy(IDomusMindDbContext db, TelegramRe
         if (execution.JobId is null) return null;
         var job = await db.Set<TelegramPublicationJobRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == execution.JobId, ct);
         if (job is null || !TelegramPublicationTiming.TryZone(job.TimeZoneId, out var zone)) return "job_unavailable";
-        var local = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone!);
-        return TelegramPublicationTiming.IsQuiet(TimeOnly.FromDateTime(local.DateTime), job.QuietStart, job.QuietEnd) ? "quiet_hours" : null;
+        var time = TimeOnly.FromDateTime(LocalTime.At(clock.GetUtcNow().UtcDateTime, zone!));
+        return (await agenda.QuietHoursAsync(job.FamilyId, ct)).Contains(time) ? QuietHoursStarted : null;
     }
 }

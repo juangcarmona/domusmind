@@ -16,12 +16,17 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
     TelegramInvocationAdmission admission, TelegramAudienceContext context, TimeProvider clock,
     IHomeConversations? homes = null, TelegramGroupDocumentAnswers? documents = null,
     ITelegramShoppingActions? shopping = null, IHomeActions? homeActions = null,
-    TelegramAssignmentConversation? assignments = null) : ITelegramConversationTools
+    TelegramAssignmentConversation? assignments = null, TelegramConversationMemory? memory = null) : ITelegramConversationTools
 {
     private static readonly JsonSerializerOptions Wire = new(JsonSerializerDefaults.Web)
     {
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         AllowDuplicateProperties = false,
+    };
+
+    private static readonly JsonSerializerOptions RecentWire = new(Wire)
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
     private static readonly JsonSerializerOptions Compact = new(Wire) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
@@ -44,7 +49,8 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
     public async Task<IReadOnlyList<string>> AllowedAsync(TelegramPlanningScope scope, CancellationToken ct)
     {
         if (await ExecutionAsync(scope, ct) is not { } row || await AccessAsync(row, ct) is not { } access) return [];
-        var available = new List<string>();
+        var available = new List<string> { TelegramToolNames.AskClarification };
+        if (memory is not null) available.Add(TelegramToolNames.ReadRecentMessages);
         if (access.Scope.Allows("Agenda")) available.Add(ToolNames.ReadAgenda);
         if (assignments is not null && access.Scope.Allows("Agenda") && await assignments.IsManagerAsync(row.FamilyId, access.RequesterUserId, ct))
             available.Add(TelegramToolNames.OfferAgendaAssignment);
@@ -73,6 +79,8 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         {
             var result = name switch
             {
+                TelegramToolNames.AskClarification => Clarify(arguments),
+                TelegramToolNames.ReadRecentMessages when memory is not null => await ReadRecentAsync(row, arguments, ct),
                 ToolNames.ListHomeEntities => await ReadCatalogueAsync(row, access, arguments.Deserialize<HomeEntitiesToolRequest>(Wire), ct),
                 ToolNames.ReadHome => await ReadHomeAsync(row, access, arguments.Deserialize<HomeReadToolRequest>(Wire), ct),
                 TelegramToolNames.OfferAgendaAssignment when assignments is not null =>
@@ -94,12 +102,36 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         catch (TelegramOperationException) { return null; }
     }
 
+    private sealed record Clarification(string Question);
+
+    private static TelegramToolResult? Clarify(JsonElement arguments) =>
+        arguments.Deserialize<Clarification>(Wire)?.Question is { Length: > 1 and <= 240 } question
+            && question[^1] == '?' && !question.Any(char.IsControl)
+            ? Reply("The core will send this single question to the requester.", TelegramToolNames.AskClarification, question)
+            : null;
+
+    private sealed record LookBack(string Reference, int Limit = 12);
+
+    private async Task<TelegramToolResult?> ReadRecentAsync(TelegramExecutionRecord row, JsonElement arguments, CancellationToken ct)
+    {
+        if (arguments.Deserialize<LookBack>(Wire) is not { Reference: "plan" or "list" or "other", Limit: >= 1 } lookBack
+            || lookBack.Limit > TelegramConversationMemory.RecentLimit) return null;
+        var requester = await db.Set<TelegramIdentityBindingRecord>().Where(x => x.Id == row.BindingId)
+            .Select(x => (long?)x.TelegramUserId).SingleOrDefaultAsync(ct);
+        var lines = await memory!.RecentAsync(row, requester, ct, lookBack.Limit);
+        if (!await admission.IsCurrentAsync(row, ct)) return null;
+        var output = JsonSerializer.Serialize(new { recentMessages = lines }, RecentWire);
+        if (output.Length > 22000)
+            output = JsonSerializer.Serialize(new { recentMessages = lines.TakeLast(25) }, RecentWire);
+        return new(output, new(TelegramToolNames.ReadRecentMessages, JsonSerializer.SerializeToElement(true)));
+    }
+
     private async Task<AuthorizedTelegramRead?> AssetAccessAsync(AuthorizedTelegramRead conversation, Guid? binding, CancellationToken ct)
     {
         if (conversation.Scope.Allows("Assets")) return conversation;
         var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking()
             .Where(item => item.PairingId == conversation.Pairing.Id && item.PairingGeneration == conversation.Pairing.Generation
-                && item.ExpiresAtUtc == null && item.RevokedAtUtc == null).ToListAsync(ct);
+                && item.RevokedAtUtc == null).ToListAsync(ct);
         foreach (var grant in grants)
         {
             if (TelegramReadScope.Parse(grant)?.Allows("Assets") == true
@@ -217,6 +249,7 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         {
             var current = item.Tool switch
             {
+                TelegramToolNames.ReadRecentMessages => true, // AccessAsync already checks the original audience and generation.
                 "assignment-preview" when assignments is not null && item.Data.Deserialize<AgendaAssignmentReview>(Wire) is { } review =>
                     await assignments.IsCurrentAsync(row, access, review.Version, ct),
                 "home-action" when homeActions is not null && item.Data.GetString() is { } code =>
