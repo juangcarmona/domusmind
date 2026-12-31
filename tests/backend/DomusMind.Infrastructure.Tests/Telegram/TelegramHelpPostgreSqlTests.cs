@@ -67,6 +67,30 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task Help_gives_examples_and_uses_no_model_and_no_household_information()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var model = new TelegramFixtureConversation();
+        await using var harness = await ImportHarness.CreateAsync(configure: model.Register);
+        harness.Files.ImportsEnabled = false;
+        harness.Fixture.Sql.Readers.Clear();
+
+        var help = await harness.Answers.Mention("@fixture_bot /help", 40);
+        Assert.True(await harness.Answers.Produce(help));
+        await harness.Answers.Deliver(help);
+
+        var sent = Assert.Single(harness.Fixture.Messages.Sent);
+        Assert.Equal((TelegramDatabaseFixture.ChatId, 40L), (sent.ChatId, sent.Reply));
+        foreach (var example in new[] { "/today", "/tomorrow", "/lists", "¿Qué falta por comprar?", "¿Qué tenemos en el inventario?", "¿Qué dice el menú?" })
+            Assert.Contains(example, sent.Text);
+        Assert.Contains("requiere habilitar la búsqueda en el grupo", sent.Text);
+        Assert.Contains("El guardado de PDF desde Telegram requiere activación", sent.Text);
+        Assert.Equal(0, model.Calls);
+        foreach (var table in new[] { "calendar_events", "shared_lists", "household_tasks", "household_assets", "household_documents" })
+            Assert.DoesNotContain(harness.Fixture.Sql.Readers, query => query.Contains(table, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task Help_has_no_read_grant_reports_disabled_flags_and_does_not_repeat_an_uncertain_reply()
     {
         if (!OperatingSystem.IsLinux()) return;

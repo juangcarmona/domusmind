@@ -47,6 +47,38 @@ public sealed class SharedAgendaBehaviours(ComposedApp app)
         (entry.Title, entry.Time, entry.IsReadOnly, entry.ProviderLabel, entry.Location).Should().Be(("Stand-up", "10:00", true, "Outlook", "Room 1"));
     }
 
+    [Fact]
+    public async Task An_imported_event_is_on_the_day_and_at_the_hour_of_the_household()
+    {
+        var home = await Household.CreateAsync(app);
+        (await home.Manager.Client.PutAsJsonAsync($"/api/families/{home.Id}/settings/time-zone", new ConfirmFamilyTimeZoneRequest("Europe/Madrid"))).EnsureSuccessStatusCode();
+        // At 23:30 in universal time it is already the next day in Madrid, in summer and in winter.
+        var starts = Tomorrow.Date.AddHours(23.5);
+        var local = TimeZoneInfo.ConvertTimeFromUtc(starts, TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid"));
+        local.Date.Should().Be(Tomorrow.Date.AddDays(1));
+        var flight = (local.ToString("yyyy-MM-dd"), "Night flight", (string?)local.ToString("HH:mm"));
+        var holiday = (Day, "Holiday", (string?)null);
+        var account = new OutlookAccount("Personal");
+        var allDay = account.Add("Personal", "Holiday", Tomorrow.Date) with { IsAllDay = true, EndsAtUtc = Tomorrow.Date.AddDays(1) };
+        account.Calendars["Personal"] = [allDay];
+        account.Add("Personal", "Night flight", starts);
+        await SyncedAsync(home, account, "Personal");
+
+        // The owner reads their own row of the same Agenda.
+        foreach (var person in new[] { home.Child, home.Adult })
+        {
+            var row = (await WeekAsync(home, person)).Members.Single(member => member.MemberId == home.Adult.MemberId);
+            var shown = row.Cells.SelectMany(cell => cell.Events.Select(entry => (cell.Date, entry))).ToArray();
+            shown.Select(at => (at.Date, at.entry.Title, at.entry.Time)).Should().BeEquivalentTo([holiday, flight]);
+            foreach (var (date, entry) in shown)
+            {
+                var detail = (await person.Client.GetFromJsonAsync<GetExternalCalendarEntryResponse>(
+                    $"/api/families/{home.Id}/members/{home.Adult.MemberId}/external-calendar-entries/{entry.EventId}"))!;
+                (detail.Date, detail.Title, detail.Time).Should().Be((date, entry.Title, entry.Time));
+            }
+        }
+    }
+
     [Theory]
     [InlineData("private")]
     [InlineData("")]
