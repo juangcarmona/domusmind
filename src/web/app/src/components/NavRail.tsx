@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useState, useRef, useEffect } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -62,6 +63,7 @@ const IconLogOut = (
 );
 
 export function NavRail({ groups }: NavRailProps) {
+  const { t: uiText } = useUiTranslation("common");
   const { pathname } = useLocation();
   const { logout, user } = useAuth();
   const nav = useNavigate();
@@ -125,7 +127,7 @@ export function NavRail({ groups }: NavRailProps) {
   return (
     <aside
       className={`nav-rail${collapsed ? " nav-rail--collapsed" : ""}`}
-      aria-label="Primary navigation"
+      aria-label={uiText("literal.primaryNavigation")}
     >
       {/* ---- Brand row ---- */}
       <div className="nav-rail-brand">
@@ -137,8 +139,8 @@ export function NavRail({ groups }: NavRailProps) {
         <button
           className="nav-rail-collapse-btn"
           onClick={toggleCollapsed}
-          aria-label={collapsed ? "Open sidebar" : "Close sidebar"}
-          title={collapsed ? "Open sidebar" : "Close sidebar"}
+          aria-label={collapsed ? uiText("literal.openSidebar") : uiText("literal.closeSidebar")}
+          title={collapsed ? uiText("literal.openSidebar") : uiText("literal.closeSidebar")}
           type="button"
         >
           <span className={`nav-rail-collapse-icon${collapsed ? " nav-rail-collapse-icon--flipped" : ""}`}>
@@ -174,7 +176,7 @@ export function NavRail({ groups }: NavRailProps) {
         <button
           className="nav-rail-avatar-btn"
           onClick={() => setAvatarMenuOpen((o) => !o)}
-          aria-label="Open account menu"
+          aria-label={uiText("literal.openAccountMenu")}
           aria-expanded={avatarMenuOpen}
           title={collapsed ? userName : undefined}
           type="button"

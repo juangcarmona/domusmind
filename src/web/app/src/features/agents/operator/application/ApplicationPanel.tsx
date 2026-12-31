@@ -1,3 +1,4 @@
+import translationCatalog from "../../../../i18n";
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -33,28 +34,28 @@ export function ApplicationPanel({ preparation, owner, es }: { preparation: Prep
     && review.changes[0].kind === "modified" && review.changes[0].before !== null && review.changes[0].after !== null
     && review.untrackedPaths.length === 0 && review.testOutcome === "exited" && review.testExitCode === 0;
   if (profile.isPending) return null;
-  if (profile.isError) return id ? <p role="alert">{es ? "No se puede consultar esta aplicación." : "This application is unavailable."}</p> : null;
+  if (profile.isError) return id ? <p role="alert">{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator112")}</p> : null;
   if (turn.isError || turn.data && turn.data.preview.scope.preparationId !== preparation.preview.id)
-    return <p role="alert">{es ? "No se puede consultar esta aplicación." : "This application is unavailable."}</p>;
-  if (id && turn.isPending) return <p role="status">{es ? "Cargando aplicación…" : "Loading application…"}</p>;
+    return <p role="alert">{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator113")}</p>;
+  if (id && turn.isPending) return <p role="status">{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator114")}</p>;
   const current = turn.data;
-  return <section aria-label={es ? "Aplicación del artefacto" : "Artifact application"}>
+  return <section aria-label={translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator115")}>
     {!id && eligible && <button type="button" disabled={!profile.data?.ready || propose.isPending} onClick={() => {
       if (!profile.data?.ready || !review) return;
       attempt.current ??= { requestId: crypto.randomUUID(), preparationId: preparation.preview.id, revision: profile.data.revision, artifactSha256: review.artifactSha256 };
       propose.mutate(attempt.current);
-    }}>{propose.isError ? es ? "Recuperar vista previa de aplicación" : "Recover application preview" : es ? "Revisar aplicación del archivo" : "Preview file application"}</button>}
-    {(propose.isError || confirm.isError || cancel.isError) && <p role="alert">{es ? "Operación sin confirmar. Puedes consultar la misma petición." : "Operation unconfirmed. You can recover the same request."}</p>}
+    }}>{propose.isError ? translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator116") : translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator117")}</button>}
+    {(propose.isError || confirm.isError || cancel.isError) && <p role="alert">{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator118")}</p>}
     {current && <>
       <ApplicationResult turn={current} es={es} />
       {current.status === "AwaitingConfirmation" && <button type="button" className="c-button" disabled={!profile.data?.ready || confirm.isPending}
-        onClick={() => confirm.mutate()}>{es ? "Confirmar sustitución de este archivo" : "Confirm this file replacement"}</button>}
+        onClick={() => confirm.mutate()}>{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator119")}</button>}
       {applicationPending(current) && (cancel.isSuccess || current.status === "Stopping"
-        ? <p role="status">{es ? "Parada solicitada; esperando confirmación del nodo." : "Stop requested; waiting for node confirmation."}</p>
-        : <button type="button" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{es ? "Solicitar parada de aplicación" : "Request application stop"}</button>)}
+        ? <p role="status">{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator120")}</p>
+        : <button type="button" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator121")}</button>)}
       {["AwaitingConfirmation", "Expired"].includes(current.status) && <button type="button" onClick={() => {
         const next = new URLSearchParams(params); next.delete("application"); setParams(next); attempt.current = null;
-      }}>{es ? "Descartar vista previa de aplicación" : "Discard application preview"}</button>}
+      }}>{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator122")}</button>}
     </>}
   </section>;
 }

@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -10,6 +11,7 @@ import { ChatSections } from "../chats/ChatSections";
 import "./agents.css";
 
 export function AgentsPage() {
+  const { t: uiText } = useUiTranslation("common");
   const { t, i18n } = useTranslation("agents");
   const { agentId } = useParams();
   const [roster, setRoster] = useState<FamilyAgent[]>();
@@ -30,7 +32,7 @@ export function AgentsPage() {
 
   return <div className="agents-page page-wrap">
     <header className="agents-page-header">
-      <h1 className="page-title">Chats</h1>
+      <h1 className="page-title">{uiText("literal.chats")}</h1>
       <ChatSections />
       {agentId === "personal" ? <Link to="/agents">{t("backToAgents")}</Link>
         : <nav className="agents-page-links">
