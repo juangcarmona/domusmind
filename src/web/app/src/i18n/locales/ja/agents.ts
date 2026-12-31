@@ -196,6 +196,22 @@ export default {
       "RegistryUnavailable": "ホーム アシスタント レジストリを読み取れませんでした。",
       "HomeNotFound": "その家はあなたの世帯には見つかりませんでした。",
       "AmbiguousHome": "いくつかの接続でその名前が使用されます。この家の接続を確認してください。"
+    },
+    "kind": {
+      "temperature": "温度",
+      "humidity": "湿度",
+      "thermostat": "サーモスタット",
+      "light": "ライト",
+      "fan": "ファン",
+      "motion": "モーション",
+      "occupancy": "占有率",
+      "presence": "面前",
+      "power": "パワー",
+      "energy": "エネルギー",
+      "pressure": "圧力",
+      "battery": "バッテリー",
+      "illuminance": "照度",
+      "moisture": "水分"
     }
   },
   "reviewHomeSetup": "デバイスのセットアップを確認する",
