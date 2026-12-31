@@ -12,7 +12,10 @@ public interface IListWriter
     Task<CreateListResponse> CreateListAsync(Guid familyId, string name, string? kind, Guid requestedByUserId,
         CancellationToken cancellationToken);
 
-    Task RemoveItemAsync(Guid listId, Guid itemId, Guid requestedByUserId, CancellationToken cancellationToken);
+    Task<RemovedListItem> RemoveItemAsync(Guid listId, Guid itemId, Guid requestedByUserId, CancellationToken cancellationToken);
+
+    /// <summary>Puts a removed product back in its place, with everything it had.</summary>
+    Task PutBackItemAsync(Guid listId, RemovedListItem item, Guid requestedByUserId, CancellationToken cancellationToken);
 
     Task DeleteListAsync(Guid listId, Guid requestedByUserId, CancellationToken cancellationToken);
 }

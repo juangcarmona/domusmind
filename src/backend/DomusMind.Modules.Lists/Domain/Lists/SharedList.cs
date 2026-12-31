@@ -137,7 +137,7 @@ internal sealed class SharedList : AggregateRoot<ListId>
         return item;
     }
 
-    public void RemoveItem(ListItemId itemId, DateTime now)
+    public ListItem RemoveItem(ListItemId itemId, DateTime now)
     {
         EnsureActive();
 
@@ -149,6 +149,24 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
         RaiseDomainEvent(new ListItemRemoved(
             Guid.NewGuid(), Id.Value, itemId.Value, now));
+
+        return item;
+    }
+
+    /// <summary>Puts a removed item back in its place. The items that took the place since then move down.</summary>
+    public void PutBack(ListItem item, DateTime now)
+    {
+        EnsureActive();
+        if (_items.Any(other => other.Id == item.Id))
+            throw new InvalidOperationException($"Item '{item.Id.Value}' is already in this list.");
+
+        if (_items.Any(other => other.Order == item.Order))
+            foreach (var other in _items.Where(other => other.Order >= item.Order)) other.SetOrder(other.Order + 1);
+        _items.Add(item);
+        Touch();
+
+        RaiseDomainEvent(new ListItemAdded(
+            Guid.NewGuid(), Id.Value, item.Id.Value, item.Name.Value, item.Order, now));
     }
 
     public void LinkToEntity(string entityType, Guid entityId, DateTime now)

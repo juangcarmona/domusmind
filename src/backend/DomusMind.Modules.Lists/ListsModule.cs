@@ -24,7 +24,8 @@ public static class ListsModule
         services.AddScoped<ICommandHandler<AddItemToList.Command, AddItemToListResponse>, AddItemToList.Handler>();
         services.AddScoped<ICommandHandler<ToggleListItem.Command, ToggleListItemResponse>, ToggleListItem.Handler>();
         services.AddScoped<ICommandHandler<UpdateListItem.Command, UpdateListItemResponse>, UpdateListItem.Handler>();
-        services.AddScoped<ICommandHandler<RemoveListItem.Command, bool>, RemoveListItem.Handler>();
+        services.AddScoped<ICommandHandler<RemoveListItem.Command, RemovedListItem>, RemoveListItem.Handler>();
+        services.AddScoped<ICommandHandler<PutBackListItem.Command, bool>, PutBackListItem.Handler>();
         services.AddScoped<ICommandHandler<LinkList.Command, LinkListResponse>, LinkList.Handler>();
         services.AddScoped<ICommandHandler<UnlinkList.Command, bool>, UnlinkList.Handler>();
         services.AddScoped<ICommandHandler<CreateLinkedListForEvent.Command, CreateListResponse>, CreateLinkedListForEvent.Handler>();

@@ -49,7 +49,7 @@ public sealed class RemoveListItemCommandHandlerTests
             new RemoveListItem.Command(list.Id.Value, itemId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
-        result.Should().BeTrue();
+        result.Id.Should().Be(itemId.Value);
         var reloaded = await db.Set<SharedList>()
             .Include(l => l.Items)
             .SingleAsync(l => l.Id == list.Id);
