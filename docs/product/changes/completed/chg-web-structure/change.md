@@ -2,7 +2,7 @@
 id: CHG-WEB-STRUCTURE
 type: product-change
 title: Order the web app by what people do and by whom a change affects
-status: approved
+status: applied
 base-revision: '691c220f'
 operations:
   add:

@@ -11,7 +11,7 @@ given:
 when: "Luis opens his own Agenda"
 then:
   - "it says that his events are not updated until he connects again"
-  - "it leads him to his profile in Settings"
+  - "it leads him to the calendars of My account"
   - "with a healthy connection it says nothing"
 uses-terms:
   - TERM-AGENDA

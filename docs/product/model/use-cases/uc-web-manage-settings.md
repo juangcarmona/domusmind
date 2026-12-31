@@ -21,11 +21,11 @@ provenance:
 
 ## Goal
 
-The person finds all configuration in one calm place, Settings, without these concerns cluttering the operational surfaces (observed: docs/_legacy/00_product/surfaces/settings.md, Purpose; docs/_legacy/00_product/experience.md, Surface Roles: Settings). This use case covers the Settings surface as a whole: how it is reached, how it is organised and how it behaves. What each section changes, and who may change it, is defined by the use case that owns that outcome and is not restated here.
+The person finds the configuration that is theirs or their family's in one calm place, Settings, without these concerns cluttering the operational surfaces (observed: docs/_legacy/00_product/surfaces/settings.md, Purpose; docs/_legacy/00_product/experience.md, Surface Roles: Settings). This use case covers the Settings surface as a whole: how it is reached, how it is organised and how it behaves. What each section changes, and who may change it, is defined by the use case that owns that outcome and is not restated here.
 
 ## Trigger
 
-The person opens Settings from the navigation, the account menu, or a link from the Agenda when a calendar has to be connected again (observed: settings.md, Entry Points).
+The person opens My account or Family settings from the account menu, or a link from the Agenda when a calendar has to be connected again (observed: settings.md, Entry Points).
 
 ## Preconditions
 
@@ -33,9 +33,9 @@ The person is signed in to their household.
 
 ## Main Flow
 
-1. The person opens Settings; it opens on My profile, with who they are, their calendar connections, their private calendar links and their account.
-2. From My profile the person manages their Outlook connections (UC-CALENDAR-VIEW-EXTERNAL-CALENDAR-CONNECTIONS, UC-CALENDAR-CONNECT-OUTLOOK) and their links (UC-CALENDAR-MANAGE-SUBSCRIPTIONS).
-3. The person changes to another section: Household (UC-FAMILY-CONFIGURE-HOUSEHOLD-SETTINGS), People (UC-FAMILY-UPDATE-MEMBER-DETAILS), Home connections, Agent operations, Telegram or About.
+1. The person opens My account; it opens on their profile, which they can edit there.
+2. In Calendars the person manages their Outlook connections (UC-CALENDAR-VIEW-EXTERNAL-CALENDAR-CONNECTIONS, UC-CALENDAR-CONNECT-OUTLOOK) and their links (UC-CALENDAR-MANAGE-SUBSCRIPTIONS).
+3. For what affects everyone, the person opens Family settings: Household (UC-FAMILY-CONFIGURE-HOUSEHOLD-SETTINGS), People (UC-FAMILY-UPDATE-MEMBER-DETAILS), Telegram, Storage or Models in use.
 4. DomusMind saves each change in place and shows the result without leaving Settings (inferred).
 
 ## Alternative Flows

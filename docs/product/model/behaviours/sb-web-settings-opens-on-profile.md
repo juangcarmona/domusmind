@@ -1,14 +1,14 @@
 ---
 id: SB-WEB-SETTINGS-OPENS-ON-PROFILE
 type: structured-behaviour
-title: "Settings opens on the person's profile"
+title: "My account opens on the person's profile"
 status: active
 illustrates:
   - "UC-WEB-MANAGE-SETTINGS"
-when: "the person navigates to Settings"
+when: "the person opens My account"
 then:
-  - "their profile is displayed, with who they are and their account"
-  - "the calendar connections section is visible without further navigation"
+  - "their profile is displayed, and they can edit it there"
+  - "their calendar connections are one step away"
   - "no section of Settings repeats another surface"
 uses-terms:
   - "TERM-MEMBER-PROFILE"
