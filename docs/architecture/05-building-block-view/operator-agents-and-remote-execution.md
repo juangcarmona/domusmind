@@ -46,7 +46,7 @@ Product references are `BR-MACHINE-CHANGES`, `FR-NODE-OBSERVATIONS`, `UC-INSPECT
 | Node action recovery | `DomusMind.Node/Actions/{ActionRunner,FileIdempotencyStore}.cs` | Records intent before restart; ambiguous interruption returns Unknown. This is a starting point, not proof of exactly-once execution for arbitrary processes. |
 | Tests present | `tests/backend/DomusMind.Node.Tests`, `DomusMind.Api.Tests/Operation`, `DomusMind.ArchitectureTests/NodeProgramTests.cs` | Includes policy/action tests and node/core PostgreSQL scenarios. Presence is not a fresh passing result. |
 
-Paths beginning `DomusMind.*` in this table are under `src/backend/`. DomusMind section 05 explicitly records its node implementation as local development/test delivery, with real-machine installation, renewal and migration still outstanding. Herd #42 records historical observations of Bastion, Node Home and Node Almorox, with Edge Hub enrollment outstanding. Verify the estate before selecting a pilot.
+Paths beginning `DomusMind.*` in this table are under `src/backend/`. DomusMind section 05 explicitly records its node implementation as local development/test delivery, with real-machine installation, renewal and migration still outstanding. Verify the machines of the installation before selecting a pilot.
 
 ## Agent collisions and ownership
 
@@ -105,7 +105,7 @@ Proposed closed profiles:
 | Repository preparation | An isolated copy of an enrolled UTF-8 repository export at an identified base revision, with bounded disposable writes; no live configuration mounts or production credentials | Diff, test evidence, untracked-file inventory and artifact manifest |
 | Infrastructure apply | Existing fixed operation, such as a named service restart; no coding CLI | Confirmed action receipt and observed postcondition |
 
-Evidence diagnosis may run on Bastion even when it concerns Node Home. Remote execution is selected when local source/build tools or data locality provide value. A laptop offline at admission remains unavailable; queued jobs expire rather than migrating invisibly.
+Evidence diagnosis may run on one node even when it concerns another. Remote execution is selected when local source/build tools or data locality provide value. A laptop offline at admission remains unavailable; queued jobs expire rather than migrating invisibly.
 
 Writing a disposable workspace is still an effect. The Product Change must explicitly decide whether confirming a bounded preparation run covers those writes. Under the current rule, do not infer that a general request permits workspace mutation. Applying a reviewed diff to live configuration or restarting a service requires its own concrete change confirmation. A changed artifact, target revision or execution profile invalidates the prior confirmation.
 
@@ -204,7 +204,7 @@ Implementation checks will include the repository-required Release build, full b
 
 The approved Product Change `CHG-OPERATOR-NODE-READ` is applied on the integration branch. Platform admits a separate `operator-node-request` for the configured owner, node and profile revision. Operation queues only memory, load and uptime; `read_node` rechecks the live work lease and current grants. The private surface is `/chats/operator/suricata`. The profile defaults disabled and requires explicit installation configuration and reviewed node grants.
 
-On 30 December 2026, an isolated qualification on Bastion joined the production Agents.Host and Node entry points through the core. The node enrolled with an ephemeral client certificate, polled over real mTLS, enforced a read-only local policy and collected real Linux `/proc` observations. The local `qwen4-ninfer` provider completed two core-mediated model calls with non-stub receipts; three successful readings retained their source, observation time and policy version. No action was queued.
+On 30 December 2026, an isolated qualification on a development host joined the production Agents.Host and Node entry points through the core. The node enrolled with an ephemeral client certificate, polled over real mTLS, enforced a read-only local policy and collected real Linux `/proc` observations. The local `qwen4-ninfer` provider completed two core-mediated model calls with non-stub receipts; three successful readings retained their source, observation time and policy version. No action was queued.
 
 `tests/backend/DomusMind.Api.Tests/Operation/SuricataRuntimeTests.cs` covers the joined transport with a scripted provider. `SuricataLocalModelSmoke.cs` opts into the real local provider with `DOMUSMIND_SURICATA_LIVE=1`, an explicit loopback endpoint and model. It checks mechanical completion and receipts; conversational acceptance remains owner-run. Optional raw evidence is written outside the repository to a new owner-readable file only.
 

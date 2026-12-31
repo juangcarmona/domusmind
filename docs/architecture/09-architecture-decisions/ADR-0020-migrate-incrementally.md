@@ -31,7 +31,7 @@ Nobody has measured whether the family gets value: answer time in Telegram, sear
 3. **Then the repositories are joined** ([#446](https://github.com/juangcarmona/domusmind/issues/446)):
    - **Herd:** code and history come in, because its .NET code lives on in the agents host.
    - **YAKER:** history comes in as reference only, because its code will be replaced; its repository is archived after the replacement.
-   - **infra.homelab** stays private and is never merged.
+   - **The private infrastructure repository** stays private and is never merged.
 4. **Then one small end-to-end journey, measured with the family,** for example a question in Telegram answered by Owl with its answer time recorded, before more capabilities are built.
 5. **Architecture is documented as far as it is decided:** context, containers and these ADRs now. Each module's components are designed when that module is built.
 

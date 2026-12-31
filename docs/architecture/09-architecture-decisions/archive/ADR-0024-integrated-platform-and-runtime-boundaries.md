@@ -19,7 +19,7 @@ The owner selected DomusMind as the product/monorepo in [#442](https://github.co
 
 Keep household domain rules in their owning .NET modules, preserve agent/knowledge responsibility boundaries and bring useful source history under one repository with coherent root/subsystem guidance. Select independent processes, artifacts, databases and compatibility policies from the quality scenarios rather than repository layout. Aspire is the development composition foundation; supported versions/interoperability and production packaging need verification.
 
-Keep current external contracts during migration, validate affected components/dependents and end-to-end flows, and retain distinct deployment/recovery authority in infra.homelab. Compare direct calls, existing durable jobs and broker/event cases under actual delivery requirements; RabbitMQ is not preselected. Stored evidence/memory/skills do not grant capabilities. Current production receiver and data authority remain until verified cutover.
+Keep current external contracts during migration, validate affected components/dependents and end-to-end flows, and retain distinct deployment/recovery authority in the private infrastructure repository. Compare direct calls, existing durable jobs and broker/event cases under actual delivery requirements; RabbitMQ is not preselected. Stored evidence/memory/skills do not grant capabilities. Current production receiver and data authority remain until verified cutover.
 
 ## Alternatives and remaining decisions
 

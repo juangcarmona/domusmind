@@ -7,11 +7,11 @@ description: One operational original, household authorization in DomusMind and 
 
 > Historical proposal. [ADR-0030](../09-architecture-decisions/ADR-0030-store-family-files-on-a-configured-filesystem.md) documents the decision to use a local filesystem.
 
-Proposal for owner review. No installation, migration, original deletion or architecture acceptance is implied. Tracking: [DomusMind #248](https://github.com/juangcarmona/domusmind/issues/248), [Product Change](../../product/changes/superseded/chg-document-storage-provider/change.md) and [infra #29](https://github.com/juangcarmona/infra.homelab/issues/29).
+Proposal for owner review. No installation, migration, original deletion or architecture acceptance is implied. Tracking: [DomusMind #248](https://github.com/juangcarmona/domusmind/issues/248), [Product Change](../../product/changes/superseded/chg-document-storage-provider/change.md) and infra #29.
 
 ## Proposed ownership
 
-Nextcloud would store managed document originals and provide personal files, photos and videos on Node-Home. DomusMind would retain document identity, household relationships, current audience, revisions, processing state and lifecycle. Yaker would store derived searchable content. Herd would receive admitted evidence rather than general Drive credentials.
+Nextcloud would store managed document originals and provide personal files, photos and videos on the home server. DomusMind would retain document identity, household relationships, current audience, revisions, processing state and lifecycle. Yaker would store derived searchable content. Herd would receive admitted evidence rather than general Drive credentials.
 
 Each managed document would have one operational original. There would be no mirrored original directory in DomusMind. Recovery backups, retained versions, user downloads, Telegram's external copy and bounded processing temporaries are separate, explicit copies; universal physical deduplication is not promised.
 
@@ -25,7 +25,7 @@ flowchart LR
     User[Family member] --> Telegram[Telegram]
     User --> Web[DomusMind web]
     User --> Personal[Nextcloud personal files and media]
-    subgraph Home[Node-Home]
+    subgraph Home[Home server]
         DM[DomusMind: rules, permissions and document identity]
         Adapter[Documents module: private storage adapter and intake jobs]
         NC[Nextcloud: managed original bytes]
@@ -33,7 +33,7 @@ flowchart LR
         DM --> Adapter --> NC
         DM --> Ledger
     end
-    subgraph Bastion[Bastion]
+    subgraph AI[AI host]
         Y[Yaker: derived retrieval]
         H[Herd: admitted page processing and answers]
     end
@@ -64,7 +64,7 @@ Intake identity must include provider instance, bound intake location, file iden
 
 ## Capacity and recovery
 
-The source discussion considered an initial 80 GiB personal/media budget, conditional on measured Node-Home capacity and a coherent backup in the second home. This is a proposed operating budget, not an increase to the current document pilot's 10 MiB/file and 100 MiB/household limits. Format expansion and larger extraction budgets need separate product decisions.
+The source discussion considered an initial 80 GiB personal/media budget, conditional on measured capacity of the home server and a coherent backup in the second home. This is a proposed operating budget, not an increase to the current document pilot's 10 MiB/file and 100 MiB/household limits. Format expansion and larger extraction budgets need separate product decisions.
 
 Recovery must coordinate Nextcloud data/database/configuration, DomusMind metadata and the latest independent denial/retirement history. Use encrypted, versioned backup over the existing private network and qualify actual restore, current access and original digests. A backup copy is deliberately separate from the single operational original. Provider versions and trash must have explicit retention; none should be mistaken for completed physical erasure.
 

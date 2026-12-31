@@ -8,7 +8,7 @@ Inputs: the [#443 inventory](platform-443-baseline.md) for what exists, and the 
 
 These come from the owner or from accepted decisions. They are not reopened here.
 
-- One product and one public monorepo. infra.homelab stays private and separate.
+- One product and one public monorepo. The private infrastructure repository stays private and separate.
 - Aspire is the base for composition and development. The platform includes .NET with Microsoft Agent Framework, React with TypeScript, and Rust.
 - The household core stays a modular monolith with its own rules (ADR-0001 to ADR-0008).
 - DomusMind owns the only interactive Telegram receiver and stores conversations in its own database ([ADR-0015](../architecture/09-architecture-decisions/ADR-0015-keep-one-telegram-receiver-and-store-conversations.md)).

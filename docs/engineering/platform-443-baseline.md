@@ -19,7 +19,7 @@ Code and configuration never count as proof of deployment.
 
 ## Source revisions
 
-| | DomusMind | Herd | YAKER | infra.homelab |
+| | DomusMind | Herd | YAKER | Private infrastructure |
 | --- | --- | --- | --- | --- |
 | Repository ID | 1176806574 | 1491140602 | 1501678148 | 1121582538 |
 | Visibility | Public | Public | Public | Private |
@@ -49,13 +49,13 @@ Also observed: an identity provider (Keycloak), a local chat model, a local embe
 | Kind | State on 23 December |
 | --- | --- |
 | Fixed home nodes, including one with the GPU | Three, all observed |
-| VPS at the public edge | One, observed; it runs no application |
+| Server at the public edge | One, observed; it runs no application |
 | VPN | Documented; state of its peers unknown |
 | Routers | Documented; not inspected |
 | Laptops and other satellites | Documented; not observed |
 | Phones | Unknown |
 
-The intended topology is kept in infra.homelab, which has some entries that differ from what was observed. The private record lists them.
+The intended topology is kept in the private infrastructure repository, which has some entries that differ from what was observed. The private record lists them.
 
 Not observed anywhere: Nextcloud, and any message broker for the platform. The existing MQTT broker serves home automation only.
 
@@ -124,7 +124,7 @@ No subsystem shares a database with another. No CI job runs the three together.
 | Agent runs, receipts, catalog, mission state | Herd pack | Operational | Needs work before migration |
 | Accounts and credentials | Identity provider | Authoritative | Daily encrypted off-host backup. Isolated restore tested 16 December |
 | Agent memory | None in production | Proposed | The candidate can revive withdrawn entries after an older restore |
-| Host inventory and secrets | infra.homelab and its hosts | Authoritative | Private |
+| Host inventory and secrets | Private infrastructure and its hosts | Authoritative | Private |
 
 Two facts matter for product and migration:
 
@@ -162,7 +162,7 @@ The retrieval set is English technical documentation and the owner has not revie
 
 ## Work that exists on one disk only
 
-Each branch below had no copy on any remote. On 23 December 2026, after the owner agreed, the five in public repositories were pushed unchanged to their own repositories under the same name. None was merged. The private infra.homelab branch is still on one disk only.
+Each branch below had no copy on any remote. On 23 December 2026, after the owner agreed, the five in public repositories were pushed unchanged to their own repositories under the same name. None was merged. The private infrastructure branch is still on one disk only.
 
 | Repository | Branch and tip | Content |
 | --- | --- | --- |
@@ -171,7 +171,7 @@ Each branch below had no copy on any remote. On 23 December 2026, after the owne
 | Herd | `codex/private-shepherd-agenda-contract` `629f50f` | Agenda authorization changes and tests |
 | Herd | `docs/household-agent-journeys` `d77c2cf` | Agent journeys and C4 proposal |
 | DomusMind | `research/keycloak-security-impact-20261215` `995fcbd4` | Identity and isolation assessments |
-| infra.homelab | One operations branch | Listed privately |
+| Private infrastructure | One operations branch | Listed privately |
 
 Uncommitted files with no other copy: the asset-paperwork and asset-document-discovery drafts, the [#371](https://github.com/juangcarmona/domusmind/issues/371) interface audit, a Herd telemetry plan, YAKER's development and production Compose files, and YAKER's evaluation corpus. These files were not rechecked and still have no other copy.
 
@@ -186,7 +186,7 @@ These remote branches hold the only published copy of cited or useful content, b
 | --- | --- |
 | Herd `codex/claude-product-proposals-20261223` (`3017033e`) | Nine source proposals |
 | YAKER `docs/8-family-product-proposals` (`813de324`) | Four source proposals |
-| infra.homelab `codex/claude-product-proposals-20261223` (`066ed8ab`) | One source proposal |
+| Private infrastructure `codex/claude-product-proposals-20261223` (`066ed8ab`) | One source proposal |
 | YAKER `codex/memory-spaces` (`9ad2bdb0`) | Memory candidate |
 | Herd `codex/private-shepherd-agenda-pilot`, `codex/telegram-integration-design` | ADR 014 and the pilot test |
 | DomusMind `lighthouse/epic-235` | Asset obligations |
@@ -199,7 +199,7 @@ These remote branches hold the only published copy of cited or useful content, b
 - ADR numbers overlap across repositories, and DomusMind uses 0014 twice. YAKER's branch and `main` each have a different ADR-0003.
 - Rewriting commit IDs breaks references. YAKER's CI fetches predecessor `a1a46d2b` from its own origin to prove journal compatibility, and DomusMind's integration documents pin Herd and YAKER commits.
 - Herd ADR 001 and YAKER's `CON-INDEPENDENCE` declare independent products. Both need explicit supersession.
-- infra.homelab is private. Its history must never be merged into the public repository.
+- The private infrastructure repository is private. Its history must never be merged into the public repository.
 - A pattern search over all references in the four repositories found no real-looking credentials. A dedicated history scan is still required before import.
 
 ## Cutover and rollback constraints
@@ -243,7 +243,7 @@ The [issue map](../product/changes/completed/chg-platform-consolidation/issue-ma
 | [Herd #68](https://github.com/juangcarmona/herd/issues/68) birthdays through Telegram | [#440](https://github.com/juangcarmona/domusmind/issues/440) |
 | [Herd #69](https://github.com/juangcarmona/herd/issues/69) public talks | [#452](https://github.com/juangcarmona/domusmind/issues/452) |
 | [YAKER #1](https://github.com/juangcarmona/yaker/issues/1) standalone scaffolding | [#446](https://github.com/juangcarmona/domusmind/issues/446), superseded as a standalone product |
-| infra.homelab #11 and #12, shared identity | Stay in the private repository; inputs to [#445](https://github.com/juangcarmona/domusmind/issues/445) |
+| Private infrastructure #11 and #12, shared identity | Stay in the private repository; inputs to [#445](https://github.com/juangcarmona/domusmind/issues/445) |
 
 Open pull requests and DomusMind's own work:
 
@@ -257,7 +257,7 @@ Open pull requests and DomusMind's own work:
 | [#204](https://github.com/juangcarmona/domusmind/issues/204) web assistant, [#343](https://github.com/juangcarmona/domusmind/issues/343) Inbox recovery | Review under [#439](https://github.com/juangcarmona/domusmind/issues/439) before more work |
 | [#281](https://github.com/juangcarmona/domusmind/issues/281) OIDC, [#329](https://github.com/juangcarmona/domusmind/issues/329), [#342](https://github.com/juangcarmona/domusmind/issues/342), [#346](https://github.com/juangcarmona/domusmind/issues/346) to [#350](https://github.com/juangcarmona/domusmind/issues/350), [#354](https://github.com/juangcarmona/domusmind/issues/354), [#371](https://github.com/juangcarmona/domusmind/issues/371), [#415](https://github.com/juangcarmona/domusmind/issues/415) | Remain DomusMind work, unaffected by the import |
 | Dependabot pull requests and automated worker reports | Ordinary maintenance |
-| infra.homelab #10 | Stays private; input to [#454](https://github.com/juangcarmona/domusmind/issues/454) |
+| Private infrastructure #10 | Stays private; input to [#454](https://github.com/juangcarmona/domusmind/issues/454) |
 
 ## Unknowns
 

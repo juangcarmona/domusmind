@@ -24,9 +24,8 @@ The application must enforce its household access rules before using this port w
 
 ## Development setup
 
-The deployment is maintained in [infra.homelab](https://github.com/juangcarmona/infra.homelab)
-under `bastion/srv/services/yaker-dev`. It runs a loopback-only Keycloak realm and
-Yaker API on Bastion. The local private directory holds `domusmind-yaker.env`.
+The deployment is maintained in the private infrastructure repository. It runs a loopback-only Keycloak realm and
+Yaker API on the development host. The local private directory holds `domusmind-yaker.env`.
 That file is generated from the deployment and provides the following settings:
 
 | Setting | Purpose |
@@ -42,11 +41,11 @@ The adapter accepts HTTPS endpoints or HTTP on loopback. It disables redirects
 on both HTTP clients, keeps tokens in memory with separate expiry times and
 does not pass client secrets to Yaker or the browser.
 
-To run the live integration from the DomusMind checkout on Bastion:
+To run the live integration from the DomusMind checkout on the development host:
 
 ```bash
 set -a
-. "$HOME/.local/share/homelab-yaker/development/domusmind-yaker.env"
+. "$YAKER_ENV_DIR/domusmind-yaker.env"
 set +a
 DOMUSMIND_YAKER_LIVE_TEST=1 dotnet test \
   tests/backend/DomusMind.Infrastructure.Tests/DomusMind.Infrastructure.Tests.csproj \
@@ -62,7 +61,7 @@ ungranted domain. It is skipped in ordinary test runs.
 
 On 21 December 2026 the full DomusMind solution built with zero errors and its
 ordinary test suite passed 869 tests with four skipped. The live integration
-test then passed against actual Keycloak 26.8.3 and Yaker on Bastion. Existing
+test then passed against actual Keycloak 26.8.3 and Yaker. Existing
 NuGet vulnerability warnings remain in dependencies unrelated to the change.
 
 The next product step is to agree the document workflow, household visibility
