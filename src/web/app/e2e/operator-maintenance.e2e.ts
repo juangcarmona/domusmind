@@ -79,5 +79,5 @@ test("someone who does not run the installation sees no machine", async ({ page 
 test("an operator of the machines alone finds Administration with only its machines", async ({ page }) => {
   await open(page, 1440, true, false);
   await expect(page.getByRole("heading", { name: "node-a" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Administration" }).getByRole("link")).toHaveText(["Machines"]);
+  await expect(page.getByRole("navigation", { name: "Administration" }).getByRole("link")).toHaveText(["Overview", "Machines"]);
 });

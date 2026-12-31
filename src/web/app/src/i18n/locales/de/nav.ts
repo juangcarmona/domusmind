@@ -25,5 +25,19 @@ export default {
   agentChanges: "Änderungen an Agenten",
   connections: "Verbindungen",
   administrationLoading: "Verwaltung wird geladen…",
-  administrationEmpty: "Es gibt noch nichts zu verwalten.",
+  overview: {
+    title: "Übersicht",
+    waiting: "Warten auf deine Entscheidung",
+    attention: "Brauchen Aufmerksamkeit",
+    nothing: "Nichts wartet und nichts braucht Aufmerksamkeit.",
+    unread: "Nicht lesbar: {{sources}}. Der Zustand ist unbekannt.",
+    kinds: {
+      recipe: "Plan bereit zur Freigabe",
+      skill: "Neue Version zu prüfen",
+      draft: "Entwurf nicht veröffentlicht",
+      missedRun: "Nicht ausgeführt",
+      unverifiedConnection: "Verbindung nicht geprüft",
+      unknownMachine: "Zustand unbekannt",
+    },
+  },
 } as const;

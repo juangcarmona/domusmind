@@ -25,5 +25,19 @@ export default {
   agentChanges: "Cambios de agentes",
   connections: "Conexiones",
   administrationLoading: "Cargando la administración…",
-  administrationEmpty: "Todavía no hay nada que administrar.",
+  overview: {
+    title: "Resumen",
+    waiting: "Esperan tu decisión",
+    attention: "Necesitan atención",
+    nothing: "No hay nada pendiente ni nada que necesite atención.",
+    unread: "No se ha podido leer: {{sources}}. Su estado es desconocido.",
+    kinds: {
+      recipe: "Plan listo para aprobar",
+      skill: "Nueva versión por revisar",
+      draft: "Borrador sin publicar",
+      missedRun: "No se ejecutó",
+      unverifiedConnection: "Conexión sin verificar",
+      unknownMachine: "Estado desconocido",
+    },
+  },
 } as const;
