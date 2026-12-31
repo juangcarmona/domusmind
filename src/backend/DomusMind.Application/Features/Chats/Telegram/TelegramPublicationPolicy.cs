@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed class TelegramPublicationPolicy(IDomusMindDbContext db, TelegramReadAuthority reads,
-    TelegramAccess access, TelegramReadDisclosurePolicy disclosures, TimeProvider clock)
+    TelegramAccess access, TelegramReadDisclosurePolicy disclosures, TelegramSharedAgenda agenda, TimeProvider clock)
 {
+    public const string QuietHoursStarted = "quiet_hours";
+
     private static TelegramReadScope? Scope(TelegramPublicationJobRecord job, TelegramReadScope grant) =>
         grant.Allows("Agenda") && TelegramPublicationTiming.TryZone(job.TimeZoneId, out var zone) ? new(["Agenda"], zone!) : null;
 
@@ -53,7 +55,7 @@ public sealed class TelegramPublicationPolicy(IDomusMindDbContext db, TelegramRe
         if (execution.JobId is null) return null;
         var job = await db.Set<TelegramPublicationJobRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == execution.JobId, ct);
         if (job is null || !TelegramPublicationTiming.TryZone(job.TimeZoneId, out var zone)) return "job_unavailable";
-        var local = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone!);
-        return TelegramPublicationTiming.IsQuiet(TimeOnly.FromDateTime(local.DateTime), job.QuietStart, job.QuietEnd) ? "quiet_hours" : null;
+        var local = TelegramPublicationTiming.Local(clock.GetUtcNow().UtcDateTime, zone!);
+        return (await agenda.QuietHoursAsync(job.FamilyId, ct)).Contains(TimeOnly.FromDateTime(local)) ? QuietHoursStarted : null;
     }
 }

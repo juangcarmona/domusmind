@@ -7,8 +7,6 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed class TelegramSharedAgenda(IDomusMindDbContext db, IHouseholdReader household, TelegramAccess access)
 {
-    public static readonly TimeOnly QuietStart = new(22, 0);
-    public static readonly TimeOnly QuietEnd = new(8, 0);
     public const string Capabilities = "[\"Agenda\",\"Tasks\",\"Lists\",\"Areas\",\"Assets\"]";
     public static bool IsHouseholdReadScope(IReadOnlyCollection<string> capabilities) =>
         capabilities.Count == TelegramReadScope.HouseholdCapabilities.Length && TelegramReadScope.HouseholdCapabilities.All(capabilities.Contains);
@@ -26,6 +24,9 @@ public sealed class TelegramSharedAgenda(IDomusMindDbContext db, IHouseholdReade
 
     public async Task<string?> TimeZoneAsync(Guid familyId, CancellationToken ct) =>
         (await household.GetSettingsAsync(familyId, ct))?.TimeZoneId;
+
+    public async Task<QuietHours> QuietHoursAsync(Guid familyId, CancellationToken ct) =>
+        (await household.GetSettingsAsync(familyId, ct))?.QuietHours ?? QuietHours.Default;
 
     /// <summary>True while the decision of a manager covers this group, this time zone and the models in use.</summary>
     public async Task<bool> IsCurrentAsync(TelegramReadGrantRecord grant, TelegramPairingRecord pairing, string? zone,

@@ -32,8 +32,6 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
             throw new TelegramOperationException("household_time_zone_required");
         if (request.ExpectedTimeZone is not null && request.ExpectedTimeZone != timezone)
             throw new TelegramOperationException("household_time_zone_changed");
-        if (TelegramPublicationTiming.IsQuiet(at, TelegramSharedAgenda.QuietStart, TelegramSharedAgenda.QuietEnd))
-            throw new TelegramOperationException("quiet_hours");
 
         var roster = await RequireCurrentAudienceAsync(pairing, ct);
         var consent = await agenda.GrantAsync(pairing.Id, ct);
@@ -87,7 +85,6 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
             Id = Guid.NewGuid(), PairingId = pairing.Id, FamilyId = pairing.FamilyId,
             Name = "Agenda compartida", CreatedAtUtc = clock.GetUtcNow().UtcDateTime, CreatedByUserId = userId,
             TimeZoneId = timezone,
-            QuietStart = TelegramSharedAgenda.QuietStart, QuietEnd = TelegramSharedAgenda.QuietEnd,
         };
         db.Set<TelegramPublicationJobRecord>().Add(job);
         return job;

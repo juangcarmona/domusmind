@@ -25,6 +25,6 @@ public sealed class GetTelegramSharedAgendaHandler(IDomusMindDbContext db, Teleg
             : null;
         var publishing = current && job is { State: "Enabled" } && job.GrantId == grant!.Id && job.GrantRevision == grant.Revision;
         return new(zone, grant?.Revision, current, job?.Revision, job?.AtLocal.ToString("HH:mm", CultureInfo.InvariantCulture), publishing,
-            publishing ? TelegramPublicationTiming.Next(job!, clock.GetUtcNow().UtcDateTime) : null, last?.State, last?.Reason);
+            publishing ? TelegramPublicationTiming.Next(job!, await agenda.QuietHoursAsync(query.FamilyId, ct), clock.GetUtcNow().UtcDateTime) : null, last?.State, last?.Reason);
     }
 }

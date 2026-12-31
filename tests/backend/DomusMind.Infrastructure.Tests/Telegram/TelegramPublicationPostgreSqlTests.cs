@@ -174,13 +174,62 @@ public sealed class TelegramPublicationPostgreSqlTests
         Assert.Empty(f.Messages.Sent);
     }
     [TelegramPostgreSqlFact]
-    public async Task QuietHoursCancelAnAlreadyProducedOccurrenceRatherThanDeferIt()
+    public async Task ASummaryThatQuietHoursStopIsPreparedAgainAndSentOnceWhenTheyEnd()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f);
-        var id = (await f.SummaryAsync(at: "21:50")).Id; await Tick(f, "2026-12-14T20:50:00Z"); var execution = (await Schedule(f, id))!.Value;
-        Assert.True(await h.Produce(execution)); await Tick(f, "2026-12-14T21:00:00Z"); await h.Deliver(execution);
-        Assert.Empty(f.Messages.Sent); await using var db = f.Open(); var row = await db.Set<TelegramExecutionRecord>().SingleAsync();
-        Assert.Equal("Skipped", row.State); Assert.Equal("quiet_hours", row.Reason); Assert.Null(row.ResultCiphertext);
+        var id = (await f.SummaryAsync(at: "21:50")).Id; await Tick(f, "2026-12-14T20:50:00Z");
+        var stopped = (await Schedule(f, id))!.Value; Assert.True(await h.Produce(stopped));
+        f.Messages.Result = new("Rejected", "rate_limited", Retryable: true, RetryAfterSeconds: 600);
+        await h.Deliver(stopped);
+        await Tick(f, "2026-12-14T21:00:01Z"); await h.Deliver(stopped);
+        Assert.Null(await Schedule(f, id));
+        await using (var db = f.Open())
+        {
+            Assert.Empty(await db.Set<TelegramExecutionRecord>().ToListAsync());
+            db.CalendarEvents.Add(DomusMind.Domain.Calendar.CalendarEvent.Create(
+                DomusMind.Domain.Calendar.CalendarEventId.New(), DomusMind.Domain.Family.FamilyId.From(f.FamilyId),
+                DomusMind.Domain.Calendar.ValueObjects.EventTitle.Create("Added during the night"), null,
+                DomusMind.Domain.Calendar.ValueObjects.EventTime.Moment(new(2026, 12, 15), new TimeOnly(10, 0)),
+                DomusMind.Domain.Shared.HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime));
+            await db.SaveCalendarAsync();
+        }
+
+        f.Messages.Result = new("Confirmed", "telegram_accepted", 7001);
+        await Tick(f, "2026-12-15T07:00:00Z");
+        var morning = (await Schedule(f, id))!.Value; Assert.True(await h.Produce(morning)); await h.Deliver(morning);
+
+        Assert.Equal(2, f.Messages.Sent.Count);
+        Assert.Contains("Added during the night", f.Messages.Sent[1].Text);
+        Assert.Null(await Schedule(f, id));
+        await using var after = f.Open();
+        var row = await after.Set<TelegramExecutionRecord>().SingleAsync();
+        Assert.Equal(("Confirmed", new DateOnly(2026, 12, 14)), (row.State, row.ScheduledLocalDate!.Value));
+        Assert.Equal(new DateOnly(2026, 12, 14), (await after.Set<TelegramPublicationJobRecord>().SingleAsync()).LocalDateFence);
+    }
+    [TelegramPostgreSqlFact]
+    public async Task ASummaryFollowsTheQuietHoursThatAManagerChanges()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync(); await TelegramAnswerHarness.CreateAsync(f);
+        var id = (await f.SummaryAsync(at: "21:30")).Id;
+        await using (var db = f.Open())
+        {
+            (await db.Families.SingleAsync(family => family.Id == DomusMind.Domain.Family.FamilyId.From(f.FamilyId))).SetQuietHours(new(21, 0), new(8, 30));
+            await db.SaveFamiliesAsync();
+        }
+        await Tick(f, "2026-12-14T20:30:00Z"); Assert.Null(await Schedule(f, id));
+        Assert.Equal(DateTime.Parse("2026-12-15T07:30:00Z").ToUniversalTime(), (await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId))).NextAtUtc);
+        await Tick(f, "2026-12-15T07:30:00Z"); Assert.NotNull(await Schedule(f, id));
+    }
+    [TelegramPostgreSqlFact]
+    public async Task AnUncertainSummaryIsNotRepeatedAfterQuietHours()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f);
+        var id = (await f.SummaryAsync(at: "21:59")).Id; await Tick(f, "2026-12-14T20:59:00Z");
+        var execution = (await Schedule(f, id))!.Value; Assert.True(await h.Produce(execution));
+        f.Messages.Result = new("Uncertain", "transport_unknown"); await h.Deliver(execution);
+        await Tick(f, "2026-12-14T21:01:00Z"); await h.Deliver(execution);
+        await Tick(f, "2026-12-15T07:00:00Z"); Assert.Null(await Schedule(f, id));
+        Assert.Single(f.Messages.Sent);
     }
     [TelegramPostgreSqlFact]
     public async Task PublicationRestartClosesLostResultsAndUnknownSendsWithoutReplay()
