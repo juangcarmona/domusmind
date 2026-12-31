@@ -24,7 +24,6 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         Assert.DoesNotContain("OWNER-ONLY-EXTERNAL-SENTINEL", reply);
         Assert.DoesNotContain("CROSS-HOUSEHOLD-SENTINEL", reply);
         await using var db = f.Open();
-        Assert.Empty(await db.Set<TelegramOwlReceipt>().ToListAsync());
         Assert.Empty(await db.EventLog.ToListAsync());
         Assert.Equal(2, model.Calls);
     }

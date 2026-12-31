@@ -65,7 +65,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         {
             if (!firstTurn) return new TelegramFamilyIntent.CreateSelfAgendaEvent("Ensayo", input.HouseholdDate!.Value, new(20, 0));
             firstTurn = false;
-            return new TelegramFamilyIntent.ClarifyTime(new(8, 0), new(20, 0));
+            return new ClarifyTime(new(8, 0), new(20, 0));
         });
         await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register, inference: true,
             readCapabilities: ["Agenda", "Lists"]);

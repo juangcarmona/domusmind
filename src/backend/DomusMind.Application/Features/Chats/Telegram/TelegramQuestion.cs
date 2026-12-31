@@ -2,7 +2,7 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record TelegramQuestion(string? Capability, DateOnly From, DateOnly To, bool IsAction,
     bool NeedsInference, string? Clarification, bool HasExplicitPeriod = false, bool PendingShopping = false,
-    bool RequestsHerd = false, bool ListCatalog = false, bool PropertiesOnly = false,
+    bool ListCatalog = false, bool PropertiesOnly = false,
     TelegramPersonalCalendars PersonalCalendars = TelegramPersonalCalendars.None);
 
 /// <summary>What an Agenda answer says about the connected calendars of the members (BR-CALENDAR-SHARED-EXTERNAL-ENTRIES).</summary>

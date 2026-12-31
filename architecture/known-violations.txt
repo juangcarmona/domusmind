@@ -240,7 +240,6 @@ unmoved-source | Features/Chats/Telegram/TelegramIdentityObservationPolicy.cs | 
 unmoved-source | Features/Chats/Telegram/TelegramIngressRecords.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramInvocationAdmission.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramMentionFilter.cs | #474 | moves out of DomusMind.Application (ADR-0023)
-unmoved-source | Features/Chats/Telegram/TelegramOwlCoordination.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramPdfCaption.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramPublicationConfiguration.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramPublicationPolicy.cs | #474 | moves out of DomusMind.Application (ADR-0023)

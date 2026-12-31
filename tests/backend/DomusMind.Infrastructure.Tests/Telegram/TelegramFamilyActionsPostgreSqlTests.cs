@@ -74,7 +74,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         {
             if (!firstTurn) return new TelegramFamilyIntent.CreateSelfAgendaEvent("Ensayo", input.HouseholdDate!.Value, new(20, 0));
             firstTurn = false;
-            return new TelegramFamilyIntent.ClarifyTime(new(8, 0), new(20, 0));
+            return new ClarifyTime(new(8, 0), new(20, 0));
         });
         await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register, inference: true, readCapabilities: ["Agenda", "Lists"]);
         var h = scenario.Answers;
@@ -222,9 +222,14 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         return h.Fixture.Messages.Sent.Last().Text;
     }
 
-    private sealed class FixturePlanner(Func<TelegramFamilyActionInput, TelegramFamilyIntent> plan) : ITelegramPlanningWork
+    private sealed record PlannerInput(Guid TurnId, string Text, DateOnly? HouseholdDate);
+
+    /// <summary>The scripted planner asks which of two hours the person means.</summary>
+    private sealed record ClarifyTime(TimeOnly First, TimeOnly Second) : TelegramFamilyIntent("clarify");
+
+    private sealed class FixturePlanner(Func<PlannerInput, TelegramFamilyIntent> plan) : ITelegramPlanningWork
     {
-        public List<TelegramFamilyActionInput> Inputs { get; } = [];
+        public List<PlannerInput> Inputs { get; } = [];
         public TelegramDatabaseFixture Fixture { get; set; } = null!;
 
         public void Register(IServiceCollection services)
@@ -238,8 +243,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
 
         public Task<TelegramPlanningReply?> InterpretWithFactsAsync(TelegramPlanningInput input, CancellationToken ct)
         {
-            var scripted = new TelegramFamilyActionInput(input.Scope.ExecutionId, input.Scope.HouseholdId, input.Scope.PairingId,
-                input.Text, input.LanguageCode, DateOnly.FromDateTime(input.LocalTime.DateTime), []);
+            var scripted = new PlannerInput(input.Scope.ExecutionId, input.Text, DateOnly.FromDateTime(input.LocalTime.DateTime));
             Inputs.Add(scripted);
             return plan(scripted) switch
             {
@@ -248,7 +252,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
                     fromGroupMessages: true),
                 TelegramFamilyIntent.CreateSelfAgendaEvent agenda => TelegramFixtureConversation.RunToolAsync(Fixture, input,
                     TelegramToolNames.OfferPlan, new { title = agenda.Title, date = agenda.Date, time = agenda.Time }, null, null, ct),
-                TelegramFamilyIntent.ClarifyTime => Task.FromResult<TelegramPlanningReply?>(new("¿08:00 o 20:00?", [])),
+                ClarifyTime => Task.FromResult<TelegramPlanningReply?>(new("¿08:00 o 20:00?", [])),
                 _ => throw new InvalidOperationException("The scripted response has no corresponding tool."),
             };
         }

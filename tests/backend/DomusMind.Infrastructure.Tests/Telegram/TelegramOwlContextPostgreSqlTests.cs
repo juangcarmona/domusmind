@@ -35,7 +35,6 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         Assert.Equal("Milk", Assert.Single(await scenario.Items(weekly)).Name.Value);
         Assert.Equal("Eggs", Assert.Single(await scenario.Items(party)).Name.Value);
         await using var db = f.Open();
-        Assert.Empty(await db.Set<TelegramOwlReceipt>().ToListAsync());
     }
 
     [TelegramPostgreSqlFact]
