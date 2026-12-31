@@ -31,6 +31,8 @@ public sealed class TelegramPublicationJobConfiguration : IEntityTypeConfigurati
         b.Property(x => x.RevokedAtUtc).HasColumnName("revoked_at_utc");
         b.Property(x => x.LastScanAtUtc).HasColumnName("last_scan_at_utc");
         b.Property(x => x.LocalDateFence).HasColumnName("local_date_fence");
+        b.Property(x => x.RetryDate).HasColumnName("retry_date");
+        b.Property(x => x.RetryRequestedAtUtc).HasColumnName("retry_requested_at_utc");
         b.Property(x => x.ActiveExecutionId).HasColumnName("active_execution_id");
         b.Property(x => x.LastExecutionId).HasColumnName("last_execution_id");
         b.HasIndex(x => new { x.State, x.FamilyId });

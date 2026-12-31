@@ -29,6 +29,8 @@ public sealed class TelegramPublicationWorker(IServiceScopeFactory scopes, TimeP
                     await using var work = scopes.CreateAsyncScope();
                     await work.ServiceProvider.GetRequiredService<TelegramPublicationScheduler>().ScheduleAsync(id, stoppingToken);
                 }
+                await using var notices = scopes.CreateAsyncScope();
+                await notices.ServiceProvider.GetRequiredService<TelegramSummaryNotices>().DeliverAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception) { logger.LogWarning("Telegram publications could not complete their bounded sweep."); }

@@ -22,7 +22,8 @@ public static class TelegramPublicationTiming
         {
             if (job.LocalDateFence >= date || Release(job, date, zone!, quiet, now) is not { } release
                 || release.At > now || date < today && !release.Waited) continue;
-            return new(date, job.AtLocal, release.DueAtUtc, release.At, now > release.At + Window ? "occurrence_expired" : null);
+            return new(date, job.AtLocal, release.DueAtUtc, release.At, now > release.At + Window ? "occurrence_expired"
+                : quiet.Contains(TimeOnly.FromDateTime(localNow)) ? "quiet_hours" : null);
         }
         return null;
     }
@@ -44,6 +45,8 @@ public static class TelegramPublicationTiming
         TimeZoneInfo zone, QuietHours quiet, DateTime now)
     {
         if (LocalTime.ToUtc(date, job.AtLocal, zone) is not { } due || due <= job.EnabledAtUtc) return null;
+        // A retry has 30 minutes from its request, and quiet hours end it.
+        if (job.RetryDate == date) return (due, job.RetryRequestedAtUtc!.Value, true);
         var quietFrom = quiet.Contains(job.AtLocal) ? due : LocalTime.Next(due, quiet.Start, zone);
         return quietFrom == due || quietFrom <= due + Window && now >= quietFrom
             ? (due, LocalTime.Next(due, quiet.End, zone), true) : (due, due, false);

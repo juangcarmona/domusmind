@@ -176,6 +176,7 @@ POST /api/families/{familyId:guid}/telegram/pairing | unreviewed | #574
 GET /api/families/{familyId:guid}/telegram/setup | unreviewed | #574
 GET /api/families/{familyId:guid}/telegram/shared-agenda | unreviewed | #574
 PUT /api/families/{familyId:guid}/telegram/shared-agenda | unreviewed | #574
+POST /api/families/{familyId:guid}/telegram/shared-agenda/retry | manager | BR-TELEGRAM-JOB-POLICY
 GET /api/families/{familyId:guid}/timeline | unreviewed | #574
 GET /api/families/{familyId:guid}/timeline/enriched | unreviewed | #574
 GET /api/families/{familyId:guid}/weekly-grid | by-rule | BR-CALENDAR-SHARED-EXTERNAL-ENTRIES

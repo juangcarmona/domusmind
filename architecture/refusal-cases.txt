@@ -115,3 +115,6 @@ PUT /api/families/{familyId:guid}/settings: another household
 PUT /api/families/{familyId:guid}/telegram/assistance: a child
 PUT /api/families/{familyId:guid}/telegram/assistance: an adult who is no manager
 PUT /api/families/{familyId:guid}/telegram/assistance: another household
+POST /api/families/{familyId:guid}/telegram/shared-agenda/retry: a child
+POST /api/families/{familyId:guid}/telegram/shared-agenda/retry: an adult who is no manager
+POST /api/families/{familyId:guid}/telegram/shared-agenda/retry: another household
