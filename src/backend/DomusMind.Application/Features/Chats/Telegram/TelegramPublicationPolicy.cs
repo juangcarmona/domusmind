@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -55,7 +56,7 @@ public sealed class TelegramPublicationPolicy(IDomusMindDbContext db, TelegramRe
         if (execution.JobId is null) return null;
         var job = await db.Set<TelegramPublicationJobRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == execution.JobId, ct);
         if (job is null || !TelegramPublicationTiming.TryZone(job.TimeZoneId, out var zone)) return "job_unavailable";
-        var local = TelegramPublicationTiming.Local(clock.GetUtcNow().UtcDateTime, zone!);
+        var local = LocalTime.At(clock.GetUtcNow().UtcDateTime, zone!);
         return (await agenda.QuietHoursAsync(job.FamilyId, ct)).Contains(TimeOnly.FromDateTime(local)) ? QuietHoursStarted : null;
     }
 }
