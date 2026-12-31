@@ -31,7 +31,7 @@ public sealed class GrantTests
             .Append(RepositoryPreparationProtocol.Profile).Append(RepositoryApplicationProtocol.Profile));
         capabilities.Where(c => c.Kind == CapabilityKind.Execution).Select(c => c.Id).Should()
             .BeEquivalentTo(NodeExecutionProtocol.Profile, RepositoryPreparationProtocol.Profile, RepositoryApplicationProtocol.Profile);
-        capabilities.Where(c => c.Kind == CapabilityKind.Action).Select(c => c.Id).Should().Equal(NodeCatalogue.RestartService);
+        capabilities.Where(c => c.Kind == CapabilityKind.Action).Select(c => c.Id).Should().BeEquivalentTo(NodeCatalogue.RestartService, NodeCatalogue.RecipeApply);
         capabilities.Should().OnlyContain(c => c.DefinitionHash.Length == 64 && c.Version == 1);
         capabilities.Select(c => c.DefinitionHash).Distinct().Should().HaveCount(capabilities.Count);
     }

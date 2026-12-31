@@ -17,7 +17,7 @@ internal static class ChangeText
         OperationDbContext db, Guid nodeId, string capabilityId, IReadOnlyDictionary<string, string> arguments, CancellationToken cancellationToken)
     {
         var capability = await GrantCheck.CapabilityAsync(db, capabilityId, cancellationToken);
-        if (capability.Kind != CapabilityKind.Action)
+        if (capability.Kind != CapabilityKind.Action || capability.Id == NodeCatalogue.RecipeApply)
         {
             throw new OperationException(OperationCodes.NotAnAction);
         }

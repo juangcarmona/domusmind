@@ -18,7 +18,7 @@ public sealed class OperationDbContextModelTests
         var entityTypes = db.Model.GetEntityTypes().ToArray();
 
         entityTypes.Select(e => e.GetTableName()).Should().BeEquivalentTo(
-            "nodes", "enrolment_tokens", "capabilities", "node_grants", "node_requests", "change_confirmations", "observations", "home_assistant_connections", "home_assistant_operations", "home_assistant_entities", "home_action_offers", "home_classification_proposals", "node_executions", "node_execution_progress", "repository_preparations", "repository_applications");
+            "nodes", "enrolment_tokens", "capabilities", "node_grants", "node_requests", "change_confirmations", "observations", "home_assistant_connections", "home_assistant_operations", "home_assistant_entities", "home_action_offers", "home_classification_proposals", "node_executions", "node_execution_progress", "repository_preparations", "repository_applications", "recipe_approvals", "recipe_runs");
         entityTypes.Select(e => e.GetSchema() ?? db.Model.GetDefaultSchema()).Should().OnlyContain(schema => schema == "operation");
         db.GetService<IHistoryRepository>().GetCreateScript().Should().Contain("operation.\"__EFMigrationsHistory\"");
     }

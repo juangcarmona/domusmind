@@ -990,6 +990,23 @@ PUT /api/operation/nodes/{nodeId}/grants/{capabilityId} -> 200:
 DELETE /api/operation/nodes/{nodeId}/grants/{capabilityId} path capabilityId: string
 DELETE /api/operation/nodes/{nodeId}/grants/{capabilityId} path nodeId: string(uuid)
 DELETE /api/operation/nodes/{nodeId}/grants/{capabilityId} -> 200:
+POST /api/operation/nodes/{nodeId}/recipes/refresh path nodeId: string(uuid)
+POST /api/operation/nodes/{nodeId}/recipes/refresh -> 202:
+POST /api/operation/nodes/{nodeId}/recipes/{folder}/plans path folder: string
+POST /api/operation/nodes/{nodeId}/recipes/{folder}/plans path nodeId: string(uuid)
+POST /api/operation/nodes/{nodeId}/recipes/{folder}/plans -> 202: RecipeRunAccepted
+GET /api/operation/recipes -> 200: ListRecipesRecipeNodeModel[]
+DELETE /api/operation/recipes/approvals/{approvalId} path approvalId: string(uuid)
+DELETE /api/operation/recipes/approvals/{approvalId} -> 204:
+POST /api/operation/recipes/approvals/{approvalId}/runs path approvalId: string(uuid)
+POST /api/operation/recipes/approvals/{approvalId}/runs -> 202: RecipeRunAccepted
+POST /api/operation/recipes/approvals/{approvalId}/start path approvalId: string(uuid)
+POST /api/operation/recipes/approvals/{approvalId}/start -> 204:
+GET /api/operation/recipes/runs/{runId} path runId: string(uuid)
+GET /api/operation/recipes/runs/{runId} -> 200: ReadRecipeRunRecipeRunDetailModel
+POST /api/operation/recipes/runs/{runId}/approval path runId: string(uuid)
+POST /api/operation/recipes/runs/{runId}/approval body application/json: ApproveRecipeApproveRecipeBody
+POST /api/operation/recipes/runs/{runId}/approval -> 201: ApproveRecipeRecipeApproved
 GET /api/operator-agents/suricata -> 200: OperatorSuricataProfile
 GET /api/operator-agents/suricata -> 401:
 GET /api/operator-agents/suricata -> 403:
@@ -1591,6 +1608,9 @@ ApplyWeeklyTemplateResponse.slotCount: integer(int32)
 ApplyWeeklyTemplateResponse.status?: string
 ApplyWeeklyTemplateResponse.weekEnd: string(date)
 ApplyWeeklyTemplateResponse.weekStart: string(date)
+ApproveRecipeApproveRecipeBody.runAt?: string
+ApproveRecipeRecipeApproved.approvalId: string(uuid)
+ApproveRecipeRecipeApproved.nextRunAt?: string(date-time)
 ArchiveResponsibilityDomainResponse.responsibilityDomainId: string(uuid)
 AssetDetailsRequest.category?: string
 AssetDetailsRequest.expectedRevision?: integer(int64)
@@ -2258,6 +2278,35 @@ ListItemDetail.quantity?: string
 ListItemDetail.reminder?: string(date-time)
 ListItemDetail.repeat?: string
 ListItemDetail.targetMemberId?: string(uuid)
+ListRecipesRecipeApprovalModel.approvedAt: string(date-time)
+ListRecipesRecipeApprovalModel.current: boolean
+ListRecipesRecipeApprovalModel.folder?: string
+ListRecipesRecipeApprovalModel.id: string(uuid)
+ListRecipesRecipeApprovalModel.maximumChanges: integer(int32)
+ListRecipesRecipeApprovalModel.name?: string
+ListRecipesRecipeApprovalModel.nextRunAt?: string(date-time)
+ListRecipesRecipeApprovalModel.runAt?: string
+ListRecipesRecipeApprovalModel.stopped: boolean
+ListRecipesRecipeApprovalModel.timeZoneId?: string
+ListRecipesRecipeApprovalModel.title?: string
+ListRecipesRecipeApprovalModel.version?: string
+ListRecipesRecipeModel.allowed: boolean
+ListRecipesRecipeModel.folder?: string
+ListRecipesRecipeModel.maximumChanges: integer(int32)
+ListRecipesRecipeModel.name?: string
+ListRecipesRecipeModel.notes?: string
+ListRecipesRecipeModel.title?: string
+ListRecipesRecipeModel.version?: string
+ListRecipesRecipeNodeModel.approvals?: ListRecipesRecipeApprovalModel[]
+ListRecipesRecipeNodeModel.asked: boolean
+ListRecipesRecipeNodeModel.granted: boolean
+ListRecipesRecipeNodeModel.lastSeenAt?: string(date-time)
+ListRecipesRecipeNodeModel.listedAt?: string(date-time)
+ListRecipesRecipeNodeModel.name?: string
+ListRecipesRecipeNodeModel.nodeId: string(uuid)
+ListRecipesRecipeNodeModel.recipes?: ListRecipesRecipeModel[]
+ListRecipesRecipeNodeModel.runs?: RecipeRunModel[]
+ListRecipesRecipeNodeModel.state?: string
 ListSummary.areaId?: string(uuid)
 ListSummary.id: string(uuid)
 ListSummary.itemCount: integer(int32)
@@ -2556,10 +2605,28 @@ ReadHomeCameraCameraModel.connectionId: string(uuid)
 ReadHomeCameraCameraModel.entityId?: string
 ReadHomeCameraCameraModel.home?: string
 ReadHomeCameraCameraModel.room?: string
+ReadRecipeRunRecipeRunDetailModel.items?: ReadRecipeRunRecipeRunItemModel[]
+ReadRecipeRunRecipeRunDetailModel.run: RecipeRunModel
+ReadRecipeRunRecipeRunItemModel.name?: string
+ReadRecipeRunRecipeRunItemModel.reason?: string
+ReadRecipeRunRecipeRunItemModel.result?: string
 ReassignTaskRequest.newAssigneeId: string(uuid)
 RecallRememberedFactsRequest.query?: string
 RecallRememberedFactsResponse.confirmationRequired: boolean
 RecallRememberedFactsResponse.facts?: RememberedFactToolItem[]
+RecipeRunAccepted.runId: string(uuid)
+RecipeRunModel.applies: boolean
+RecipeRunModel.approvalId?: string(uuid)
+RecipeRunModel.changed: integer(int32)
+RecipeRunModel.completedAt?: string(date-time)
+RecipeRunModel.createdAt: string(date-time)
+RecipeRunModel.failed: integer(int32)
+RecipeRunModel.folder?: string
+RecipeRunModel.id: string(uuid)
+RecipeRunModel.kept: integer(int32)
+RecipeRunModel.outcome?: string
+RecipeRunModel.reason?: string
+RecipeRunModel.scheduled: boolean
 RecordMemoryRequest.audience?: string
 RecordMemoryRequest.body?: string
 RecordMemoryRequest.expiresAt: string(date-time)

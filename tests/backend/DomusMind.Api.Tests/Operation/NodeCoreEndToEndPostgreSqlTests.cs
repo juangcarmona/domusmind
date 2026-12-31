@@ -80,7 +80,8 @@ public sealed partial class NodeCoreEndToEndPostgreSqlTests
             var reporter = new ResultReporter("node-a", Host.Time, new NodeMetrics(), NullLogger.Instance);
             var controls = unitControl ?? Units;
             IIdempotencyStore idempotency = journal is null ? Store : new FileIdempotencyStore(journal);
-            var executor = new RequestExecutor(new ReadingRunner(new FakeProbe(), controls, reporter), new ActionRunner(controls, idempotency, reporter));
+            var executor = new RequestExecutor(new ReadingRunner(new FakeProbe(), controls, reporter), new ActionRunner(controls, idempotency, reporter),
+                new DomusMind.Node.Recipes.RecipeRunner(controls, idempotency, reporter, TimeProvider.System));
             Poller = new RequestPoller(new CoreClient(files.CreateClient()), () => policyPath is null ? Samples.State(unit) : PolicyLoader.Load(policyPath), executor, new NodeMetrics(),
                 new Backoff(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(60), () => 1.0), TimeSpan.FromSeconds(30),
                 (_, _) => Task.CompletedTask, () => 42.5, () => { }, NullLogger.Instance);

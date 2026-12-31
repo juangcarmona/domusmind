@@ -48,7 +48,7 @@ internal static class ReportResult
                 && result.Values is not null
                 && result.Policy is not null
                 && result.Values.Count <= MaxValues
-                && result.Values.All(v => v.Key is not null && v.Value is not null && v.Key.Length <= MaxText && v.Value.Length <= MaxText)
+                && result.Values.All(v => v.Key is not null && v.Value is not null && v.Key.Length <= MaxText && v.Value.Length <= (v.Key is RecipeProtocol.ReportValue or RecipeProtocol.RecipesValue ? RecipeProtocol.MaximumReportBytes : MaxText))
                 && !string.IsNullOrWhiteSpace(result.Source) && result.Source.Length <= 200
                 && result.Policy.Version is not null && result.Policy.Hash is not null && result.Policy.Version.Length <= 80 && result.Policy.Hash.Length <= 80
                 && (result.ReasonCode?.Length ?? 0) <= 80;

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Builder;
 using DomusMind.Modules.Operation.Domain;
 using DomusMind.Modules.Operation.Persistence;
+using DomusMind.Node.Protocol;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -57,7 +58,8 @@ internal static class ListNodes
                     .ToListAsync(cancellationToken))
                 .ToDictionary(x => x.NodeId, x => x.ReceivedAt);
             var latest = await db.Observations.AsNoTracking()
-                .Where(o => o.ReceivedAt == db.Observations
+                .Where(o => o.CapabilityId != NodeCatalogue.RecipeList && o.CapabilityId != NodeCatalogue.RecipePlan && o.CapabilityId != NodeCatalogue.RecipeApply
+                    && o.ReceivedAt == db.Observations
                     .Where(x => x.NodeId == o.NodeId && x.CapabilityId == o.CapabilityId)
                     .Max(x => x.ReceivedAt))
                 .ToListAsync(cancellationToken);

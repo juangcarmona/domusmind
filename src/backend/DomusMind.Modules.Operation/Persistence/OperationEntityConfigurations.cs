@@ -153,3 +153,60 @@ internal sealed class ObservationConfiguration : IEntityTypeConfiguration<Observ
         builder.HasOne<Capability>().WithMany().HasForeignKey(x => x.CapabilityId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+internal sealed class RecipeApprovalConfiguration : IEntityTypeConfiguration<RecipeApproval>
+{
+    public void Configure(EntityTypeBuilder<RecipeApproval> builder)
+    {
+        builder.ToTable("recipe_approvals", OperationDbContext.Schema);
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.NodeId).HasColumnName("node_id").IsRequired();
+        builder.Property(x => x.Folder).HasColumnName("folder").HasMaxLength(40).IsRequired();
+        builder.Property(x => x.Recipe).HasColumnName("recipe").HasMaxLength(40).IsRequired();
+        builder.Property(x => x.Version).HasColumnName("version").HasMaxLength(300).IsRequired();
+        builder.Property(x => x.Title).HasColumnName("title").HasMaxLength(300).IsRequired();
+        builder.Property(x => x.Digest).HasColumnName("digest").HasMaxLength(64).IsRequired();
+        builder.Property(x => x.MaximumChanges).HasColumnName("maximum_changes").IsRequired();
+        builder.Property(x => x.RunAt).HasColumnName("run_at");
+        builder.Property(x => x.TimeZoneId).HasColumnName("time_zone").HasMaxLength(100);
+        builder.Property(x => x.NextRunAt).HasColumnName("next_run_at").IsConcurrencyToken();
+        builder.Property(x => x.ApprovedBy).HasColumnName("approved_by").IsRequired();
+        builder.Property(x => x.FamilyId).HasColumnName("family_id");
+        builder.Property(x => x.ApprovedAt).HasColumnName("approved_at").IsRequired();
+        builder.Property(x => x.StoppedAt).HasColumnName("stopped_at");
+        builder.Property(x => x.EndedAt).HasColumnName("ended_at");
+        builder.Ignore(x => x.MayRun);
+        builder.HasIndex(x => new { x.NodeId, x.Recipe }).IsUnique().HasFilter("ended_at IS NULL").HasDatabaseName("ux_recipe_approvals_node_recipe");
+        builder.HasOne<OperationNode>().WithMany().HasForeignKey(x => x.NodeId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class RecipeRunConfiguration : IEntityTypeConfiguration<RecipeRun>
+{
+    public void Configure(EntityTypeBuilder<RecipeRun> builder)
+    {
+        builder.ToTable("recipe_runs", OperationDbContext.Schema);
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).HasColumnName("id");
+        builder.Property(x => x.ApprovalId).HasColumnName("approval_id");
+        builder.Property(x => x.NodeId).HasColumnName("node_id").IsRequired();
+        builder.Property(x => x.Folder).HasColumnName("folder").HasMaxLength(40).IsRequired();
+        builder.Property(x => x.Digest).HasColumnName("digest").HasMaxLength(64).IsRequired();
+        builder.Property(x => x.Applies).HasColumnName("applies").IsRequired();
+        builder.Property(x => x.DueAt).HasColumnName("due_at");
+        builder.Property(x => x.RequestId).HasColumnName("request_id");
+        builder.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
+        builder.Property(x => x.CompletedAt).HasColumnName("completed_at");
+        builder.Property(x => x.Outcome).HasColumnName("outcome").HasMaxLength(20);
+        builder.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(80);
+        builder.Property(x => x.Changed).HasColumnName("changed").IsRequired();
+        builder.Property(x => x.Kept).HasColumnName("kept").IsRequired();
+        builder.Property(x => x.Failed).HasColumnName("failed").IsRequired();
+        builder.Property(x => x.NotifiedAt).HasColumnName("notified_at");
+        builder.HasIndex(x => new { x.ApprovalId, x.DueAt }).IsUnique().HasDatabaseName("ux_recipe_runs_approval_due");
+        builder.HasIndex(x => new { x.NodeId, x.CreatedAt }).HasDatabaseName("ix_recipe_runs_node_created");
+        builder.HasOne<OperationNode>().WithMany().HasForeignKey(x => x.NodeId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<RecipeApproval>().WithMany().HasForeignKey(x => x.ApprovalId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

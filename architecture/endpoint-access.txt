@@ -224,6 +224,14 @@ POST /api/operation/nodes/{nodeId:guid}/disable | operator | ACT-PLATFORM-OPERAT
 POST /api/operation/nodes/{nodeId:guid}/enrolment-tokens | operator | ACT-PLATFORM-OPERATOR
 DELETE /api/operation/nodes/{nodeId:guid}/grants/{capabilityId} | operator | ACT-PLATFORM-OPERATOR
 PUT /api/operation/nodes/{nodeId:guid}/grants/{capabilityId} | operator | ACT-PLATFORM-OPERATOR
+POST /api/operation/nodes/{nodeId:guid}/recipes/refresh | operator | ACT-PLATFORM-OPERATOR
+POST /api/operation/nodes/{nodeId:guid}/recipes/{folder}/plans | operator | ACT-PLATFORM-OPERATOR
+GET /api/operation/recipes | operator | ACT-PLATFORM-OPERATOR
+DELETE /api/operation/recipes/approvals/{approvalId:guid} | operator | ACT-PLATFORM-OPERATOR
+POST /api/operation/recipes/approvals/{approvalId:guid}/runs | operator | ACT-PLATFORM-OPERATOR
+POST /api/operation/recipes/approvals/{approvalId:guid}/start | operator | ACT-PLATFORM-OPERATOR
+GET /api/operation/recipes/runs/{runId:guid} | operator | ACT-PLATFORM-OPERATOR
+POST /api/operation/recipes/runs/{runId:guid}/approval | operator | ACT-PLATFORM-OPERATOR
 GET /api/platform/operator-notices | unreviewed | #574
 PUT /api/platform/skill-activation | unreviewed | #574
 GET /api/platform/skill-proposals/{id:guid} | unreviewed | #574
