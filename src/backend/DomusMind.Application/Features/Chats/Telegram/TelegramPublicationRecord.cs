@@ -24,6 +24,8 @@ public sealed class TelegramPublicationJobRecord
     public DateTime? RevokedAtUtc { get; set; }
     public DateTime? LastScanAtUtc { get; set; }
     public DateOnly? LocalDateFence { get; set; }
+    public DateOnly? RetryDate { get; set; }
+    public DateTime? RetryRequestedAtUtc { get; set; }
     public Guid? ActiveExecutionId { get; set; }
     public Guid? LastExecutionId { get; set; }
 }

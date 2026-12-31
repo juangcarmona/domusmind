@@ -255,7 +255,6 @@ unmoved-source | Features/Chats/Telegram/TelegramReadScope.cs | #474 | moves out
 unmoved-source | Features/Chats/Telegram/TelegramRecords.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramSharedAgenda.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramSharedAgendaCommands.cs | #474 | moves out of DomusMind.Application (ADR-0023)
-unmoved-source | Features/Chats/Telegram/TelegramSharedAgendaHandlers.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramShoppingAuthority.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/TelegramShoppingConsent.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Temporal/RepeatExpansion.cs | #474 | moves out of DomusMind.Application (ADR-0023)

@@ -830,6 +830,12 @@ PUT /api/families/{familyId}/telegram/shared-agenda body application/json: SaveT
 PUT /api/families/{familyId}/telegram/shared-agenda body text/json: SaveTelegramSharedAgendaRequest
 PUT /api/families/{familyId}/telegram/shared-agenda body application/*+json: SaveTelegramSharedAgendaRequest
 PUT /api/families/{familyId}/telegram/shared-agenda -> 200: TelegramMutationResult
+POST /api/families/{familyId}/telegram/shared-agenda/retry path familyId: string(uuid)
+POST /api/families/{familyId}/telegram/shared-agenda/retry body application/json: RetryTelegramSummaryRequest
+POST /api/families/{familyId}/telegram/shared-agenda/retry -> 200: TelegramMutationResult
+POST /api/families/{familyId}/telegram/shared-agenda/retry -> 401:
+POST /api/families/{familyId}/telegram/shared-agenda/retry -> 403:
+POST /api/families/{familyId}/telegram/shared-agenda/retry -> 409:
 GET /api/families/{familyId}/timeline path familyId: string(uuid)
 GET /api/families/{familyId}/timeline -> 200:
 GET /api/families/{familyId}/timeline/enriched path familyId: string(uuid)
@@ -2782,6 +2788,7 @@ RestrictHomeEntityBody.expectedRevision?: integer(int64)
 RestrictHomeEntityBody.restricted?: boolean
 ResumeRoutineResponse.routineId: string(uuid)
 ResumeRoutineResponse.status?: string
+RetryTelegramSummaryRequest.expectedJobRevision: integer(int64)
 ReviewHomeAreasBody.expectedRevision?: integer(int64)
 ReviewHomeAreasBody.observedDefinitionHash?: string
 ReviewHomeCameraBody.expectedRevision?: integer(int64)
@@ -3032,6 +3039,7 @@ TelegramSetupInfo.receiverConnected: boolean
 TelegramSetupInfo.suggestedChatId?: string
 TelegramSetupInfo.suggestedChatTitle?: string
 TelegramSharedAgendaSettings.atLocal?: string
+TelegramSharedAgendaSettings.canRetry: boolean
 TelegramSharedAgendaSettings.consentCurrent: boolean
 TelegramSharedAgendaSettings.grantRevision?: integer(int64)
 TelegramSharedAgendaSettings.jobRevision?: integer(int64)

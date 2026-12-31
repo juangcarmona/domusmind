@@ -25,7 +25,7 @@ public sealed class TelegramExecutionFinalizer(DomusMindDbContext db, ITelegramT
                 && !await db.Set<TelegramDeliveryPartRecord>().AnyAsync(x => x.ExecutionId == row.Id
                     && x.State != "Pending" && x.State != "Sending", ct)
                 && await db.Set<TelegramPublicationJobRecord>().Where(x => x.Id == job && x.Revision == row.JobRevision
-                        && x.LocalDateFence == date && x.ActiveExecutionId == row.Id)
+                        && x.LocalDateFence == date && x.RetryDate != date && x.ActiveExecutionId == row.Id)
                     .ExecuteUpdateAsync(set => set.SetProperty(x => x.LocalDateFence, date.AddDays(-1))
                         .SetProperty(x => x.ActiveExecutionId, (Guid?)null).SetProperty(x => x.LastExecutionId, (Guid?)null), ct) == 1)
             {

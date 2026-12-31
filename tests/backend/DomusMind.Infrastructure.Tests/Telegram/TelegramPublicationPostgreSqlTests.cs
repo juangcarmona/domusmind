@@ -1,5 +1,6 @@
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Contracts.Chats.Telegram;
+using DomusMind.Modules.Chats.Contracts;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Infrastructure.BackgroundJobs.Telegram;
 using Microsoft.EntityFrameworkCore;
@@ -230,6 +231,76 @@ public sealed class TelegramPublicationPostgreSqlTests
         await Tick(f, "2026-12-14T21:01:00Z"); await h.Deliver(execution);
         await Tick(f, "2026-12-15T07:00:00Z"); Assert.Null(await Schedule(f, id));
         Assert.Single(f.Messages.Sent);
+    }
+    [TelegramPostgreSqlFact]
+    public async Task TheManagerIsToldOnceAboutAMissedSummaryAndSendsItOnceMoreThatDay()
+    {
+        var notices = new Notices();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services => services.AddSingleton<IChatPublications>(notices).AddScoped<TelegramSummaryNotices>());
+        var h = await TelegramAnswerHarness.CreateAsync(f);
+        var id = (await f.SummaryAsync()).Id; await Tick(f, "2026-12-14T08:31:00Z"); Assert.NotNull(await Schedule(f, id));
+
+        await TellAsync(f); await TellAsync(f);
+        var told = Assert.Single(notices.Sent);
+        Assert.Equal((f.FamilyId, f.ManagerId), (told.HouseholdId, told.RecipientUserId));
+        Assert.Equal("El resumen diario de la Agenda no se envió al grupo de Telegram. DomusMind no estaba disponible a su hora. Puedes enviarlo hoy: abre Ajustes → Telegram y pulsa Enviar ahora.", told.Text);
+
+        var shown = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId)); Assert.True(shown.CanRetry);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => RetryAsync(f, f.MemberId, shown.JobRevision!.Value));
+        await Tick(f, "2026-12-14T15:00:00Z"); await RetryAsync(f, f.ManagerId, shown.JobRevision!.Value);
+        var retried = (await Schedule(f, id))!.Value; Assert.True(await h.Produce(retried)); await h.Deliver(retried);
+        Assert.Contains("Cita compartida", Assert.Single(f.Messages.Sent).Text);
+        Assert.Null(await Schedule(f, id));
+        Assert.False((await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId))).CanRetry);
+        await Tick(f, "2026-12-15T08:00:00Z"); Assert.NotNull(await Schedule(f, id));
+    }
+    [TelegramPostgreSqlFact]
+    public async Task ARetryIsOneHasThirtyMinutesAndEndsWithTheDayOrWithQuietHours()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync(); await TelegramAnswerHarness.CreateAsync(f);
+        var id = (await f.SummaryAsync()).Id; await Tick(f, "2026-12-14T08:31:00Z"); Assert.NotNull(await Schedule(f, id));
+        var revision = (await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId))).JobRevision!.Value;
+        await Tick(f, "2026-12-14T21:30:00Z"); await RefusedAsync();
+        await Tick(f, "2026-12-14T20:45:00Z"); await RetryAsync(f, f.ManagerId, revision);
+        await Tick(f, "2026-12-14T21:00:00Z"); Assert.NotNull(await Schedule(f, id));
+        await using (var db = f.Open()) Assert.Equal(("Skipped", "quiet_hours"), await db.Set<TelegramExecutionRecord>().Select(x => new ValueTuple<string, string?>(x.State, x.Reason)).SingleAsync());
+        await Tick(f, "2026-12-14T20:55:00Z"); await RefusedAsync();
+
+        await Tick(f, "2026-12-15T08:31:00Z"); Assert.NotNull(await Schedule(f, id));
+        await Tick(f, "2026-12-15T10:00:00Z"); await RetryAsync(f, f.ManagerId, revision);
+        await Tick(f, "2026-12-15T10:31:00Z"); Assert.NotNull(await Schedule(f, id));
+        await Tick(f, "2026-12-16T08:00:00Z"); await RefusedAsync();
+        Assert.Empty(f.Messages.Sent);
+
+        async Task RefusedAsync() => Assert.Equal("summary_retry_unavailable",
+            (await Assert.ThrowsAsync<TelegramOperationException>(() => RetryAsync(f, f.ManagerId, revision))).Code);
+    }
+    [TelegramPostgreSqlFact]
+    public async Task ASentUncertainOrStoppedSummaryIsNotRetriedAndAStopByTheSystemIsTold()
+    {
+        var notices = new Notices();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services => services.AddSingleton<IChatPublications>(notices).AddScoped<TelegramSummaryNotices>());
+        var h = await TelegramAnswerHarness.CreateAsync(f);
+        var id = (await f.SummaryAsync()).Id; await Tick(f, "2026-12-14T08:00:00Z");
+        var uncertain = (await Schedule(f, id))!.Value; Assert.True(await h.Produce(uncertain));
+        f.Messages.Result = new("Uncertain", "transport_unknown"); await h.Deliver(uncertain);
+        Assert.False((await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId))).CanRetry);
+        await TellAsync(f); Assert.Empty(notices.Sent);
+
+        f.Models.Models = [f.Models.Models[0] with { Model = "changed-synthetic-model" }];
+        await Schedule(f, id); await Tick(f, "2026-12-14T22:00:00Z"); await TellAsync(f);
+        Assert.Empty(notices.Sent);
+        await Tick(f, "2026-12-15T07:00:00Z"); await TellAsync(f);
+        Assert.Contains("Ha cambiado el modelo que usa el bot.", Assert.Single(notices.Sent).Text);
+    }
+    private static async Task TellAsync(TelegramDatabaseFixture f)
+    { await using var scope = f.Services.CreateAsyncScope(); await scope.ServiceProvider.GetRequiredService<TelegramSummaryNotices>().DeliverAsync(default); }
+    private static Task RetryAsync(TelegramDatabaseFixture f, Guid user, long revision) => f.Send(new RetryTelegramSummary.Command(f.FamilyId, user, revision));
+    private sealed class Notices : IChatPublications
+    {
+        public List<AgentNotice> Sent { get; } = [];
+        public Task<bool> HasNoticeAsync(Guid householdId, string deliveryKey, CancellationToken cancellationToken) => Task.FromResult(Sent.Any(x => x.DeliveryKey == deliveryKey));
+        public Task<NoticeOutcome> PublishNoticeAsync(AgentNotice notice, CancellationToken cancellationToken) { Sent.Add(notice); return Task.FromResult(NoticeOutcome.Delivered); }
     }
     [TelegramPostgreSqlFact]
     public async Task PublicationRestartClosesLostResultsAndUnknownSendsWithoutReplay()

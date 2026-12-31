@@ -46,5 +46,4 @@ uncited-rule | BR-TELEGRAM-JOB-POLICY | #574 | no test cites the rule
 uncited-rule | BR-WEB-LOOKUP | #574 | no test cites the rule
 
 drift | docs/architecture/02-constraints/README.md CON-PRODUCT-NO-MAGIC-AUTOMATION | #574 | the document has a drift marker
-drift | docs/architecture/08-crosscutting-concepts/telegram-safety-and-delivery.md BR-TELEGRAM-JOB-POLICY | #574 | the document has a drift marker
 drift | docs/architecture/08-crosscutting-concepts/telegram-safety-and-delivery.md FR-TELEGRAM-REPLY | #574 | the document has a drift marker

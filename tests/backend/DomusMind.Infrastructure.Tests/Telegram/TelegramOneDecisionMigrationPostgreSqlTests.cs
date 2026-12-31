@@ -30,7 +30,9 @@ public sealed class TelegramOneDecisionMigrationPostgreSqlTests
             UPDATE other_job SET id = {Guid.NewGuid()}, name = 'School mornings', is_shared_agenda_schedule = false;
             INSERT INTO telegram_publication_jobs SELECT * FROM other_job;
             """);
+        // The current model reads the tables of the last migration.
         await migrator.MigrateAsync(change);
+        await migrator.MigrateAsync();
 
         var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking().ToListAsync();
         Assert.Equal(2, grants.Count);

@@ -740,6 +740,14 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("reason");
 
+                    b.Property<DateOnly?>("RetryDate")
+                        .HasColumnType("date")
+                        .HasColumnName("retry_date");
+
+                    b.Property<DateTime?>("RetryRequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retry_requested_at_utc");
+
                     b.Property<long>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint")
