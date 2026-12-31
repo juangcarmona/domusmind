@@ -15,7 +15,7 @@ The owner decided the direction on 29 December 2026 in [#612](https://github.com
 
 The repository described its behaviour twice: in the product model and in permanent OpenSpec specs. On 29 December 2026 there were 11 specs with 282 scenarios and 47 markers of a difference with the model. Nobody had decided those differences. They appeared because a spec written for one delivery stayed as a description after the product had moved on.
 
-Retiring ten of the specs showed the cost. Comparing each sentence with the model and with the code found about fifty defects and missing parts, listed in #612, that nobody had noticed.
+Retiring them showed the cost. Comparing each sentence with the model and with the code found about fifty defects and missing parts, listed in #612, that nobody had noticed.
 
 A spec is still useful while work is open. It lets a person or several agents agree on what is wanted, divide it and test it.
 
