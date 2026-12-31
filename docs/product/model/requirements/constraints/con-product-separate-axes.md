@@ -32,6 +32,7 @@ The product keeps its axes strictly separate, each owned by one part of the prod
 | Ownership | Areas | Areas |
 | Capture and flexible execution | Lists | Lists |
 | Configuration | people and household preferences, personal integrations | Settings |
+| Running the installation | the platform operator | Administration |
 
 No surface owns another surface's items and no semantic collapse is permitted: the Agenda reads from every source but writes to none of them; showing something in the Agenda never transfers its ownership (observed: openspec/specs/web-app/spec.md, Surface Axis Separation; docs/_legacy/01_system/system-overview.md, Agenda as Unified Temporal Surface "Write model is divided. Read model is unified").
 

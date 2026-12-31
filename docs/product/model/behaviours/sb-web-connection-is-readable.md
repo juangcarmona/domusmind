@@ -7,7 +7,7 @@ illustrates:
   - UC-CALENDAR-VIEW-EXTERNAL-CALENDAR-CONNECTIONS
 given:
   - "a person has a healthy connection and another whose authorization expired"
-when: "they open their profile in Settings"
+when: "they open the calendars of My account"
 then:
   - "each one shows the provider, the account, how many calendars it includes, how many days ahead it reads, its last sync and its state"
   - "the expired one says what happened"

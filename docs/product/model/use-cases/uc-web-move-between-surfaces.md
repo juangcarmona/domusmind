@@ -37,7 +37,8 @@ The person is signed in to their household.
 ## Alternative Flows
 
 - On mobile the navigation is a compact pattern (drawer or bottom strip) and the surface fills the screen (observed: web-app spec, App Shell and Navigation).
-- A contextual link, such as "Open in Lists" from the Agenda or a link to Settings when calendar setup is missing, opens the target surface with the relevant item selected (observed: web-app spec, Agenda Projected List Items; settings.md, Entry Points).
+- An address from before a surface moved opens the surface in its new place.
+- A contextual link, such as "Open in Lists" from the Agenda or a link to the calendars of My account when one has to be connected again, opens the target surface with the relevant item selected (observed: web-app spec, Agenda Projected List Items; settings.md, Entry Points).
 
 ## Failure Conditions
 
