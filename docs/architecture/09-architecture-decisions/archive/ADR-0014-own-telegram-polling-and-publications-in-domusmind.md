@@ -21,7 +21,7 @@ The source is a domain-centric modular monolith with hosted calendar workers, EF
 
 Owner-supplied operational evidence says Herd currently pairs this bot as an ordinary non-admin member, polls only during interactive pairing and sends producer notifications. Telegram guarantees other-user membership queries only for administrator bots, exposes no complete roster enumeration and does not reliably deliver arbitrary plain mentions in privacy mode. Available `setMySettings` support alone does not establish message-reception capability. These live observations were not independently repeated in this documentation slice.
 
-A read-only operator check of node-home on 2026-12-14 confirmed one saved provider route with one `OpenAICompatible`/`Hosted` target, configured model `GLM 5.2 (Powerful)`, and an endpoint whose path is `chat/completions`. Authentication, connectivity and inference were not tested, and the real model version was not verified. Do not publish the endpoint, credentials or household identifiers; qualify the retained route before relying on it.
+A read-only operator check of the installation on 2026-12-14 confirmed one saved provider route with one `OpenAICompatible`/`Hosted` target, a configured model and an endpoint whose path is `chat/completions`. Authentication, connectivity and inference were not tested, and the real model version was not verified. Do not publish the endpoint, credentials or household identifiers; qualify the retained route before relying on it.
 
 ## Decision
 

@@ -34,8 +34,7 @@ An authenticated household adult grants a named Herd integration read-only acces
 The owner approved the narrow read-only pilot and Europe/Madrid on 2026-12-13.
 The approved product contract establishes manager-controlled household settings
 as the zone authority. This does not certify that the actual household field is
-configured. The single [coordinated activation ledger](issue-387-coordinated-activation.md)
-owns both repositories' remaining implementation, review, deployment, transport,
+configured. The private activation record of the installation owns both repositories' remaining implementation, review, deployment, transport,
 consent, real read and revocation evidence. Issue #387 remains open.
 
 ## Validation

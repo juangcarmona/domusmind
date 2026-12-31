@@ -55,8 +55,7 @@ adult explicitly consents again. Only those real outcomes satisfy issue #387.
 The owner accepted this narrow product and activation decision on 2026-12-13. It does not accept the broader write-capable MCP
 roadmap, grant consent, select children or certify an active service. The
 [narrow Product Change](../../product/changes/completed/chg-shepherd-agenda-activation/change.md)
-and [coordinated activation ledger](../../delivery/plans/issue-387-coordinated-activation.md)
-retain their separate approval and runtime evidence.
+and the private activation record of the installation retain their separate approval and runtime evidence.
 
 ## Consequences
 

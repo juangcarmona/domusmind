@@ -118,7 +118,7 @@ The owner decided on 23 December 2026 that Inbox disappears and Chats becomes pr
 
 ## Authority and reuse
 
-Start a new conversation from #442 and this agreement, then select one ready bounded item. ProductShape owns the integrated definition; ArcShape owns architecture; infra.homelab owns private host/deployment inventory and secrets. The old Herd/Yaker code and proposal commits remain available until import. Research and Lighthouse/Lighthouse Control Center retain separate powers; a shared product does not inherit their credentials or activate workers.
+Start a new conversation from #442 and this agreement, then select one ready bounded item. ProductShape owns the integrated definition; ArcShape owns architecture; the private infrastructure repository owns private host/deployment inventory and secrets. The old Herd/Yaker code and proposal commits remain available until import. Research and Lighthouse/Lighthouse Control Center retain separate powers; a shared product does not inherit their credentials or activate workers.
 
 
 ## Product intent and architecture as execution sources

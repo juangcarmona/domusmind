@@ -32,7 +32,7 @@
       "evidence": [
         "Plan artifact: docs/delivery/plans/issue-228-readonly-mcp-proof.md.",
         "Client-facing test contract: docs/delivery/contracts/issue-228-mcp-readonly-proof.md.",
-        "Worktree: /srv/workspaces/juangcarmona/domusmind/issue-228-readonly-mcp-proof; branch created from the current Epic branch after #227 merge.",
+        "Worktree: issue-228-readonly-mcp-proof; branch created from the current Epic branch after #227 merge.",
         "Independent plan review round 3 approved exact PR head 62b975a93916a0c18904d6475e9541cb5d2231af; implementation then began on the same dedicated child branch.",
         "Independent plan review requested changes at PR head 6fb3fe1ecd65db499dc23198f0c6eedbbc13dec8; correction round 1 addresses all three findings.",
         "Second independent review at 7103b8c4c6589793205e4b39ca4c001845dc0f5e closed two findings and requested fully explicit input/output schemas and an exact timeline field allowlist; correction round 2 addressed that remaining finding."

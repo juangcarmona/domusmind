@@ -13,11 +13,11 @@ Archived on 23 December 2026 when the ADRs were renumbered. Not carried over: a 
 
 ## Context
 
-DomusMind, Yaker and Herd have differing domains, toolchains and failure modes. The household web app and IdP run on Node-Home. Search, agent inference and much of engineering operations run on Bastion. The owner prioritizes everyday household operation and wants room for research and development to reuse the platform.
+DomusMind, Yaker and Herd have differing domains, toolchains and failure modes. The household web app and IdP run on the home server. Search, agent inference and much of engineering operations run on a second host. The owner prioritizes everyday household operation and wants room for research and development to reuse the platform.
 
 ## Decision
 
-Propose keeping separate repositories, product definitions, CI and release trains. Keep household transactional capabilities in the modular DomusMind monolith. Consume Yaker and Herd as independent services behind optional feature boundaries. Each application owns its data and credentials. Document deployment composition, exact source or image references, service identities, ports, telemetry, backup and rollbacks in infra.homelab. Validate linked client/server changes through versioned wire contracts and an isolated platform smoke lane.
+Propose keeping separate repositories, product definitions, CI and release trains. Keep household transactional capabilities in the modular DomusMind monolith. Consume Yaker and Herd as independent services behind optional feature boundaries. Each application owns its data and credentials. Document deployment composition, exact source or image references, service identities, ports, telemetry, backup and rollbacks in the private infrastructure repository. Validate linked client/server changes through versioned wire contracts and an isolated platform smoke lane.
 
 Keycloak authenticates browsers and named workloads with environment-specific issuers, audiences and credentials. Explicit application binding decides household membership. Herd enforces agent identity and exact grants independently of the human account and transport. Home Assistant controls its sensors and automation. Lighthouse supplies delivery policy and harness. Lighthouse Control Center observes GitHub and authorized operations. GitHub workflows and independent runtimes retain execution authority. Research uses a distinct data owner, consumer and retention policy and has no implicit access to household search.
 
@@ -33,11 +33,11 @@ Keep local inference available. Herd's approved direct route to NInfer may conti
 ## Consequences
 
 - Service contracts need additive evolution, explicit versioning for breaking changes and an exact compatibility matrix. Producer and consumer publish independently.
-- Node-Home remains a concentration point for family originals, identity and telemetry. Test recovery independently, and ensure the family application can continue authorized local work during a Bastion outage.
+- The home server remains a concentration point for family originals, identity and telemetry. Test recovery independently, and ensure the family application can continue authorized local work during an outage of the second host.
 - Revisit repository organization if cross-repo paired changes repeatedly delay delivery after contract tests are in place. Revisit a runtime extraction when a measured resource, isolation or release need outweighs the operating cost.
 
 ## References
 
 - [Accepted modular monolith](../ADR-0004-build-a-domain-centric-modular-monolith.md)
 - [Production identity ADR](../ADR-0013-production-oidc-and-explicit-access-binding.md)
-- [Homelab inventory at the reviewed revision](https://github.com/juangcarmona/infra.homelab/tree/fead648eff96bc7efbd12e93bff14d2238a08912)
+- Private infrastructure inventory at the reviewed revision
