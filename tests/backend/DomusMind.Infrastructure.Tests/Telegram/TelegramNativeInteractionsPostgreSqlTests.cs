@@ -39,7 +39,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         Assert.Empty(await db.Lists.ToListAsync());
         Assert.Contains("He creado", await ButtonReply(h, 219, "Crear lista"));
         Assert.Contains("Navidad", f.Messages.Sent.Last().Text);
-        Assert.Equal("Abrir lista", Assert.Single(f.Messages.Keyboards.Last().Buttons).Text);
+        Assert.Equal("Abrir lista", f.Messages.Keyboards.Last().Buttons.Last().Text);
         f.Messages.LoseKeyboardEditAcknowledgement = true;
         await RetireAsync(f);
         await RetireAsync(f);

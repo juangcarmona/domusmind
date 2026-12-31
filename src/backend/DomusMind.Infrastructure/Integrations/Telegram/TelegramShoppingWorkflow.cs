@@ -9,35 +9,10 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 internal sealed partial class TelegramShoppingActions
 {
     private const int ShoppingChoiceLimit = 5;
-    private static readonly TimeSpan ShoppingContextLifetime = TimeSpan.FromMinutes(30);
 
     private sealed record ShoppingTarget(Guid Id, string Name, string? Quantity = null, string? Note = null, int Order = 0);
     private sealed record ShoppingBatch(string? RequestedList, TelegramShoppingProduct[] Products, ShoppingTarget?[]? Purchase = null, TelegramOwlCompletion? Owl = null, Guid? ConversationGrantId = null);
     private sealed record ShoppingChoice(int? ProductIndex, ShoppingTarget[] Options);
-
-    public Task<bool> IsOwlShoppingResultAsync(Guid origin, CancellationToken ct) =>
-        owlReceipts?.IsShoppingReplyAsync(origin, ct) ?? Task.FromResult(false);
-
-    public Task<bool> IsRecentShoppingResultAsync(Guid origin, CancellationToken ct) =>
-        db.Set<TelegramShoppingProposal>().AnyAsync(p => p.DecisionExecutionId == origin
-            && p.IsFamilyAction && p.ShoppingResult != null
-            && p.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime.AddMinutes(-20), ct);
-
-    private async Task<Guid?> RecentShoppingListAsync(TelegramExecutionRecord execution, Guid? origin, CancellationToken ct)
-    {
-        var cutoff = clock.GetUtcNow().UtcDateTime - ShoppingContextLifetime;
-        var id = await (from proposal in db.Set<TelegramShoppingProposal>().AsNoTracking()
-            join decision in db.Set<TelegramExecutionRecord>().AsNoTracking() on proposal.DecisionExecutionId equals decision.Id
-            where proposal.IsFamilyAction && proposal.ShoppingResult != null && decision.ReceivedAtUtc >= cutoff
-                && decision.PairingId == execution.PairingId && decision.PairingGeneration == execution.PairingGeneration
-                && decision.StreamEpoch == execution.StreamEpoch && decision.BindingId == execution.BindingId
-                && decision.BindingRevision == execution.BindingRevision && decision.GrantRevision == execution.GrantRevision
-                && (origin == null || decision.Id == origin)
-            orderby decision.ReceivedAtUtc descending, decision.UpdateId descending
-            select (Guid?)proposal.ListId).FirstOrDefaultAsync(ct);
-        return id is { } known && (await FindShoppingAsync(execution.FamilyId, ct, only: known, take: 1)).Count > 0
-            ? id : null;
-    }
 
     private async Task<TelegramProducedAnswer?> PlanShoppingAsync(TelegramExecutionRecord execution,
         AuthorizedTelegramShopping proof, TelegramFamilyIntent intent, Guid conversationGrantId, CancellationToken ct)

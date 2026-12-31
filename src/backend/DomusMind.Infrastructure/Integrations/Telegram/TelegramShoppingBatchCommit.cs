@@ -24,7 +24,7 @@ internal sealed partial class TelegramShoppingActions
                 await listWriter.SetItemCheckedAsync(proposal.ListId, target!.Id, true, current.Binding.UserId, ct);
             }
             proposal.ShoppingItemIds = targets.Select(target => target!.Id).ToArray();
-            proposal.ShoppingResult = "purchased";
+            proposal.ShoppingResult = Purchased;
         }
         else
         {
@@ -39,20 +39,25 @@ internal sealed partial class TelegramShoppingActions
             proposal.ShoppingResult = "added";
         }
         proposal.AddedItemId = proposal.ShoppingItemIds[0];
-        return await RecoverShoppingBatchAsync(proposal, ct);
+        // A product that was already marked is not part of what can be undone.
+        await RecordUndoAsync(proposal, batch.Purchase is null ? proposal.ShoppingItemIds
+            : proposal.ShoppingItemIds.Where(id => list.Items.Any(item => item.Id == id && !item.Checked)), ct);
+        return await RecoverShoppingBatchAsync(execution, proposal, ct);
     }
 
-    private async Task<TelegramProducedAnswer?> RecoverShoppingBatchAsync(TelegramShoppingProposal proposal, CancellationToken ct)
+    private async Task<TelegramProducedAnswer?> RecoverShoppingBatchAsync(TelegramExecutionRecord execution, TelegramShoppingProposal proposal, CancellationToken ct)
     {
         var list = await shopping.GetAsync(proposal.FamilyId, proposal.ListId, ListsSession(), ct);
         if (list is null || proposal.ShoppingItemIds is not { Length: > 0 } ids) return null;
-        var purchased = proposal.ShoppingResult == "purchased";
+        var purchased = proposal.ShoppingResult == Purchased;
         var affected = list.Items.Where(item => ids.Contains(item.Id) && (!purchased || item.Checked)).ToArray();
         var text = affected.Length == ids.Length
             ? (purchased ? "Comprados" : "Añadidos") + $" en «{SingleLine(list.Name)}»:\n"
                 + string.Join("\n", affected.OrderBy(item => item.Order).Select(item => "• " + Product(new(item.Name, item.Quantity))))
             : "La compra se actualizó, pero algún producto cambió después. Abre la lista para ver lo que hay ahora.";
         return FamilyReply(text, evidence: [new(proposal.ListId, list.Name,
-            ItemIds: affected.Length == ids.Length ? ids : null, Purchased: purchased)], buttons: OpenLink("Abrir lista", ListUrl(proposal.ListId)));
+            ItemIds: affected.Length == ids.Length ? ids : null, Purchased: purchased)], 
+            buttons: proposal.UndoItemIds is { Length: > 0 } ? UndoAnd(execution, OpenLink("Abrir lista", ListUrl(proposal.ListId)))
+                : OpenLink("Abrir lista", ListUrl(proposal.ListId)));
     }
 }

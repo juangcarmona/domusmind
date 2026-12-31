@@ -52,13 +52,13 @@ public sealed class TelegramFamilyActionsLiveTests
         Assert.Contains("Navidad", named, StringComparison.OrdinalIgnoreCase);
         var repeated = Press(f, 202, "Activar y crear");
         Assert.Contains("He creado", await ButtonReply(h, 201, "Activar y crear"));
-        Assert.Contains("/lists/", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
+        Assert.Contains("/lists/", f.Messages.Keyboards.Last().Buttons.Last().Url);
         await h.Process([repeated]);
 
         var misspelled = await Reply(h, "@fixture_bot CVrea una lsita de la comrpa para navbidad", 203);
         Assert.Contains("Navidad", misspelled, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("He creado", await ButtonReply(h, 204, "Crear lista"));
-        Assert.Contains("/lists/", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
+        Assert.Contains("/lists/", f.Messages.Keyboards.Last().Buttons.Last().Url);
 
         var explicitPlan = await Reply(h, "@fixture_bot añade ensayo hoy a las20:00 para mí", 205);
         Assert.Contains("20:00", explicitPlan);

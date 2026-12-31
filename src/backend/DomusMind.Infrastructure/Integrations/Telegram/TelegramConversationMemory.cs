@@ -54,7 +54,10 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
 
     internal async Task RecordAnswerAsync(TelegramExecutionRecord execution, long messageId, string text, bool proposal, CancellationToken ct)
     {
+        // A button belongs to the turn of the request, also through a choice, a confirmation and an undo.
         var origin = execution.FamilyPromptId ?? execution.Id;
+        for (var step = 0; step < 4 && await db.Set<TelegramExecutionRecord>().Where(x => x.Id == origin)
+            .Select(x => x.FamilyPromptId).SingleOrDefaultAsync(ct) is { } earlier; step++) origin = earlier;
         var turn = await db.Set<TelegramConversationTurn>().SingleOrDefaultAsync(x => x.ExecutionId == origin
             && x.PairingId == execution.PairingId && x.Generation == execution.PairingGeneration
             && x.BindingId == execution.BindingId && x.BindingRevision == execution.BindingRevision, ct);

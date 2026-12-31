@@ -53,7 +53,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         Assert.Equal("Compra para Navidad", list.Name.Value);
         Assert.Equal("shopping", list.Kind.Value);
         Assert.Empty(list.Items);
-        Assert.EndsWith($"/lists/{list.Id.Value:D}", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
+        Assert.EndsWith($"/lists/{list.Id.Value:D}", f.Messages.Keyboards.Last().Buttons.Last().Url);
         Assert.Equal(["callback-112", "callback-113", "callback-114"], f.Messages.AcknowledgedCallbacks);
         Assert.Equal(1, await after.Set<TelegramExecutionRecord>().CountAsync(row => row.UpdateId == 113));
         Assert.False(await after.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId == 114));

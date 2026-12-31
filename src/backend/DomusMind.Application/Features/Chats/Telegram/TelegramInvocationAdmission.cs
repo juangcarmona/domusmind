@@ -32,7 +32,7 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             var addressed = await db.Set<TelegramExecutionRecord>().AsNoTracking()
                 .Where(row => row.PairingId == pairing.Id && row.ChatId == pairing.ChatId && row.BotId == botId
                     && row.BindingId == binding.Id && row.BindingRevision == binding.Revision
-                    && row.PairingGeneration == pairing.Generation && (message.CallbackOrigin == null || row.StreamEpoch == epoch)
+                    && row.PairingGeneration == pairing.Generation && (message.CallbackOrigin == null || message.Text == TelegramFamilyInteraction.Undo || row.StreamEpoch == epoch)
                     && (message.CallbackOrigin == null || message.CallbackOrigin == Guid.Empty || row.Id == message.CallbackOrigin))
                 .Join(db.Set<TelegramDeliveryPartRecord>().Where(part => part.State == "Confirmed" && part.MessageId == replyTo),
                     row => row.Id, part => part.ExecutionId, (row, part) => new { row, part.KeyboardExpiresAtUtc })
@@ -47,7 +47,7 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             {
                 // An offer that has expired is admitted once, so that the bot can say so.
                 if (!addressed.row.IsFamilyAction || shopping is null || shoppingAuthority is null
-                    || !await shopping.IsUndecidedFamilyPromptAsync(addressed.row.Id, ct)) return null;
+                    || !await shopping.AcceptsAsync(addressed.row.Id, message.Text, ct)) return null;
                 execution.FamilyPromptId = addressed.row.Id;
                 execution.IsShoppingAction = true;
                 execution.IsFamilyAction = true;

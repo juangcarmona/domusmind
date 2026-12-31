@@ -13,8 +13,10 @@ internal sealed partial class TelegramShoppingActions
 {
     private const string FamilyProducer = "DomusMind";
 
-    public Task<bool> IsUndecidedFamilyPromptAsync(Guid origin, CancellationToken ct) =>
-        db.Set<TelegramShoppingProposal>().AnyAsync(row => row.OriginExecutionId == origin && row.IsFamilyAction
+    /// <summary>True while a button of the message still decides something: an offer without an answer, or a change that can be undone.</summary>
+    public Task<bool> AcceptsAsync(Guid origin, string choice, CancellationToken ct) => choice == TelegramFamilyInteraction.Undo
+        ? Undoable(origin).AnyAsync(ct)
+        : db.Set<TelegramShoppingProposal>().AnyAsync(row => row.OriginExecutionId == origin && row.IsFamilyAction
             && row.DecisionExecutionId == null, ct);
 
     public async Task<TelegramProducedAnswer?> OfferAgentAsync(TelegramExecutionRecord execution,
@@ -52,6 +54,7 @@ internal sealed partial class TelegramShoppingActions
         AuthorizedTelegramShopping proof, string choice, CancellationToken ct)
     {
         if (execution.FamilyPromptId is not { } origin) return null;
+        if (choice == TelegramFamilyInteraction.Undo) return await UndoAsync(execution, proof, origin, ct);
         if (choice is "accept" or "cancel")
             return await DecideAsync(execution, proof, null, choice == "cancel", ct, origin);
         var snapshot = await db.Set<TelegramShoppingProposal>().AsNoTracking()
@@ -132,9 +135,9 @@ internal sealed partial class TelegramShoppingActions
             agendaEvidence: new(id, date, time, title), buttons: OpenLink("Abrir Agenda", link));
     }
 
-    private TelegramProducedAnswer ListCreated(Guid id, string? name) =>
+    private TelegramProducedAnswer ListCreated(TelegramExecutionRecord execution, Guid id, string? name) =>
         FamilyReply(name is null ? "He creado la lista de compra." : $"He creado la lista de compra «{SingleLine(name)}».",
-            evidence: [new(id, name)], buttons: OpenLink("Abrir lista", ListUrl(id)));
+            evidence: [new(id, name)], buttons: UndoAnd(execution, OpenLink("Abrir lista", ListUrl(id))));
 
     private static TelegramInlineButton Option(TelegramExecutionRecord execution, string text, string choice) =>
         new(text, CallbackData: $"fa:{execution.Id:N}{choice}");

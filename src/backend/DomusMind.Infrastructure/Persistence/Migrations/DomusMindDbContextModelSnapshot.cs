@@ -1276,6 +1276,18 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("stream_epoch");
 
+                    b.Property<Guid?>("UndoExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("undo_execution_id");
+
+                    b.PrimitiveCollection<Guid[]>("UndoItemIds")
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("undo_item_ids");
+
+                    b.PrimitiveCollection<DateTime[]>("UndoItemVersions")
+                        .HasColumnType("timestamp with time zone[]")
+                        .HasColumnName("undo_item_versions");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");

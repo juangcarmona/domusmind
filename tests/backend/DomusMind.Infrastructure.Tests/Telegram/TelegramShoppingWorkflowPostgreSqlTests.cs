@@ -213,7 +213,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
         Assert.Contains("Navidad", await Reply(h, "@fixture_bot Crea una lista de la compra para Navidad", 300), StringComparison.OrdinalIgnoreCase);
         await ButtonReply(h, 301, "Crear lista");
         var list = Assert.Single(await db.Lists.AsNoTracking().ToListAsync());
-        var link = Assert.Single(f.Messages.Keyboards.Last().Buttons);
+        var link = f.Messages.Keyboards.Last().Buttons.Last();
         Assert.EndsWith($"/lists/{list.Id.Value:D}", link.Url);
         Assert.Equal(2, (await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync()).FamilyActionDisclosureRevision);
         model?.OfferShopping(f, "add", "Navidad", Products);
@@ -246,7 +246,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
         await Reply(h, "@fixture_bot Marca la leche como comprada", 306);
         Assert.All(await scenario.Items(list.Id.Value), item => Assert.False(item.Checked));
         await ButtonReply(h, 307, "Marcar comprados");
-        Assert.EndsWith($"/lists/{list.Id.Value:D}", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
+        Assert.EndsWith($"/lists/{list.Id.Value:D}", f.Messages.Keyboards.Last().Buttons.Last().Url);
         items = (await scenario.Items(list.Id.Value)).ToArray();
         Assert.Equal("leche", Assert.Single(items, i => i.Checked).Name.Value, ignoreCase: true);
         Assert.Equal("turrón", Assert.Single(items, i => !i.Checked).Name.Value, ignoreCase: true);
