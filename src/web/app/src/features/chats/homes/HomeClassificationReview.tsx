@@ -90,7 +90,7 @@ function ClassificationHome({ home }: { home: Group }) {
   return <article className="home-classification-review__home">
     <h4>{home.home}</h4>
     <p>{t(`homeClassification.status.${home.status}`, { count: home.rows.length })}</p>
-    {home.status === "AreaReviewRequired" && <Link to="/settings?tab=homes">{t("homeClassification.openConnections")}</Link>}
+    {home.status === "AreaReviewRequired" && <Link to="/administration/connections">{t("homeClassification.openConnections")}</Link>}
     {home.needsReview > 0 && <p className="home-classification-review__secondary">
       {t("homeClassification.needsReview", { count: home.needsReview })}
     </p>}

@@ -19,7 +19,7 @@ export function OutlookExpiredNotice({ familyId, memberId }: { familyId: string;
   if (!expired) return null;
   return (
     <p className="agenda-outlook-notice" role="status">
-      {t("outlookExpired")} <Link to="/settings">{t("outlookReconnect")}</Link>
+      {t("outlookExpired")} <Link to="/account?tab=calendars">{t("outlookReconnect")}</Link>
     </p>
   );
 }

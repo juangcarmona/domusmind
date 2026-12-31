@@ -1,4 +1,5 @@
 export default {
+  pages: { account: "Mein Konto", family: "Familieneinstellungen", profile: "Profil", calendars: "Kalender", access: "Zugang", storage: "Speicher", models: "KI-Modelle" },
   profile: { title: "Mein Profil" },
   title: "Einstellungen",
   account: {

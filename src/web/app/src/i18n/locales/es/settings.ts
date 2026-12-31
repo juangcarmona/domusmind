@@ -1,4 +1,5 @@
 export default {
+  pages: { account: "Mi cuenta", family: "Ajustes de la familia", profile: "Perfil", calendars: "Calendarios", access: "Acceso", storage: "Almacenamiento", models: "Modelos de IA" },
   profile: { title: "Mi perfil" },
   models: {
     title: "Modelo de lenguaje",

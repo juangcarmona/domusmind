@@ -22,7 +22,7 @@ export function IsolatedSuricataScreen({ owner }: { owner: string }) {
   const execution = current?.execution;
   const pending = executionPending(current);
   return <div className="chats-page personal-agent-chat isolated-suricata">
-    <header className="chats-header"><Link to="/chats/operator/suricata">{copy.readOnly}</Link><h1>{copy.title}</h1></header>
+    <header className="chats-header"><Link to="/administration/machines">{copy.readOnly}</Link><h2>{copy.title}</h2></header>
     <p>{copy.scope}</p>
     {failed ? <p role="alert">{copy.unavailable} <button type="button" onClick={() => {
       void profile.refetch(); if (id) void turn.refetch();

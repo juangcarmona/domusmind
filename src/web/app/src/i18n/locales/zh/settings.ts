@@ -1,4 +1,5 @@
 export default {
+  pages: { account: "我的账户", family: "家庭设置", profile: "个人资料", calendars: "日历", access: "访问", storage: "存储", models: "AI 模型" },
   profile: { title: "我的资料" },
   title: "设置",
   account: {

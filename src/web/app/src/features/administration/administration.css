@@ -1,0 +1,26 @@
+.administration-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+.administration-header {
+  margin-block-end: var(--space-5);
+  border-block-end: 1px solid var(--border);
+}
+
+.administration-header .page-title {
+  margin: 0 0 var(--space-2);
+}
+
+.administration-page > .chats-page {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (max-width: 640px) {
+  .administration-page {
+    padding: var(--space-4) var(--space-3);
+  }
+}

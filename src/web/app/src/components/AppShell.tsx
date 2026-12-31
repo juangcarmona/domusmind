@@ -7,6 +7,7 @@ import { HouseholdLogo } from "./HouseholdLogo";
 import { ThemeToggle } from "./ThemeToggle";
 import { useAppSelector } from "../store/hooks";
 import { MemberAvatar } from "../features/settings/components/avatar/MemberAvatar";
+import { AccountMenuLinks } from "./AccountMenuLinks";
 import { NavRail } from "./NavRail";
 import { useDocumentsAvailable } from "../features/documents/useDocumentsAvailable";
 import { isCurrentSurface, type NavGroup, type NavItem } from "./navigation";
@@ -180,14 +181,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <ThemeToggle />
           {avatarMenuOpen && (
             <div className="avatar-menu" role="menu">
-              <NavLink
-                to="/settings"
-                className="avatar-menu-item"
-                role="menuitem"
-                onClick={() => setAvatarMenuOpen(false)}
-              >
-                {tNav("settings")}
-              </NavLink>
+              <AccountMenuLinks className="avatar-menu-item" onSelect={() => setAvatarMenuOpen(false)} />
               <div className="avatar-menu-divider" role="separator" />
               <button
                 className="avatar-menu-item avatar-menu-item--danger"

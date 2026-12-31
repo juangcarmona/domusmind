@@ -5,9 +5,7 @@ import { updateHouseholdSettings } from "../../../store/householdSlice";
 import { setUiLanguage } from "../../../store/uiSlice";
 
 import { FIRST_DAY_OPTIONS, DATE_FORMAT_OPTIONS } from "../types";
-import { ModelsInUseSection } from "./ModelsInUseSection";
 import { FamilyIconField } from "./FamilyIconField";
-import { FamilyStorageSection } from "./FamilyStorageSection";
 
 export function HouseholdSettingsSection() {
   const { t } = useTranslation("settings");
@@ -166,8 +164,6 @@ export function HouseholdSettingsSection() {
           </fieldset>
         </form>
       </section>
-      {canEdit && <FamilyStorageSection familyId={family.familyId} />}
-      <ModelsInUseSection key={family.familyId} familyId={family.familyId} />
     </>
   );
 }
