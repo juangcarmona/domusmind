@@ -93,12 +93,19 @@ public sealed class DeferredObligationTests
     }
 
     /// <summary>ADR-0027 startup and live reconciliation for each module that holds removable content.</summary>
-    private static readonly Dictionary<string, (string Gate, string Startup, string Live)> ReconcilingModules = new()
+    private static readonly Dictionary<string, (string Gate, string[] LedgerReads)> ReconcilingModules = new()
     {
-        ["DomusMind.Modules.Knowledge"] = ("interface IKnowledgeReadGate", "ReadAllAsync", "ReadSinceAsync"),
-        ["DomusMind.Modules.Documents"] = ("interface IDocumentReadGate", "ReadAllAsync", "ReadSinceAsync"),
-        ["DomusMind.Modules.Platform"] = ("class PersonalAgentRetirement(", "ReadKindAsync", "ReadSourceAsync"),
+        ["DomusMind.Modules.Knowledge"] = ("interface IKnowledgeReadGate", ["ledger.ReadForReconciliationAsync(full,"]),
+        ["DomusMind.Modules.Documents"] = ("interface IDocumentReadGate", ["ledger.ReadForReconciliationAsync(full,"]),
+        ["DomusMind.Modules.Platform"] = ("class PersonalAgentRetirement(", ["ReadKindAsync", "ReadSourceAsync"]),
     };
+
+    [Fact]
+    public void Checkpoint_reconciliation_reads_the_whole_ledger_or_a_delta()
+    {
+        var path = Path.Combine(RepositoryPaths.Backend, "DomusMind.Modules.Removals.Contracts", "RemovalLedgerReconciliation.cs");
+        File.ReadAllText(path).Should().Contain("ledger.ReadAllAsync(").And.Contain("ledger.ReadSinceAsync(");
+    }
 
     [Fact]
     public void Every_module_with_removable_content_reconciles_against_the_removal_ledger()
@@ -118,7 +125,7 @@ public sealed class DeferredObligationTests
 
             files.Should().Contain(f => f.Text.Contains(": IHostedService", StringComparison.Ordinal) && f.Text.Contains("Reconcil", StringComparison.Ordinal),
                 $"{module} reconciles when the core starts");
-            files.Should().Contain(f => f.Text.Contains(reconciliation.Startup, StringComparison.Ordinal) && f.Text.Contains(reconciliation.Live, StringComparison.Ordinal),
+            files.Should().Contain(f => reconciliation.LedgerReads.All(read => f.Text.Contains(read, StringComparison.Ordinal)),
                 $"{module} applies the whole ledger after a restore or a rebuild and the new records while running");
             files.Should().Contain(f => f.Text.Contains(reconciliation.Gate, StringComparison.Ordinal),
                 $"{module} keeps its reads closed until the latest record is applied");
