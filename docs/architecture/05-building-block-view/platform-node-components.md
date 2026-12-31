@@ -20,6 +20,7 @@ flowchart TB
         policy["Policy guard"]
         readers["Readers"]
         actions["Action runner"]
+        recipes["Recipe runner"]
         reporter["Result reporter"]
     end
 
@@ -27,10 +28,14 @@ flowchart TB
         registry["Node registry"]
         nodequeue["Node requests"]
         confirm["Change confirmation"]
+        maintenance["Maintenance recipes"]
         observations["Observations"]
     end
 
     operator --> confirm
+    operator --> maintenance
+    maintenance --> nodequeue
+    observations --> maintenance
     confirm --> nodequeue
     poller -- "outbound mutual TLS,<br/>claims requests" --> nodequeue
     identity --> poller
@@ -38,6 +43,9 @@ flowchart TB
     policyfile -. "read-only" .-> policy
     policy --> readers
     policy --> actions
+    policy --> recipes
+    recipes -- "two fixed units<br/>for each recipe" --> os
+    recipes --> reporter
     readers --> os
     actions -- "listed units only" --> os
     readers --> reporter
@@ -53,6 +61,7 @@ flowchart TB
 | Policy guard | Checks every request against the local policy file, which lists the readings allowed and the actions allowed with their fixed arguments. Anything else is refused on the machine, whatever the core asks. It reports the policy's version and hash, never its contents. |
 | Readers | A closed set of readings: service state from systemd, uptime, disk, memory and load from the operating system. They need no root, no shell and no container socket. Metrics and logs are read from Prometheus and Loki, not here. |
 | Action runner | Runs a listed action, such as restarting a named service, through systemd. A local authorization rule on the machine lets the program's user restart only the listed services, so the policy is enforced twice. Each request carries an idempotency key and runs at most once. |
+| Recipe runner | Lists the recipes that the administrator installed, asks one for its plan and applies an approved one ([ADR-0033](../09-architecture-decisions/ADR-0033-run-reviewed-recipes-and-open-work-on-nodes.md)). The policy names the folder and the digest. Each recipe runs in fixed units with its own account, not the one of this program. |
 | Result reporter | Returns each reading with its source and time, and after an action what the machine reports afterwards. If an action's outcome cannot be confirmed, it reports the outcome as unknown and does not retry. |
 
 The program runs as its own unprivileged user under systemd sandboxing: read-only file system, no new privileges, a system-call filter and outbound network only to the core.
@@ -65,7 +74,7 @@ Three route groups serve three kinds of caller:
 
 | Group | Caller | Gate | Use cases |
 | --- | --- | --- | --- |
-| `/api/operation` | The operator | Policy `OperationOperator` (role claim `operator`) | Register a node, create an enrolment token, disable a node, grant and revoke a capability, list nodes and capabilities, confirm a change |
+| `/api/operation` | The operator | Policy `OperationOperator` (role claim `operator`) | Register a node, create an enrolment token, disable a node, grant and revoke a capability, list nodes and capabilities, confirm a change, and the maintenance recipes: list, plan, approve, run, start again and withdraw |
 | `/api/agent/operation` | The operator's own agent | `IOperatorAgentGate`, default-deny | List nodes, request a reading, propose a change, request a confirmed change |
 | `/node/*` (`enrol`, `claim`, `results`) | A node | Mutual TLS on its own listener; certificate fingerprint maps to the node before any handler | Enrol, claim requests, report results |
 
@@ -77,6 +86,15 @@ The agent group has no route that confirms a change: confirming is an operator c
 2. The operator confirms that text. The core records the confirmation only when the text equals the one it builds now.
 3. The agent requests the change with the confirmation. The core checks the node, action and arguments against the confirmation, that it is unused and younger than `Operation:ConfirmationLifetime` (ten minutes by default), and that the grant is still usable. It queues one request and marks the confirmation used in the same save.
 4. The node claims, guards, runs once and reports. An outcome the node cannot confirm is `Unknown` and nothing queues it again.
+
+### A maintenance recipe
+
+1. The operator asks for a plan. The node runs the plan unit of the recipe, which can change nothing, and returns what would change, what stays and why.
+2. The operator approves that version on that machine, with a daily time or without one. The approval keeps the digest and ends the one of an earlier version.
+3. `RecipeScheduler` runs every 30 seconds where the node listener is enabled. It queues the runs that are due, reads the answers, writes the private notice and removes records after 90 days. A run that did not start within an hour is missed.
+4. When the node claims a run, the core checks the approval again. The node checks its policy and the digest, plans again and applies only within the limit.
+
+The page of the operator is `/agents/operator/maintenance`. It also registers a machine, creates its enrolment code and grants what maintenance needs.
 
 ## What is built and what remains
 
