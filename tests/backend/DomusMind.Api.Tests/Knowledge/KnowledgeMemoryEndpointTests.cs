@@ -16,7 +16,7 @@ namespace DomusMind.Api.Tests.Knowledge;
 /// Memory and handoff endpoints (ADR-0026). Agents work through the work-token routes as <c>session:{work item}</c>; members use the
 /// web routes as <c>member:{id}</c>. Nothing here needs a model: the embedding generator fails on every call.
 /// </summary>
-public sealed partial class KnowledgeMemoryEndpointTests(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
+public sealed partial class KnowledgeMemoryEndpointTests : KnowledgeApiTest
 {
     private const string AgentMemory = "/api/agent/memory";
     private const string AgentHandoffs = "/api/agent/handoffs";
@@ -35,18 +35,12 @@ public sealed partial class KnowledgeMemoryEndpointTests(AgentApiDatabase databa
         }
     }
 
-    private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false, bool childInHousehold = false, IPermittedVersionSource? sourceAccess = null, ISourceVersions? sourceVersions = null)
-    {
-        var ledger = await KnowledgeLedgerSupport.CreateLedgerDatabaseAsync(database.ConnectionString);
-        return await StartAsync(ledger, ledgerUnreadable, childInHousehold, sourceAccess, sourceVersions);
-    }
-
-    private async Task<AgentApiHost> StartAsync(string ledger, bool ledgerUnreadable, bool childInHousehold = false, IPermittedVersionSource? sourceAccess = null, ISourceVersions? sourceVersions = null) => await AgentApiHost.StartAsync(
-        database,
+    private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false, bool childInHousehold = false, IPermittedVersionSource? sourceAccess = null, ISourceVersions? sourceVersions = null) => await AgentApiHost.StartAsync(
+        Database,
         settings: new Dictionary<string, string?> { ["Tests:ChildInHousehold"] = childInHousehold.ToString(), ["Platform:Operators:UserIds:1"] = AgentApiHost.Alice.ToString() },
         configureServices: services =>
         {
-            var configuration = KnowledgeLedgerSupport.Configuration(database.ConnectionString, ledger);
+            var configuration = KnowledgeLedgerSupport.Configuration(Database.ConnectionString, LedgerConnection);
             KnowledgeLedgerSupport.AddLedger(services, configuration);
             services.AddKnowledgeModule(configuration);
             if (sourceAccess is not null) services.AddSingleton(sourceAccess);

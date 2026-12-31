@@ -19,16 +19,6 @@ internal sealed class UnreadableLedger : IRemovalLedger
 /// <summary>The removal ledger of the Knowledge endpoint tests: a database of its own next to the core database (ADR-0027).</summary>
 internal static class KnowledgeLedgerSupport
 {
-    public static async Task<string> CreateLedgerDatabaseAsync(string coreConnection)
-    {
-        var name = $"ledger_api_tests_{Guid.NewGuid():N}";
-        await using var connection = new NpgsqlConnection(coreConnection);
-        await connection.OpenAsync();
-        await using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", connection);
-        await create.ExecuteNonQueryAsync();
-        return new NpgsqlConnectionStringBuilder(coreConnection) { Database = name }.ConnectionString;
-    }
-
     public static IConfiguration Configuration(string core, string ledger) => new ConfigurationBuilder()
         .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = core, ["ConnectionStrings:removals"] = ledger }).Build();
 
