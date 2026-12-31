@@ -455,13 +455,13 @@
       "notCarried": "Its use case; members see readiness in Documents."
     },
     {
-      "repo": "infra.homelab",
+      "repo": "private-infrastructure",
       "path": "docs/product/changes/active/chg-initial/change.md",
       "id": "CHG-INITIAL",
       "title": "Operate and recover the family platform coherently",
       "status": "draft",
       "sourceSha": "066ed8ab9a61bed5abfc8fd90757e1bfc392e97f",
-      "url": "https://github.com/juangcarmona/infra.homelab/blob/066ed8ab9a61bed5abfc8fd90757e1bfc392e97f/docs/product/changes/active/chg-initial/change.md",
+      "url": null,
       "destinations": [
         454,
         248,
