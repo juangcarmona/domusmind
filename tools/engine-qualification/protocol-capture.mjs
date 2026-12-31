@@ -2,7 +2,6 @@
 import { createServer } from 'node:http';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdir, writeFile, readdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { forwardToCore } from './chat-core-bridge.mjs';
 
@@ -139,7 +138,7 @@ console.log(JSON.stringify({ engine, scenario, binaryVersion, outcome, timedOut,
   outputBytes: Buffer.byteLength(output), stderrBytes: Buffer.byteLength(errors),
   // No model ran, so these diagnostics cannot contain model reasoning. This bounded fixture has only a nonce key.
   startupDiagnostic: requests.some(r => r.method === 'POST') ? null : errors.replaceAll(nonce, '[redacted]').slice(-1800),
-  interfaces: await readdir('/sys/class/net'), ownerHomePresent: existsSync('/home/juan'),
+  interfaces: await readdir('/sys/class/net'), ownerHomePresent: (await readdir('/home').catch(() => [])).some(name => name !== 'node'),
   boundary: scenario === 'core' ? 'Opt-in synthetic file-reading exercise through a buffered shim and the actual core; not a remote executor admission.'
     : 'Synthetic refusing gateway; no core/provider compatibility or CLI tool success is claimed.' }));
 server.closeAllConnections();

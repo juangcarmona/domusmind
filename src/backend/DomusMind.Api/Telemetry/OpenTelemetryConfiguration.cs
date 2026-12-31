@@ -19,7 +19,7 @@ internal static class OpenTelemetryConfiguration
             .ConfigureResource(resource => resource.AddAttributes(new Dictionary<string, object>
             {
                 ["service.name"] = "domusmind.api",
-                ["service.namespace"] = "homelab",
+                ["service.namespace"] = "domusmind",
                 ["service.version"] = builder.Configuration["DOMUSMIND_VERSION"] ?? "unknown",
                 ["deployment.environment.name"] = builder.Environment.EnvironmentName.ToLowerInvariant(),
             }))
