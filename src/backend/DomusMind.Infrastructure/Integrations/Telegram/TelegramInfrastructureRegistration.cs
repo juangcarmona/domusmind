@@ -76,7 +76,6 @@ public static class TelegramInfrastructureRegistration
         services.AddHostedService<BackgroundJobs.Telegram.TelegramReminderWorker>();
         services.AddScoped<TelegramResultDelivery>();
         services.AddScoped<TelegramKeyboardRetirement>();
-        services.AddScoped<TelegramOwlReceipts>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramAnswerWorker>();
         services.AddSingleton<ITelegramTransientBodies, TelegramTransientBodies>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramIngressWorker>();

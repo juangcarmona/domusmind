@@ -95,7 +95,6 @@ public sealed class NativeFamilyAgentAdmissionTests(AgentApiDatabase database) :
     public async Task Internal_revocation_blocks_telegram_planning_and_refuses_a_late_answer()
     {
         await using var host = await AgentApiHost.StartAsync(database,
-            settings: new() { ["Telegram:NativePlanningEnabled"] = "true" },
             configureServices: services => services.AddSingleton<ITelegramPlanningAuthority, PlanningAuthority>());
         await using var scope = host.Services.CreateAsyncScope();
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(15));

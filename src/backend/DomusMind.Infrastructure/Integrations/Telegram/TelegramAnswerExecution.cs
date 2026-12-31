@@ -9,7 +9,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStreamStore streams,
     TelegramProcessIdentity process, TelegramReadAuthority authority, TelegramInvocationAdmission admission,
     TelegramConversationAnswer producer, TelegramPublicationPolicy publications, TelegramDailyAgendaProducer daily, ITelegramTransientBodies bodies, TelegramExecutionFinalizer finalizer, TimeProvider clock,
-    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null, TelegramOwlReceipts? owlReceipts = null)
+    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null)
 {
     public async Task<bool> ProduceAsync(Guid id, CancellationToken ct)
     {
@@ -95,8 +95,7 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
             if (!await admission.IsCurrentAsync(row, ct)) return false;
         }
         row.IsFamilyTimePrompt = row.IsFamilyAction && answer.IsFamilyTimePrompt;
-        if (answer.Owl is { } receipt) owlReceipts?.Record(row.Id, receipt);
-        row.ResultCiphertext = bodies.Protect(row.Id, "result", JsonSerializer.Serialize(answer with { Buttons = null, Owl = null }), row.BodyExpiresAtUtc);
+        row.ResultCiphertext = bodies.Protect(row.Id, "result", JsonSerializer.Serialize(answer with { Buttons = null }), row.BodyExpiresAtUtc);
         row.InputCiphertext = null; row.State = "Produced"; row.ClaimId = null; row.ClaimExpiresAtUtc = null; row.Revision++;
         for (var index = 0; index < answer.Parts.Count; index++)
             db.Set<TelegramDeliveryPartRecord>().Add(new()
