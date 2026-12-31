@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Api.Tests.Knowledge;
 
-public sealed class RememberedHomeReferenceEndpointTests(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
+public sealed class RememberedHomeReferenceEndpointTests : KnowledgeApiTest
 {
     private const string AgentPath = "/api/agent/knowledge/home-reference";
     private const string WebPath = "/api/knowledge/home-references";
@@ -85,11 +85,10 @@ public sealed class RememberedHomeReferenceEndpointTests(AgentApiDatabase databa
 
     private async Task<AgentApiHost> StartAsync(bool fakeClock = false)
     {
-        var ledger = await KnowledgeLedgerSupport.CreateLedgerDatabaseAsync(database.ConnectionString);
-        return await AgentApiHost.StartAsync(database, fakeClock: fakeClock,
+        return await AgentApiHost.StartAsync(Database, fakeClock: fakeClock,
             configureServices: services =>
             {
-                var configuration = KnowledgeLedgerSupport.Configuration(database.ConnectionString, ledger);
+                var configuration = KnowledgeLedgerSupport.Configuration(Database.ConnectionString, LedgerConnection);
                 KnowledgeLedgerSupport.AddLedger(services, configuration);
                 services.AddKnowledgeModule(configuration);
                 services.AddSingleton<IHomeReferenceTargets, FixtureCatalogue>();

@@ -18,7 +18,7 @@ namespace DomusMind.Api.Tests.Knowledge;
 /// The search endpoints (ADR-0026): one file, a web route and an agent route sharing one handler behind the ADR-0025 chain.
 /// The caller is the signed-in member on the web route and the member who made the request on the agent route.
 /// </summary>
-public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
+public sealed class KnowledgeSearchEndpointTests : KnowledgeApiTest
 {
     private const string WebPath = "/api/knowledge/search";
     private const string AgentPath = "/api/agent/knowledge/search";
@@ -73,13 +73,12 @@ public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IC
 
     private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false, bool fakeClock = false, bool citationAllowed = true)
     {
-        var ledger = await KnowledgeLedgerSupport.CreateLedgerDatabaseAsync(database.ConnectionString);
         var host = await AgentApiHost.StartAsync(
-            database,
+            Database,
             fakeClock: fakeClock,
             configureServices: services =>
             {
-                var configuration = KnowledgeLedgerSupport.Configuration(database.ConnectionString, ledger);
+                var configuration = KnowledgeLedgerSupport.Configuration(Database.ConnectionString, LedgerConnection);
                 KnowledgeLedgerSupport.AddLedger(services, configuration);
                 services.AddKnowledgeModule(configuration);
                 if (ledgerUnreadable) services.AddScoped<DomusMind.Modules.Removals.Contracts.IRemovalLedger, UnreadableLedger>();
