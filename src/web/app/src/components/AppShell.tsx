@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthProvider";
 import { useFamilyTabIdentity } from "./useFamilyTabIdentity";
@@ -9,7 +9,7 @@ import { useAppSelector } from "../store/hooks";
 import { MemberAvatar } from "../features/settings/components/avatar/MemberAvatar";
 import { NavRail } from "./NavRail";
 import { useDocumentsAvailable } from "../features/documents/useDocumentsAvailable";
-import type { NavRailItem } from "./NavRail";
+import { isCurrentSurface, type NavGroup, type NavItem } from "./navigation";
 
 const IconAgenda = (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -46,16 +46,6 @@ const IconMeals = (
   </svg>
 );
 
-const IconRecipes = (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M4 3h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>
-    <line x1="6" y1="7" x2="12" y2="7"/>
-    <line x1="6" y1="10" x2="10" y2="10"/>
-    <circle cx="13" cy="13" r="2.5" fill="none"/>
-    <line x1="14.8" y1="14.8" x2="16.5" y2="16.5"/>
-  </svg>
-);
-
 const IconAssets = (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M2.5 5.5 9 2l6.5 3.5v7L9 16l-6.5-3.5v-7ZM2.5 5.5 9 9l6.5-3.5M9 9v7"/>
@@ -75,29 +65,30 @@ const IconChats = (
   </svg>
 );
 
-const IconAgents = (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-    <circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 15v-1.5a4.5 4.5 0 0 1 9 0V15M12 3.2a2.5 2.5 0 0 1 0 4.6M13 10a4 4 0 0 1 3.5 4v1"/>
-  </svg>
-);
-
 const IconHomes = (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
     <path d="M2 8 9 2l7 6M4 7v9h10V7M7 16v-5h4v5" />
   </svg>
 );
 
-const NAV_ITEMS: readonly NavRailItem[] = [
-  { to: "/agenda", labelKey: "agenda", icon: IconAgenda },
-  { to: "/chats", labelKey: "chats", icon: IconChats },
-  { to: "/agents", labelKey: "agents", icon: IconAgents },
-  { to: "/lists", labelKey: "lists", icon: IconLists },
-  { to: "/meal-planning", labelKey: "mealPlanning", icon: IconMeals },
-  { to: "/recipes", labelKey: "recipes", icon: IconRecipes },
-  { to: "/homes", labelKey: "homes", icon: IconHomes },
-  { to: "/areas", labelKey: "areas", icon: IconAreas },
-  { to: "/assets", labelKey: "assets", icon: IconAssets },
-] as const;
+const DOCUMENTS: NavItem = { to: "/documents", labelKey: "documents", icon: IconDocuments };
+
+const navGroups = (documentsAvailable: boolean): readonly NavGroup[] => [
+  { items: [
+    { to: "/agenda", labelKey: "agenda", icon: IconAgenda },
+    { to: "/chats", labelKey: "chats", icon: IconChats, sections: ["/agents"] },
+  ] },
+  { labelKey: "groupFamily", items: [
+    { to: "/lists", labelKey: "lists", icon: IconLists },
+    { to: "/meal-planning", labelKey: "mealPlanning", icon: IconMeals, sections: ["/recipes"] },
+    { to: "/areas", labelKey: "areas", icon: IconAreas },
+  ] },
+  { labelKey: "groupHome", items: [
+    { to: "/homes", labelKey: "homes", icon: IconHomes },
+    { to: "/assets", labelKey: "assets", icon: IconAssets },
+    ...(documentsAvailable ? [DOCUMENTS] : []),
+  ] },
+];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { logout, user } = useAuth();
@@ -107,9 +98,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const family = useAppSelector((s) => s.household.family);
   useFamilyTabIdentity(family?.name, family?.iconPng);
   const documentsAvailable = useDocumentsAvailable(family?.familyId);
-  const navItems = documentsAvailable
-    ? [...NAV_ITEMS, { to: "/documents", labelKey: "documents", icon: IconDocuments }]
-    : NAV_ITEMS;
+  const groups = navGroups(documentsAvailable);
+  const { pathname } = useLocation();
 
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -150,7 +140,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="app-layout">
       {/* Desktop navigation rail — hidden on mobile via CSS */}
-      <NavRail items={navItems} />
+      <NavRail groups={groups} />
 
       {/* Mobile header — hidden on desktop via CSS */}
       <header className="site-header">
@@ -235,20 +225,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ✕
               </button>
             </div>
-            <ul>
-              {navItems.map(({ to, labelKey }) => (
-                <li key={to}>
-                  <NavLink
-                    to={to}
-                    end={to === "/"}
-                    className={({ isActive }) => isActive ? "active" : undefined}
-                    onClick={() => setDrawerOpen(false)}
-                  >
-                    {tNav(labelKey as never)}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
+            {groups.map(({ labelKey: group, items }) => (
+              <div key={group ?? "daily"}>
+                {group && <p className="nav-group-title" aria-hidden="true">{tNav(group as never)}</p>}
+                <ul aria-label={group && tNav(group as never)}>
+                  {items.map(item => {
+                    const current = isCurrentSurface(pathname, item);
+                    return <li key={item.to}>
+                      <Link to={item.to} className={current ? "active" : undefined} aria-current={current ? "page" : undefined}
+                        onClick={() => setDrawerOpen(false)}>
+                        {tNav(item.labelKey as never)}
+                      </Link>
+                    </li>;
+                  })}
+                </ul>
+              </div>
+            ))}
           </nav>
         </>
       )}

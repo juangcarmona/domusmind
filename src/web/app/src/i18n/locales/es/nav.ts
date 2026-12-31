@@ -12,4 +12,9 @@ export default {
   switchToLight: "Cambiar a modo claro",
   switchToDark: "Cambiar a modo oscuro",
   mealPlanning: "Comidas",
+  groupFamily: "Familia",
+  groupHome: "Casa y documentos",
+  conversations: "Conversaciones",
+  mealWeek: "Semana",
+  recipes: "Recetas",
 } as const;

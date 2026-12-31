@@ -8,6 +8,7 @@ import { AgentPortrait } from "./AgentPortrait";
 import { PersonalAgentDraftsPanel } from "./personal/PersonalAgentDraftsPanel";
 import { personalAgentDraftMessages } from "./personal/personalAgentDraftMessages";
 import { FamilyAgentNameEditor } from "./FamilyAgentNameEditor";
+import { ChatSections } from "../chats/ChatSections";
 import "./agents.css";
 import { OperatorSuricataLink } from "./operator/OperatorSuricataLink";
 
@@ -32,7 +33,8 @@ export function AgentsPage() {
 
   return <div className="agents-page page-wrap">
     <header className="agents-page-header">
-      <h1 className="page-title">{t("directory")}</h1>
+      <h1 className="page-title">Chats</h1>
+      <ChatSections />
       {agentId === "automations" || agentId === "personal" ? <Link to="/agents">{t("backToAgents")}</Link>
         : <nav className="agents-page-links">
           <OperatorSuricataLink />

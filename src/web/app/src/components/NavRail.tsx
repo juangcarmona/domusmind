@@ -1,20 +1,15 @@
 import { useState, useRef, useEffect } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthProvider";
 import { HouseholdLogo } from "./HouseholdLogo";
 import { useAppSelector, useAppDispatch } from "../store/hooks";
 import { setTheme, type Theme } from "../store/uiSlice";
+import { isCurrentSurface, type NavGroup } from "./navigation";
 import { MemberAvatar } from "../features/settings/components/avatar/MemberAvatar";
 
-export type NavRailItem = {
-  to: string;
-  labelKey: string;
-  icon?: React.ReactNode;
-};
-
 interface NavRailProps {
-  items: readonly NavRailItem[];
+  groups: readonly NavGroup[];
 }
 
 // ---- Sidebar collapse/expand toggle icon ----
@@ -72,7 +67,8 @@ const IconLogOut = (
   </svg>
 );
 
-export function NavRail({ items }: NavRailProps) {
+export function NavRail({ groups }: NavRailProps) {
+  const { pathname } = useLocation();
   const { logout, user } = useAuth();
   const nav = useNavigate();
   const { t: tNav } = useTranslation("nav");
@@ -159,21 +155,24 @@ export function NavRail({ items }: NavRailProps) {
 
       {/* ---- Nav items ---- */}
       <nav className="nav-rail-nav">
-        <ul>
-          {items.map(({ to, labelKey, icon }) => (
-            <li key={to}>
-              <NavLink
-                to={to}
-                end={to === "/"}
-                className={({ isActive }) => `nav-rail-item${isActive ? " active" : ""}`}
-                title={collapsed ? tNav(labelKey as never) : undefined}
-              >
-                {icon && <span className="nav-rail-item-icon" aria-hidden="true">{icon}</span>}
-                <span className="nav-rail-item-label">{tNav(labelKey as never)}</span>
-              </NavLink>
-            </li>
-          ))}
-        </ul>
+        {groups.map(({ labelKey: group, items }) => (
+          <div className="nav-rail-group" key={group ?? "daily"}>
+            {group && <p className="nav-group-title" aria-hidden="true">{tNav(group as never)}</p>}
+            <ul aria-label={group && tNav(group as never)}>
+              {items.map(item => {
+                const current = isCurrentSurface(pathname, item);
+                const label = tNav(item.labelKey as never);
+                return <li key={item.to}>
+                  <Link to={item.to} className={`nav-rail-item${current ? " active" : ""}`}
+                    aria-current={current ? "page" : undefined} title={collapsed ? label : undefined}>
+                    {item.icon && <span className="nav-rail-item-icon" aria-hidden="true">{item.icon}</span>}
+                    <span className="nav-rail-item-label">{label}</span>
+                  </Link>
+                </li>;
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
 
       {/* ---- Footer: account trigger ---- */}

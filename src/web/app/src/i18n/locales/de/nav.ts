@@ -10,4 +10,11 @@ export default {
   switchToLight: "Zum hellen Modus wechseln",
   switchToDark: "Zum dunklen Modus wechseln",
   mealPlanning: "Mahlzeiten",
+  groupFamily: "Familie",
+  groupHome: "Zuhause und Dokumente",
+  conversations: "Unterhaltungen",
+  mealWeek: "Woche",
+  recipes: "Rezepte",
+  agents: "Agenten",
+  documents: "Dokumente",
 } as const;

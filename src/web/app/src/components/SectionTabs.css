@@ -1,0 +1,35 @@
+.section-tabs {
+  display: flex;
+  gap: var(--space-1);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.section-tabs a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--row-height-compact);
+  padding: 0 var(--space-3);
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.section-tabs a:hover {
+  color: var(--text);
+}
+
+.section-tabs a.active {
+  border-bottom-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .section-tabs a {
+    min-height: 44px;
+  }
+}

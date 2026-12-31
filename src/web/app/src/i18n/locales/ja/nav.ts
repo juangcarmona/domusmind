@@ -10,4 +10,11 @@ export default {
   switchToLight: "ライトモードに切り替える",
   switchToDark: "ダークモードに切り替える",
   mealPlanning: "食事",
+  groupFamily: "家族",
+  groupHome: "住まいと書類",
+  conversations: "会話",
+  mealWeek: "週",
+  recipes: "レシピ",
+  agents: "エージェント",
+  documents: "書類",
 } as const;

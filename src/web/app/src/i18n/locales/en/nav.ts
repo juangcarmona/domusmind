@@ -13,4 +13,8 @@ export default {
   switchToDark: "Switch to dark mode",
   mealPlanning: "Meals",
   recipes: "Recipes",
+  groupFamily: "Family",
+  groupHome: "Home and documents",
+  conversations: "Conversations",
+  mealWeek: "Week",
 } as const;

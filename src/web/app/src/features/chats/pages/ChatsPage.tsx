@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAppSelector } from "../../../store/hooks";
 import { chatsApi, type ChatMessage, type ChatThread } from "../../../api/chatsApi";
 import { ManagedConversations } from "../agents/ManagedConversations";
-import { HomeCameras } from "../homes/HomeCameras";
+import { ChatSections } from "../ChatSections";
 import { AgentRequestPanel } from "../agents/AgentRequestPanel";
 import { RememberedHomeReferences } from "../homes/RememberedHomeReferences";
 import "./chats.css";
@@ -17,7 +17,7 @@ export function ChatsPage() {
   const { t } = useTranslation("agents");
   const frame = useRef<HTMLDivElement>(null);
   const [params, setParams] = useSearchParams();
-  const [view, setView] = useState<"chat" | "notices" | "cameras" | "managed">("chat");
+  const [view, setView] = useState<"chat" | "notices" | "managed">("chat");
 
   useEffect(() => {
     const element = frame.current;
@@ -55,8 +55,8 @@ export function ChatsPage() {
   return <div ref={frame} className={`chats-page chats-page--${showRemembered ? "remembered" : view}`}>
     <header className="chats-header">
       <h1>Chats</h1>
+      <ChatSections />
       <div className="chats-header-actions">
-        <Link to="/agents/owl">{t("directory")}</Link>
         {canAsk && <button className="chats-secondary" type="button" aria-pressed={showRemembered}
           onClick={toggleRemembered}>{t(showRemembered ? "backToChat" : "homeReferences.title")}</button>}
         {!showRemembered && familyId && <button className="chats-secondary chats-notice-toggle" type="button" aria-controls="chat-notices"
@@ -67,16 +67,11 @@ export function ChatsPage() {
           aria-pressed={view === "managed"} onClick={() => setView(value => value === "managed" ? "chat" : "managed")}>
           {t(view === "managed" ? "backToChat" : "conversation.childChats")}
         </button>}
-        {!showRemembered && familyId && member && <button className="chats-secondary chat-camera-toggle" type="button"
-          aria-pressed={view === "cameras"} onClick={() => setView(value => value === "cameras" ? "chat" : "cameras")}>
-          {t(view === "cameras" ? "backToChat" : "camera.title")}
-        </button>}
       </div>
     </header>
     {canAsk && <AgentRequestPanel key={`${member.memberId}:${member.role}`} child={member.role === "Child"} />}
     {showRemembered && <RememberedHomeReferences key={member.memberId} />}
     {!showRemembered && view === "managed" && children.length > 0 && <ManagedConversations key={familyId} children={children} />}
-    {!showRemembered && view === "cameras" && familyId && member && <HomeCameras key={familyId} familyId={familyId} />}
     {familyId && <div className="chat-notices" id="chat-notices" hidden={!showNotices}>
       {showNotices && <Notices key={familyId} familyId={familyId} />}
     </div>}
