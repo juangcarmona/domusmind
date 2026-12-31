@@ -63,6 +63,7 @@ public sealed class HouseholdAgentAvailabilityTests(AgentApiDatabase database) :
         ambiguous.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var stoppedSpecialist = await SetAsync(host, AgentApiHost.Brian, enabled: false, agent: "beaver");
         stoppedSpecialist.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        _maintenance.Households.Should().BeEmpty("one agent is not all of them");
 
         using var stoppedAll = await SetAsync(host, AgentApiHost.Brian, enabled: false, agent: null, all: true);
         stoppedAll.StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -78,13 +79,28 @@ public sealed class HouseholdAgentAvailabilityTests(AgentApiDatabase database) :
 
         using var restartedAll = await SetAsync(host, AgentApiHost.Alice, enabled: true, agent: null, all: true);
         restartedAll.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        _maintenance.Households.Should().ContainSingle("the schedules of the operator stop with all the agents, and starting them does not start the schedules");
         (await CatalogueAsync(host, AgentApiHost.Brian)).Should().OnlyContain(agent => agent.Enabled);
+    }
+
+    private readonly StoppedMaintenance _maintenance = new();
+
+    private sealed class StoppedMaintenance : DomusMind.Modules.Operation.Contracts.IScheduledMaintenance
+    {
+        public List<Guid> Households { get; } = [];
+
+        public Task StopAsync(Guid familyId, CancellationToken cancellationToken)
+        {
+            Households.Add(familyId);
+            return Task.CompletedTask;
+        }
     }
 
     private Task<AgentApiHost> StartAsync() => AgentApiHost.StartAsync(database,
         configureServices: services =>
         {
             services.AddSingleton<IRemovalLedger>(new PersonalAgentTestLedger());
+            services.AddSingleton<DomusMind.Modules.Operation.Contracts.IScheduledMaintenance>(_maintenance);
             services.AddControllers().AddApplicationPart(typeof(FamilyAgentsController).Assembly);
         },
         configureApp: app =>

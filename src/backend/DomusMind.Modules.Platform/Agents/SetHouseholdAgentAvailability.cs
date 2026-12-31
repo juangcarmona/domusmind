@@ -1,6 +1,7 @@
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Platform.Queue;
 
 namespace DomusMind.Modules.Platform.Agents;
@@ -12,7 +13,8 @@ internal static class SetHouseholdAgentAvailability
     internal sealed record Command(string? Agent, bool Enabled, bool All = false) : ICommand<CallResult<bool>>;
 
     internal sealed class Handler(
-        ICurrentUser currentUser, IUserFamilyAccessReader access, IHouseholdReader households, WorkQueue queue)
+        ICurrentUser currentUser, IUserFamilyAccessReader access, IHouseholdReader households, WorkQueue queue,
+        IScheduledMaintenance? maintenance = null)
         : ICommandHandler<Command, CallResult<bool>>
     {
         public async Task<CallResult<bool>> Handle(Command command, CancellationToken cancellationToken)
@@ -30,6 +32,7 @@ internal static class SetHouseholdAgentAvailability
             var agents = command.All ? AgentCatalogue.Names : [command.Agent!];
             var recorded = await queue.SetNativeFamilyAgentsDisabledAsync(family, agents, !command.Enabled, user, cancellationToken,
                 includePersonalAgents: command.All);
+            if (recorded && command is { All: true, Enabled: false } && maintenance is not null) await maintenance.StopAsync(family, cancellationToken);
             return recorded ? CallResult<bool>.Ok(true) : CallResult<bool>.Failed(CallStatus.Unavailable);
         }
     }
