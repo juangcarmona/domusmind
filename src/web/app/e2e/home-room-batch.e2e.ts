@@ -68,6 +68,8 @@ for (const width of [320, 1440]) {
     await expect(rooms.getByText("2 devices selected")).toBeVisible();
     await expect(rooms.getByLabel("New type")).toBeDisabled();
     await rooms.getByLabel("New room").fill("Dining room");
+    // The button fades in when it becomes available; its contrast is measured once it has finished.
+    await expect(rooms.getByRole("button", { name: "Save 2 devices" })).toHaveCSS("opacity", "1");
     const a11y = await new AxeBuilder({ page }).include(".home-devices")
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     expect(a11y.violations).toEqual([]);
