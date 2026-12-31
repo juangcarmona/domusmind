@@ -77,7 +77,7 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 
 | Accepted | Running today | Delivered by |
 | --- | --- | --- |
-| Adults plan for anyone; a child only for themselves | The API and the web app follow the rule; the bot plans only for the member who asks and refuses overlaps | #459, #460 |
+| Adults plan for anyone; a child only for themselves | The API and the web app follow the rule; the bot plans only for the member who asks | #459, #460 |
 | Small shopping changes apply at once, with Undo | Every shopping change from the bot waits for a confirmation, and there is no Undo | #461 |
 | The bot gives the complete day for any date or person, with personal calendars as their owner's entries or busy time | It does so in the family group; there are no other conversations yet | #458 |
 | An agent tells the day in its own words and looks ahead | One fixed list | #466 |
