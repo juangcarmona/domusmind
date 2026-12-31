@@ -80,7 +80,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await harness.Answers.Deliver(help);
 
         var sent = Assert.Single(harness.Fixture.Messages.Sent);
-        Assert.Equal((TelegramDatabaseFixture.ChatId, 40L), (sent.ChatId, sent.Reply));
+        Assert.Equal((TelegramDatabaseFixture.ChatId, 20L), (sent.ChatId, sent.Reply));
         foreach (var example in new[] { "/today", "/tomorrow", "/lists", "¿Qué falta por comprar?", "¿Qué tenemos en el inventario?", "¿Qué dice el menú?" })
             Assert.Contains(example, sent.Text);
         Assert.Contains("requiere habilitar la búsqueda en el grupo", sent.Text);
