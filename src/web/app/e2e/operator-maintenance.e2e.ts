@@ -10,7 +10,7 @@ const plan = { id: planId, approvalId: null, folder: "clean-folders", applies: f
 const items = [...["report-draft", "old-menu", "trip-notes"].map(name => ({ name, result: "Change", reason: "its work is finished" })),
   { name: "garden-plan", result: "Kept", reason: "it has changes that were not saved" }];
 
-async function open(page: Page, width: number, allowed = true) {
+async function open(page: Page, width: number, allowed = true, homes = true) {
   const machine = { nodeId, name: "node-a", state: "Enabled", lastSeenAt: "2027-01-15T09:00:00Z", granted: true, asked: false, listedAt: "2027-01-15T08:00:00Z",
     recipes: [recipe], approvals: [] as object[], runs: [] as object[] };
   const calls: string[] = [];
@@ -25,7 +25,7 @@ async function open(page: Page, width: number, allowed = true) {
     const method = route.request().method();
     if (path === "/api/session/mode") return route.fulfill({ json: { mode: "local-jwt" } });
     if (path === "/api/setup/status") return route.fulfill({ json: { isInitialized: true } });
-    if (path === "/api/operation/homes") return route.fulfill({ json: [] });
+    if (path === "/api/operation/homes") return route.fulfill(homes ? { json: [] } : { status: 403 });
     if (path === "/api/auth/me") return route.fulfill({ json: { userId: "operator", email: "operator@example.test" } });
     if (path === "/api/operation/recipes") return route.fulfill(allowed ? { json: [machine] } : { status: 403 });
     if (path === `/api/operation/recipes/runs/${planId}`) return route.fulfill({ json: { run: plan, items } });
@@ -74,4 +74,10 @@ test("someone who does not run the installation sees no machine", async ({ page 
   await open(page, 1440, false);
   await expect(page.getByRole("alert")).toHaveText("This page is only for the operator of the installation.");
   await expect(page.getByRole("button")).toHaveCount(0);
+});
+
+test("an operator of the machines alone finds Administration with only its machines", async ({ page }) => {
+  await open(page, 1440, true, false);
+  await expect(page.getByRole("heading", { name: "node-a" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Administration" }).getByRole("link")).toHaveText(["Machines"]);
 });
