@@ -330,5 +330,5 @@ The tab at `/settings?tab=telegram` links one private group and lets the bot hel
 
 Periodic assignments belong to the agents, not here.
 
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:d5ebbfb3e10e57921f8d09f39c4f4b0b21d96f474a687bd83b01aa9ede1544db" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
 <!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:aa8bb931aeface3221f94880f430b5a060a35b2ce38ccdae6217e69566296e71" -->
