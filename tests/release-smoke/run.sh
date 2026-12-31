@@ -128,7 +128,11 @@ psql_in() { # database, sql
 volume_fingerprint() { # compose volume key
   local volume
   volume="$(docker volume ls -q --filter "label=com.docker.compose.project=$run_id" --filter "label=com.docker.compose.volume=$1")"
-  docker run --rm -v "$volume:/v:ro" alpine:3 sh -c 'cd /v && find . -type f -exec sha256sum {} + | sort -k2 && find . -type f -exec stat -c "%n %a %u" {} + | sort'
+  docker run --rm -v "$volume:/v:ro" alpine:3 sh -c '
+    cd /v
+    find . -type f ! -path "$1" -exec sha256sum {} + | sort -k2
+    find . -type f ! -path "$1" -exec stat -c "%n %a %u" {} + | sort
+  ' sh "${2:-}"
 }
 
 log "A missing required value is refused by name"
@@ -183,10 +187,12 @@ code="$(call --output /dev/null --write-out '%{http_code}' -X POST -H 'Content-T
 psql_in removals "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired) VALUES ('document','smoke-record','deleted', now(), false)" >/dev/null
 psql_in removals "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired) VALUES ('documents','$(cat /proc/sys/kernel/random/uuid)','deleted', now(), true)" >/dev/null
 removed_document="$(cat /proc/sys/kernel/random/uuid)"
+removed_document_family="$(cat /proc/sys/kernel/random/uuid)"
+deletion_marker="./.deletions/${removed_document_family//-/}-${removed_document//-/}.deleted.json"
 psql_in domusmind "INSERT INTO documents.household_documents
   (id, creation_request_id, family_id, owner_id, title, provenance, external_url, updated_at_utc,
    version, is_family_document, share_with_whole_family)
-  VALUES ('$removed_document', gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'Synthetic contract',
+  VALUES ('$removed_document', gen_random_uuid(), '$removed_document_family', gen_random_uuid(), 'Synthetic contract',
           'Smoke fixture', 'https://example.test/contract', now(), 0, true, true)" >/dev/null
 docs_volume="$(docker volume ls -q --filter "label=com.docker.compose.project=$run_id" --filter "label=com.docker.compose.volume=documents")"
 docker run --rm -v "$docs_volume:/v" alpine:3 sh -c 'mkdir -m 700 /v/synthetic-household && echo SMOKE-MARKER-DOCUMENT > /v/synthetic-household/note.txt && chmod 600 /v/synthetic-household/note.txt && chown -R 1000:1000 /v/synthetic-household'
@@ -216,6 +222,8 @@ assert_document_removed() {
     || fail "restore replaced a newer live removal ledger"
   [ "$(psql_in domusmind "SELECT count(*) FROM documents.household_documents WHERE id='$removed_document' AND deleted_at_utc IS NOT NULL")" = 1 ] \
     || fail "reconciliation did not delete the document from the restored core"
+  docker run --rm -v "$docs_volume:/v:ro" alpine:3 test -f "/v/$deletion_marker" \
+    || fail "reconciliation did not recreate the document deletion marker"
 }
 assert_document_removed
 
@@ -237,7 +245,7 @@ assert_document_removed
 [[ "$(compose logs domusmind 2>&1)" == *"Documents reconciled with the removal ledger"* ]] || fail "Documents did not reconcile against the ledger after the restore"
 [ "$(psql_in domusmind "SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema')")" = "$tables_before" ] \
   || fail "the core database has a different set of tables"
-[ "$(volume_fingerprint documents)" = "$documents_before" ] || fail "the documents volume differs after the restore"
+[ "$(volume_fingerprint documents "$deletion_marker")" = "$documents_before" ] || fail "the documents volume differs after the restore"
 [ "$(volume_fingerprint data_protection_keys)" = "$keys_before" ] || fail "the Data Protection keys differ after the restore"
 
 log "Passed: fresh install healthy, backup encrypted and versioned, full wipe, restore in ledger-first order, healthy with the same state."
