@@ -77,6 +77,9 @@ internal sealed class ProviderInstallation(WebApplicationFactory<ProductionOrigi
         return $"{options.Cookie.Name}={options.TicketDataFormat.Protect(new AuthenticationTicket(reference, null, scheme))}";
     }
 
+    /// <summary>A service of the application, to configure what an installation would set before it starts.</summary>
+    public T Service<T>() where T : notnull => host.Services.GetRequiredService<T>();
+
     private HttpClient NewClient() =>
         host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(Origin), AllowAutoRedirect = false, HandleCookies = false });
 
@@ -100,6 +103,14 @@ internal sealed class ProviderInstallation(WebApplicationFactory<ProductionOrigi
         }
 
         public Task<HttpResponseMessage> GetAsync(string path) => SendAsync(HttpMethod.Get, path);
+
+        /// <summary>The identifier of the account that is signed in.</summary>
+        public async Task<Guid> AccountAsync()
+        {
+            using var response = await GetAsync("/api/auth/me");
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("userId").GetGuid();
+        }
 
         public async Task<MemberDirectoryItemResponse[]> PeopleAsync(Guid family)
         {
