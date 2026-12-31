@@ -1,0 +1,66 @@
+.maintenance-page h2,
+.maintenance-page h3,
+.maintenance-page h4,
+.maintenance-page p {
+  margin: 0;
+}
+
+.maintenance-machine,
+.maintenance-detail,
+.maintenance-detail form,
+.maintenance-add {
+  display: grid;
+  gap: .75rem;
+  justify-items: start;
+}
+
+.maintenance-machine {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 1rem;
+}
+
+.maintenance-page ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .5rem;
+  width: 100%;
+}
+
+.maintenance-page li {
+  overflow-wrap: anywhere;
+}
+
+.maintenance-page .maintenance-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
+.maintenance-cards li,
+.maintenance-detail {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: .75rem;
+}
+
+.maintenance-cards li {
+  display: grid;
+  gap: .5rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.maintenance-detail {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.maintenance-detail header,
+.maintenance-actions,
+.maintenance-runs li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+}
