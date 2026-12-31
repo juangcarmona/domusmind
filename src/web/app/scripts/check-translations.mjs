@@ -32,6 +32,9 @@ for (const language of languages) {
       if (typeof translated[key] !== 'string' || !translated[key].trim()) {
         console.error(`${language}/${namespace.replace('.ts', '')}:${key}`);
         missing++;
+      } else if (JSON.stringify(translated[key].match(/{{.*?}}/g)?.sort() ?? []) !== JSON.stringify(reference[key].match(/{{.*?}}/g)?.sort() ?? [])) {
+        console.error(`${language}/${namespace}:${key}: interpolation mismatch`);
+        missing++;
       }
     }
   }
