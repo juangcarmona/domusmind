@@ -1,4 +1,5 @@
 export default {
+  pages: { account: "マイアカウント", family: "家族の設定", profile: "プロフィール", calendars: "カレンダー", access: "アクセス", storage: "保存場所", models: "AIモデル" },
   profile: { title: "マイプロフィール" },
   title: "設定",
   account: {

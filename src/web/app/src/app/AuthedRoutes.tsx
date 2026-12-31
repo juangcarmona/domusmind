@@ -9,7 +9,6 @@ import { OnboardingPage } from "../features/onboarding/pages/OnboardingPage";
 import { AreaDetailPage } from "../features/areas/pages/AreaDetailPage";
 import { AreasPage } from "../features/areas/pages/AreasPage";
 import { HomesPage } from "../features/homes/HomesPage";
-import { SettingsPage } from "../features/settings/pages/SettingsPage";
 import { AgendaPage } from "../features/agenda/pages/AgendaPage";
 import { ListsPage } from "../features/lists/pages/ListsPage";
 import { MealPlanningPage } from "../features/meal-planning/pages/MealPlanningPage";
@@ -17,10 +16,11 @@ import { RecipesPage } from "../features/recipe-library/pages/RecipesPage";
 import { TelegramDocumentImportsPage } from "../features/documents/TelegramDocumentImportsPage";
 import { DocumentContentSearchPage } from "../features/documents/DocumentContentSearchPage";
 import { DocumentsPage } from "../features/documents/DocumentsPage";
-import { MaintenancePage } from "../features/agents/operator/maintenance/MaintenancePage";
-import { OperatorSuricataPage } from "../features/agents/operator/OperatorSuricataPage";
-import { OperatorIsolatedSuricataPage } from "../features/agents/operator/isolated/OperatorIsolatedSuricataPage";
-import { OperatorPreparationPage } from "../features/agents/operator/preparation/OperatorPreparationPage";
+import { AdministrationPage } from "../features/administration/AdministrationPage";
+import { AboutPage } from "../features/settings/pages/AboutPage";
+import { AccountPage } from "../features/settings/pages/AccountPage";
+import { FamilySettingsPage } from "../features/settings/pages/FamilySettingsPage";
+import { movedAddress } from "./movedAddress";
 import { AgentsPage } from "../features/agents/AgentsPage";
 import { PersonalAgentChatPage } from "../features/agents/personal/PersonalAgentChatPage";
 import { ChatsPage } from "../features/chats/pages/ChatsPage";
@@ -47,14 +47,16 @@ export function AuthedRoutes() {
     i18nSingleton.changeLanguage(uiLanguage);
   }, [uiLanguage]);  
 
-  // An operator need not be a household member to inspect their own machine.
-  if (location.pathname === "/agents/operator/maintenance" && bootstrapStatus !== "ready") return <MaintenancePage />;
-  if (location.pathname === "/chats/operator/suricata" && bootstrapStatus !== "ready") return <OperatorSuricataPage />;
-  if (location.pathname === "/chats/operator/suricata/isolated" && bootstrapStatus !== "ready") return <OperatorIsolatedSuricataPage />;
-  if (location.pathname === "/chats/operator/suricata/preparation" && bootstrapStatus !== "ready") return <OperatorPreparationPage />;
+  const moved = movedAddress(location.pathname, location.search);
+  if (moved) return <Navigate to={moved} replace />;
 
   if (bootstrapStatus === "idle" || bootstrapStatus === "loading") {
     return <SplashScreen />;
+  }
+
+  // An operator need not be a household member to run the installation.
+  if (location.pathname.startsWith("/administration") && bootstrapStatus !== "ready") {
+    return <Routes><Route path="/administration/*" element={<AdministrationPage />} /></Routes>;
   }
 
   if (bootstrapStatus === "needsOnboarding") {
@@ -74,10 +76,6 @@ export function AuthedRoutes() {
       <Routes>
         {/* Primary surfaces */}
         <Route path="/agenda" element={<AgendaPage />} />
-        <Route path="/agents/operator/maintenance" element={<MaintenancePage />} />
-        <Route path="/chats/operator/suricata" element={<OperatorSuricataPage />} />
-        <Route path="/chats/operator/suricata/isolated" element={<OperatorIsolatedSuricataPage />} />
-        <Route path="/chats/operator/suricata/preparation" element={<OperatorPreparationPage />} />
         <Route path="/chats" element={<ChatsPage />} />
         <Route path="/chats/personal/:agentId" element={<PersonalAgentChatPage />} />
         <Route path="/agents/:agentId?" element={<AgentsPage />} />
@@ -97,14 +95,14 @@ export function AuthedRoutes() {
         <Route path="/homes" element={<HomesPage />} />
         <Route path="/homes/:homeId" element={<HomesPage />} />
         <Route path="/homes/:homeId/manage" element={<HomesPage manage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/settings/oauth/outlook/callback" element={<SettingsPage />} />
+        <Route path="/account" element={<AccountPage />} />
+        <Route path="/family-settings" element={<FamilySettingsPage />} />
+        <Route path="/administration/*" element={<AdministrationPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/settings/oauth/outlook/callback" element={<AccountPage initial="calendars" />} />
 
         {/* Default redirect */}
         <Route path="/" element={<Navigate to="/agenda" replace />} />
-
-        {/* Legacy redirects — consolidated in one place */}
-        {/* Removed legacy redirects as they are no longer needed */}
 
         {/* Catch-all */}
         <Route path="*" element={<Navigate to="/agenda" replace />} />

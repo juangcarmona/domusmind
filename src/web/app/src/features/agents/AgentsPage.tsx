@@ -2,15 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { listFamilyAgents, type FamilyAgent } from "./agentsApi";
-import { AgentOperationsSection } from "../settings/agents/AgentOperationsSection";
-import { AgentSkillProposals } from "./skills/AgentSkillProposals";
 import { AgentPortrait } from "./AgentPortrait";
 import { PersonalAgentDraftsPanel } from "./personal/PersonalAgentDraftsPanel";
 import { personalAgentDraftMessages } from "./personal/personalAgentDraftMessages";
 import { FamilyAgentNameEditor } from "./FamilyAgentNameEditor";
 import { ChatSections } from "../chats/ChatSections";
 import "./agents.css";
-import { OperatorSuricataLink } from "./operator/OperatorSuricataLink";
 
 export function AgentsPage() {
   const { t, i18n } = useTranslation("agents");
@@ -35,14 +32,12 @@ export function AgentsPage() {
     <header className="agents-page-header">
       <h1 className="page-title">Chats</h1>
       <ChatSections />
-      {agentId === "automations" || agentId === "personal" ? <Link to="/agents">{t("backToAgents")}</Link>
+      {agentId === "personal" ? <Link to="/agents">{t("backToAgents")}</Link>
         : <nav className="agents-page-links">
-          <OperatorSuricataLink />
           <Link to="/agents/personal">{personalAgentDraftMessages(i18n.resolvedLanguage).title}</Link>
-          <Link to="/agents/automations">{t("automations")}</Link>
         </nav>}
     </header>
-    {agentId === "automations" ? <AgentOperationsSection /> : agentId === "personal" ? <PersonalAgentDraftsPanel /> : <>
+    {agentId === "personal" ? <PersonalAgentDraftsPanel /> : <>
       {failure ? <div role="alert">
         <p>{t("directoryFailed")}</p>
         <button type="button" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}>{t("refresh")}</button>
@@ -72,7 +67,6 @@ export function AgentsPage() {
               {selected.canRename && <FamilyAgentNameEditor key={selected.id} id={selected.id} name={selected.displayName}
                 typeName={typeName(selected.id)} onSaved={displayName =>
                   setRoster(current => current?.map(agent => agent.id === selected.id ? { ...agent, displayName } : agent))} />}
-              <AgentSkillProposals key={selected.id} skill={selected.id} agentName={name(selected.id)} />
               <section>
                 <h3>{t("capabilities")}</h3>
                 <ul>{selected.tools.map(tool => <li key={tool}>{t(`tools.${tool}`, { defaultValue: tool })}</li>)}</ul>

@@ -1,4 +1,5 @@
 export default {
+  pages: { account: "Mon compte", family: "Réglages de la famille", profile: "Profil", calendars: "Calendriers", access: "Accès", storage: "Stockage", models: "Modèles d’IA" },
   profile: { title: "Mon profil" },
   title: "Paramètres",
   account: {

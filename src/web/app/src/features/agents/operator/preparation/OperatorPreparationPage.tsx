@@ -42,7 +42,7 @@ function PreparationScreen({ owner }: { owner: string }) {
   const current = turn.data;
   const scope = current?.preview.scope;
   return <div className="chats-page personal-agent-chat repository-preparation">
-    <header className="chats-header"><Link to="/chats/operator/suricata">Suricata</Link><h1>{es ? "Suricata · preparar cambios" : "Suricata · prepare changes"}</h1></header>
+    <header className="chats-header"><Link to="/administration/machines">Suricata</Link><h2>{es ? "Suricata · preparar cambios" : "Suricata · prepare changes"}</h2></header>
     <p>{es ? "Prepara una copia desechable del código inscrito. Revisa los archivos y las pruebas antes de cualquier aplicación posterior." : "Prepare a disposable copy of enrolled source. Review files and tests before any later application."}</p>
     {failed ? <p role="alert">{es ? "Los datos privados están ocultos. Recarga para comprobar el acceso." : "Private data is hidden. Reload to check access."}
       <button type="button" onClick={() => { void profile.refetch(); if (id) void turn.refetch(); }}>{es ? "Recargar" : "Reload"}</button></p>
