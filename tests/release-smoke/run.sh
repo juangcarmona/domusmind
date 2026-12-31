@@ -198,6 +198,19 @@ snapshots="$("$restic_bin" -r "$repository" --password-file <(grep '^RESTIC_PASS
 echo "$snapshots" | python3 -c 'import json,sys; s=json.load(sys.stdin); tags=sorted(t for x in s for t in x["tags"]); assert tags.count("core")==1 and tags.count("ledger")==2, tags'
 if grep -rl SMOKE-MARKER-DOCUMENT "$repository" >/dev/null 2>&1; then fail "plaintext was found in the backup repository"; fi
 
+# BR-REMOVAL-SURVIVES-RESTORE: a removal recorded after the backup stays in effect.
+log "A newer live removal survives restoring an older ledger snapshot"
+psql_in removals "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired) VALUES ('document','post-backup-removal','deleted', now(), false)" >/dev/null
+"$install_dir/backup/restore.sh" --yes
+[ "$(psql_in removals "SELECT count(*) FROM removals.records WHERE source_id='post-backup-removal'")" = 1 ] \
+  || fail "restore replaced a newer live removal ledger"
+
+log "An explicit replacement option reports loss before replacing a newer ledger"
+if "$install_dir/backup/restore.sh" --replace-newer-ledger --yes </dev/null >"$work/replace.out" 2>&1; then
+  fail "replacing a newer ledger did not require explicit confirmation"
+fi
+grep -q 'will lose' "$work/replace.out" || fail "replacement refusal did not describe the lost ledger records"
+
 log "Wiping every container and volume"
 compose down --volumes --remove-orphans
 [ -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$run_id")" ] || fail "volumes survived the wipe"
