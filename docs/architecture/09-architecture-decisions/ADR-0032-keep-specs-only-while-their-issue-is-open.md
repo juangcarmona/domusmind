@@ -1,15 +1,15 @@
 ---
 id: ADR-0032
 title: Keep specs only while their issue is open
-status: Proposed
-date: "2026-12-30"
+status: Accepted
+date: "2026-12-31"
 deciders: [juangcarmona]
 ---
 
 <!-- markdownlint-disable-next-line MD025 -->
 # ADR-0032: Keep specs only while their issue is open
 
-The owner decided the direction on 29 December 2026 in [#612](https://github.com/juangcarmona/domusmind/issues/612). This record states it with its consequences and waits for the owner's acceptance.
+The owner decided the direction on 29 December 2026 in [#612](https://github.com/juangcarmona/domusmind/issues/612). The owner accepted this record on 31 December 2026.
 
 ## Context
 
