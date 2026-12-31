@@ -58,6 +58,8 @@ Under the household consent, `read_agenda` gives the assistant the same rows as 
 
 A household has one daily summary. Saving it takes the same stream and job locks as the scheduler and refuses while a delivery is active. A new hour or time zone keeps the latest consumed civil date, including an uncertain delivery, so that one day is never published twice; when the time zone changes, `TelegramAgendaOccurrences` converts the recorded occurrences to the new zone first and returns a conflict when they cannot establish a date. Withdrawing the decision or disconnecting the group stops the summary.
 
+`TelegramSummaryNotices` tells the manager who turned the summary on, in their notices in Chats and outside quiet hours, that it did not run or that the system stopped it, with the cause when it is known. `RetryTelegramSummary` opens a missed occurrence again under the same identity, once and until the end of the day on which it had to be sent. The scheduler makes every check again. The attempts have 30 minutes from the request, and quiet hours end them. An uncertain or partial summary is never retried.
+
 ## Deliver and recover
 
 `DeliverTelegramResult` claims each part transactionally before any external send. The [delivery table](../08-crosscutting-concepts/telegram-safety-and-delivery.md#delivery-outcomes-and-retries) defines known rejection versus uncertain acceptance. A crash with a persisted `Sending` claim and no durable acknowledgement becomes uncertain, even if a send might not actually have started. This conservative loss is deliberate: Bot API `sendMessage` has no client idempotency key.
