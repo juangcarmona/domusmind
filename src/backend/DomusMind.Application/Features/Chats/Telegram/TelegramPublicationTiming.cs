@@ -31,9 +31,8 @@ public static class TelegramPublicationTiming
     {
         if (job.State == "Revoked" || !TryZone(job.TimeZoneId, out var zone)) return null;
         var date = DateOnly.FromDateTime(LocalTime.At(now, zone!)).AddDays(-1);
-        if (job.LocalDateFence is { } fence && fence >= date) date = fence.AddDays(1);
         for (var day = 0; day < 370; day++, date = date.AddDays(1))
-            if (Release(job, date, zone!, quiet, now) is { } release && release.At > now) return release.At;
+            if (!(job.LocalDateFence >= date) && Release(job, date, zone!, quiet, now) is { } release && release.At > now) return release.At;
         return null;
     }
 
