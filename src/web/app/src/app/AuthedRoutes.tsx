@@ -17,6 +17,7 @@ import { RecipesPage } from "../features/recipe-library/pages/RecipesPage";
 import { TelegramDocumentImportsPage } from "../features/documents/TelegramDocumentImportsPage";
 import { DocumentContentSearchPage } from "../features/documents/DocumentContentSearchPage";
 import { DocumentsPage } from "../features/documents/DocumentsPage";
+import { MaintenancePage } from "../features/agents/operator/maintenance/MaintenancePage";
 import { OperatorSuricataPage } from "../features/agents/operator/OperatorSuricataPage";
 import { OperatorIsolatedSuricataPage } from "../features/agents/operator/isolated/OperatorIsolatedSuricataPage";
 import { OperatorPreparationPage } from "../features/agents/operator/preparation/OperatorPreparationPage";
@@ -47,6 +48,7 @@ export function AuthedRoutes() {
   }, [uiLanguage]);  
 
   // An operator need not be a household member to inspect their own machine.
+  if (location.pathname === "/agents/operator/maintenance" && bootstrapStatus !== "ready") return <MaintenancePage />;
   if (location.pathname === "/chats/operator/suricata" && bootstrapStatus !== "ready") return <OperatorSuricataPage />;
   if (location.pathname === "/chats/operator/suricata/isolated" && bootstrapStatus !== "ready") return <OperatorIsolatedSuricataPage />;
   if (location.pathname === "/chats/operator/suricata/preparation" && bootstrapStatus !== "ready") return <OperatorPreparationPage />;
@@ -72,6 +74,7 @@ export function AuthedRoutes() {
       <Routes>
         {/* Primary surfaces */}
         <Route path="/agenda" element={<AgendaPage />} />
+        <Route path="/agents/operator/maintenance" element={<MaintenancePage />} />
         <Route path="/chats/operator/suricata" element={<OperatorSuricataPage />} />
         <Route path="/chats/operator/suricata/isolated" element={<OperatorIsolatedSuricataPage />} />
         <Route path="/chats/operator/suricata/preparation" element={<OperatorPreparationPage />} />
