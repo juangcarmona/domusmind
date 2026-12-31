@@ -7,8 +7,8 @@
   "engineBinary": "/opt/domusmind-executor/opencode",
   "workerBinary": "/usr/local/libexec/domusmind-node-executor",
   "workerSha256": "0000000000000000000000000000000000000000000000000000000000000000",
-  "capacityReport": "/run/bastion-storage-capacity.json",
-  "storageGuard": "/usr/local/libexec/bastion-storage-guard",
+  "capacityReport": "/run/storage-capacity.json",
+  "storageGuard": "/usr/local/libexec/storage-guard",
   "repository": {
     "version": 1,
     "enabled": false,

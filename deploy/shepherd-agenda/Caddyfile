@@ -8,7 +8,7 @@
 
 https://{$DOMUSMIND_LAN_IP} {
 	bind {$DOMUSMIND_LAN_IP}
-	tls /run/domusmind-tls/node-home.crt /run/domusmind-tls/node-home.key
+	tls /run/domusmind-tls/domusmind.crt /run/domusmind-tls/domusmind.key
 	@outside not remote_ip {$DOMUSMIND_PRIVATE_CIDRS}
 	respond @outside 403
 	reverse_proxy 127.0.0.1:24365
