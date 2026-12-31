@@ -12,6 +12,7 @@ export const telegramApi = {
   setAssistance: (f: string, body: AssistanceRequest) => send<Mutation>(`${root(f)}/assistance`, "PUT", body),
   daily: (f: string) => request<DailySummary>(`${root(f)}/shared-agenda`),
   setDaily: (f: string, body: DailySummaryRequest) => send<Mutation>(`${root(f)}/shared-agenda`, "PUT", body),
+  retryDaily: (f: string, expectedJobRevision: number) => send<Mutation>(`${root(f)}/shared-agenda/retry`, "POST", { expectedJobRevision }),
   setTimeZone: (f: string, timeZoneId: string) =>
     send<{ timeZoneId: string }>(`/api/families/${encodeURIComponent(f)}/settings/time-zone`, "PUT", { timeZoneId }),
   setDocumentAnswers: (f: string, body: { pairingId: string; pairingGeneration: number; expectedRevision: number; enabled: boolean; disclosureRevision: number }) =>
