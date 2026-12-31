@@ -19,7 +19,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
   };
   const setup: Setup = { botUsername: "fixture_bot", suggestedChatId: null, suggestedChatTitle: null, receiverConnected: true, botAdministrator: null, problem: null };
   const assistance: Assistance = { allowed: false, reason: null, timeZone: "Europe/Madrid", disclosureRevision: "synthetic", models: [{ name: "home", hosting: "Local", model: "home-model" }] };
-  let daily: DailySummary = { grantRevision: null, jobRevision: null, atLocal: null, publishing: false, nextAtUtc: null, lastState: null, lastReason: null };
+  let daily: DailySummary = { grantRevision: null, jobRevision: null, atLocal: null, publishing: false, nextAtUtc: null, lastState: null, lastReason: null, canRetry: false };
   const writes: string[] = [];
   let fail = false;
 
