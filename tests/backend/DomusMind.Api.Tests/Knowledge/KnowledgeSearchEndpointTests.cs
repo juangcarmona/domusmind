@@ -321,7 +321,7 @@ public sealed class KnowledgeSearchEndpointTests : KnowledgeApiTest
 
     private async Task<bool> DocumentDerivedAsync(AgentApiHost host, Guid id)
     {
-        await using var connection = new Npgsql.NpgsqlConnection(database.ConnectionString);
+        await using var connection = new Npgsql.NpgsqlConnection(Database.ConnectionString);
         await connection.OpenAsync();
         await using var command = new Npgsql.NpgsqlCommand("SELECT document_derived FROM platform.work_items WHERE id=@id", connection);
         command.Parameters.AddWithValue("id", id);

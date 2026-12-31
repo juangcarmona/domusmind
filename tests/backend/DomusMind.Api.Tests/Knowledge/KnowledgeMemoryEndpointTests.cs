@@ -131,7 +131,7 @@ public sealed partial class KnowledgeMemoryEndpointTests : KnowledgeApiTest
         var read = await ReadAsync<MemoryView>(await host.Client.SendAsync(Agent(host, HttpMethod.Get, $"{AgentMemory}/{recorded.Id}", session)));
 
         recorded.Should().BeEquivalentTo(new { Owner = session.Actor, State = MemoryEntryStates.Proposal });
-        listed.Select(e => e.Id).Should().Contain(recorded.Id, "the database is shared by the tests of this class");
+        listed.Select(e => e.Id).Should().Contain(recorded.Id);
         listed.Should().OnlyContain(e => e.Audience == MemoryActors.Household || e.Owner == session.Actor);
         read.Body.Should().Be("Quote is 420 euros.");
     }
