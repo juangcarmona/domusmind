@@ -52,7 +52,7 @@ internal sealed partial class RemovalReconciler(
     {
         try
         {
-            var records = full ? await ledger.ReadAllAsync(cancellationToken) : await ledger.ReadSinceAsync(after, cancellationToken);
+            var records = await ledger.ReadForReconciliationAsync(full, after, cancellationToken);
             if (status.LedgerUnreadable)
             {
                 status.LedgerUnreadable = false;
@@ -169,7 +169,7 @@ internal sealed partial class RemovalReconciler(
     }
 
     [LoggerMessage(EventId = 4803, Level = LogLevel.Critical,
-        Message = "The removal ledger cannot be read. Knowledge reads stay closed until it can be read and its latest record applied. Operator action: check the removals database.")]
+        Message = "The removal ledger cannot be read or is missing an applied record. Knowledge reads stay closed until it can be read and its latest record applied. Operator action: check the removals database.")]
     private static partial void LogLedgerUnreadable(ILogger logger, Exception exception);
 
     [LoggerMessage(EventId = 4804, Level = LogLevel.Information, Message = "The removal ledger can be read again; applying its records before reads open.")]

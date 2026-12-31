@@ -29,7 +29,7 @@ internal sealed partial class DocumentRemovalReconciler(DocumentsDbContext db, I
             IReadOnlyList<RemovalRecord> records;
             try
             {
-                records = full ? await ledger.ReadAllAsync(ct) : await ledger.ReadSinceAsync(state.LastSequence, ct);
+                records = await ledger.ReadForReconciliationAsync(full, state.LastSequence, ct);
             }
             catch (Exception failure) when (failure is not OperationCanceledException || !ct.IsCancellationRequested)
             {
@@ -116,7 +116,7 @@ internal sealed partial class DocumentRemovalReconciler(DocumentsDbContext db, I
     }
 
     [LoggerMessage(EventId = 4901, Level = LogLevel.Critical,
-        Message = "The removal ledger cannot be read. Document reads stay closed until it can be read and its latest record applied. Operator action: check the removals database.")]
+        Message = "The removal ledger cannot be read or is missing an applied record. Document reads stay closed until it can be read and its latest record applied. Operator action: check the removals database.")]
     private static partial void LogLedgerUnreadable(ILogger logger, Exception exception);
 
     [LoggerMessage(EventId = 4902, Level = LogLevel.Critical,
