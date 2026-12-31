@@ -35,8 +35,7 @@ internal sealed class ExternalCalendarRefreshWorker : BackgroundService
     {
         _logger.LogInformation("ExternalCalendarRefreshWorker started");
 
-        // Brief startup delay so other services initialize first
-        await Task.Delay(TimeSpan.FromSeconds(15), stoppingToken);
+        await Task.Delay(TimeSpan.FromSeconds(_options.StartupDelaySeconds), stoppingToken);
 
         while (!stoppingToken.IsCancellationRequested)
         {
