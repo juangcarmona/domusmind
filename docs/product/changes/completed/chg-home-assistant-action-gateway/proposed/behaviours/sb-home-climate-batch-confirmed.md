@@ -7,7 +7,7 @@ illustrates:
   - UC-CONTROL-HOME-DEVICE
   - BR-HOME-ACCESS
 given:
-  - A linked member can control both air conditioners in the synthetic Almorox home from the family Telegram group
+  - A linked member can control both air conditioners in the synthetic Aldeaclara home from the family Telegram group
   - The integration describes heat mode and setpoint constraints for both units
   - The living-room unit supports 30 °C and the bedroom unit has a maximum of 28 °C
   - The member asked for both units in heat mode at 30 °C, or their maximum if lower

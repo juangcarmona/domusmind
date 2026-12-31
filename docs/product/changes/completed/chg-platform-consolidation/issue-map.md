@@ -14,10 +14,10 @@
 | [yaker #9](https://github.com/juangcarmona/yaker/issues/9) | [#438](https://github.com/juangcarmona/domusmind/issues/438) | Superseded planning; retain source history |
 | [yaker #6](https://github.com/juangcarmona/yaker/issues/6) | [#444](https://github.com/juangcarmona/domusmind/issues/444), [#438](https://github.com/juangcarmona/domusmind/issues/438) | Superseded planning; retain source history |
 | [yaker #12](https://github.com/juangcarmona/yaker/issues/12) | [#446](https://github.com/juangcarmona/domusmind/issues/446) | Superseded planning; retain source history |
-| [infra.homelab #28](https://github.com/juangcarmona/infra.homelab/issues/28) | [#454](https://github.com/juangcarmona/domusmind/issues/454) | Superseded planning; retain source history |
-| [infra.homelab #29](https://github.com/juangcarmona/infra.homelab/issues/29) | [#248](https://github.com/juangcarmona/domusmind/issues/248) | Superseded planning; retain source history |
-| [infra.homelab #30](https://github.com/juangcarmona/infra.homelab/issues/30) | [#454](https://github.com/juangcarmona/domusmind/issues/454), [#445](https://github.com/juangcarmona/domusmind/issues/445) | Superseded planning; retain source history |
-| [infra.homelab #31](https://github.com/juangcarmona/infra.homelab/issues/31) | [#445](https://github.com/juangcarmona/domusmind/issues/445), [#446](https://github.com/juangcarmona/domusmind/issues/446) | Superseded planning; retain source history |
+| private infrastructure record 28 | [#454](https://github.com/juangcarmona/domusmind/issues/454) | Superseded planning; retain source history |
+| private infrastructure record 29 | [#248](https://github.com/juangcarmona/domusmind/issues/248) | Superseded planning; retain source history |
+| private infrastructure record 30 | [#454](https://github.com/juangcarmona/domusmind/issues/454), [#445](https://github.com/juangcarmona/domusmind/issues/445) | Superseded planning; retain source history |
+| private infrastructure record 31 | [#445](https://github.com/juangcarmona/domusmind/issues/445), [#446](https://github.com/juangcarmona/domusmind/issues/446) | Superseded planning; retain source history |
 | [domusmind #245](https://github.com/juangcarmona/domusmind/issues/245) | [#248](https://github.com/juangcarmona/domusmind/issues/248) | Retain distinct legacy scope as a native nested source issue |
 | [domusmind #224](https://github.com/juangcarmona/domusmind/issues/224) | [#451](https://github.com/juangcarmona/domusmind/issues/451) | Retain distinct legacy scope as a native nested source issue |
 | [domusmind #391](https://github.com/juangcarmona/domusmind/issues/391) | [#440](https://github.com/juangcarmona/domusmind/issues/440) | Retain distinct legacy scope as a native nested source issue |

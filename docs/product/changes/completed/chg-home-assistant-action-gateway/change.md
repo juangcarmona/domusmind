@@ -87,7 +87,7 @@ The member who asked confirms once. DomusMind checks current authority and wheth
 
 Home Assistant describes service actions and can return actions applicable to a target. That information supports discovery, but appearance in a catalogue alone does not establish a safe effect or permission. DomusMind owns household permission and confirmation. Home Assistant owns its devices and execution. [Home Assistant WebSocket API](https://developers.home-assistant.io/docs/api/websocket/).
 
-The synthetic Almorox example uses a living-room air conditioner limited to 30 °C and a bedroom air conditioner limited to 28 °C. These are fixture values. The intent asks for 30 °C or each unit's maximum if lower, so the preview states 30 °C and 28 °C before confirmation. A reported setpoint confirms the setting, while room temperature is a separate reading.
+The synthetic Aldeaclara example uses a living-room air conditioner limited to 30 °C and a bedroom air conditioner limited to 28 °C. These are fixture values. The intent asks for 30 °C or each unit's maximum if lower, so the preview states 30 °C and 28 °C before confirmation. A reported setpoint confirms the setting, while room temperature is a separate reading.
 
 ## Affected Product Areas
 
@@ -104,7 +104,7 @@ At implementation review, qualify what the connected Home Assistant versions exp
 
 ## Product Acceptance
 
-- In the synthetic Almorox case, one confirmation applies the two explicit heat settings and reports the result separately for each unit.
+- In the synthetic Aldeaclara case, one confirmation applies the two explicit heat settings and reports the result separately for each unit.
 - A newly published action with a new parameter reaches confirmation and executes through the same product version after confirmation.
 - An unverifiable effect, an unauthorized target, or a change to the confirmed scope prevents execution. A partial or unknown result is reported without an automatic repeat.
 
