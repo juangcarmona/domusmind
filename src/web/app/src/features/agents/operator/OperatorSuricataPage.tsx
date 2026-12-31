@@ -8,6 +8,7 @@ import "../../chats/pages/chats.css";
 import "../personal/personalAgentChat.css";
 
 export function OperatorSuricataPage() {
+  const operatorText = translationCatalog.getFixedT(translationCatalog.language, "common");
   const { i18n } = useTranslation();
   const copy = personalAgentChatMessages(i18n.resolvedLanguage);
   const [params, setParams] = useSearchParams();
@@ -70,22 +71,22 @@ export function OperatorSuricataPage() {
 
   const pending = turn && ["queued", "claimed"].includes(turn.status);
   return <div className="chats-page personal-agent-chat">
-    <header className="chats-header"><Link to="/administration/machines">{translationCatalog.getFixedT(translationCatalog.language, "common")("embedded.operator1")}</Link><h2>Suricata</h2></header>
-    <p>{translationCatalog.getFixedT(translationCatalog.language, "common")("embedded.operator2")}</p>
+    <header className="chats-header"><Link to="/administration/machines">{operatorText("embedded.operator1")}</Link><h2>Suricata</h2></header>
+    <p>{operatorText("embedded.operator2")}</p>
     {profile && !failed && <p><strong>{profile.nodeName}</strong></p>}
-    {profile && !failed && <p><Link to="/administration/machines/suricata/isolated">{translationCatalog.getFixedT(translationCatalog.language, "common")("embedded.operator3")}</Link></p>}
-    {profile && !failed && <p><Link to="/administration/machines/suricata/preparation">{translationCatalog.getFixedT(translationCatalog.language, "common")("embedded.operator4")}</Link></p>}
+    {profile && !failed && <p><Link to="/administration/machines/suricata/isolated">{operatorText("embedded.operator3")}</Link></p>}
+    {profile && !failed && <p><Link to="/administration/machines/suricata/preparation">{operatorText("embedded.operator4")}</Link></p>}
     {failed ? <p role="alert">{copy.readFailed} <button type="button" onClick={() => setVersion(value => value + 1)}>{copy.reload}</button></p>
       : !profile ? <p role="status">{copy.loading}</p> : <section className="chats-conversation" aria-label="Suricata">
         <div className="chats-messages" role="log" aria-live="polite">
           {turn ? <article className="chats-message"><strong>{copy.you}</strong><p>{turn.question}</p>
             {turn.answer ? <><strong>Suricata</strong><p>{turn.answer}</p></>
               : <p role="status">{copy.status[turn.status as keyof typeof copy.status] ?? turn.status}</p>}
-            {pending && <button type="button" disabled={busy} onClick={() => { void cancel(); }}>{translationCatalog.getFixedT(translationCatalog.language, "common")("embedded.operator5")}</button>}
+            {pending && <button type="button" disabled={busy} onClick={() => { void cancel(); }}>{operatorText("embedded.operator5")}</button>}
           </article> : <p>{copy.empty}</p>}
         </div>
         <form className="personal-agent-composer" onSubmit={event => { void send(event); }}>
-          <label htmlFor="suricata-question">{translationCatalog.getFixedT(translationCatalog.language, "common")("embedded.operator6")}</label>
+          <label htmlFor="suricata-question">{operatorText("embedded.operator6")}</label>
           <textarea id="suricata-question" required maxLength={4000} rows={3} value={text} readOnly={busy}
             onChange={event => setText(event.target.value)} />
           <button type="submit" className="c-button" disabled={busy || !!pending || !text.trim()}>{copy.send}</button>
