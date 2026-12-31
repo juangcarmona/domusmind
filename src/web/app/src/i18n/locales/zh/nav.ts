@@ -25,5 +25,19 @@ export default {
   agentChanges: "智能体变更",
   connections: "连接",
   administrationLoading: "正在加载管理…",
-  administrationEmpty: "目前没有可管理的内容。",
+  overview: {
+    title: "概览",
+    waiting: "等待你的决定",
+    attention: "需要关注",
+    nothing: "没有等待处理或需要关注的内容。",
+    unread: "无法读取：{{sources}}。其状态未知。",
+    kinds: {
+      recipe: "计划可供批准",
+      skill: "新版本待审核",
+      draft: "草稿未发布",
+      missedRun: "未运行",
+      unverifiedConnection: "连接未验证",
+      unknownMachine: "状态未知",
+    },
+  },
 } as const;

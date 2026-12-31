@@ -11,7 +11,9 @@ import { suricataApi } from "../agents/operator/suricataApi";
 import { AgentOperationsSection } from "../settings/agents/AgentOperationsSection";
 import { HomesSettingsSection } from "../settings/homes/HomesSettingsSection";
 import { AgentChangesSection } from "./AgentChangesSection";
+import { OverviewSection } from "./OverviewSection";
 import { useOperatorAccess } from "./useOperatorAccess";
+import type { OverviewSource } from "./useOverview";
 import "./administration.css";
 
 /** Where the operator runs the installation. Everyone else is sent back to the Agenda. */
@@ -26,6 +28,7 @@ export function AdministrationPage() {
 
   const household = access.installation && hasHousehold;
   const tabs = [
+    { to: "/administration", label: t("overview.title"), end: true },
     ...(access.machines || suricata ? [{ to: "/administration/machines", label: t("machines") }] : []),
     ...(household ? [
       { to: "/administration/automations", label: t("automations") },
@@ -34,12 +37,18 @@ export function AdministrationPage() {
     ] : []),
   ];
 
+  const sources: OverviewSource[] = [
+    ...(access.machines ? ["machines" as const] : []),
+    ...(household ? ["automations", "agentChanges", "connections"] as const : []),
+  ];
+
   return <div className="administration-page">
     <header className="administration-header">
       <h1 className="page-title">{t("administration")}</h1>
       <SectionTabs label={t("administration")} tabs={tabs} />
     </header>
     <Routes>
+      <Route index element={<OverviewSection sources={sources} />} />
       <Route path="machines" element={access.machines || !suricata ? <MaintenancePage suricata={suricata} />
         : <Navigate to="/administration/machines/suricata" replace />} />
       <Route path="machines/suricata" element={<OperatorSuricataPage />} />
@@ -50,7 +59,7 @@ export function AdministrationPage() {
         <Route path="agents/:agentId?" element={<AgentChangesSection />} />
         <Route path="connections" element={<HomesSettingsSection />} />
       </>}
-      <Route path="*" element={tabs.length ? <Navigate to={tabs[0].to} replace /> : <p>{t("administrationEmpty")}</p>} />
+      <Route path="*" element={<Navigate to="/administration" replace />} />
     </Routes>
   </div>;
 }
