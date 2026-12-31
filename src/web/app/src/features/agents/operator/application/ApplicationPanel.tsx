@@ -7,6 +7,7 @@ import { applicationApi as api, applicationPending, type NewApplication } from "
 import { ApplicationResult } from "./ApplicationResult";
 
 export function ApplicationPanel({ preparation, owner, es }: { preparation: PreparationTurn; owner: string; es: boolean }) {
+  const operatorText = translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common");
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const id = params.get("application");
@@ -34,28 +35,28 @@ export function ApplicationPanel({ preparation, owner, es }: { preparation: Prep
     && review.changes[0].kind === "modified" && review.changes[0].before !== null && review.changes[0].after !== null
     && review.untrackedPaths.length === 0 && review.testOutcome === "exited" && review.testExitCode === 0;
   if (profile.isPending) return null;
-  if (profile.isError) return id ? <p role="alert">{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator112")}</p> : null;
+  if (profile.isError) return id ? <p role="alert">{operatorText("embedded.operator112")}</p> : null;
   if (turn.isError || turn.data && turn.data.preview.scope.preparationId !== preparation.preview.id)
-    return <p role="alert">{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator113")}</p>;
-  if (id && turn.isPending) return <p role="status">{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator114")}</p>;
+    return <p role="alert">{operatorText("embedded.operator113")}</p>;
+  if (id && turn.isPending) return <p role="status">{operatorText("embedded.operator114")}</p>;
   const current = turn.data;
-  return <section aria-label={translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator115")}>
+  return <section aria-label={operatorText("embedded.operator115")}>
     {!id && eligible && <button type="button" disabled={!profile.data?.ready || propose.isPending} onClick={() => {
       if (!profile.data?.ready || !review) return;
       attempt.current ??= { requestId: crypto.randomUUID(), preparationId: preparation.preview.id, revision: profile.data.revision, artifactSha256: review.artifactSha256 };
       propose.mutate(attempt.current);
-    }}>{propose.isError ? translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator116") : translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator117")}</button>}
-    {(propose.isError || confirm.isError || cancel.isError) && <p role="alert">{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator118")}</p>}
+    }}>{propose.isError ? operatorText("embedded.operator116") : operatorText("embedded.operator117")}</button>}
+    {(propose.isError || confirm.isError || cancel.isError) && <p role="alert">{operatorText("embedded.operator118")}</p>}
     {current && <>
       <ApplicationResult turn={current} es={es} />
       {current.status === "AwaitingConfirmation" && <button type="button" className="c-button" disabled={!profile.data?.ready || confirm.isPending}
-        onClick={() => confirm.mutate()}>{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator119")}</button>}
+        onClick={() => confirm.mutate()}>{operatorText("embedded.operator119")}</button>}
       {applicationPending(current) && (cancel.isSuccess || current.status === "Stopping"
-        ? <p role="status">{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator120")}</p>
-        : <button type="button" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator121")}</button>)}
+        ? <p role="status">{operatorText("embedded.operator120")}</p>
+        : <button type="button" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{operatorText("embedded.operator121")}</button>)}
       {["AwaitingConfirmation", "Expired"].includes(current.status) && <button type="button" onClick={() => {
         const next = new URLSearchParams(params); next.delete("application"); setParams(next); attempt.current = null;
-      }}>{translationCatalog.getFixedT(es ? "es" : translationCatalog.language, "common")("embedded.operator122")}</button>}
+      }}>{operatorText("embedded.operator122")}</button>}
     </>}
   </section>;
 }

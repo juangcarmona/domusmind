@@ -4631,3 +4631,11 @@ zh/setup:operatorHint
 ## Literal text audit
 
 Direct text and accessible names also occur in shared navigation, theme controls, inspector and bottom sheet controls, Agenda labels, recipe tags, avatars, Profile, Chats, personal agents and operator screens. Comments, brand names, format names and technical examples are not translation gaps. Telegram is excluded. The initial audit uses JSX text and literal `aria-label`, `placeholder`, `title` and `alt` attributes; conditional English/Spanish strings require a separate manual pass.
+
+## Completion and review notes
+
+The web catalogs now have no missing or empty English reference keys in any of the seven supported languages. Interpolation variables are checked as well. Coverage tests read the actual registered i18next bundles, so a translated file that is not registered also fails. `npm run lint` runs the translation check; `npm test` includes the registration checks.
+
+The follow-up audit also moved default-only Agenda and calendar strings into catalogs and replaced the English/Spanish-only personal chat, draft and operator messages. `node scripts/audit-literal-text.mjs` lists remaining literal JSX text and accessible attributes for review. Brands, format identifiers, technical units and examples remain literal; Telegram is outside this issue's authorized scope. The audit is a review aid rather than a complete static analysis of arbitrary JavaScript expressions.
+
+New missing strings were translated automatically with Google Translate from the public English catalog, preserving interpolation. Existing translations were retained; the recipe translations were reused from commit `50698e54`. Native speakers have not qualified the new wording. Review is especially needed for agent triggers, remembered references, household scope, document access and operator preparation terminology in German, French, Italian, Japanese and Chinese; newly added Spanish strings also need review. Mechanical coverage does not certify linguistic quality.
