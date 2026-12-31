@@ -11,6 +11,8 @@ deciders: [juangcarmona]
 
 The owner selected this direction on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). The owner accepted it on 23 December 2026. The [node program components](../05-building-block-view/platform-node-components.md) draw it.
 
+Decision 3 is extended by [ADR-0033](ADR-0033-run-reviewed-recipes-and-open-work-on-nodes.md): an approved recipe runs again without a new confirmation, and open work applies the exact change that the operator confirmed.
+
 ## Context
 
 The product lets the platform operator observe machines and lets only the operator's own agents change them, each change confirmed once. Every read must be allowed both by the operator's permission and by the machine's own policy.
@@ -37,5 +39,5 @@ A read-only node observer already runs: written in Rust, it calls the platform o
 - New actions need a change to the machine's policy as well as to the core.
 - The node program must be installed and enrolled on each machine. Enrolment and certificate renewal are operations work.
 
-<!-- pdac:cite id="BR-MACHINE-CHANGES" digest="sha256:6539b699e0f505e07a405174d6de0f73c2dc824b04471c9429d3a66595119252" -->
+<!-- pdac:cite id="BR-MACHINE-CHANGES" digest="sha256:fbc9f80691b061b67ef6c76dd8f890a4692d476359b110940c9af7374f14f612" -->
 <!-- pdac:cite id="FR-NODE-OBSERVATIONS" digest="sha256:afba9caeea95b0eb38fadd41e6fb163fe599795b0bc6351304e1964f89db2b43" -->
