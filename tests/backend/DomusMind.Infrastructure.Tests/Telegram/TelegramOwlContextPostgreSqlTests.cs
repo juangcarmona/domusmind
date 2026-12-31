@@ -13,7 +13,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Explicit_targets_keep_two_lists_separate_after_a_lost_commit_acknowledgement()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         var fault = new LoseCommittedShoppingAcknowledgement();
         await using var scenario = await OpenConversationAsync(model, fault);
         var h = scenario.Answers;
@@ -41,7 +41,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Revalidated_restart_rejects_old_buttons_and_archived_targets()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await OpenConversationAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
@@ -66,7 +66,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Expired_offer_does_not_mutate_either_list_and_a_fresh_explicit_target_works()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await OpenConversationAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
@@ -99,7 +99,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Duplicate_title_choices_exclude_archived_lists_and_later_archive_withholds_markup()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await OpenConversationAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
@@ -126,7 +126,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task A_web_created_list_can_be_read_and_a_case_collision_requires_a_button_choice()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await OpenConversationAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;

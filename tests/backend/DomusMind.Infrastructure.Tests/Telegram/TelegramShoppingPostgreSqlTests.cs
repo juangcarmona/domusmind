@@ -26,7 +26,7 @@ public sealed class TelegramShoppingPostgreSqlTests
     public async Task Outstanding_shopping_offer_cannot_be_confirmed_while_agents_are_stopped()
     {
         var gate = new ShoppingDecisionGate();
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await AgentShoppingAsync(model, configure: services =>
             services.AddSingleton<IHouseholdProposalAdmission>(gate));
         var h = scenario.Answers;
@@ -77,7 +77,7 @@ public sealed class TelegramShoppingPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task ExactlyOneItemEvenWithOtherPersonDoubleConfirmationAndUncertainReceipt()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await ShoppingScenario.CreateAsync(configure: services =>
         {
             model.Register(services);
@@ -134,7 +134,7 @@ public sealed class TelegramShoppingPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task ExpiryCancellationAndLostCommitNeverRepeatTheWrite()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         var fault = new LoseCommittedShoppingAcknowledgement();
         await using var scenario = await AgentShoppingAsync(model, fault);
         var h = scenario.Answers;
@@ -176,7 +176,7 @@ public sealed class TelegramShoppingPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task RevocationDuringLiveAuditAndChangedRosterStopWrites()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await AgentShoppingAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
@@ -204,7 +204,7 @@ public sealed class TelegramShoppingPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task AmbiguousListTitleIsRecheckedBeforeDeliveryAndArchivedListCannotBeMutated()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await AgentShoppingAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
@@ -257,7 +257,7 @@ public sealed class TelegramShoppingPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task ReceiverRecoveryKeepsManagerConsentButClosesOldProposalEpoch()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await AgentShoppingAsync(model);
         var old = scenario.Answers;
         var f = old.Fixture;

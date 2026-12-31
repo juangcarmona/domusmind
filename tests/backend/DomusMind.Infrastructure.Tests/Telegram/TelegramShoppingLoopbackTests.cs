@@ -19,7 +19,7 @@ public sealed class TelegramShoppingLoopbackTests
     [TelegramPostgreSqlFact]
     public async Task OriginalReceiverAndBotWirePersistAndReadOneUncheckedItemAfterLostReceipt()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var mock = new ShoppingBotLoopback();
         await using var fixture = await TelegramDatabaseFixture.CreateAsync(mock.Bot, services =>
         {

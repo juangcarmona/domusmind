@@ -40,17 +40,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         AuthorizedTelegramShopping current, Guid listId, ProposalBody body, CancellationToken ct,
         TelegramShoppingProposal? previousPrompt = null)
     {
-        var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
-        var proposal = new TelegramShoppingProposal
-        {
-            Id = Guid.NewGuid(), OriginExecutionId = execution.Id, PairingId = execution.PairingId,
-            FamilyId = execution.FamilyId, BotId = execution.BotId, ChatId = execution.ChatId,
-            PairingGeneration = execution.PairingGeneration, ConsentRevision = execution.GrantRevision,
-            StreamEpoch = execution.StreamEpoch, BindingId = current.Binding.Id, BindingRevision = current.Binding.Revision,
-            UserId = current.Binding.UserId, PersonId = current.Binding.PersonId, ListId = listId,
-            IsFamilyAction = execution.IsFamilyAction,
-            CodeDigest = Digest(code), ExpiresAtUtc = clock.GetUtcNow().UtcDateTime.AddMinutes(10),
-        };
+        var proposal = NewProposal(execution, current, listId, out var code);
         proposal.Ciphertext = bodies.Protect(proposal.Id, ItemPurpose,
             JsonSerializer.Serialize(body), proposal.ExpiresAtUtc);
         db.Set<TelegramShoppingProposal>().Add(proposal);
@@ -72,6 +62,22 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
 
         if (previousPrompt is not null) bodies.Forget(previousPrompt.Id);
         return (code, proposal.ExpiresAtUtc);
+    }
+
+    private TelegramShoppingProposal NewProposal(TelegramExecutionRecord execution, AuthorizedTelegramShopping current,
+        Guid listId, out string code)
+    {
+        code = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
+        return new()
+        {
+            Id = Guid.NewGuid(), OriginExecutionId = execution.Id, PairingId = execution.PairingId,
+            FamilyId = execution.FamilyId, BotId = execution.BotId, ChatId = execution.ChatId,
+            PairingGeneration = execution.PairingGeneration, ConsentRevision = execution.GrantRevision,
+            StreamEpoch = execution.StreamEpoch, BindingId = current.Binding.Id, BindingRevision = current.Binding.Revision,
+            UserId = current.Binding.UserId, PersonId = current.Binding.PersonId, ListId = listId,
+            IsFamilyAction = execution.IsFamilyAction,
+            CodeDigest = Digest(code), ExpiresAtUtc = clock.GetUtcNow().UtcDateTime.AddMinutes(10),
+        };
     }
 
     private async Task<TelegramProducedAnswer?> DecideAsync(TelegramExecutionRecord execution, AuthorizedTelegramShopping proof,
@@ -181,12 +187,8 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
             }
             else if (proposal.IsFamilyAction && proposed.ListName is { } name)
             {
-                var created = await listWriter.CreateListAsync(execution.FamilyId, name, "shopping",
-                    current.Binding.UserId, ct);
-                proposal.ListId = created.ListId;
-                proposal.ShoppingResult = Created;
-                answer = ListCreated(execution, proposal.ListId, created.Name);
-                owlResourceName = created.Name;
+                answer = await CreateListAsync(execution, current, proposal, name, ct);
+                owlResourceName = name;
             }
             else if (proposed.Item is not null && !proposal.IsFamilyAction)
             {

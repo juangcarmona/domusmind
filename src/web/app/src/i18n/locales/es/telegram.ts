@@ -52,7 +52,7 @@ export default {
     title: "Que el bot os ayude",
     on: "Activado.",
     off: "Desactivado.",
-    scope: "Todo el grupo podrá preguntar por la Agenda, las tareas, las áreas, las listas y el inventario, y pedir planes y compras. Cada cambio lo confirma quien lo pide. Los calendarios personales solo se ven como «ocupado».",
+    scope: "Todo el grupo podrá preguntar por la Agenda, las tareas, las áreas, las listas y el inventario, y pedir planes y compras. La compra se cambia al momento y se puede deshacer. Cualquier otro cambio lo confirma quien lo pide. Los calendarios personales solo se ven como «ocupado».",
     model: "Lo procesa {{model}}, {{place}}.",
     local: "en tu instalación",
     hosted: "un servicio externo",

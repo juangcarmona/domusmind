@@ -11,17 +11,18 @@ internal sealed partial class TelegramShoppingActions
     private const int ShoppingChoiceLimit = 5;
 
     private sealed record ShoppingTarget(Guid Id, string Name, string? Quantity = null, string? Note = null, int Order = 0);
-    private sealed record ShoppingBatch(string? RequestedList, TelegramShoppingProduct[] Products, ShoppingTarget?[]? Purchase = null, TelegramOwlCompletion? Owl = null, Guid? ConversationGrantId = null);
+    private sealed record ShoppingBatch(string? RequestedList, TelegramShoppingProduct[] Products, ShoppingTarget?[]? Purchase = null, TelegramOwlCompletion? Owl = null, Guid? ConversationGrantId = null, bool ShowFirst = false);
     private sealed record ShoppingChoice(int? ProductIndex, ShoppingTarget[] Options);
 
     private async Task<TelegramProducedAnswer?> PlanShoppingAsync(TelegramExecutionRecord execution,
-        AuthorizedTelegramShopping proof, TelegramFamilyIntent intent, Guid conversationGrantId, CancellationToken ct)
+        AuthorizedTelegramShopping proof, TelegramFamilyIntent intent, Guid conversationGrantId, bool showFirst, CancellationToken ct)
     {
         var batch = intent switch
         {
-            AddShoppingProducts add => new ShoppingBatch(add.ListName, add.Items, ConversationGrantId: conversationGrantId),
+            AddShoppingProducts add => new ShoppingBatch(add.ListName, add.Items, ConversationGrantId: conversationGrantId, ShowFirst: showFirst),
             PurchaseShoppingProducts purchase => new ShoppingBatch(purchase.ListName,
-                purchase.Items.Select(name => new TelegramShoppingProduct(name)).ToArray(), new ShoppingTarget?[purchase.Items.Length], ConversationGrantId: conversationGrantId),
+                purchase.Items.Select(name => new TelegramShoppingProduct(name)).ToArray(), new ShoppingTarget?[purchase.Items.Length],
+                ConversationGrantId: conversationGrantId, ShowFirst: showFirst),
             _ => throw new InvalidOperationException("Unsupported shopping intent."),
         };
         if (batch.Products.Length is < 1 or > 5 || batch.Products.Any(p => !ValidName(p.Name.Trim(), ListLimits.ItemNameMaxLength)
@@ -105,13 +106,15 @@ internal sealed partial class TelegramShoppingActions
         var fields = batch.Purchase is null ? batch.Products : batch.Purchase.Select(p => new TelegramShoppingProduct(p!.Name, p.Quantity, p.Note)).ToArray();
         var preview = string.Join("\n", fields.Select(p => "• " + Product(p)));
         if (preview.Length > 2350) return FamilyReply("Esta selección es demasiado larga para una sola propuesta. Pide menos productos.");
+        if (!expand && !batch.ShowFirst)
+            return await ApplyAsync(tx, execution, current, new(ListName: chosen.Name, Batch: batch, Owl: batch.Owl), chosen.Id, previous, ct);
         var (_, expires) = await RecordOfferAsync(tx, execution, current, chosen.Id,
             new(ListName: chosen.Name, ApprovesPolicy: expand, DisclosureRevision: expand ? TelegramShoppingAuthority.CurrentFamilyActionDisclosure : null,
                 Batch: batch, Owl: batch.Owl), ct, previous);
         var adding = batch.Purchase is null;
         var question = (adding ? "¿Añado a" : "¿Marco como comprados en") + $" «{SingleLine(chosen.Name)}»?\n" + preview;
         if (expand)
-            question += "\nLa autorización del grupo incluirá crear listas, añadir productos, marcarlos como comprados y añadir planes propios. Cada acción requiere confirmación.";
+            question += "\nLa autorización del grupo incluirá crear listas, añadir productos, marcarlos como comprados y añadir planes propios. La compra se cambia al momento y se puede deshacer; un plan se confirma antes.";
         var label = adding ? (expand ? "Activar y añadir" : "Añadir productos") : (expand ? "Activar y marcar" : "Marcar comprados");
         return FamilyReply(question, expires: expires, evidence: [new(chosen.Id, chosen.Name, RequiresListsRead: expand)],
             buttons: [Option(execution, label, "y"), Option(execution, "Cancelar", "x")]);

@@ -15,7 +15,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Disclosure_two_expands_on_first_product_batch_through_the_typed_tool()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await CreateScenarioAsync(model);
         await ApprovePreviousDisclosure(scenario.Answers.Fixture);
         await CreateAddPurchaseAndReadAsync(scenario, model);
@@ -25,7 +25,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Fresh_approval_duplicate_choices_lost_commit_revocation_and_restart_are_fenced()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         var fault = new LoseCommittedShoppingAcknowledgement();
         await using var scenario = await CreateScenarioAsync(model, fault);
         var h = scenario.Answers;
@@ -108,7 +108,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Named_list_batch_rolls_back_policy_on_later_item_failure_and_sets_mixed_purchases()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         var fault = new RejectLaterProduct();
         await using var scenario = await CreateScenarioAsync(model, fault);
         var h = scenario.Answers;
@@ -155,7 +155,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Case_insensitive_named_list_collision_requires_a_choice()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await CreateScenarioAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;

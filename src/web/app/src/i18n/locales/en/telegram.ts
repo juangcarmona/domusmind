@@ -52,7 +52,7 @@ export default {
     title: "Let the bot help you",
     on: "On.",
     off: "Off.",
-    scope: "Everyone in the group can ask about the Agenda, the tasks, the areas, the lists and the inventory, and ask for plans and shopping. The person who asks for a change confirms it. Personal calendars only show as “busy”.",
+    scope: "Everyone in the group can ask about the Agenda, the tasks, the areas, the lists and the inventory, and ask for plans and shopping. Shopping changes at once and can be undone. The person who asks for any other change confirms it. Personal calendars only show as “busy”.",
     model: "{{model}} processes it, {{place}}.",
     local: "in your installation",
     hosted: "an external service",

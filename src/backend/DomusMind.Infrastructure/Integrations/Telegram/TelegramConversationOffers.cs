@@ -16,7 +16,7 @@ public sealed partial class TelegramConversationTools
             ? Reply("A Plan may be offered for confirmation.", TelegramToolNames.OfferPlan, input) : null;
 
     private static TelegramToolResult? ShoppingOffer(TelegramShoppingOffer? input) =>
-        ToShoppingIntent(input) is not null ? Reply("A shopping change may be offered for confirmation.", TelegramToolNames.OfferShopping, input) : null;
+        ToShoppingIntent(input) is not null ? Reply("The core applies this shopping change or asks the requester first, and sends the answer. Do not write it yourself.", TelegramToolNames.OfferShopping, input) : null;
 
     private static TelegramToolResult? HomeOffer(TelegramHomeActionToolRequest? input)
     {
@@ -56,7 +56,7 @@ public sealed partial class TelegramConversationTools
         };
     }
 
-    internal async Task<StagedOffer?> PrepareAsync(TelegramExecutionRecord row, TelegramToolEvidence chosen, TelegramConversationText copy, CancellationToken ct)
+    internal async Task<StagedOffer?> PrepareAsync(TelegramExecutionRecord row, TelegramToolEvidence chosen, TelegramConversationText copy, bool showFirst, CancellationToken ct)
     {
         if (await AccessAsync(row, ct) is not { } access) return null;
         if (chosen.Tool == ToolNames.OfferHomeAction && homeActions is not null
@@ -102,7 +102,7 @@ public sealed partial class TelegramConversationTools
         forOffer.BodyExpiresAtUtc = row.BodyExpiresAtUtc;
         var replaces = chosen.Tool == TelegramToolNames.OfferPlan
             ? chosen.Data.Deserialize<TelegramPlanOffer>(Wire)?.ReplacesPendingPlan : null;
-        if (await shopping.OfferAgentAsync(forOffer, intent, row.GrantId, copy.ReplacedOfferUnavailable, ct, replaces) is not { } offerAnswer) return null;
+        if (await shopping.OfferAgentAsync(forOffer, intent, row.GrantId, copy.ReplacedOfferUnavailable, showFirst, ct, replaces) is not { } offerAnswer) return null;
         return new(offerAnswer with { IsFamilyPolicyOffer = policy }, forOffer.GrantRevision);
     }
 
