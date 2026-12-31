@@ -26,6 +26,7 @@ import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { PageHeader } from "../../../components/PageHeader";
 import { InspectorPanel } from "../../../components/InspectorPanel";
 import { BottomSheetDetail } from "../../../components/BottomSheetDetail";
+import { MealSections } from "../components/MealSections";
 import { WeekNavigator } from "../components/WeekNavigator";
 import { WeekGrid } from "../components/WeekGrid";
 import { SlotInspectorContent, type SlotContent } from "../components/SlotInspectorContent";
@@ -229,6 +230,7 @@ export function MealPlanningPage() {
     <div className="l-surface mp-surface">
       <PageHeader
         title={t("title")}
+        actions={<MealSections />}
         nav={
           <WeekNavigator
             weekStart={weekStart}

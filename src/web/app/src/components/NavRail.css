@@ -141,6 +141,23 @@
   transform: scaleX(-1);
 }
 
+/* ---- Groups ---- */
+.nav-group-title {
+  margin: 0;
+  padding: 0.75rem 1.15rem 0.25rem;
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.nav-rail--collapsed .nav-group-title {
+  height: 0;
+  margin: 0.5rem 0.75rem;
+  padding: 0;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+}
+
 /* ---- Nav items ---- */
 .nav-rail-nav {
   flex: 1;

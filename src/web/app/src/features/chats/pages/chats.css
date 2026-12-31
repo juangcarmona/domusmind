@@ -311,10 +311,6 @@
 
 .chat-history-more { margin: .25rem .5rem .5rem; }
 
-.chats-page--cameras .chats-agent-request,
-.chats-page--cameras .chat-notices,
-.chats-page--cameras .chats-notice-toggle,
-.chats-page--notices .chat-camera-toggle { display: none; }
 
 .chat-camera-panel {
   min-height: 0;
@@ -379,8 +375,6 @@
 .chats-page--managed .chats-agent-request,
 .chats-page--managed .chat-notices,
 .chats-page--managed .chats-notice-toggle,
-.chats-page--managed .chat-camera-toggle,
-.chats-page--cameras .chat-manager-toggle,
 .chats-page--notices .chat-manager-toggle { display: none; }
 
 .chat-oversight {

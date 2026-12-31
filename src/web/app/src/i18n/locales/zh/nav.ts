@@ -10,4 +10,11 @@ export default {
   switchToLight: "切换到亮色模式",
   switchToDark: "切换到深色模式",
   mealPlanning: "餐食",
+  groupFamily: "家庭",
+  groupHome: "住宅与文档",
+  conversations: "对话",
+  mealWeek: "本周",
+  recipes: "食谱",
+  agents: "智能体",
+  documents: "文档",
 } as const;

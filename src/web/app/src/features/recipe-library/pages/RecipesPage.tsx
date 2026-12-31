@@ -17,6 +17,7 @@ import { clearCreateError, createRecipe } from "../../../store/mealPlanningSlice
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { InspectorPanel } from "../../../components/InspectorPanel";
 import { BottomSheetDetail } from "../../../components/BottomSheetDetail";
+import { MealSections } from "../../meal-planning/components/MealSections";
 import { RecipeDetailPanel } from "../components/RecipeDetailPanel";
 import { RecipeFormModal, type RecipeFormData } from "../components/RecipeFormModal";
 import type { RecipeSummary } from "../../../api/types/mealPlanningTypes";
@@ -204,6 +205,7 @@ export function RecipesPage() {
       <div className="rl-header">
         <h1 className="rl-header-title">{t("title")}</h1>
         <div className="rl-header-actions">
+          <MealSections />
           <button
             type="button"
             className="btn btn-sm btn-primary"
