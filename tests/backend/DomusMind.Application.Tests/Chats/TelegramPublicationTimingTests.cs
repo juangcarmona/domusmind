@@ -9,9 +9,9 @@ public sealed class TelegramPublicationTimingTests
     public void SpringGapIsSkippedAndAutumnFoldUsesOnlyTheFirstUtcInstant()
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
-        Assert.Null(TelegramPublicationTiming.DueUtc(new(2026, 3, 29), new(2, 30), zone));
+        Assert.Null(LocalTime.ToUtc(new(2026, 3, 29), new(2, 30), zone));
         Assert.Equal(DateTime.Parse("2026-10-25T00:30:00Z").ToUniversalTime(),
-            TelegramPublicationTiming.DueUtc(new(2026, 10, 25), new(2, 30), zone));
+            LocalTime.ToUtc(new(2026, 10, 25), new(2, 30), zone));
         var gap = Job(new(2, 30), DateTime.Parse("2026-03-28T00:00:00Z").ToUniversalTime());
         Assert.Equal("nonexistent_local_time", TelegramPublicationTiming.Due(gap, new(new(4, 0), new(6, 0)), DateTime.Parse("2026-03-29T01:00:00Z").ToUniversalTime())!.SkipReason);
     }
