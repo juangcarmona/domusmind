@@ -196,7 +196,6 @@ agent-route-tool | POST /api/agent/operation/nodes/{nodeId:guid}/changes | #574 
 agent-route-tool | POST /api/agent/operation/nodes/{nodeId:guid}/changes/proposals | #574 | the route declares neither a tool nor a reason
 agent-route-tool | POST /api/agent/operation/nodes/{nodeId:guid}/readings | #574 | the route declares neither a tool nor a reason
 agent-route-tool | POST /api/agent/work/{id:guid}/operator-notices | #574 | the route declares neither a tool nor a reason
-agent-route-tool | POST /api/agent/work/{id:guid}/skills/{skill}/proposals | #570 | the tool is not required
 agent-route-tool | POST /v1/chat/completions | #574 | the route declares neither a tool nor a reason
 agent-route-tool | PUT /api/agent/handoffs/{id:guid} | #574 | the route declares neither a tool nor a reason
 agent-route-tool | PUT /api/agent/memory/{id:guid} | #574 | the route declares neither a tool nor a reason
