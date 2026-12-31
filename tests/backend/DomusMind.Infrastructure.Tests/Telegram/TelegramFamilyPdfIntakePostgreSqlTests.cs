@@ -13,7 +13,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     {
         if (!OperatingSystem.IsLinux()) return;
         var index = new GroupAnswerIndex();
-        await using var import = await CreateAnswerHarness(index, new GroupAnswerHerd(_ => throw new InvalidOperationException()));
+        await using var import = await CreateAnswerHarness(index);
         var f = import.Fixture;
         await SetCurrentDocumentAnswerConsent(f, true);
         var approval = (await GetIntegration(f)).DocumentAnswers!;

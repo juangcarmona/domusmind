@@ -1,4 +1,3 @@
-using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
@@ -29,7 +28,7 @@ internal static class GetDocumentsPilotStatus
     internal sealed record Query(Guid FamilyId, Guid UserId) : IQuery<DocumentStatusModel>;
 
     internal sealed class Handler(DocumentAccess access, IDocumentStorage storage, IYakerClient? yaker = null,
-        IHerdDocumentAnswersClient? documentAnswers = null, IOptions<DocumentPilotOptions>? options = null,
+        IOptions<DocumentPilotOptions>? options = null,
         FamilyFilesLocation? location = null, IHouseholdFileMembers? households = null,
         NativeDocumentRetrieval? native = null, IDocumentAnswerComposer? composer = null)
         : IQueryHandler<Query, DocumentStatusModel>
@@ -43,7 +42,7 @@ internal static class GetDocumentsPilotStatus
                 && await households.IsOnlyHouseholdAsync(query.FamilyId, ct);
             var searchConfigured = native is not null || yaker is not null;
             return new DocumentStatusModel(storage.IsEnabled, storage.IsAvailable, searchConfigured,
-                storage.IsEnabled && searchConfigured && (composer?.PersonalQuestionsEnabled ?? documentAnswers?.PersonalQuestionsEnabled == true),
+                storage.IsEnabled && searchConfigured && composer?.PersonalQuestionsEnabled == true,
                 path is { } selected ? Path.Combine(selected.Mount, selected.Folder) : null,
                 editable ? path?.Mount : null, editable ? path?.Folder : null);
         }

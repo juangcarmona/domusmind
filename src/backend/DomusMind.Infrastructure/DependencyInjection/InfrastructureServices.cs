@@ -8,7 +8,6 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Integrations.Knowledge;
-using DomusMind.Infrastructure.Integrations.Herd;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Mcp;
 using DomusMind.Infrastructure.Persistence;
@@ -64,8 +63,6 @@ public static class InfrastructureServices
             dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
 
         services.AddYakerIntegration(configuration);
-        services.AddHerdDocumentAnswers(configuration);
-        services.AddHerdDocumentSynopsis(configuration);
 
         services.AddSingleton<TimeProvider>(TimeProvider.System);
         services.AddSingleton(TimeProvider.System);

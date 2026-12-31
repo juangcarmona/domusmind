@@ -13,10 +13,6 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
     IDocumentGroupSearch search, ITelegramPublicLinks links, IDocumentStorage storage, TelegramAccess access)
 {
     internal const string Producer = "DomusMind · Documentos";
-    public const string ComposedProducer = "Herd · Documentos";
-    public const string NativeComposedProducer = "DomusMind · Respuesta documental";
-
-    public static bool IsComposedProducer(string producer) => producer is ComposedProducer or NativeComposedProducer;
 
     public bool Enabled => storage.IsEnabled;
     public static long ConsentRevision(TelegramPairingRecord pairing) => TelegramDocumentAnswerConsent.CurrentRevision(pairing);

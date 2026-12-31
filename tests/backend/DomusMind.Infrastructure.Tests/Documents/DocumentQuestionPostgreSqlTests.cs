@@ -1,6 +1,5 @@
 using DomusMind.Modules.Documents;
 using DomusMind.Modules.Documents.Contracts;
-using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 
 namespace DomusMind.Infrastructure.Tests.Documents;
@@ -18,18 +17,16 @@ public sealed partial class DocumentContentIndexPilotTests
         var invitation = await Enroll(pilot, yaker, "Ceremonia: 15 de mayo a las 18:00.", shared: true, ct);
         await Enroll(pilot, yaker, "Documento privado con un horario.", shared: false, ct);
         await Enroll(otherHome, yaker, "Documento de otro hogar.", shared: false, ct);
-        var herd = new QuestionHerd(input =>
+        var composer = new ScriptedComposer(input =>
         {
-            Assert.Equal(pilot.ReaderMember, input.AudienceId);
-            Assert.Equal(pilot.FamilyId, input.HouseholdId);
             var menuEvidence = input.Evidence.Single(item => item.Text.Contains("13:30"));
-            return Task.FromResult<HerdDocumentAnswer?>(Answer(new(menuEvidence.Id, "Primaria come a las 13:30.")));
+            return Task.FromResult<DocumentAnswerDraft?>(Answer(new(menuEvidence.Id, "Primaria come a las 13:30.")));
         });
 
         var query = new AskDocumentQuestion.Query(pilot.FamilyId, pilot.Reader, "¿A qué hora come primaria?", "es", null, null);
-        var answer = await Ask(pilot, yaker, herd, query, ct);
+        var answer = await Ask(pilot, yaker, composer, query, ct);
         Assert.Equal(2, yaker.LastScope.Count);
-        Assert.Equal(2, herd.LastInput!.Evidence.Count);
+        Assert.Equal(2, composer.LastInput!.Evidence.Count);
         Assert.Contains(yaker.LastScope, pair => pair.SourceKey == $"document-{invitation.Id:D}");
         var citation = Assert.Single(answer.Quotes);
         Assert.Equal(menu.Id, citation.DocumentId);
@@ -43,26 +40,26 @@ public sealed partial class DocumentContentIndexPilotTests
             FileRevision = 1,
             Question = "¿A qué hora come primaria por la mañana el 22 de diciembre?",
         };
-        Assert.Equal(menu.Id, Assert.Single((await Ask(pilot, yaker, herd, selected, ct)).Quotes).DocumentId);
+        Assert.Equal(menu.Id, Assert.Single((await Ask(pilot, yaker, composer, selected, ct)).Quotes).DocumentId);
         Assert.Equal($"document-{menu.Id:D}", Assert.Single(yaker.LastScope).SourceKey);
-        Assert.Single(herd.LastInput!.Evidence);
+        Assert.Single(composer.LastInput!.Evidence);
     }
 
     [DocumentQuestionPostgreSqlFact]
-    public async Task EmptyScopeAndAnUnauthorizedSelectedPdfNeverCallHerd()
+    public async Task EmptyScopeAndAnUnauthorizedSelectedPdfNeverCallTheModel()
     {
         await using var pilot = await Pilot.CreateAsync();
         var ct = CancellationToken.None;
         var yaker = new QuestionIndex();
         var original = await Enroll(pilot, yaker, "Documento privado.", shared: false, ct);
-        var herd = new QuestionHerd(_ => throw new InvalidOperationException("Unauthorized inference"));
+        var composer = new ScriptedComposer(_ => throw new InvalidOperationException("Unauthorized inference"));
         var query = new AskDocumentQuestion.Query(pilot.FamilyId, pilot.Reader, "¿A qué hora?", "es", null, null);
 
-        Assert.Equal("insufficient_evidence", (await Ask(pilot, yaker, herd, query, ct)).Status);
+        Assert.Equal("insufficient_evidence", (await Ask(pilot, yaker, composer, query, ct)).Status);
         Assert.Equal(0, yaker.NonEmptySearches);
         Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() =>
-            Ask(pilot, yaker, herd, query with { DocumentId = original.Id, FileRevision = 1 }, ct))).Status);
-        Assert.Equal(0, herd.Calls);
+            Ask(pilot, yaker, composer, query with { DocumentId = original.Id, FileRevision = 1 }, ct))).Status);
+        Assert.Equal(0, composer.Calls);
     }
 
     [DocumentQuestionPostgreSqlTheory]
@@ -76,7 +73,7 @@ public sealed partial class DocumentContentIndexPilotTests
         var yaker = new QuestionIndex();
         var original = await Enroll(pilot, yaker, "Primaria come a las 13:30.", shared: true, ct);
         await Enroll(pilot, yaker, "Ceremonia: 15 de mayo a las 18:00.", shared: true, ct);
-        var herd = new QuestionHerd(async input =>
+        var composer = new ScriptedComposer(async input =>
         {
             Assert.Equal(2, input.Evidence.Count);
             var unrelatedEvidence = input.Evidence.Single(item => item.Text.Contains("18:00"));
@@ -95,9 +92,9 @@ public sealed partial class DocumentContentIndexPilotTests
             return Answer(new(unrelatedEvidence.Id, "18:00"));
         });
         var query = new AskDocumentQuestion.Query(pilot.FamilyId, pilot.Reader, "¿A qué hora?", "es", null, null);
-        var error = await Assert.ThrowsAsync<DocumentException>(() => Ask(pilot, yaker, herd, query, ct));
+        var error = await Assert.ThrowsAsync<DocumentException>(() => Ask(pilot, yaker, composer, query, ct));
         Assert.Equal("document_changed", error.Code);
-        Assert.Equal(1, herd.Calls);
+        Assert.Equal(1, composer.Calls);
     }
 
     [DocumentQuestionPostgreSqlTheory]
@@ -112,13 +109,13 @@ public sealed partial class DocumentContentIndexPilotTests
         var ct = CancellationToken.None;
         var yaker = new QuestionIndex();
         await Enroll(pilot, yaker, "Martes 22: lentejas y fruta.", shared: true, ct);
-        var herd = new QuestionHerd(_ => throw new InvalidOperationException("Relative date reached Herd"));
+        var composer = new ScriptedComposer(_ => throw new InvalidOperationException("Relative date reached the model"));
         var query = new AskDocumentQuestion.Query(pilot.FamilyId, pilot.Reader, question, locale, null, null);
 
-        var error = await Assert.ThrowsAsync<DocumentException>(() => Ask(pilot, yaker, herd, query, ct));
+        var error = await Assert.ThrowsAsync<DocumentException>(() => Ask(pilot, yaker, composer, query, ct));
         Assert.Equal("document_question_date_required", error.Code);
         Assert.Equal(0, yaker.NonEmptySearches);
-        Assert.Equal(0, herd.Calls);
+        Assert.Equal(0, composer.Calls);
     }
 
     [DocumentQuestionPostgreSqlFact]
@@ -130,20 +127,20 @@ public sealed partial class DocumentContentIndexPilotTests
         var invitation = await Enroll(pilot, yaker, "Ceremonia a las 18:00. Confirma la asistencia.", shared: true, ct);
         var query = new AskDocumentQuestion.Query(pilot.FamilyId, pilot.Reader, "¿Cuál es la cuenta bancaria?", "es", null, null);
 
-        var absent = await Ask(pilot, yaker, new QuestionHerd(input =>
+        var absent = await Ask(pilot, yaker, new ScriptedComposer(input =>
         {
             Assert.Single(input.Evidence);
-            return Task.FromResult<HerdDocumentAnswer?>(new("insufficient_evidence", [], "fixture", "fixture-execution"));
+            return Task.FromResult<DocumentAnswerDraft?>(new("insufficient_evidence", []));
         }), query, ct);
         Assert.Equal("insufficient_evidence", absent.Status);
         Assert.Empty(absent.Quotes);
 
-        foreach (var herd in new[] {
-                     new QuestionHerd(_ => Task.FromResult<HerdDocumentAnswer?>(null)),
-                     new QuestionHerd(input => Task.FromResult<HerdDocumentAnswer?>(Answer(new(input.Evidence[0].Id, "Invented account"))))
+        foreach (var composer in new[] {
+                     new ScriptedComposer(_ => Task.FromResult<DocumentAnswerDraft?>(null)),
+                     new ScriptedComposer(input => Task.FromResult<DocumentAnswerDraft?>(Answer(new(input.Evidence[0].Id, "Invented account"))))
                  })
         {
-            var error = await Assert.ThrowsAsync<DocumentException>(() => Ask(pilot, yaker, herd, query, ct));
+            var error = await Assert.ThrowsAsync<DocumentException>(() => Ask(pilot, yaker, composer, query, ct));
             Assert.Equal("document_question_unavailable", error.Code);
         }
 
@@ -159,26 +156,30 @@ public sealed partial class DocumentContentIndexPilotTests
         return document;
     }
 
-    private static async Task<DocumentQuestionModel> Ask(Pilot pilot, QuestionIndex yaker, QuestionHerd herd,
+    private static async Task<DocumentQuestionModel> Ask(Pilot pilot, QuestionIndex yaker, ScriptedComposer composer,
         AskDocumentQuestion.Query query, CancellationToken ct)
     {
         await using var db = pilot.OpenDb();
         var search = new DocumentContentSearch(db.Docs(), pilot.Access(db),
             new PdfDocumentTextExtractor(), new DomusMind.Modules.Family.DocumentFamilyTimeZoneReader(db.FamilyContext), yaker);
-        return await new AskDocumentQuestion.Handler(search, herd).Handle(query, ct);
+        return await new AskDocumentQuestion.Handler(search, composer).Handle(query, ct);
     }
 
-    private static HerdDocumentAnswer Answer(HerdDocumentQuote quote) => new("answered", [quote], "fixture", "fixture-execution");
+    private static DocumentAnswerDraft Answer(DocumentAnswerQuote quote) => new("answered", [quote]);
 
-    private sealed class QuestionHerd(Func<HerdDocumentAnswerInput, Task<HerdDocumentAnswer?>> answer) : IHerdDocumentAnswersClient
+    private sealed record ComposerInput(string Question, string Locale, IReadOnlyList<DocumentEvidenceExcerpt> Evidence);
+
+    private sealed class ScriptedComposer(Func<ComposerInput, Task<DocumentAnswerDraft?>> answer) : IDocumentAnswerComposer
     {
-        public HerdDocumentAnswerInput? LastInput { get; private set; }
+        public ComposerInput? LastInput { get; private set; }
         public int Calls { get; private set; }
         public bool PersonalQuestionsEnabled { get; init; } = true;
 
-        public Task<HerdDocumentAnswer?> AnswerAsync(HerdDocumentAnswerInput input, CancellationToken ct)
+        public bool IsAvailable => true;
+
+        public Task<DocumentAnswerDraft?> ComposeAsync(string question, string locale, IReadOnlyList<DocumentEvidenceExcerpt> excerpts, CancellationToken cancellationToken)
         {
-            LastInput = input;
+            var input = LastInput = new(question, locale, excerpts);
             Calls++;
             return answer(input);
         }
