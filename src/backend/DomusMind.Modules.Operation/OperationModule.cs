@@ -2,6 +2,7 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Operation.Persistence;
+using DomusMind.Modules.Operation.Recipes;
 using DomusMind.Agents.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Node.Protocol;
@@ -36,6 +37,7 @@ public static class OperationModule
         if (options.NodeEndpoint.Enabled)
         {
             builder.WebHost.ConfigureKestrel(kestrel => kestrel.ConfigureOperationNodeEndpoint(options));
+            builder.Services.AddHostedService<RecipeScheduler>();
         }
 
         return builder;
@@ -111,6 +113,8 @@ public static class OperationModule
         services.AddScoped<ICommandHandler<RequestChange.Command, RequestChange.Response>, RequestChange.Handler>();
         services.AddScoped<IQueryHandler<ListNodes.Query, ListNodes.Response>, ListNodes.Handler>();
         services.AddScoped<IQueryHandler<ListCapabilities.Query, ListCapabilities.Response>, ListCapabilities.Handler>();
+
+        services.AddRecipes();
 
         // Homes: the disclosure and opening by a manager, and the read through the public port (BR-HOME-ACCESS).
         services.AddScoped<IQueryHandler<ListHomes.Query, ListHomes.Response>, ListHomes.Handler>();
@@ -228,6 +232,7 @@ public static class OperationModule
         ListNodes.MapEndpoint(operatorGroup);
         ListCapabilities.MapEndpoint(operatorGroup);
         ConfirmChange.MapEndpoint(operatorGroup);
+        operatorGroup.MapRecipes();
         var homeOperatorGroup = routes.MapGroup("/api/operation")
             .RequireAuthorization(OperationHomeOperatorPolicy.Name)
             .WithTags("Operation");

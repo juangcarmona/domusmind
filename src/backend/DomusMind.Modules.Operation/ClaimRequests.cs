@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Builder;
 using DomusMind.Modules.Operation.Domain;
 using DomusMind.Modules.Operation.Persistence;
+using DomusMind.Modules.Operation.Recipes;
 using DomusMind.Node.Protocol;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -61,6 +62,7 @@ internal static class ClaimRequests
             foreach (var request in queued)
             {
                 if (await OperatorReadOrigin.IsCurrentAsync(request.RequestedBy, node.Id, authority, cancellationToken)
+                    && await RecipeAuthority.MayStartAsync(db, request, cancellationToken)
                     && capabilities.TryGetValue(request.CapabilityId, out var capability)
                     && capability.Kind is CapabilityKind.Reading or CapabilityKind.Action
                     && grants.TryGetValue(request.CapabilityId, out var grant)
@@ -68,7 +70,7 @@ internal static class ClaimRequests
                 {
                     request.State = RequestState.Claimed;
                     request.ClaimedAt = now;
-                    request.LeaseUntil = now + options.Value.LeaseDuration;
+                    request.LeaseUntil = now + (RecipeAuthority.IsRecipe(request.CapabilityId) ? RecipeAuthority.Lease : options.Value.LeaseDuration);
                     handedOut.Add(new NodeRequest(
                         request.Id.ToString(),
                         request.IdempotencyKey,

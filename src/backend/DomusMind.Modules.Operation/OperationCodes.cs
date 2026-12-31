@@ -41,6 +41,11 @@ internal static class OperationCodes
     public const string HomeConnectionAlreadyRegistered = "home_connection_already_registered";
     public const string HomeAlreadyAssigned = "home_already_assigned";
     public const string NotAManager = "not_a_manager";
+    public const string RecipeNotFound = "recipe_not_found";
+    public const string RecipePlanNeeded = "recipe_plan_needed";
+    public const string RecipeNotApproved = "recipe_not_approved";
+    public const string RecipeBusy = "recipe_busy";
+    public const string RecipeScheduleInvalid = "recipe_schedule_invalid";
     public const string DisclosureNotAcknowledged = "disclosure_not_acknowledged";
 }
 

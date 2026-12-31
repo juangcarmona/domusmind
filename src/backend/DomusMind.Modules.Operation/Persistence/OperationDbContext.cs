@@ -18,6 +18,8 @@ internal sealed class OperationDbContext(DbContextOptions<OperationDbContext> op
     public DbSet<Capability> Capabilities => Set<Capability>();
     public DbSet<NodeGrant> Grants => Set<NodeGrant>();
     public DbSet<NodeWorkRequest> Requests => Set<NodeWorkRequest>();
+    public DbSet<RecipeApproval> RecipeApprovals => Set<RecipeApproval>();
+    public DbSet<RecipeRun> RecipeRuns => Set<RecipeRun>();
     public DbSet<ChangeConfirmation> Confirmations => Set<ChangeConfirmation>();
     public DbSet<Observation> Observations => Set<Observation>();
     public DbSet<DomusMind.Domain.Operation.RepositoryPreparation> RepositoryPreparations => Set<DomusMind.Domain.Operation.RepositoryPreparation>();
