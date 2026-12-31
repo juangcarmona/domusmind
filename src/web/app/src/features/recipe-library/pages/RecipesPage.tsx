@@ -25,6 +25,7 @@ import "../recipe-library.css";
 
 export function RecipesPage() {
   const { t } = useTranslation("recipeLibrary");
+  const { t: tNav } = useTranslation("nav");
   const dispatch = useAppDispatch();
   const isMobile = useIsMobile();
 
@@ -203,7 +204,7 @@ export function RecipesPage() {
     <div className="rl-page">
       {/* Header */}
       <div className="rl-header">
-        <h1 className="rl-header-title">{t("title")}</h1>
+        <h1 className="rl-header-title">{tNav("mealPlanning")}</h1>
         <div className="rl-header-actions">
           <MealSections />
           <button

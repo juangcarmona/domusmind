@@ -273,3 +273,9 @@
 
 .personal-agent-portrait-row .agent-portrait { flex: 0 0 auto; }
 .personal-agent-portrait-row h3 { margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .agents-page.page-wrap {
+    padding: var(--space-3);
+  }
+}

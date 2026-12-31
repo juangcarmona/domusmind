@@ -21,7 +21,7 @@ export function SettingsTabs({ title, sections, initial }: { title: string; sect
     document.getElementById(`settings-tab-${active.key}`)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [active.key]);
 
-  return <div className="page-wrap">
+  return <div className="page-wrap settings-page">
     <h1 className="page-title">{title}</h1>
     <div className="settings-tabs" role="tablist" aria-label={title} onKeyDown={event => {
       const index = sections.indexOf(active);
