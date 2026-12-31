@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import React from "react";
 import type { CalendarEntry } from "../../agenda-today/utils/calendarEntry";
 import { ENTRY_GLYPH } from "../../agenda-today/utils/calendarEntry";
@@ -83,6 +84,7 @@ interface HourTimelineProps {
  * - Empty slots are optionally clickable for "create at time" action
  */
 export function HourTimeline({ timedEntries, onItemClick, onSlotClick, isToday, nowMinutes, compact }: HourTimelineProps) {
+  const { t: uiText } = useUiTranslation("common");
   // Separate duration events (absolute blocks) from point-in-time items (slot-bucketed).
   const durationEvents: CalendarEntry[] = [];
   const pointItems: CalendarEntry[] = [];
@@ -109,7 +111,7 @@ export function HourTimeline({ timedEntries, onItemClick, onSlotClick, isToday, 
   }
 
   return (
-    <div className={`hour-timeline${compact ? " hour-timeline--compact" : ""}`} aria-label="Hourly schedule">
+    <div className={`hour-timeline${compact ? " hour-timeline--compact" : ""}`} aria-label={uiText("literal.hourlySchedule")}>
       {/* Slot rail: provides the time grid background and point-in-time items */}
       {Array.from({ length: SLOT_COUNT }, (_, idx) => {
         const night = isNightSlot(idx);

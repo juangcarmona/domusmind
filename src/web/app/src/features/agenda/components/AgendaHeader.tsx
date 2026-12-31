@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useTranslation } from "react-i18next";
 import { weekRangeFor } from "../utils/agendaDateGrid";
 import { toIsoDate } from "../../agenda-today/utils/dateUtils";
@@ -52,6 +53,7 @@ export function AgendaHeader({
   onNext,
   onToday,
 }: AgendaHeaderProps) {
+  const { t: uiText } = useUiTranslation("common");
   const { t, i18n } = useTranslation("agenda");
 
   const todayIso = toIsoDate(new Date());
@@ -104,7 +106,7 @@ export function AgendaHeader({
   return (
     <header className="agenda-header">
       {/* Row 1: scope selector */}
-      <div className="agenda-scope-row" role="group" aria-label="Scope">
+      <div className="agenda-scope-row" role="group" aria-label={uiText("literal.scope")}>
         <button
           type="button"
           className={`agenda-scope-pill agenda-scope-pill--icon-only${scope === "household" ? " agenda-scope-pill--active" : ""}`}
@@ -167,7 +169,7 @@ export function AgendaHeader({
       </div>
 
       {/* Row 3: view tabs */}
-      <div className="agenda-view-tabs" role="tablist" aria-label="View">
+      <div className="agenda-view-tabs" role="tablist" aria-label={uiText("literal.view")}>
         {(["day", "week", "month"] as AgendaView[]).map((v) => (
           <button
             key={v}
