@@ -82,9 +82,10 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
             f.Clock.Now = f.Clock.Now.AddSeconds(30);
             Assert.Equal(1, await store.RenewAsync(TelegramDatabaseFixture.BotId, h.Lease.OwnerId, h.Lease.Epoch, default));
         }
-        await h.Process([expired]);
-        await using var db = f.Open();
-        Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId == 464));
+        var late = await Accept(h, expired, 464);
+        Assert.True(await h.Produce(late));
+        await h.Deliver(late);
+        Assert.Contains("ha caducado", f.Messages.Sent.Last().Text);
         Assert.Empty(await scenario.Items(weekly));
         Assert.Empty(await scenario.Items(party));
 

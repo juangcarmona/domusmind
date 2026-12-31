@@ -67,7 +67,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task Agenda_clarifies_the_hour_and_identifies_only_explicit_timed_overlap()
+    public async Task Agenda_clarifies_the_hour_and_tells_only_an_overlap_with_a_known_end()
     {
         var firstTurn = true;
         var planner = new FixturePlanner(input =>
@@ -98,6 +98,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         const string explicitTime = "@fixture_bot añade ensayo hoy a las20:00 para mí";
         var offer = await Reply(h, explicitTime, 121);
         Assert.Contains("¿Añado «Ensayo»", offer);
+        Assert.DoesNotContain("Coincide", offer);
         await using (var db = f.Open())
         {
             db.CalendarEvents.Add(Event("Cita con intervalo real", EventTime.Range(h.Day, new(19, 45), h.Day, new(20, 15)), f));
@@ -105,15 +106,18 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             await db.SaveChangesAsync();
             await db.SaveCalendarAsync();
         }
-        Assert.Contains("Ya tienes un plan con horario", await ButtonReply(h, 122, "Añadir Ensayo"));
-        Assert.Contains("Ya tienes un plan con horario", await Reply(h, explicitTime, 123));
+        const string overlap = "Coincide con «Cita con intervalo real», de 19:45 a 20:15.";
+        var created = await ButtonReply(h, 122, "Añadir Ensayo");
+        Assert.Contains("Añadí «Ensayo»", created);
+        Assert.Contains(overlap, created);
+        Assert.Contains(overlap, await Reply(h, explicitTime, 123));
         Assert.Equal(h.Day, planner.Inputs[^1].HouseholdDate);
         await using var after = f.Open();
-        Assert.Equal(3, await after.CalendarEvents.CountAsync());
+        Assert.Equal(4, await after.CalendarEvents.CountAsync());
     }
 
     [TelegramPostgreSqlFact]
-    public async Task First_use_overlap_rolls_back_both_the_plan_and_policy()
+    public async Task First_use_with_an_overlap_applies_both_the_policy_and_the_plan()
     {
         var planner = new FixturePlanner(input => new TelegramFamilyIntent.CreateSelfAgendaEvent(
             "Ensayo", input.HouseholdDate!.Value, new(20, 0)));
@@ -129,10 +133,10 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         await db.SaveChangesAsync();
         await db.SaveCalendarAsync();
         var response = await ButtonReply(h, 126, "Activar y añadir");
-        Assert.Contains("Ya tienes un plan con horario", response);
+        Assert.Contains("Coincide con «Otro compromiso», de 19:30 a 20:30.", response);
         Assert.DoesNotContain("/inbox", response);
-        Assert.Single(await db.CalendarEvents.ToListAsync());
-        Assert.False((await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId))).FamilyActions!.Enabled);
+        Assert.Equal(2, await db.CalendarEvents.CountAsync());
+        Assert.True((await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId))).FamilyActions!.Enabled);
     }
 
     [TelegramPostgreSqlFact]

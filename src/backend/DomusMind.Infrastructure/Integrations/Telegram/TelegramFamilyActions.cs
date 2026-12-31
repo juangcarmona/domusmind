@@ -13,9 +13,9 @@ internal sealed partial class TelegramShoppingActions
 {
     private const string FamilyProducer = "DomusMind";
 
-    public Task<bool> IsLiveFamilyPromptAsync(Guid origin, CancellationToken ct) =>
+    public Task<bool> IsUndecidedFamilyPromptAsync(Guid origin, CancellationToken ct) =>
         db.Set<TelegramShoppingProposal>().AnyAsync(row => row.OriginExecutionId == origin && row.IsFamilyAction
-            && row.DecisionExecutionId == null && row.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime && row.Ciphertext != null, ct);
+            && row.DecisionExecutionId == null, ct);
 
     public async Task<TelegramProducedAnswer?> OfferAgentAsync(TelegramExecutionRecord execution,
         TelegramFamilyIntent intent, Guid conversationGrantId, string replacedOfferUnavailable, CancellationToken ct, Guid? replacesPendingPlan = null)
@@ -56,9 +56,10 @@ internal sealed partial class TelegramShoppingActions
             return await DecideAsync(execution, proof, null, choice == "cancel", ct, origin);
         var snapshot = await db.Set<TelegramShoppingProposal>().AsNoTracking()
             .SingleOrDefaultAsync(row => row.OriginExecutionId == origin, ct);
-        if (snapshot is null || !snapshot.BelongsTo(execution, proof.Binding)
-            || snapshot.DecisionExecutionId is not null || snapshot.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
+        if (snapshot is null || !snapshot.BelongsTo(execution, proof.Binding) || snapshot.DecisionExecutionId is not null)
             return null;
+        if (snapshot.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
+            return await DecideAsync(execution, proof, null, true, ct, origin);
         return ReadOffer(snapshot) is { Choice: not null } offer
             ? await ResolveShoppingChoiceAsync(execution, proof, snapshot, offer, choice, ct)
             : null;
@@ -70,15 +71,14 @@ internal sealed partial class TelegramShoppingActions
     {
         if (execution.IsFamilyPolicyRequest && !current.ActorIsManager)
             return FamilyReply("Solo una persona gestora del hogar puede activar estas acciones.");
-        if (body.Agenda is { } agenda && await familyActions!.OverlapsAsync(current, agenda, ct))
-            return Conflict(agenda);
+        var overlaps = body.Agenda is { } agenda ? await familyActions!.OverlapsAsync(current, agenda, ct) : [];
         if (previousPrompt is not null && previousPrompt.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
             return FamilyReply("La aclaración caducó. Envía la petición completa con la hora.");
         var (_, expires) = await RecordOfferAsync(tx, execution, current, Guid.Empty,
-            body with { ApprovesPolicy = execution.IsFamilyPolicyRequest,
+            body with { ApprovesPolicy = execution.IsFamilyPolicyRequest, ShownOverlaps = [.. overlaps.Select(plan => plan.Id)],
                 DisclosureRevision = execution.IsFamilyPolicyRequest ? TelegramShoppingAuthority.CurrentFamilyActionDisclosure : null },
             ct, previousPrompt);
-        var proposal = body.Agenda is { } plan ? $"¿Añado «{SingleLine(plan.Title)}» a tu Agenda {When(plan.Date, plan.Time)}?"
+        var proposal = body.Agenda is { } plan ? $"¿Añado «{SingleLine(plan.Title)}» a tu Agenda {When(plan.Date, plan.Time)}?" + OverlapText(overlaps)
             : $"¿Creo la lista de compra «{SingleLine(body.ListName!)}»?";
         var verb = body.Agenda is { } eventPlan ? "Añadir " + ButtonTitle(eventPlan.Title) : "Crear lista";
         if (execution.IsFamilyPolicyRequest)
@@ -91,14 +91,15 @@ internal sealed partial class TelegramShoppingActions
     }
 
     private async Task<TelegramProducedAnswer> CreateAgendaAsync(TelegramExecutionRecord execution, AuthorizedTelegramShopping current,
-        TelegramShoppingProposal proposal, CreateSelfAgendaEvent agenda, CancellationToken ct)
+        TelegramShoppingProposal proposal, CreateSelfAgendaEvent agenda, Guid[] shownOverlaps, CancellationToken ct)
     {
-        if (await familyActions!.OverlapsAsync(current, agenda, ct)) return Conflict(agenda);
+        // The member decides about an overlap. One that appeared after the offer is told with the result.
+        var unseen = (await familyActions!.OverlapsAsync(current, agenda, ct)).Where(plan => !shownOverlaps.Contains(plan.Id)).ToArray();
         var response = await calendarWriter.SchedulePlanAsync(agenda.Title, execution.FamilyId,
             agenda.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), TelegramFamilyActionPlanning.FormatClock(agenda.Time),
             null, null, null, null, [current.Binding.PersonId], null, current.Binding.UserId, ct);
         proposal.CreatedPlanId = response.CalendarEventId;
-        return AgendaCreated(response.CalendarEventId, agenda.Date, agenda.Time, response.Title);
+        return AgendaCreated(response.CalendarEventId, agenda.Date, agenda.Time, response.Title, unseen);
     }
 
     private async Task<TelegramProducedAnswer?> RecoverAgendaAsync(TelegramShoppingProposal proposal, CancellationToken ct)
@@ -122,11 +123,12 @@ internal sealed partial class TelegramShoppingActions
             && plan.Title == evidence.Title && plan.Date == evidence.Date && plan.Time == evidence.Time;
     }
 
-    private TelegramProducedAnswer AgendaCreated(Guid id, DateOnly date, TimeOnly time, string title)
+    private TelegramProducedAnswer AgendaCreated(Guid id, DateOnly date, TimeOnly time, string title,
+        IReadOnlyList<CalendarPlanRecord>? unseenOverlaps = null)
     {
         var link = links.InboxCaptureUrl is { } url ? new Uri(new Uri(url),
             FormattableString.Invariant($"agenda?date={date:yyyy-MM-dd}")).AbsoluteUri : null;
-        return FamilyReply($"Añadí «{SingleLine(title)}» a tu Agenda {When(date, time)}.",
+        return FamilyReply($"Añadí «{SingleLine(title)}» a tu Agenda {When(date, time)}." + OverlapText(unseenOverlaps ?? []),
             agendaEvidence: new(id, date, time, title), buttons: OpenLink("Abrir Agenda", link));
     }
 
@@ -147,8 +149,21 @@ internal sealed partial class TelegramShoppingActions
         return length <= 27 ? line : new StringInfo(line).SubstringByTextElements(0, 27) + "…";
     }
 
-    private static TelegramProducedAnswer Conflict(CreateSelfAgendaEvent agenda) =>
-        FamilyReply($"Ya tienes un plan con horario {When(agenda.Date, agenda.Time)}. No he creado otro. Indica otra hora.");
+    private static string OverlapText(IReadOnlyList<CalendarPlanRecord> plans)
+    {
+        const int shown = 3;
+        if (plans.Count == 0) return string.Empty;
+        var names = string.Join("; ", plans.Take(shown).Select(plan => $"«{SingleLine(plan.Title)}», {Interval(plan)}"));
+        return $"\nCoincide con {names}{(plans.Count > shown ? $" y {plans.Count - shown} más" : "")}.";
+    }
+
+    private static string Interval(CalendarPlanRecord plan)
+    {
+        var (start, end) = (TelegramFamilyActionPlanning.FormatClock(plan.Time!.Value), TelegramFamilyActionPlanning.FormatClock(plan.EndTime!.Value));
+        return plan.EndDate == plan.Date ? $"de {start} a {end}" : $"desde el {Day(plan.Date)} a las {start} hasta el {Day(plan.EndDate!.Value)} a las {end}";
+
+        static string Day(DateOnly date) => date.ToString("d 'de' MMMM", CultureInfo.GetCultureInfo("es-ES"));
+    }
 
     private static string When(DateOnly date, TimeOnly time) =>
         $"el {date.ToString("d 'de' MMMM 'de' yyyy", CultureInfo.GetCultureInfo("es-ES"))} a las {TelegramFamilyActionPlanning.FormatClock(time)}";

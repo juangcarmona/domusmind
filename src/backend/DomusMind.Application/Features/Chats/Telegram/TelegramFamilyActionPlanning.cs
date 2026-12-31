@@ -50,11 +50,9 @@ public sealed class TelegramFamilyActionPlanning(IHouseholdReader household, ICa
             ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(sentAtUtc, zone)) : null;
     }
 
-    public async Task<bool> OverlapsAsync(AuthorizedTelegramShopping actor, TelegramFamilyIntent.CreateSelfAgendaEvent agenda,
-        CancellationToken ct)
-    {
-        return await plans.HasContainingPlanAsync(actor.Pairing.FamilyId, actor.Binding.PersonId, agenda.Date, agenda.Time, ct);
-    }
+    public Task<IReadOnlyList<CalendarPlanRecord>> OverlapsAsync(AuthorizedTelegramShopping actor,
+        TelegramFamilyIntent.CreateSelfAgendaEvent agenda, CancellationToken ct) =>
+        plans.GetContainingPlansAsync(actor.Pairing.FamilyId, actor.Binding.PersonId, agenda.Date, agenda.Time, ct);
 
     public static string FormatClock(TimeOnly time) => time.ToString("HH:mm", CultureInfo.InvariantCulture);
 

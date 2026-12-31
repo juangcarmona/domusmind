@@ -45,8 +45,9 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             }
             else if (message.CallbackOrigin is not null && command is null)
             {
-                if (!addressed.row.IsFamilyAction || addressed.KeyboardExpiresAtUtc <= now || shopping is null || shoppingAuthority is null
-                    || !await shopping.IsLiveFamilyPromptAsync(addressed.row.Id, ct)) return null;
+                // An offer that has expired is admitted once, so that the bot can say so.
+                if (!addressed.row.IsFamilyAction || shopping is null || shoppingAuthority is null
+                    || !await shopping.IsUndecidedFamilyPromptAsync(addressed.row.Id, ct)) return null;
                 execution.FamilyPromptId = addressed.row.Id;
                 execution.IsShoppingAction = true;
                 execution.IsFamilyAction = true;
