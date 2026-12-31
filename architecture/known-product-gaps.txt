@@ -10,9 +10,7 @@ uncited-rule | BR-ASSET-HIERARCHY-MEANING | #574 | no test cites the rule
 uncited-rule | BR-ASSET-OBLIGATION-EXECUTION-BOUNDARY | #574 | no test cites the rule
 uncited-rule | BR-ASSET-OCCURRENCE-HISTORY | #574 | no test cites the rule
 uncited-rule | BR-ASSET-RECURRENCE-DUE-STATE | #574 | no test cites the rule
-uncited-rule | BR-ASSISTANT-PROVIDER-FALLBACK | #574 | no test cites the rule
 uncited-rule | BR-CALENDAR-OUTLOOK-REQUIRED-ACCESS | #574 | no test cites the rule
-uncited-rule | BR-DOCUMENT-ANSWER-EVIDENCE | #574 | no test cites the rule
 uncited-rule | BR-DOCUMENT-DATES-PROPOSED | #574 | no test cites the rule
 uncited-rule | BR-DOCUMENT-DESCRIBED | #574 | no test cites the rule
 uncited-rule | BR-DOCUMENT-FILE-CHANGES-CONFIRMED | #574 | no test cites the rule
@@ -30,7 +28,6 @@ uncited-rule | BR-LISTS-LIST-NAME-REQUIRED | #574 | no test cites the rule
 uncited-rule | BR-LISTS-PRIVATE-LIST | #574 | no test cites the rule
 uncited-rule | BR-LISTS-TEMPORAL-FIELDS-INDEPENDENT | #574 | no test cites the rule
 uncited-rule | BR-LISTS-TOGGLE-PRESERVES-ITEM | #574 | no test cites the rule
-uncited-rule | BR-MACHINE-CHANGES | #574 | no test cites the rule
 uncited-rule | BR-NO-CIRCULAR-AUTOMATION | #574 | no test cites the rule
 uncited-rule | BR-PRODUCT-HOUSEHOLD-LANGUAGE | #574 | no test cites the rule
 uncited-rule | BR-QUIET-HOURS | #574 | no test cites the rule
