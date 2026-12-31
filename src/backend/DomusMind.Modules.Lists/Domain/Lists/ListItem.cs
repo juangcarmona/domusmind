@@ -69,6 +69,16 @@ internal sealed class ListItem : Entity<ListItemId>
         DateTime createdAtUtc)
         => new(id, name, quantity, note, order, createdAtUtc);
 
+    /// <summary>An item that was removed, as it was. Only the time of its last change is new.</summary>
+    internal static ListItem PutBack(ListItemId id, ListItemName name, string? quantity, string? note, int order, bool isChecked,
+        bool importance, DateOnly? dueDate, DateTimeOffset? reminder, string? repeat, DateOnly? repeatSetOn,
+        Guid? itemAreaId, Guid? targetMemberId, DateTime now) =>
+        new(id, name, quantity, note, order, now)
+        {
+            Checked = isChecked, Importance = importance, DueDate = dueDate, Reminder = reminder, Repeat = repeat,
+            RepeatSetOn = repeatSetOn, ItemAreaId = itemAreaId, TargetMemberId = targetMemberId,
+        };
+
     internal void Toggle(MemberId? updatedByMemberId, DateTime updatedAtUtc)
     {
         Checked = !Checked;

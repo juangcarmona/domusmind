@@ -34,10 +34,10 @@ internal static class RemoveListItem
     internal sealed record Command(
         Guid ListId,
         Guid ItemId,
-        Guid RequestedByUserId) : ICommand<bool>;
+        Guid RequestedByUserId) : ICommand<RemovedListItem>;
 
     internal sealed class Handler
-        : ICommandHandler<Command, bool>
+        : ICommandHandler<Command, RemovedListItem>
     {
         private readonly ListsDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
@@ -53,7 +53,7 @@ internal static class RemoveListItem
             _authorizationService = authorizationService;
         }
 
-        public async Task<bool> Handle(
+        public async Task<RemovedListItem> Handle(
             Command command,
             CancellationToken cancellationToken)
         {
@@ -75,9 +75,10 @@ internal static class RemoveListItem
             list.RequireActive();
 
             var itemId = ListItemId.From(command.ItemId);
+            ListItem removed;
             try
             {
-                list.RemoveItem(itemId, DateTime.UtcNow);
+                removed = list.RemoveItem(itemId, DateTime.UtcNow);
             }
             catch (InvalidOperationException)
             {
@@ -88,7 +89,8 @@ internal static class RemoveListItem
             list.ClearDomainEvents();
             await _dbContext.SaveChangesAsync(cancellationToken);
 
-            return true;
+            return new(removed.Id.Value, removed.Name.Value, removed.Quantity, removed.Note, removed.Order, removed.Checked,
+                removed.Importance, removed.DueDate, removed.Reminder, removed.Repeat, removed.RepeatSetOn, removed.ItemAreaId, removed.TargetMemberId);
         }
     }
 }
