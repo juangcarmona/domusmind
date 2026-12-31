@@ -1,0 +1,38 @@
+# Fixed unit of a maintenance recipe (ADR-0033). The node program may start it and cannot change it.
+# The account of a recipe goes in a drop-in, for example /etc/systemd/system/domusmind-recipe-apply@<recipe>.service.d/account.conf
+# with [Service] and User=. Without it the recipe runs as an account that owns nothing.
+[Unit]
+Description=Applies the maintenance recipe %i
+Documentation=https://github.com/juangcarmona/domusmind/blob/main/deploy/node/recipes/README.md
+
+[Service]
+Type=oneshot
+User=domusmind-recipe
+ExecStart=/etc/domusmind-recipes/%i/run apply /var/lib/domusmind-recipes/%i/plan.json
+TimeoutStartSec=15min
+
+# The report is the standard output. Only the node program can read it.
+StateDirectory=domusmind-recipes/%i
+StateDirectoryMode=0711
+StandardOutput=truncate:/var/lib/domusmind-recipes/%i/apply.json
+StandardError=journal
+ExecStartPost=+/usr/bin/chgrp domusmind-node /var/lib/domusmind-recipes/%i/apply.json
+ExecStartPost=+/usr/bin/chmod 0640 /var/lib/domusmind-recipes/%i/apply.json
+UMask=0077
+
+NoNewPrivileges=yes
+# A drop-in of the recipe opens the folders that it may change, with ReadWritePaths= and, for a home folder, ProtectHome=no.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+CapabilityBoundingSet=
+Nice=10
+IOSchedulingClass=idle
