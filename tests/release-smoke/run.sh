@@ -185,9 +185,9 @@ psql_in removals "INSERT INTO removals.records (source_kind, source_id, reason_k
 removed_document="$(cat /proc/sys/kernel/random/uuid)"
 psql_in domusmind "INSERT INTO documents.household_documents
   (id, creation_request_id, family_id, owner_id, title, provenance, external_url, updated_at_utc,
-   version, is_family_document, share_with_whole_family, telegram_group_search_allowed)
+   version, is_family_document, share_with_whole_family)
   VALUES ('$removed_document', gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'Synthetic contract',
-          'Smoke fixture', 'https://example.test/contract', now(), 0, true, true, false)" >/dev/null
+          'Smoke fixture', 'https://example.test/contract', now(), 0, true, true)" >/dev/null
 docs_volume="$(docker volume ls -q --filter "label=com.docker.compose.project=$run_id" --filter "label=com.docker.compose.volume=documents")"
 docker run --rm -v "$docs_volume:/v" alpine:3 sh -c 'mkdir -m 700 /v/synthetic-household && echo SMOKE-MARKER-DOCUMENT > /v/synthetic-household/note.txt && chmod 600 /v/synthetic-household/note.txt && chown -R 1000:1000 /v/synthetic-household'
 documents_before="$(volume_fingerprint documents)"

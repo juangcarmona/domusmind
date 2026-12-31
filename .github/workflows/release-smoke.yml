@@ -33,8 +33,13 @@ jobs:
       - name: Test exact-digest deployment gates
         run: bash tests/release-smoke/verified-deploy.test.sh
 
-      - name: Install restic
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends restic
+      - name: Install the release smoke restic version
+        run: |
+          mkdir -p "$RUNNER_TEMP/smoke-bin"
+          docker run --rm --entrypoint cat restic/restic:0.18.1 /usr/bin/restic > "$RUNNER_TEMP/smoke-bin/restic"
+          chmod +x "$RUNNER_TEMP/smoke-bin/restic"
+          "$RUNNER_TEMP/smoke-bin/restic" version
+          echo "$RUNNER_TEMP/smoke-bin" >> "$GITHUB_PATH"
 
       - name: Test removal ledger restore decisions
         run: bash tests/release-smoke/restore-ledger.test.sh
