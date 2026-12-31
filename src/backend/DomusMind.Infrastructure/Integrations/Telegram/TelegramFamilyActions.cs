@@ -19,13 +19,21 @@ internal sealed partial class TelegramShoppingActions
         : db.Set<TelegramShoppingProposal>().AnyAsync(row => row.OriginExecutionId == origin && row.IsFamilyAction
             && row.DecisionExecutionId == null, ct);
 
-    public async Task<TelegramProducedAnswer?> OfferAgentAsync(TelegramExecutionRecord execution,
-        TelegramFamilyIntent intent, Guid conversationGrantId, string replacedOfferUnavailable, CancellationToken ct, Guid? replacesPendingPlan = null)
+    /// <summary>
+    /// Applies a small change at once, with Undo, and shows any other one for confirmation. <paramref name="showFirst"/> is true
+    /// when a detail comes from the recent messages of the group: then a small change is shown too.
+    /// </summary>
+    public Task<TelegramProducedAnswer?> OfferAgentAsync(TelegramExecutionRecord execution, TelegramFamilyIntent intent,
+        Guid conversationGrantId, string replacedOfferUnavailable, bool showFirst, CancellationToken ct, Guid? replacesPendingPlan = null) =>
+        RecoverAppliedAsync(execution, () => PrepareAsync(execution, intent, conversationGrantId, replacedOfferUnavailable, showFirst, replacesPendingPlan, ct), ct);
+
+    private async Task<TelegramProducedAnswer?> PrepareAsync(TelegramExecutionRecord execution, TelegramFamilyIntent intent,
+        Guid conversationGrantId, string replacedOfferUnavailable, bool showFirst, Guid? replacesPendingPlan, CancellationToken ct)
     {
         var proof = await authority.CurrentAsync(execution, true, ct);
         if (proof is null) return null;
         if (intent is AddShoppingProducts or PurchaseShoppingProducts)
-            return await PlanShoppingAsync(execution, proof, intent, conversationGrantId, ct);
+            return await PlanShoppingAsync(execution, proof, intent, conversationGrantId, showFirst, ct);
 
         var body = intent switch
         {
@@ -39,6 +47,8 @@ internal sealed partial class TelegramShoppingActions
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var current = await LockAndCheckAsync(execution, proof, ct);
         if (current is null) return null;
+        if (body.ListName is not null && !showFirst && !execution.IsFamilyPolicyRequest)
+            return await ApplyAsync(tx, execution, current, body with { ConversationGrantId = conversationGrantId }, Guid.Empty, null, ct);
         TelegramShoppingProposal? previous = null;
         if (replacesPendingPlan is { } origin && body.Agenda is not null)
         {
@@ -64,7 +74,7 @@ internal sealed partial class TelegramShoppingActions
         if (snapshot.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
             return await DecideAsync(execution, proof, null, true, ct, origin);
         return ReadOffer(snapshot) is { Choice: not null } offer
-            ? await ResolveShoppingChoiceAsync(execution, proof, snapshot, offer, choice, ct)
+            ? await RecoverAppliedAsync(execution, () => ResolveShoppingChoiceAsync(execution, proof, snapshot, offer, choice, ct), ct)
             : null;
     }
 
@@ -86,7 +96,7 @@ internal sealed partial class TelegramShoppingActions
         var verb = body.Agenda is { } eventPlan ? "Añadir " + ButtonTitle(eventPlan.Title) : "Crear lista";
         if (execution.IsFamilyPolicyRequest)
         {
-            proposal += "\nAl activar las acciones, los miembros vinculados podrán crear listas de compra, añadir productos, marcarlos como comprados y añadir planes para sí mismos. Cada acción requiere confirmación.";
+            proposal += "\nAl activar las acciones, los miembros vinculados podrán crear listas de compra, añadir productos, marcarlos como comprados y añadir planes para sí mismos. La compra se cambia al momento y se puede deshacer; un plan se confirma antes.";
             verb = body.Agenda is null ? "Activar y crear" : "Activar y añadir";
         }
         return FamilyReply(proposal, expires: expires,

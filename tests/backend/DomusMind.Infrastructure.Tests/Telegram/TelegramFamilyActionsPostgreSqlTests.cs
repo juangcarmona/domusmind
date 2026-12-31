@@ -244,7 +244,8 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             return plan(scripted) switch
             {
                 TelegramFamilyIntent.CreateShoppingList list => TelegramFixtureConversation.RunToolAsync(Fixture, input,
-                    TelegramToolNames.OfferShopping, new { operation = "create", list = list.Name }, null, null, ct),
+                    TelegramToolNames.OfferShopping, new { operation = "create", list = list.Name }, null, null, ct,
+                    fromGroupMessages: true),
                 TelegramFamilyIntent.CreateSelfAgendaEvent agenda => TelegramFixtureConversation.RunToolAsync(Fixture, input,
                     TelegramToolNames.OfferPlan, new { title = agenda.Title, date = agenda.Date, time = agenda.Time }, null, null, ct),
                 TelegramFamilyIntent.ClarifyTime => Task.FromResult<TelegramPlanningReply?>(new("¿08:00 o 20:00?", [])),

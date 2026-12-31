@@ -1,3 +1,4 @@
+using DomusMind.Agents.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Modules.Lists;
@@ -8,11 +9,91 @@ using static DomusMind.Infrastructure.Tests.Telegram.TelegramShoppingPostgreSqlT
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
 
-/// <summary>Undo of a shopping request that the bot applied.</summary>
+/// <summary>A small shopping change is applied when it is asked for, and undone with one button.</summary>
 public sealed class TelegramShoppingUndoPostgreSqlTests
 {
     private const string Undo = "Deshacer";
     private static readonly object[] Products = [new { name = "leche", quantity = "2 litros" }, new { name = "turrón" }];
+
+    [TelegramPostgreSqlFact]
+    public async Task Products_are_added_at_once_and_a_repeated_message_adds_nothing()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenAsync(model);
+        var (h, f) = (scenario.Answers, scenario.Answers.Fixture);
+        var list = await scenario.AddList("Compra", "shopping");
+        // The agent reads the list first. The change that follows makes that reading old, and the answer still arrives.
+        model.Script = async (input, ct) =>
+        {
+            var read = await TelegramFixtureConversation.RunToolAsync(f, input, ToolNames.ReadShopping, new { }, null, null, ct);
+            var change = await TelegramFixtureConversation.RunToolAsync(f, input, TelegramToolNames.OfferShopping,
+                new { operation = "add", list = "Compra", items = Products }, null, null, ct);
+            return new(change!.Plan, [], [.. read!.ToolEvidence!, .. change.ToolEvidence!]);
+        };
+        var request = scenario.Update("@fixture_bot añade 2 litros de leche y turrón", 740);
+
+        var id = await Accept(h, request, 740);
+        Assert.True(await h.Produce(id));
+        await h.Deliver(id);
+        await h.Process([request]);
+
+        Assert.Contains("Añadidos en «Compra»:\n• «leche» · 2 litros\n• «turrón»", Assert.Single(f.Messages.Sent).Text);
+        Assert.Equal([Undo, "Abrir lista"], f.Messages.Keyboards.Last().Buttons.Select(button => button.Text));
+        Assert.Equal([("leche", "2 litros"), ("turrón", null)], (await scenario.Items(list)).OrderBy(item => item.Order).Select(item => (item.Name.Value, item.Quantity)));
+        await using var db = f.Open();
+        Assert.Equal(1, await db.Set<TelegramShoppingProposal>().CountAsync());
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Products_that_come_from_the_messages_of_the_group_are_shown_first()
+    {
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
+        await using var scenario = await OpenAsync(model);
+        var (h, f) = (scenario.Answers, scenario.Answers.Fixture);
+        var list = await scenario.AddList("Compra", "shopping");
+        model.OfferShopping(f, "add", "Compra", Products);
+
+        Assert.Contains("¿Añado a «Compra»?", await Reply(h, "@fixture_bot apunta eso en la compra", 750));
+        Assert.Empty(await scenario.Items(list));
+        await ButtonReply(h, 751, "Añadir productos");
+
+        Assert.Equal(2, (await scenario.Items(list)).Count);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Choosing_the_list_is_the_only_question()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenAsync(model);
+        var (h, f) = (scenario.Answers, scenario.Answers.Fixture);
+        Guid[] lists = [await scenario.AddList("Compra", "shopping"), await scenario.AddList("COMPRA", "shopping")];
+        model.OfferShopping(f, "add", "compra", Products);
+
+        Assert.Contains("¿En qué lista de compra?", await Reply(h, "@fixture_bot Synthetic request", 760));
+        Assert.Contains("Añadidos en «Compra»", await ButtonReply(h, 761, f.Messages.Keyboards.Last().Buttons.Single(button => button.Text.EndsWith(". Compra", StringComparison.Ordinal)).Text));
+        Assert.Equal(2, (await scenario.Items(lists[0])).Count);
+        Assert.Contains("Deshecho", await ButtonReply(h, 762, Undo));
+
+        Assert.Empty(await scenario.Items(lists[0]));
+        Assert.Empty(await scenario.Items(lists[1]));
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_change_whose_confirmation_the_database_loses_is_told_and_not_repeated()
+    {
+        var model = new TelegramFixtureConversation();
+        var fault = new LoseCommittedShoppingAcknowledgement();
+        await using var scenario = await OpenAsync(model, fault);
+        var (h, f) = (scenario.Answers, scenario.Answers.Fixture);
+        var list = await scenario.AddList("Compra", "shopping");
+        model.OfferShopping(f, "add", "Compra", Products);
+        fault.Arm();
+
+        Assert.Contains("Añadidos en «Compra»", await Reply(h, "@fixture_bot Synthetic request", 770));
+
+        Assert.True(fault.FaultOccurred);
+        Assert.Equal(2, (await scenario.Items(list)).Count);
+    }
 
     [TelegramPostgreSqlFact]
     public async Task Undo_takes_away_the_whole_request_and_leaves_what_was_there()
@@ -27,8 +108,8 @@ public sealed class TelegramShoppingUndoPostgreSqlTests
         Assert.Equal("Deshecho. Ya no están en «Compra»:\n• «leche» · 2 litros\n• «turrón»", undone);
         Assert.Equal("pan", Assert.Single(await scenario.Items(list)).Name.Value);
         // The buttons of the message that was undone go away.
-        await RetireAsync(f); await RetireAsync(f);
-        Assert.Equal(2, f.Messages.RemovedKeyboards.Count);
+        await RetireAsync(f);
+        Assert.Single(f.Messages.RemovedKeyboards);
     }
 
     [TelegramPostgreSqlFact]
@@ -85,7 +166,6 @@ public sealed class TelegramShoppingUndoPostgreSqlTests
         await f.Send(new ToggleListItem.Command(list, milk, f.MemberId, Checked: true));
         model.OfferShopping(f, "mark", "Compra", [new { name = "leche" }, new { name = "turrón" }], purchased: true);
         await Reply(h, "@fixture_bot Synthetic request", 710);
-        await ButtonReply(h, 711, "Marcar comprados");
 
         Assert.Equal("Deshecho. Vuelven a estar pendientes en «Compra»:\n• «turrón»", await ButtonReply(h, 712, Undo));
 
@@ -112,8 +192,7 @@ public sealed class TelegramShoppingUndoPostgreSqlTests
         async Task CreateAsync(long update)
         {
             model.OfferShopping(f, "create", "Navidad");
-            await Reply(h, "@fixture_bot Synthetic request", update);
-            await ButtonReply(h, update + 1, "Crear lista");
+            Assert.Contains("He creado la lista de compra «Navidad».", await Reply(h, "@fixture_bot Synthetic request", update));
         }
     }
 
@@ -149,7 +228,6 @@ public sealed class TelegramShoppingUndoPostgreSqlTests
         await f.Send(new AddItemToList.Command(list, "pan", null, null, f.ManagerPersonId, f.ManagerId, f.FamilyId));
         model.OfferShopping(f, "add", "Compra", Products);
         await Reply(scenario.Answers, "@fixture_bot Synthetic request", 700);
-        await ButtonReply(scenario.Answers, 701, "Añadir productos");
         Assert.Equal([Undo, "Abrir lista"], f.Messages.Keyboards.Last().Buttons.Select(button => button.Text));
         return list;
     }
@@ -160,9 +238,9 @@ public sealed class TelegramShoppingUndoPostgreSqlTests
         await scope.ServiceProvider.GetRequiredService<TelegramKeyboardRetirement>().RetireOneAsync(default);
     }
 
-    private static async Task<ShoppingScenario> OpenAsync(TelegramFixtureConversation model)
+    private static async Task<ShoppingScenario> OpenAsync(TelegramFixtureConversation model, LoseCommittedShoppingAcknowledgement? fault = null)
     {
-        var scenario = await ShoppingScenario.CreateAsync(configure: services =>
+        var scenario = await ShoppingScenario.CreateAsync(fault, configure: services =>
         {
             model.Register(services);
             services.AddScoped<TelegramFamilyActionPlanning>();

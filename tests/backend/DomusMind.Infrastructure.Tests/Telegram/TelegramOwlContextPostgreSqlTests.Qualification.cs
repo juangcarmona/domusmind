@@ -13,7 +13,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Household_agenda_reads_the_exact_tool_date_and_does_not_create_proposals()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
         var h = await TelegramAnswerHarness.CreateAsync(f, inference: true);
         model.UseTool(f, ToolNames.ReadAgenda, new { from = h.Day.AddDays(1), to = h.Day.AddDays(1) });
@@ -53,7 +53,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Direct_commands_bypass_the_model_and_revocation_during_an_unavailable_turn_blocks_delivery()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
         var h = await TelegramAnswerHarness.CreateAsync(f, inference: true);
         Assert.Contains("Cita compartida", await Reply(h, "/today@fixture_bot", 410));
@@ -74,7 +74,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Archived_target_creates_no_offer_and_does_not_block_a_fresh_list()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await OpenConversationAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;
@@ -98,7 +98,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Explicit_name_resolves_to_the_live_replacement_after_the_old_list_is_renamed()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await OpenConversationAsync(model);
         var h = scenario.Answers;
         var f = h.Fixture;

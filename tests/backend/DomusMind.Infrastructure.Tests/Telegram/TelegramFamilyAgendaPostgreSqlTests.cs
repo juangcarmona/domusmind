@@ -14,7 +14,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task The_typed_tools_propose_a_point_plan_and_named_list_with_lost_commit_recovery()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         var lostCommit = new LoseCommittedShoppingAcknowledgement();
         await using var scenario = await CreateAgendaScenarioAsync(model, lostCommit);
         var h = scenario.Answers;

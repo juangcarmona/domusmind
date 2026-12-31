@@ -9,7 +9,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task Agenda_and_two_typed_list_offers_work_after_six_hours_offline_without_new_setup()
     {
-        var model = new TelegramFixtureConversation();
+        var model = new TelegramFixtureConversation { FromGroupMessages = true };
         await using var scenario = await OpenConversationAsync(model);
         var f = scenario.Answers.Fixture;
         await using var db = f.Open();
