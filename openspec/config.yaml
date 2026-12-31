@@ -37,3 +37,4 @@ operations:
   archive:
     guidance:
       - Run `npx prodshape citations verify --provider openspec` one final time. Archive only when every document is bound or exempt and every citation is current.
+      - "This repository does not archive changes (ADR-0032). When the issue closes, move what is worth keeping to the product model, the architecture or another issue, list it in the pull request, and delete the folder of the change."

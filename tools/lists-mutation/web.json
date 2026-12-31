@@ -1,0 +1,9 @@
+{
+  "testRunner": "vitest",
+  "testFiles": ["src/features/lists/utils.test.ts", "src/store/listsSlice.test.ts"],
+  "mutate": ["src/features/lists/utils.ts", "src/store/listsSlice.ts"],
+  "reporters": ["clear-text", "progress", "json"],
+  "jsonReporter": { "fileName": "node_modules/.cache/domusmind-lists-mutation/report.json" },
+  "thresholds": { "high": 80, "low": 60, "break": null },
+  "concurrency": 2
+}

@@ -37,7 +37,7 @@ Section [11](../architecture/11-risks-and-technical-debt/README.md) is the full 
 
 ## How to work
 
-- **One issue, one OpenSpec change, one PR.** Create the change under `openspec/changes/`, write tests first, record evidence with citations, and tick only the tasks that are really done. Every ADDED requirement needs a scenario.
+- **An OpenSpec change is optional and temporary.** Create it under `openspec/changes/issue-<number>-<name>` when an issue needs planning, write tests first, and tick only the tasks that are really done. The pull request that closes the issue lists what the change leaves in the product model, the architecture or other issues, and deletes the folder.
 - **One git worktree per task**, branched from `origin/main`. Never work in the main checkout. Never use bare `git stash`. Never rebase or force-push a shared branch.
 - **Open PRs as non-draft.** A draft cannot be merged through the API, and the REST API cannot take a PR out of draft.
 - **Merge with squash, one PR at a time.** `main` requires linear history.

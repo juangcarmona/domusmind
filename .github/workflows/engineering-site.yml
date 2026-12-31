@@ -16,6 +16,8 @@ on:
       - 'scripts/architecture-diagrams.test.mjs'
       - 'tools/e2e-report/**'
       - 'tools/product-evidence/**'
+      - 'tools/lists-mutation/**'
+      - 'dotnet-tools.json'
       - 'src/web/app/e2e/**'
       - 'src/web/app/playwright.config.ts'
       - 'src/web/app/package.json'
@@ -68,7 +70,7 @@ jobs:
           fi
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')
           echo "$files"
-          if printf '%s\n' "$files" | grep -E '^(package(-lock)?\.json$|\.github/workflows/engineering-site\.yml$|tools/(engineering-site|static-site|arc42-snapshot|e2e-report|product-evidence)/|scripts/((build|check)-architecture-site|architecture-diagrams(\.test)?)\.mjs$|src/backend/|src/web/app/|tests/|docs/(architecture|product/model|product/changes/active)/|\.product/config\.yaml$|docs/engineering-(site|e2e)\.md$)' > /dev/null; then
+          if printf '%s\n' "$files" | grep -E '^(package(-lock)?\.json$|\.github/workflows/engineering-site\.yml$|tools/(engineering-site|static-site|arc42-snapshot|e2e-report|product-evidence|lists-mutation)/|scripts/((build|check)-architecture-site|architecture-diagrams(\.test)?)\.mjs$|src/backend/|src/web/app/|tests/|docs/(architecture|product/model|product/changes/active)/|\.product/config\.yaml$|docs/engineering-(site|e2e)\.md$)' > /dev/null; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -275,9 +277,67 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  mutation:
+    name: Nightly Lists mutation pilot
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    permissions:
+      contents: read
+    outputs:
+      report_available: ${{ steps.report.outputs.artifact-id }}
+    env:
+      RESULTS: lists-mutation-output
+      DOTNET_USE_POLLING_FILE_WATCHER: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            src/web/app/package-lock.json
+            tools/lists-mutation/package-lock.json
+
+      - name: Install pinned mutation tools
+        run: |
+          dotnet tool restore
+          npm ci --prefix tools/lists-mutation
+          npm ci --prefix src/web/app
+
+      - name: Measure Lists mutations
+        run: tools/lists-mutation/run.sh "$RESULTS"
+
+      - name: Save the mutation report
+        id: report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lists-mutation-${{ github.run_id }}
+          path: ${{ env.RESULTS }}/index.html
+          retention-days: 30
+          if-no-files-found: ignore
+          overwrite: true
+
+      - name: Save mutation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lists-mutation-diagnostics-${{ github.run_id }}
+          path: |
+            ${{ env.RESULTS }}/*.log
+            ${{ env.RESULTS }}/*.status
+            ${{ env.RESULTS }}/*.json
+          retention-days: 14
+          if-no-files-found: ignore
+          overwrite: true
+
   build:
     name: Build Engineering site
-    needs: [changes, e2e]
+    needs: [changes, e2e, mutation]
     # Not always(): a cancelled run would go on and keep the newer one waiting.
     if: ${{ !cancelled() && needs.changes.outputs.relevant == 'true' && (needs.e2e.result == 'success' || needs.e2e.result == 'failure' || needs.e2e.result == 'skipped') }}
     # Raccord's working static-site publisher uses this runner image for
@@ -316,7 +376,7 @@ jobs:
           node --check tools/static-site/static-site.mjs
           node tools/static-site/static-site.test.mjs
           node tools/e2e-report/report.test.mjs
-          node --test tools/product-evidence/product-evidence.test.mjs
+          node --test tools/lists-mutation/report.test.mjs tools/product-evidence/product-evidence.test.mjs
 
       - name: Install Chromium for offline Mermaid rendering
         run: npx --no-install puppeteer browsers install chrome
@@ -338,6 +398,16 @@ jobs:
 
       - name: Build Engineering landing page
         run: node tools/static-site/static-site.mjs build _site "${{ steps.pages.outputs.base_url }}"
+
+      - name: Download the nightly Lists mutation report
+        if: needs.mutation.outputs.report_available != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: lists-mutation-${{ github.run_id }}
+          path: lists-mutation-report
+
+      - name: Add or preserve the Lists mutation report
+        run: node tools/lists-mutation/report.mjs publish _site lists-mutation-report
 
       - name: Generate ArcShape architecture reader
         run: |

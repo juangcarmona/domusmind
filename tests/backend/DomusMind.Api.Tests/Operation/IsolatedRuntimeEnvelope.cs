@@ -13,6 +13,8 @@ internal static class IsolatedRuntimeEnvelope
     {
         using var document = JsonDocument.Parse(await NativeLauncherProcess.DockerAsync(["inspect", "domusmind-engine-" + id.ToString("N")]));
         var container = document.RootElement[0];
+        container.GetProperty("Image").GetString().Should().Be(NodeExecutionProtocol.RuntimeImage);
+        container.GetProperty("Config").GetProperty("Labels").GetProperty("domusmind.profile").GetString().Should().Be(NodeExecutionProtocol.Profile);
         container.GetProperty("State").GetProperty("Running").GetBoolean().Should().BeTrue();
         var host = container.GetProperty("HostConfig");
         host.GetProperty("NetworkMode").GetString().Should().Be("none");
@@ -28,6 +30,8 @@ internal static class IsolatedRuntimeEnvelope
         var mounts = container.GetProperty("Mounts").EnumerateArray().ToArray();
         mounts.Should().HaveCount(4).And.OnlyContain(mount => !mount.GetProperty("RW").GetBoolean()
             && !mount.GetProperty("Source").GetString()!.Contains("docker.sock", StringComparison.Ordinal));
+        mounts.Select(mount => mount.GetProperty("Destination").GetString()).Should().BeEquivalentTo(
+            "/engine/opencode", "/engine/worker", "/engine/model.sock", "/evidence/observation.json");
         // Inspect only names: private per-run nonce values must never enter a failed-assertion report.
         var environmentNames = container.GetProperty("Config").GetProperty("Env").EnumerateArray()
             .Select(value => value.GetString()!.Split('=')[0]).ToArray();

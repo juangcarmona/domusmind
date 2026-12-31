@@ -1,0 +1,15 @@
+{
+  "stryker-config": {
+    "project": "DomusMind.Modules.Lists.csproj",
+    "test-projects": [
+      "../../../tests/backend/DomusMind.Domain.Tests/DomusMind.Domain.Tests.csproj",
+      "../../../tests/backend/DomusMind.Application.Tests/DomusMind.Application.Tests.csproj"
+    ],
+    "test-case-filter": "FullyQualifiedName~.Lists.",
+    "mutate": ["Domain/Lists/SharedList.cs", "Domain/Lists/ListItem.cs"],
+    "reporters": ["json", "progress"],
+    "break-on-initial-test-failure": true,
+    "thresholds": { "break": 0 },
+    "concurrency": 2
+  }
+}

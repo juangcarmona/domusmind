@@ -26,6 +26,8 @@ Its source content is generated from the repository on every relevant push to
 - `/e2e/` contains the browser journey report index, a stable latest URL, and
   bounded history. See [Browser end-to-end reports](engineering-e2e.md) for
   the selected journeys, evidence and retention policy.
+- `/mutation/` shows the latest Lists mutation report from the nightly run.
+  See [Lists mutation pilot](#lists-mutation-pilot) for its scope and baseline.
 
 `tools/static-site/static-site.mjs` restores files listed in the current
 `site-manifest.json`, builds the landing page, and writes a new manifest for the
@@ -63,6 +65,60 @@ To record what a test checks, cite the example from its sidecar:
 test checks every outcome that the example states. A `Behaviours` folder under
 `tests/backend/` holds end-to-end tests: they use only the API of the composed
 application, on PostgreSQL. None of this blocks a merge.
+
+## Lists mutation pilot
+
+The nightly Engineering workflow measures the Lists module with
+[Stryker.NET](https://stryker-mutator.io/docs/stryker-net/configuration/) and
+[StrykerJS](https://stryker-mutator.io/docs/stryker-js/vitest-runner/). Pull
+requests run the report-builder tests. Mutation runs are scheduled on `main`
+and have no score threshold. StrykerJS is installed from the pilot's lockfile.
+Its runner loads the web app's own Vitest installation and configuration at
+runtime. A report names its commit and workflow run, shows
+the elapsed time for each engine, and records an incomplete or timed-out engine
+without presenting a score for it.
+
+| Engine | Mutated files | Test projects and cases |
+| --- | --- | --- |
+| Stryker.NET 5.2.0 | Lists `SharedList.cs` and `ListItem.cs` | `DomusMind.Domain.Tests` and `DomusMind.Application.Tests`, Lists cases only |
+| StrykerJS 10.3.0 | Lists `utils.ts` and `listsSlice.ts` | The web app's `utils.test.ts` and `listsSlice.test.ts` Vitest files |
+
+The engines have nine-minute and five-minute limits respectively. The job
+budget also covers package restoration and artifact upload. The publisher keeps
+the previous report when there is no new artifact. The published report links
+survivors to their source lines and to the rules or behaviours that their
+source files cite. Those citations describe the file's scope.
+
+The first local measurement produced the following results. Times include
+each engine's setup and execution after the tools were installed.
+
+| Engine | Time | Killed | Survived | Uncovered | Score |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Stryker.NET | 4 min 48 s | 71 | 54 | 71 | 36.22% |
+| StrykerJS | 44 s | 91 | 102 | 313 | 17.98% |
+
+Removing the archived-list check in `SharedList.AddItem` survived the
+selected unit tests. The API behaviour test `An_archived_list_refuses_a_new_item`
+passed on the baseline and with that single change. The handler also checks
+that the list is active before it calls the aggregate, so this survivor
+identifies a gap in independently testing the aggregate safeguard. The API
+behaviour tests are outside the pilot's .NET score.
+
+The web runs did not catch refreshing the detail of a list that is no longer
+being viewed. The pilot makes that missing assertion concrete.
+
+Use these commands in a disposable worktree with the pinned tools.
+
+```sh
+dotnet tool restore
+npm ci --prefix src/web/app
+npm ci --prefix tools/lists-mutation
+tools/lists-mutation/run.sh "$(mktemp -d)"
+```
+
+The output contains the rendered report, the engine JSON files and diagnostics.
+The report can be added to a local site directory with
+`node tools/lists-mutation/report.mjs publish SITE RESULTS`.
 
 ## One-time GitHub setup
 
