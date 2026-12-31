@@ -43,7 +43,7 @@ export default {
     quietHours: "Ore di silenzio",
     quietFrom: "Dalle",
     quietTo: "Alle",
-    quietHelp: "In queste ore DomusMind non invia promemoria. Un promemoria aspetta che finiscano, oppure parte prima se arriverebbe troppo tardi.",
+    quietHelp: "In queste ore DomusMind non invia promemoria. Un promemoria aspetta che finiscano, oppure parte prima se arriverebbe troppo tardi. Il riepilogo giornaliero aspetta che finiscano.",
     save: "Salva impostazioni",
     saving: "Salvataggio…",
     saved: "Impostazioni salvate.",

@@ -20,11 +20,14 @@ export function TelegramDailySummary({ data, pairing, run }: { data: Snapshot; p
 
   const next = daily.publishing && daily.nextAtUtc && new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "full", timeStyle: "short", timeZone: zone })
     .format(new Date(daily.nextAtUtc));
+  const sentAt = daily.publishing && daily.nextAtUtc && new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: zone }).format(new Date(daily.nextAtUtc));
+  const waits = sentAt && daily.atLocal && sentAt !== daily.atLocal;
 
   return (
     <section className="telegram-card" aria-labelledby="telegram-daily-title">
       <h3 id="telegram-daily-title">{t("daily.title")}</h3>
       <p role="status">{next ? t("daily.next", { date: next }) : t("daily.off")}</p>
+      {waits && <p>{t("daily.waits", { time: daily.atLocal })}</p>}
       {daily.lastReason && daily.lastState !== "Confirmed" && <TelegramReason reason={daily.lastReason} />}
       <form className="telegram-form" onSubmit={(event: FormEvent) => { event.preventDefault(); save(true); }}>
         <label className="settings-field">

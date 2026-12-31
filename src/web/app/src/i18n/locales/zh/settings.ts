@@ -43,7 +43,7 @@ export default {
     quietHours: "安静时段",
     quietFrom: "从",
     quietTo: "到",
-    quietHelp: "在此时段 DomusMind 不发送提醒。落在其中的提醒会等到结束后发送，若会太晚则提前发送。",
+    quietHelp: "在此时段 DomusMind 不发送提醒。落在其中的提醒会等到结束后发送，若会太晚则提前发送。每日摘要会等到结束后发送。",
     save: "保存设置",
     saving: "保存中…",
     saved: "设置已保存。",
