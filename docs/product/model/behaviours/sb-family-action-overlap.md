@@ -27,4 +27,4 @@ Inform the decision without taking it away.
 
 ## Boundaries
 
-The owner chose this on 23 December 2026. The current code refuses the Plan.
+The owner chose this on 23 December 2026.

@@ -29,4 +29,6 @@ An entry deleted at the provider is removed or marked deleted locally and stops 
 
 ## Usage
 
+Its day and hour are the ones of the time zone of the household. An entry that lasts all day keeps the date of its calendar.
+
 Shown in the shared family and individual Agenda under BR-CALENDAR-SHARED-EXTERNAL-ENTRIES, with read-only detail and a source label such as "Outlook" when full detail is allowed. A full-detail view may offer "Open in Outlook"; a reduced-detail representation does not disclose the provider link.
