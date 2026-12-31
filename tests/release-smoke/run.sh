@@ -182,6 +182,12 @@ code="$(call --output /dev/null --write-out '%{http_code}' -X POST -H 'Content-T
 [[ "$(call --fail "$base/api/setup/status")" == *'"isInitialized":true'* ]] || fail "setup status is not initialised"
 psql_in removals "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired) VALUES ('document','smoke-record','deleted', now(), false)" >/dev/null
 psql_in removals "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired) VALUES ('documents','$(cat /proc/sys/kernel/random/uuid)','deleted', now(), true)" >/dev/null
+removed_document="$(cat /proc/sys/kernel/random/uuid)"
+psql_in domusmind "INSERT INTO documents.household_documents
+  (id, creation_request_id, family_id, owner_id, title, provenance, external_url, updated_at_utc,
+   version, is_family_document, share_with_whole_family, telegram_group_search_allowed)
+  VALUES ('$removed_document', gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'Synthetic contract',
+          'Smoke fixture', 'https://example.test/contract', now(), 0, true, true, false)" >/dev/null
 docs_volume="$(docker volume ls -q --filter "label=com.docker.compose.project=$run_id" --filter "label=com.docker.compose.volume=documents")"
 docker run --rm -v "$docs_volume:/v" alpine:3 sh -c 'mkdir -m 700 /v/synthetic-household && echo SMOKE-MARKER-DOCUMENT > /v/synthetic-household/note.txt && chmod 600 /v/synthetic-household/note.txt && chown -R 1000:1000 /v/synthetic-household'
 documents_before="$(volume_fingerprint documents)"
@@ -198,18 +204,23 @@ snapshots="$("$restic_bin" -r "$repository" --password-file <(grep '^RESTIC_PASS
 echo "$snapshots" | python3 -c 'import json,sys; s=json.load(sys.stdin); tags=sorted(t for x in s for t in x["tags"]); assert tags.count("core")==1 and tags.count("ledger")==2, tags'
 if grep -rl SMOKE-MARKER-DOCUMENT "$repository" >/dev/null 2>&1; then fail "plaintext was found in the backup repository"; fi
 
-# BR-REMOVAL-SURVIVES-RESTORE: a removal recorded after the backup stays in effect.
+# BR-REMOVAL-SURVIVES-RESTORE: an older core backup contains the document before deletion.
 log "A newer live removal survives restoring an older ledger snapshot"
-psql_in removals "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired) VALUES ('document','post-backup-removal','deleted', now(), false)" >/dev/null
+psql_in removals "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired)
+  VALUES ('documents','$removed_document','deleted', now(), true)" >/dev/null
+psql_in domusmind "UPDATE documents.household_documents SET deleted_at_utc = now() WHERE id = '$removed_document'" >/dev/null
 "$install_dir/backup/restore.sh" --yes
-[ "$(psql_in removals "SELECT count(*) FROM removals.records WHERE source_id='post-backup-removal'")" = 1 ] \
-  || fail "restore replaced a newer live removal ledger"
+wait_healthy
+assert_document_removed() {
+  [ "$(psql_in removals "SELECT count(*) FROM removals.records WHERE source_id='$removed_document'")" = 1 ] \
+    || fail "restore replaced a newer live removal ledger"
+  [ "$(psql_in domusmind "SELECT count(*) FROM documents.household_documents WHERE id='$removed_document' AND deleted_at_utc IS NOT NULL")" = 1 ] \
+    || fail "reconciliation did not delete the document from the restored core"
+}
+assert_document_removed
 
-log "An explicit replacement option reports loss before replacing a newer ledger"
-if "$install_dir/backup/restore.sh" --replace-newer-ledger --yes </dev/null >"$work/replace.out" 2>&1; then
-  fail "replacing a newer ledger did not require explicit confirmation"
-fi
-grep -q 'will lose' "$work/replace.out" || fail "replacement refusal did not describe the lost ledger records"
+# A replacement host uses the latest separate ledger snapshot.
+"$install_dir/backup/backup.sh" ledger
 
 log "Wiping every container and volume"
 compose down --volumes --remove-orphans
@@ -222,7 +233,7 @@ wait_healthy
 log "Checking the restored state"
 [[ "$(call --fail "$base/api/setup/status")" == *'"isInitialized":true'* ]] || fail "the household is not initialised after the restore"
 [ "$(psql_in removals "SELECT count(*) FROM removals.records WHERE source_id='smoke-record'")" = 1 ] || fail "the ledger record did not survive"
-[ "$(psql_in removals "SELECT count(*) FROM removals.records WHERE source_kind='documents'")" = 1 ] || fail "the documents ledger record did not survive"
+assert_document_removed
 [[ "$(compose logs domusmind 2>&1)" == *"Documents reconciled with the removal ledger"* ]] || fail "Documents did not reconcile against the ledger after the restore"
 [ "$(psql_in domusmind "SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema')")" = "$tables_before" ] \
   || fail "the core database has a different set of tables"

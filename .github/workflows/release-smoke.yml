@@ -36,5 +36,8 @@ jobs:
       - name: Install restic
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends restic
 
+      - name: Test removal ledger restore decisions
+        run: bash tests/release-smoke/restore-ledger.test.sh
+
       - name: Install, back up, wipe, restore
         run: tests/release-smoke/run.sh

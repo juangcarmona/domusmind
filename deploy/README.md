@@ -185,7 +185,7 @@ Schedule `run` daily and `ledger` far more often with the host's scheduler (a sy
 
 Restore onto a host that has this directory, the same `.env` and a working Docker. On a replacement host run `docker compose up -d postgres` first only if you want to check the roles; `restore.sh` does it for you. The steps are fixed in this order:
 
-1. **The ledger.** `removals` is recreated and restored from the latest `ledger` snapshot. Pass `--keep-ledger` when the running ledger is newer than every backup (for example, only the core data was lost): it is then left untouched.
+1. **The ledger.** Before stopping the application, the restore compares complete records from the running ledger and the selected separate snapshot. It keeps the running ledger if the histories are equal or the snapshot is missing recent records. It installs the snapshot on a fresh host or if it contains every live record and adds more. Divergent histories and comparison errors stop the restore. Use `--keep-ledger` to restore the core with a readable live ledger when no usable snapshot is available. To deliberately replace a newer live ledger with its older snapshot, use `--replace-newer-ledger`. The script reports the number of records that will be lost and requires you to type `replace-ledger`, even with `--yes`.
 2. **The DomusMind databases.** `domusmind` and `agents` are recreated and restored from the `core` snapshot.
 3. **The volumes.** `documents` and `data_protection_keys` are emptied and restored.
 4. **Start.** The core and the agents host start. The core reconciles every module against the ledger before it opens reads of removable content; until it has finished those reads answer that they are unavailable. Check `docker compose logs domusmind` and `docker compose ps`.
@@ -193,7 +193,8 @@ Restore onto a host that has this directory, the same `.env` and a working Docke
 ```bash
 backup/restore.sh                      # latest core and ledger snapshots, asks for confirmation
 backup/restore.sh --snapshot <id> --ledger-snapshot <id>
-backup/restore.sh --keep-ledger --yes  # leave the running ledger as it is
+backup/restore.sh --keep-ledger --yes  # use the live ledger without fetching a snapshot
+backup/restore.sh --help
 ```
 
 Restore only with these logical dumps. Never restore the core databases with a cluster-level or point-in-time method: it would roll the ledger back together with the data it protects. The agents host keeps skill versions in its own database; restoring it together with the core keeps every version and rollback ([section 07](../docs/architecture/07-deployment-view/README.md#backup-and-restore)). A person-facing restore rehearsal on another machine, timed, is recommended before the household depends on the backups. [`tests/release-smoke/run.sh`](../tests/release-smoke/run.sh) automates the same flow with synthetic data.

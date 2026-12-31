@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Restores an installation from a restic repository, in the order that keeps removed content removed (ADR-0027):
-#   1. the removal ledger        (skipped with --keep-ledger when the running ledger is newer than the backup)
+#   1. the removal ledger        (keep newer or equal histories by default)
 #   2. the DomusMind databases   (domusmind, agents)
 #   3. the volumes               (Data Protection keys, documents)
 #   4. the app starts and reconciles against the ledger; reads of removable content stay closed until it has finished
 #
-#   restore.sh [--snapshot ID] [--ledger-snapshot ID] [--keep-ledger] [--yes]
+#   restore.sh --help
 #
 # The core and agents databases are replaced as a whole. Never restore the core databases with a cluster-level or
 # point-in-time method: that would roll the ledger back with them.
@@ -14,28 +14,64 @@
 snapshot_id=latest
 ledger_snapshot_id=latest
 keep_ledger=false
+replace_newer_ledger=false
+
+usage() {
+  cat <<'HELP'
+Usage: restore.sh [--snapshot ID] [--ledger-snapshot ID] [--keep-ledger | --replace-newer-ledger] [--yes]
+
+Keep a newer or equal running removal ledger by default. Restore the selected
+ledger snapshot on a fresh host or when it contains the whole live history
+and adds records. Stop if the histories diverge or cannot be compared.
+
+  --keep-ledger           Use the readable live ledger without fetching a ledger snapshot.
+  --replace-newer-ledger Replace a newer ledger after reporting how many records
+                         will be lost and receiving separate confirmation.
+  --yes                   Skip the general restore prompt only.
+HELP
+}
+
 assume_yes=false
 while [ $# -gt 0 ]; do
   case "$1" in
     --snapshot) snapshot_id="$2"; shift 2 ;;
     --ledger-snapshot) ledger_snapshot_id="$2"; shift 2 ;;
     --keep-ledger) keep_ledger=true; shift ;;
+    --replace-newer-ledger) replace_newer_ledger=true; shift ;;
+    --help|-h) usage; exit 0 ;;
     --yes) assume_yes=true; shift ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
 
+if [ "$keep_ledger" = true ] && [ "$replace_newer_ledger" = true ]; then
+  echo "Choose either --keep-ledger or --replace-newer-ledger." >&2
+  exit 2
+fi
+
+# Keep prompts separate from commands that may consume standard input (for example Compose).
+exec {confirmation_input}<&0 </dev/null
 load_config
 require_volume_documents
+exec {restore_lock}<"$DEPLOY_DIR"
+flock -n "$restore_lock" || { log "A restore is already running for this installation."; exit 1; }
 
 if [ "$assume_yes" != true ]; then
   echo "This replaces the DomusMind databases, the documents volume and the Data Protection keys volume."
-  read -r -p "Type 'restore' to continue: " answer
+  read -r -u "$confirmation_input" -p "Type 'restore' to continue: " answer
   [ "$answer" = restore ] || { echo "Cancelled."; exit 1; }
 fi
 
 work="$(mktemp -d "${BACKUP_STAGING:-${TMPDIR:-/tmp}}/domusmind-restore.XXXXXX")"
-trap 'rm -rf "$work"' EXIT
+staged_database=""
+cleanup() {
+  if [ -n "$staged_database" ]; then
+    psql_admin -c "DROP DATABASE IF EXISTS \"$staged_database\"" >/dev/null || \
+      log "Could not remove temporary database $staged_database"
+  fi
+  rm -rf "$work"
+}
+trap cleanup EXIT
 
 fetch() {
   local tag="$1" id="$2" target="$3" selector=()
@@ -55,27 +91,115 @@ restore_database() {
   local database="$1" dump="$2"
   log "Restoring database $database"
   recreate_database "$database"
+  load_dump "$database" "$dump"
+}
+
+load_dump() {
+  local database="$1" dump="$2"
   pg sh -c 'pg_restore -U "$POSTGRES_USER" -d "$1" --exit-on-error' sh "$database" < "$dump"
 }
 
-log "Stopping the application programs"
-compose stop domusmind agents-host >/dev/null
-log "Starting PostgreSQL"
-compose up -d --wait postgres >/dev/null
+read_ledger() {
+  local database="$1"
+  # Normalize timestamps and the member_id column absent from pre-amendment backups.
+  pg sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$1" -qAt' sh "$database" <<'SQL' | LC_ALL=C sort
+SET TIME ZONE 'UTC';
+SELECT jsonb_build_array(sequence, source_kind, source_id, reason_kind, removed_at, retired,
+                         to_jsonb(records)->'member_id')
+FROM removals.records;
+SQL
+}
+
+read_live_ledger() {
+  live_exists="$(psql_admin -c "SELECT EXISTS (SELECT FROM pg_database WHERE datname = '$LEDGER_DATABASE')")"
+  live_initialized=false
+  [ "$live_exists" = t ] || return 0
+  # The packaged PostgreSQL initializer creates an empty database on a fresh host.
+  local empty
+  empty="$(pg sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$1" -qAt' sh "$LEDGER_DATABASE" <<'SQL'
+SELECT NOT EXISTS (
+  SELECT FROM pg_namespace WHERE nspname = 'removals'
+) AND NOT EXISTS (
+  SELECT FROM pg_class WHERE relnamespace = 'public'::regnamespace
+);
+SQL
+)"
+  [ "$empty" = t ] && return 0
+  read_ledger "$LEDGER_DATABASE"
+  live_initialized=true
+}
 
 log "Fetching the backup"
 fetch core "$snapshot_id" "$work/core"
-core_dir="$(dirname "$(find "$work/core" -name 'manifest.txt' -print -quit)")"
-[ -d "$core_dir" ] || { echo "The snapshot holds no core backup." >&2; exit 1; }
-
-# 1. The ledger first.
-if [ "$keep_ledger" = true ]; then
-  log "Keeping the running removal ledger"
-else
+manifest="$(find "$work/core" -name 'manifest.txt' -print -quit)"
+[ -n "$manifest" ] || { log "The snapshot holds no core backup."; exit 1; }
+core_dir="$(dirname "$manifest")"
+if [ "$keep_ledger" = false ]; then
   fetch ledger "$ledger_snapshot_id" "$work/ledger"
   ledger_dump="$(find "$work/ledger" -name "$LEDGER_DATABASE.dump" -print -quit)"
-  [ -n "$ledger_dump" ] || { echo "The snapshot holds no ledger dump." >&2; exit 1; }
-  restore_database "$LEDGER_DATABASE" "$ledger_dump"
+  [ -n "$ledger_dump" ] || { log "The snapshot holds no ledger dump."; exit 1; }
+fi
+
+log "Checking PostgreSQL and the removal ledger before stopping the application"
+compose up -d --no-recreate --wait postgres >/dev/null
+# Redirect the function in the current shell so it can also report database presence.
+read_live_ledger > "$work/live.records"
+replace_ledger=false
+if [ "$keep_ledger" = true ]; then
+  [ "$live_initialized" = true ] || { log "There is no initialized removal ledger to keep."; exit 1; }
+else
+  candidate_database="removals_restore_${BASHPID}_${RANDOM}"
+  psql_admin -c "CREATE DATABASE \"$candidate_database\" OWNER \"${DATABASE_OWNER[$LEDGER_DATABASE]}\"" >/dev/null
+  staged_database="$candidate_database"
+  psql_admin -c "REVOKE CONNECT ON DATABASE \"$staged_database\" FROM PUBLIC" >/dev/null
+  load_dump "$staged_database" "$ledger_dump"
+  read_ledger "$staged_database" > "$work/backup.records"
+
+  live_only="$(LC_ALL=C comm -23 "$work/live.records" "$work/backup.records" | wc -l)"
+  backup_only="$(LC_ALL=C comm -13 "$work/live.records" "$work/backup.records" | wc -l)"
+  if (( live_only > 0 && backup_only > 0 )); then
+    log "Removal ledgers diverge ($live_only live-only and $backup_only backup-only records). Restore aborted to preserve both histories."
+    exit 1
+  elif (( live_only > 0 )); then
+    if [ "$replace_newer_ledger" = true ]; then
+      log "Removal records that will be lost: $live_only."
+      printf 'Type replace-ledger to accept this loss: ' >&2
+      read -r -u "$confirmation_input" answer && [ "$answer" = replace-ledger ] || { log "Ledger replacement cancelled."; exit 1; }
+      replace_ledger=true
+    fi
+  elif (( backup_only > 0 )) || [ "$live_initialized" = false ]; then
+    replace_ledger=true
+  fi
+fi
+
+log "Stopping the application programs"
+compose stop domusmind agents-host >/dev/null
+
+# Detect a removal committed during preflight before writing any restored data.
+original_exists="$live_exists"
+original_initialized="$live_initialized"
+read_live_ledger > "$work/stopped.records"
+if [ "$original_exists:$original_initialized" != "$live_exists:$live_initialized" ] ||
+   ! cmp -s "$work/live.records" "$work/stopped.records"; then
+  log "The removal ledger changed during preflight. Run the restore again to compare the new state."
+  exit 1
+fi
+
+# 1. Install the already validated ledger in one transaction, leaving the old one intact if renaming fails.
+if [ "$replace_ledger" = true ]; then
+  previous_database="${staged_database}_previous"
+  rename_previous=()
+  if [ "$live_exists" = t ]; then
+    rename_previous=(-c "ALTER DATABASE \"$LEDGER_DATABASE\" RENAME TO \"$previous_database\"")
+  fi
+  psql_admin --single-transaction "${rename_previous[@]}" \
+    -c "ALTER DATABASE \"$staged_database\" RENAME TO \"$LEDGER_DATABASE\"" >/dev/null
+  staged_database=""
+  if [ "$live_exists" = t ]; then
+    psql_admin -c "DROP DATABASE \"$previous_database\"" >/dev/null
+  fi
+else
+  log "Keeping the running removal ledger"
 fi
 
 # 2. The DomusMind databases.
