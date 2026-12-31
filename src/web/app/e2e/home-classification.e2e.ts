@@ -5,16 +5,16 @@ for (const width of [320, 1440]) {
   test(`one Chats confirmation saves the preview of two homes at ${width}px`, async ({ page }) => {
     const { card, confirmations } = await openReview(page, width);
     await expect(page.locator("html")).toHaveAttribute("data-theme", width >= 1000 ? "dark" : "light");
-    await expect(card.getByRole("heading", { name: "Paracuellos" })).toBeVisible();
-    await expect(card.getByRole("heading", { name: "Almorox" })).toBeVisible();
+    await expect(card.getByRole("heading", { name: "Puertoluna" })).toBeVisible();
+    await expect(card.getByRole("heading", { name: "Aldeaclara" })).toBeVisible();
     await expect(card.getByText("2 entities in the batch")).toBeVisible();
     await expect(card.locator("time")).toHaveAttribute("datetime", "2027-01-01T10:00:00Z");
-    const paracuellos = card.getByRole("article").filter({ has: page.getByRole("heading", { name: "Paracuellos" }) });
-    const details = paracuellos.getByText("See each entity’s room and type");
+    const puertoluna = card.getByRole("article").filter({ has: page.getByRole("heading", { name: "Puertoluna" }) });
+    const details = puertoluna.getByText("See each entity’s room and type");
     await details.focus();
     await details.press("Enter");
-    await expect(paracuellos.getByRole("heading", { name: "Living room" })).toBeVisible();
-    await expect(paracuellos.getByText("climate.living_room_thermostat_with_a_long_zigbee_registry_identifier", { exact: true })).toBeVisible();
+    await expect(puertoluna.getByRole("heading", { name: "Living room" })).toBeVisible();
+    await expect(puertoluna.getByText("climate.living_room_thermostat_with_a_long_zigbee_registry_identifier", { exact: true })).toBeVisible();
     const cardFits = await card.evaluate(element => element.scrollWidth <= element.clientWidth);
     expect(cardFits).toBe(true);
     const accessibility = await new AxeBuilder({ page }).include(".home-classification-review")
@@ -48,16 +48,16 @@ async function openReview(page: Page, width: number, answer = "Review both homes
   let confirmations = 0;
   const review = {
     expiresAt: "2027-01-01T10:00:00Z", appliedAt: null, canConfirm: true, homes: [
-      { home: "Paracuellos", status: "Ready", needsReview: 2, rows: [
+      { home: "Puertoluna", status: "Ready", needsReview: 2, rows: [
         { entityId: "climate.living_room_thermostat_with_a_long_zigbee_registry_identifier", room: "Living room", kind: "thermostat" },
       ] },
-      { home: "Almorox", status: "Ready", needsReview: 0, rows: [
+      { home: "Aldeaclara", status: "Ready", needsReview: 0, rows: [
         { entityId: "sensor.east_temperature", room: "Study", kind: "temperature" },
       ] },
     ],
   };
   const turn = {
-    text: "Prepare classification for Paracuellos and Almorox",
+    text: "Prepare classification for Puertoluna and Aldeaclara",
     createdAt: "2027-01-01T09:00:00Z",
     request: { id: requestId, status: "completed", agent: "gecko", answer, contributions: [] },
   };

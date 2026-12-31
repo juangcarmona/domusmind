@@ -94,30 +94,30 @@ public sealed class HomeAgentToolTests
         await using var host = await HostAsync(FakeMembers.AdultUser, [ToolNames.ListHomeEntities, ToolNames.ReadHome]);
         await using var scope = host.App.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
-        var almorox = HomeSeed.Ready(name: "Almorox");
-        almorox.RestrictEntity(HomeSeed.LivingRoomLight, true);
-        db.HomeAssistantConnections.AddRange(almorox, HomeSeed.Ready(name: "Closed", open: false),
+        var aldeaclara = HomeSeed.Ready(name: "Aldeaclara");
+        aldeaclara.RestrictEntity(HomeSeed.LivingRoomLight, true);
+        db.HomeAssistantConnections.AddRange(aldeaclara, HomeSeed.Ready(name: "Closed", open: false),
             HomeSeed.Ready(family: FakeMembers.OtherFamilyId, name: "Other household"));
         await db.SaveChangesAsync();
 
         using var client = host.WorkClient();
-        using var listed = await client.PostAsJsonAsync(ListAgentHomeEntities.Path, new { home = "Almorox" });
+        using var listed = await client.PostAsJsonAsync(ListAgentHomeEntities.Path, new { home = "Aldeaclara" });
         listed.StatusCode.Should().Be(HttpStatusCode.OK, await listed.Content.ReadAsStringAsync());
         var page = (await listed.Content.ReadFromJsonAsync<HomeEntitiesToolResponse>())!;
-        page.Homes.Should().Equal("Almorox");
+        page.Homes.Should().Equal("Aldeaclara");
         page.Entities.Select(entity => entity.EntityId).Should().BeEquivalentTo([HomeSeed.KitchenTemperature, HomeSeed.GarageDoor]);
 
-        using var read = await client.PostAsJsonAsync(ReadPath, new { home = "Almorox", entityId = HomeSeed.KitchenTemperature });
+        using var read = await client.PostAsJsonAsync(ReadPath, new { home = "Aldeaclara", entityId = HomeSeed.KitchenTemperature });
         read.EnsureSuccessStatusCode();
-        (await read.Content.ReadFromJsonAsync<HomeReadToolResponse>())!.Reading!.Home.Should().Be("Almorox");
+        (await read.Content.ReadFromJsonAsync<HomeReadToolResponse>())!.Reading!.Home.Should().Be("Aldeaclara");
 
         using var ambiguous = await client.PostAsJsonAsync(ReadPath, new { entityId = HomeSeed.KitchenTemperature });
         ambiguous.EnsureSuccessStatusCode();
-        (await ambiguous.Content.ReadFromJsonAsync<HomeReadToolResponse>())!.Homes.Should().BeEquivalentTo("Almorox", "Main house");
+        (await ambiguous.Content.ReadFromJsonAsync<HomeReadToolResponse>())!.Homes.Should().BeEquivalentTo("Aldeaclara", "Main house");
 
         using var all = await client.PostAsJsonAsync(ListAgentHomeEntities.Path, new { });
         all.EnsureSuccessStatusCode();
-        (await all.Content.ReadFromJsonAsync<HomeEntitiesToolResponse>())!.Homes.Should().Equal("Almorox", "Main house");
+        (await all.Content.ReadFromJsonAsync<HomeEntitiesToolResponse>())!.Homes.Should().Equal("Aldeaclara", "Main house");
     }
 
     [Theory]

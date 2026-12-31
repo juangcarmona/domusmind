@@ -41,7 +41,7 @@ public sealed class ProductionOriginBoundaryTests
     [InlineData("/mcp/")]
     public async Task PrivateIssuerAllowsOnlyTheDelegatedTransportAndLogin(string path)
     {
-        var context = Context("https", "192.168.0.2", path);
+        var context = Context("https", "10.0.0.2", path);
         await Boundary().InvokeAsync(context);
         Assert.Equal(204, context.Response.StatusCode);
         Assert.Equal("no-referrer", context.Response.Headers["Referrer-Policy"]);
@@ -58,16 +58,16 @@ public sealed class ProductionOriginBoundaryTests
     [InlineData("/")]
     public async Task PrivateIssuerDoesNotExposeApplicationOrUnknownEndpoints(string path)
     {
-        var context = Context("https", "192.168.0.2", path);
+        var context = Context("https", "10.0.0.2", path);
         await Boundary().InvokeAsync(context);
         Assert.Equal(421, context.Response.StatusCode);
     }
 
     [Theory]
-    [InlineData("http", "192.168.0.2")]
-    [InlineData("https", "192.168.0.3")]
-    [InlineData("https", "192.168.0.2:8443")]
-    [InlineData("https", "192.168.0.2.example.test")]
+    [InlineData("http", "10.0.0.2")]
+    [InlineData("https", "10.0.0.3")]
+    [InlineData("https", "10.0.0.2:8443")]
+    [InlineData("https", "10.0.0.2.example.test")]
     [InlineData("http", "domusmind.test")]
     public async Task WrongTransportOrAuthorityIsDenied(string scheme, string host)
     {
@@ -82,15 +82,15 @@ public sealed class ProductionOriginBoundaryTests
     [InlineData("Mcp:RequireOAuth", "false")]
     [InlineData("Mcp:Capabilities:HouseholdReadOnly", "false")]
     [InlineData("Mcp:Capabilities:HouseholdWrites", "true")]
-    [InlineData("Mcp:OAuth:Issuer", "http://192.168.0.2/")]
+    [InlineData("Mcp:OAuth:Issuer", "http://10.0.0.2/")]
     [InlineData("Mcp:OAuth:Issuer", "https://8.8.8.8/")]
-    [InlineData("Mcp:OAuth:Issuer", "https://192.168.0.2/extra/")]
+    [InlineData("Mcp:OAuth:Issuer", "https://10.0.0.2/extra/")]
     [InlineData("Mcp:OAuth:Resource", "https://other.test/mcp")]
-    [InlineData("Mcp:OAuth:Resource", "https://192.168.0.2/mcp#fragment")]
-    [InlineData("Mcp:OAuth:Resource", "https://user@192.168.0.2/mcp")]
+    [InlineData("Mcp:OAuth:Resource", "https://10.0.0.2/mcp#fragment")]
+    [InlineData("Mcp:OAuth:Resource", "https://user@10.0.0.2/mcp")]
     public async Task MissingOrBroaderConfigurationCannotOpenThePrivateOrigin(string key, string value)
     {
-        var context = Context("https", "192.168.0.2", "/mcp");
+        var context = Context("https", "10.0.0.2", "/mcp");
         await Boundary(key, value).InvokeAsync(context);
         Assert.Equal(421, context.Response.StatusCode);
     }
@@ -125,8 +125,8 @@ public sealed class ProductionOriginBoundaryTests
             ["Mcp:OAuth:HerdOnly"] = "true",
             ["Mcp:RequireOAuth"] = "true",
             ["Mcp:Capabilities:HouseholdReadOnly"] = "true",
-            ["Mcp:OAuth:Issuer"] = "https://192.168.0.2/",
-            ["Mcp:OAuth:Resource"] = "https://192.168.0.2/mcp",
+            ["Mcp:OAuth:Issuer"] = "https://10.0.0.2/",
+            ["Mcp:OAuth:Resource"] = "https://10.0.0.2/mcp",
         };
         if (key is not null) values[key] = value;
         return new ProductionOriginBoundary(context =>

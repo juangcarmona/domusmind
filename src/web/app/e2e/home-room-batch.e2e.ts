@@ -14,7 +14,7 @@ for (const width of [320, 1440]) {
       { entityId: sensor, kind: "temperature", securityDevice: false },
       { entityId: camera, kind: "camera", securityDevice: true },
     ].map(device => ({ ...device, room: "Living room", classified: true, reason: null, canEditClassificationInBatch: true }));
-    const homes = [{ id: homeId, name: "Almorox" }, { id: otherId, name: "Paracuellos" }];
+    const homes = [{ id: homeId, name: "Aldeaclara" }, { id: otherId, name: "Puertoluna" }];
     let writes = 0;
     const replies: Record<string, unknown> = {
       "/api/session/mode": { mode: "local-jwt" },
@@ -40,7 +40,7 @@ for (const width of [320, 1440]) {
           entities: home.id === homeId ? [
             ...devices, { ...devices[0], entityId: "sensor.study", room: "Study" },
             { ...devices[0], entityId: "sensor.unassigned", room: null, kind: null },
-          ] : [{ ...devices[0], entityId: "sensor.paracuellos" }],
+          ] : [{ ...devices[0], entityId: "sensor.puertoluna" }],
         })) } });
         return;
       }
@@ -57,13 +57,13 @@ for (const width of [320, 1440]) {
     });
 
     await page.goto("/homes");
-    await page.getByRole("link", { name: "Almorox", exact: true }).click();
+    await page.getByRole("link", { name: "Aldeaclara", exact: true }).click();
     const rooms = page.getByRole("region", { name: "Rooms" });
     await rooms.locator("summary").filter({ hasText: "Living room" }).click();
     await expect(rooms.getByText(sensor, { exact: true })).toBeVisible();
     await expect(rooms.locator("summary").filter({ hasText: "Study" })).toBeVisible();
     await expect(rooms.locator("summary").filter({ hasText: "No room" })).toBeVisible();
-    await expect(page.getByText("sensor.paracuellos")).toHaveCount(0);
+    await expect(page.getByText("sensor.puertoluna")).toHaveCount(0);
     await rooms.getByRole("button", { name: "Select devices in Living room" }).click();
     await expect(rooms.getByText("2 devices selected")).toBeVisible();
     await expect(rooms.getByLabel("New type")).toBeDisabled();

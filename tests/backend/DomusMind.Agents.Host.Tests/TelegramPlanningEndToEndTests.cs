@@ -52,7 +52,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
         const string title = "Synthetic plan";
         var scheduled = facts.StartsWith("agenda-assignment", StringComparison.Ordinal);
         const string prompt = "Todos los días a las 8, resume la Agenda del grupo por persona y añade un chiste.";
-        var original = memory ? "@fixture_bot apunta que mañana es fin de año y vamos a cenar todos en Almorox" : scheduled ? "@fixture_bot Jeffrey, " + prompt : "@fixture_bot  ¿Iets leuks morgen?  ";
+        var original = memory ? "@fixture_bot apunta que mañana es fin de año y vamos a cenar todos en Aldeaclara" : scheduled ? "@fixture_bot Jeffrey, " + prompt : "@fixture_bot  ¿Iets leuks morgen?  ";
         var madrid = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
         var now = new DateTimeOffset(2027, 1, 15, 7, 59, 55, madrid.GetUtcOffset(new DateTime(2027, 1, 15, 7, 59, 55)));
         var clock = new AssignmentClock(now);
@@ -112,14 +112,14 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                         history.Should().BeEmpty();
                         return Task.FromResult(outputsNow.Length == 0
                             ? ScriptedModel.ToolCalls(modelName, [(TelegramToolNames.AskClarification,
-                                JsonSerializer.Serialize(new { question = current == original ? "¿A qué hora en **Almorox**?" : "¿A qué hora es el ensayo?" }))])
+                                JsonSerializer.Serialize(new { question = current == original ? "¿A qué hora en **Aldeaclara**?" : "¿A qué hora es el ensayo?" }))])
                             : ScriptedModel.Text(modelName, "Una pregunta pendiente."));
                     }
                     if (current == "21:30, si")
                     {
                         history.Should().ContainSingle();
                         history[0].GetProperty("Request").GetString().Should().Be(original);
-                        history[0].GetProperty("Answer").GetString().Should().Contain("¿A qué hora en Almorox?");
+                        history[0].GetProperty("Answer").GetString().Should().Contain("¿A qué hora en Aldeaclara?");
                         history[0].GetProperty("RepliedTo").GetBoolean().Should().BeTrue();
                     }
                     if (current == "20:15")
@@ -138,7 +138,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                         return Task.FromResult(ScriptedModel.Text(modelName, "Son las 18:00."));
                     var next = JsonSerializer.Serialize(new
                     {
-                        title = current == "20:15" ? "Ensayo de violín" : "Cena en Almorox",
+                        title = current == "20:15" ? "Ensayo de violín" : "Cena en Aldeaclara",
                         date, time = current == "21:30, si" ? "21:30" : current == "20:15" ? "20:15"
                             : current == "@fixture_bot no, a las 22:00" ? "22:00" : "19:00",
                         replacesPendingPlan = current == "@fixture_bot no, a las 22:00"
@@ -277,7 +277,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
         {
             offer!.Value.Text.Should().StartWith("Jeffrey").And.Contain("?");
             chat.ForceReplyTo.Should().Be(1010);
-            if (!liveModel) offer.Value.Text.Should().Contain("¿A qué hora en Almorox?").And.NotContain("**");
+            if (!liveModel) offer.Value.Text.Should().Contain("¿A qué hora en Aldeaclara?").And.NotContain("**");
             await using (var restarted = trip.CoreServices.CreateAsyncScope())
             {
                 var db = restarted.ServiceProvider.GetRequiredService<DomusMindDbContext>();
@@ -288,15 +288,15 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                 epoch = stream.Epoch;
             }
             var secondQuestion = await ReplyAsync(2, Sender + 1, secondRequest);
-            secondQuestion!.Value.Text.Should().Contain("?").And.NotContain("Almorox");
+            secondQuestion!.Value.Text.Should().Contain("?").And.NotContain("Aldeaclara");
             chat.ForceReplyTo.Should().Be(1020);
             var clarified = await ReplyAsync(3, Sender, "21:30, si", offer.Value.Id);
-            clarified!.Value.Text.Should().Contain("Almorox").And.Contain("21:30");
+            clarified!.Value.Text.Should().Contain("Aldeaclara").And.Contain("21:30");
             var oldButton = chat.Buttons[0].CallbackData!;
             var secondOffer = await ReplyAsync(4, Sender + 1, "20:15", secondQuestion.Value.Id);
-            secondOffer!.Value.Text.Should().Contain("20:15").And.ContainEquivalentOf("ensayo").And.NotContain("Almorox");
+            secondOffer!.Value.Text.Should().Contain("20:15").And.ContainEquivalentOf("ensayo").And.NotContain("Aldeaclara");
             var corrected = await ReplyAsync(5, Sender, "@fixture_bot no, a las 22:00");
-            corrected!.Value.Text.Should().Contain("Almorox").And.Contain("22:00");
+            corrected!.Value.Text.Should().Contain("Aldeaclara").And.Contain("22:00");
             var correctedButton = chat.Buttons[0].CallbackData!;
             (await ReplyAsync(6, Sender, "accept", clarified.Value.Id, button: oldButton)).Should().BeNull();
             (await ReplyAsync(7, Sender + 1, "accept", corrected.Value.Id, button: correctedButton)).Should().BeNull();
@@ -327,7 +327,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                 await store.ProcessAsync(Identity, process.Id, epoch, [Ordinary(112, "Gracias, quedó claro.")], ct);
             }
             var otherTopic = await ReplyAsync(113, Sender, "@fixture_bot ¿qué hora es?");
-            otherTopic!.Value.Text.Should().NotContain("Almorox").And.NotContain("Consulté los mensajes recientes.");
+            otherTopic!.Value.Text.Should().NotContain("Aldeaclara").And.NotContain("Consulté los mensajes recientes.");
             if (!liveModel) otherTopic.Value.Text.Should().Contain("18:00");
             chat.Buttons.Should().BeEmpty();
             (await trip.CountAsync("SELECT count(*) FROM calendar.calendar_events")).Should().Be(1);

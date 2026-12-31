@@ -17,7 +17,7 @@ public sealed class RememberedHomeReferenceEndpointTests(AgentApiDatabase databa
 {
     private const string AgentPath = "/api/agent/knowledge/home-reference";
     private const string WebPath = "/api/knowledge/home-references";
-    private const string Statement = "Remember that the boiler is the one in Paracuellos.";
+    private const string Statement = "Remember that the boiler is the one in Puertoluna.";
 
     [Fact]
     public async Task Private_references_are_not_visible_or_removable_by_other_members_or_the_other_household()
@@ -25,7 +25,7 @@ public sealed class RememberedHomeReferenceEndpointTests(AgentApiDatabase databa
         await using var core = await StartAsync();
         var owner = await NewClaimAsync(core, AgentApiHost.Alice, Statement);
         (await CallAsync(core, owner.WorkToken, HttpMethod.Post)).Status.Should().Be("remembered");
-        (await CallAsync(core, owner.WorkToken, HttpMethod.Get)).Home.Should().Be("Paracuellos");
+        (await CallAsync(core, owner.WorkToken, HttpMethod.Get)).Home.Should().Be("Puertoluna");
         (await ViewAsync(core, AgentApiHost.Alice)).Should().ContainSingle(entry => entry.Id == owner.Item.Id);
 
         foreach (var other in new[] { AgentApiHost.Brian, AgentApiHost.Carol })
@@ -128,7 +128,7 @@ public sealed class RememberedHomeReferenceEndpointTests(AgentApiDatabase databa
 
     private sealed class FixtureCatalogue : IHomeReferenceTargets
     {
-        private static readonly HomeReferenceTarget Target = new(Guid.NewGuid(), "Paracuellos", "sensor.fixture_boiler");
+        private static readonly HomeReferenceTarget Target = new(Guid.NewGuid(), "Puertoluna", "sensor.fixture_boiler");
 
         public Task<HomeReferenceTarget?> FindUniqueAsync(Guid family, Guid account, string kind, string home, CancellationToken ct) =>
             Task.FromResult<HomeReferenceTarget?>(home == Target.Home && family == AgentApiHost.Household ? Target : null);

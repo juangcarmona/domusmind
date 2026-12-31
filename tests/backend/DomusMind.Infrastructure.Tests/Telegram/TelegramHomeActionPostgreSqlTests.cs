@@ -55,13 +55,13 @@ public sealed class TelegramHomeActionPostgreSqlTests
         var planner = new RecordedHomePlanner
         {
             Tool = ToolNames.OfferHomeAction,
-            Arguments = new TelegramHomeActionToolRequest(null, null, null, "Almorox", Actions:
+            Arguments = new TelegramHomeActionToolRequest(null, null, null, "Aldeaclara", Actions:
                 [new("climate.living", "climate.set_temperature", parameters, true),
                  new("climate.bedroom", "climate.set_temperature", parameters, true)]),
         };
         var integration = new SyntheticClimate();
         var (f, h) = await StartAsync(planner: planner, configure: services =>
-            services.AddSingleton<IHomeActionAdapter>(integration), homeName: "Almorox");
+            services.AddSingleton<IHomeActionAdapter>(integration), homeName: "Aldeaclara");
         await using var disposable = f;
         await using (var db = f.OpenOperation())
         {
@@ -75,7 +75,7 @@ public sealed class TelegramHomeActionPostgreSqlTests
         }
 
         var offer = await AskAsync(f, h, "@fixture_bot Synthetic request", 364);
-        Assert.Contains("Almorox", offer);
+        Assert.Contains("Aldeaclara", offer);
         Assert.Contains("Living room", offer);
         Assert.Contains("Bedroom", offer);
         Assert.Contains("hvac_mode=heat", offer);

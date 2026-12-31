@@ -16,8 +16,8 @@ namespace DomusMind.Agents.Host.Tests;
 public sealed class GeckoRoundTripTests(AgentsDatabase database) : IClassFixture<AgentsDatabase>
 {
     [Theory]
-    [InlineData("gecko", "Almorox", "17")]
-    [InlineData("owl", "Paracuellos", "22")]
+    [InlineData("gecko", "Aldeaclara", "17")]
+    [InlineData("owl", "Puertoluna", "22")]
     public async Task Chats_can_select_Gecko_or_delegate_to_it_from_Owl(string agent, string home, string value)
     {
         var model = new ScriptedModel { ChatScript = (body, _) => Task.FromResult(Answer(body, home)) };
@@ -51,7 +51,7 @@ public sealed class GeckoRoundTripTests(AgentsDatabase database) : IClassFixture
     [Fact]
     public async Task Gecko_prepares_a_review_link_when_the_thermostat_is_not_classified()
     {
-        const string homeName = "Paracuellos";
+        const string homeName = "Puertoluna";
         const string thermostat = "climate.thermostat";
         var model = new ScriptedModel { ChatScript = (body, _) => Task.FromResult(SetupAnswer(body)) };
         var readings = new SimulatedHomeAssistant(TimeProvider.System);
@@ -72,7 +72,7 @@ public sealed class GeckoRoundTripTests(AgentsDatabase database) : IClassFixture
         }
 
         using var post = await trip.Member.PostAsJsonAsync("/api/agent-requests",
-            new { agent = "gecko", text = "Apaga el termostato del Salón de Paracuellos." });
+            new { agent = "gecko", text = "Apaga el termostato del Salón de Puertoluna." });
         post.StatusCode.Should().Be(HttpStatusCode.Accepted, await post.Content.ReadAsStringAsync());
         var id = (await post.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         await trip.StartHostAsync();
@@ -90,7 +90,7 @@ public sealed class GeckoRoundTripTests(AgentsDatabase database) : IClassFixture
                 .Select(message => JsonSerializer.Deserialize<string>(message.GetProperty("content").GetString()!)!).ToArray();
             if (results.Length == 0)
                 return ScriptedModel.ToolCalls(model, [(ToolNames.InspectHomeSetup,
-                    """{"home":"Paracuellos","domain":"climate","room":"Salón","verb":"turn_off"}""")]);
+                    """{"home":"Puertoluna","domain":"climate","room":"Salón","verb":"turn_off"}""")]);
 
             var entity = JsonSerializer.Deserialize<HomeSetupToolResponse>(results.Single())!.Entities.Single();
             entity.ReadingStatus.Should().Be("Unclassified");
@@ -107,7 +107,7 @@ public sealed class GeckoRoundTripTests(AgentsDatabase database) : IClassFixture
         var family = (Guid)(await query.ExecuteScalarAsync())!;
         await using var scope = trip.CoreServices.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
-        foreach (var (name, temperature) in new[] { ("Paracuellos", "22"), ("Almorox", "17") })
+        foreach (var (name, temperature) in new[] { ("Puertoluna", "22"), ("Aldeaclara", "17") })
         {
             var entity = "sensor.salon_" + name.ToLowerInvariant();
             var home = HomeAssistantConnection.Create(Guid.NewGuid(), Guid.NewGuid(), name);
