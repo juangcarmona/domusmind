@@ -1,7 +1,6 @@
 using DomusMind.Modules.Documents;
 using DomusMind.Modules.Documents.Contracts;
 using System.Net;
-using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
@@ -188,19 +187,19 @@ public sealed partial class DocumentContentIndexPilotTests
     }
 
     [DocumentQuestionPostgreSqlFact]
-    public async Task DeletionWhileHerdAwaitsSuppressesTheWholeAnswer()
+    public async Task DeletionWhileTheModelAnswersSuppressesTheWholeAnswer()
     {
         await using var p = await Pilot.CreateAsync();
         var index = new FamilyIndex();
         var pdf = await FamilyPdf(p, p.Owner, "Menú familiar", Guid.NewGuid());
         await RunWork(p, index);
-        var herd = new QuestionHerd(async input =>
+        var composer = new ScriptedComposer(async input =>
         {
             await Delete(p, pdf);
             return Answer(new(input.Evidence[0].Id, input.Evidence[0].Text));
         });
         await using var db = p.OpenDb();
-        var ask = new AskDocumentQuestion.Handler(Search(p, db, index), herd);
+        var ask = new AskDocumentQuestion.Handler(Search(p, db, index), composer);
         Assert.Equal(409, (await Assert.ThrowsAsync<DocumentException>(() => ask.Handle(
             new AskDocumentQuestion.Query(p.FamilyId, p.Reader, "¿Qué dice el menú?", "es", null, null), default))).Status);
     }

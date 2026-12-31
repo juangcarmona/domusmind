@@ -1,7 +1,6 @@
 using DomusMind.Modules.Documents.Contracts;
 using System.Text;
 using System.Text.RegularExpressions;
-using DomusMind.Application.Abstractions.Integrations.Herd;
 
 namespace DomusMind.Modules.Documents;
 
@@ -11,8 +10,8 @@ internal sealed partial class DocumentAnswerEvidence : IDocumentAnswerEvidence
 
     internal DocumentAnswerEvidence(IReadOnlyList<GroupDocumentPassage> hits)
     {
-        if (hits.Count > HerdDocumentAnswerLimits.EvidenceCount ||
-            hits.Sum(hit => (long)Encoding.UTF8.GetByteCount(hit.Passage.Text)) > HerdDocumentAnswerLimits.EvidenceBytes)
+        if (hits.Count > DocumentAnswerLimits.EvidenceCount ||
+            hits.Sum(hit => (long)Encoding.UTF8.GetByteCount(hit.Passage.Text)) > DocumentAnswerLimits.EvidenceBytes)
             throw new DocumentException(413, "document_question_evidence_too_large");
 
         _byId = hits.ToDictionary(_ => Guid.NewGuid().ToString("N"));
@@ -26,14 +25,14 @@ internal sealed partial class DocumentAnswerEvidence : IDocumentAnswerEvidence
     public DocumentQuestionModel Resolve(DocumentAnswerDraft? answer)
     {
         if (answer is { Status: "insufficient_evidence", Quotes.Count: 0 }) return new(answer.Status, []);
-        if (answer is not { Status: "answered", Quotes.Count: > 0 and <= HerdDocumentAnswerLimits.QuoteCount })
+        if (answer is not { Status: "answered", Quotes.Count: > 0 and <= DocumentAnswerLimits.QuoteCount })
             throw Unavailable();
 
         var citations = new List<DocumentContentPassageModel>();
         foreach (var quote in answer.Quotes)
         {
             if (quote is null || string.IsNullOrEmpty(quote.EvidenceId) || !_byId.TryGetValue(quote.EvidenceId, out var hit) ||
-                string.IsNullOrWhiteSpace(quote.Text) || Encoding.UTF8.GetByteCount(quote.Text) > HerdDocumentAnswerLimits.QuoteBytes ||
+                string.IsNullOrWhiteSpace(quote.Text) || Encoding.UTF8.GetByteCount(quote.Text) > DocumentAnswerLimits.QuoteBytes ||
                 !hit.Passage.Text.Contains(quote.Text, StringComparison.Ordinal))
                 throw Unavailable();
 

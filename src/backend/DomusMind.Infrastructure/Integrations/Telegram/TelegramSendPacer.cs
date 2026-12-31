@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
-// The sole polling/key owner sends serially per bot. This does not control independent Herd sends.
+// The sole polling/key owner sends serially per bot.
 public sealed class TelegramSendPacer(TimeProvider clock)
 {
     private readonly ConcurrentDictionary<long, BotGate> _bots = new();

@@ -10,8 +10,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     public async Task Document_answer_approval_is_manager_only_and_bound_to_the_verified_pairing()
     {
         if (!OperatingSystem.IsLinux()) return;
-        var herd = new GroupAnswerHerd(_ => throw new InvalidOperationException("No group composition is authorized"));
-        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
+        await using var import = await CreateAnswerHarness(new GroupAnswerIndex());
         var f = import.Fixture;
         var settings = await GetIntegration(f);
         var pairing = settings.Pairing!;
@@ -63,7 +62,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var replacement = await GetIntegration(f);
         Assert.NotEqual(pairing.Id, replacement.Pairing!.Id);
         Assert.False(replacement.DocumentAnswers!.Enabled);
-        Assert.Empty(herd.Inputs);
     }
 
     [TelegramPostgreSqlFact]
@@ -71,8 +69,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     {
         if (!OperatingSystem.IsLinux()) return;
         var model = new TelegramFixtureConversation();
-        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(),
-            new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
+        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), model);
         var f = import.Fixture;
         await EnableDocumentToolAsync(import, model, async () => { await SetCurrentDocumentAnswerConsent(f, false); });
         await ImportIndexedDocument(import, 218, "Menu compartido", shared: true);

@@ -5,7 +5,6 @@ using DomusMind.Infrastructure.Tests.Documents;
 using DomusMind.Modules.Documents;
 using DomusMind.Modules.Documents.Contracts;
 using System.Runtime.Versioning;
-using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
@@ -31,7 +30,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         var index = new GroupAnswerIndex();
         var model = new TelegramFixtureConversation();
-        await using var import = await CreateAnswerHarness(index, new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
+        await using var import = await CreateAnswerHarness(index, model);
         var f = import.Fixture;
         await EnableDocumentToolAsync(import, model);
         var privateId = new DocumentId(await ImportIndexedDocument(import, 152, "Private menu", shared: false));
@@ -73,8 +72,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         var index = new GroupAnswerIndex();
         var model = new TelegramFixtureConversation();
-        var herd = new GroupAnswerHerd(_ => throw new InvalidOperationException()) { PersonalQuestionsEnabled = false };
-        await using var import = await CreateAnswerHarness(index, herd, model);
+        await using var import = await CreateAnswerHarness(index, model);
         var f = import.Fixture;
         await EnableDocumentToolAsync(import, model, query: "2026-12-13 to 2026-12-14", zone: "America/Los_Angeles");
         var document = await ImportIndexedDocument(import, 175, "Synthetic schedule", shared: true);
@@ -92,7 +90,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await import.Answers.Deliver(id);
         Assert.Equal("2026-12-13 to 2026-12-14", index.LastQuery);
         Assert.Contains($"/documents/{document:D}?revision=1&page=1", f.Messages.Sent.Last().Text);
-        Assert.Empty(herd.Inputs);
     }
 
     [TelegramPostgreSqlFact]
@@ -101,7 +98,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         var index = new GroupAnswerIndex();
         var model = new TelegramFixtureConversation();
-        await using var import = await CreateAnswerHarness(index, new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
+        await using var import = await CreateAnswerHarness(index, model);
         var f = import.Fixture;
         await EnableDocumentToolAsync(import, model);
         var shared = await ImportIndexedDocument(import, 180, "Shared schedule", shared: true);
@@ -127,7 +124,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         const string quote = "Tuesday: chickpeas and an apple.";
         var index = new GroupAnswerIndex { Page = 2, Quote = quote };
         var model = new TelegramFixtureConversation();
-        await using var import = await CreateAnswerHarness(index, new GroupAnswerHerd(_ => throw new InvalidOperationException()), model, quote);
+        await using var import = await CreateAnswerHarness(index, model, quote);
         await EnableDocumentToolAsync(import, model, query: "Synthetic Tuesday menu");
         var document = await ImportIndexedDocument(import, 184, "Synthetic school menu", shared: true);
         var execution = await import.Answers.Mention("@fixture_bot Synthetic request", 185);
@@ -147,7 +144,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         var index = new GroupAnswerIndex();
         var model = new TelegramFixtureConversation();
-        await using var import = await CreateAnswerHarness(index, new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
+        await using var import = await CreateAnswerHarness(index, model);
         await EnableDocumentToolAsync(import, model);
         await ImportIndexedDocument(import, 190, "Menu", shared: true);
         var f = import.Fixture;
@@ -174,7 +171,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         var index = new GroupAnswerIndex();
         var model = new TelegramFixtureConversation();
-        await using var import = await CreateAnswerHarness(index, new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
+        await using var import = await CreateAnswerHarness(index, model);
         var f = import.Fixture;
         await EnableDocumentToolAsync(import, model);
         var documentScript = model.Script!;
@@ -202,7 +199,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         var index = new GroupAnswerIndex();
         var model = new TelegramFixtureConversation();
-        await using var import = await CreateAnswerHarness(index, new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
+        await using var import = await CreateAnswerHarness(index, model);
         var f = import.Fixture;
         Guid withheld = default;
         await EnableDocumentToolAsync(import, model, async () =>
@@ -226,8 +223,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     {
         if (!OperatingSystem.IsLinux()) return;
         var model = new TelegramFixtureConversation();
-        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(),
-            new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
+        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), model);
         var f = import.Fixture;
         DocumentId deleted = default;
         await EnableDocumentToolAsync(import, model, async () =>
@@ -254,8 +250,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     {
         if (!OperatingSystem.IsLinux()) return;
         var model = new TelegramFixtureConversation();
-        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(),
-            new GroupAnswerHerd(_ => throw new InvalidOperationException()), model);
+        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), model);
         var f = import.Fixture;
         await EnableDocumentToolAsync(import, model);
         await ImportIndexedDocument(import, 220, "Menu de referencia", shared: true);
@@ -287,7 +282,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     }
 
     [SupportedOSPlatform("linux")]
-    private static Task<ImportHarness> CreateAnswerHarness(GroupAnswerIndex index, GroupAnswerHerd herd,
+    private static Task<ImportHarness> CreateAnswerHarness(GroupAnswerIndex index,
         TelegramFixtureConversation? model = null, string? secondPage = null)
     {
         var builder = new PdfDocumentBuilder();
@@ -302,7 +297,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         {
             model?.Register(services);
             services.AddSingleton<IYakerClient>(index);
-            services.AddSingleton<IHerdDocumentAnswersClient>(herd);
             services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
             services.AddScoped<ManageDocumentContentIndex>();
@@ -357,22 +351,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var pairing = settings.Pairing!;
         return await f.Send(new SetTelegramDocumentAnswerConsentCommand(f.FamilyId, f.ManagerId,
             new(pairing.Id, pairing.Generation, settings.DocumentAnswers!.Revision, enabled, settings.DocumentAnswers.DisclosureRevision)));
-    }
-
-    private static HerdDocumentAnswer ExtractiveAnswer(string id, string quote) =>
-        new("answered", [new(id, quote)], "fixture-model", "fixture-identifier");
-
-    private sealed class GroupAnswerHerd(Func<HerdDocumentAnswerInput, Task<HerdDocumentAnswer?>> answer)
-        : IHerdDocumentAnswersClient
-    {
-        public List<HerdDocumentAnswerInput> Inputs { get; } = [];
-        public bool PersonalQuestionsEnabled { get; init; } = true;
-
-        public Task<HerdDocumentAnswer?> AnswerAsync(HerdDocumentAnswerInput input, CancellationToken ct)
-        {
-            Inputs.Add(input);
-            return answer(input);
-        }
     }
 
     private sealed class GroupAnswerIndex : IYakerClient

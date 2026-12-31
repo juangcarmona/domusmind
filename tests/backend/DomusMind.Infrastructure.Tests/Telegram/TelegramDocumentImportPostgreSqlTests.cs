@@ -2,7 +2,6 @@ using DomusMind.Modules.Documents;
 using DomusMind.Modules.Documents.Contracts;
 using System.Runtime.Versioning;
 using System.Text.Json;
-using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Features.Chats.Telegram;
@@ -223,7 +222,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             await h.Deliver(execution);
             var reply = f.Messages.Sent.Last();
             Assert.Equal(20, reply.Reply);
-            Assert.Contains("Herd · Documentos", reply.Text);
             Assert.Contains("lentejas", reply.Text, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("pág. 1 · versión 1", reply.Text);
             Assert.Contains($"/documents/{imported.Value:D}?revision=1&page=1", reply.Text);
@@ -264,11 +262,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         services.TryAddScoped<ManageDocumentContentIndex>();
         services.TryAddScoped<DocumentKnowledgeWork>();
         services.TryAddScoped<IDocumentFamilyIndexEnroller>(provider => provider.GetRequiredService<DocumentKnowledgeWork>());
-        services.TryAddSingleton<IHerdDocumentAnswersClient>(new GroupAnswerHerd(input =>
-        {
-            var evidence = Assert.Single(input.Evidence);
-            return Task.FromResult<HerdDocumentAnswer?>(ExtractiveAnswer(evidence.Id, "Lunes: lentejas"));
-        }));
     }
 
     private sealed class ImportHarness(TelegramDatabaseFixture fixture, TelegramStreamRecord lease, string root,

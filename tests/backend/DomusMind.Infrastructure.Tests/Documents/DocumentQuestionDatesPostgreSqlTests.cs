@@ -21,14 +21,14 @@ public sealed partial class DocumentContentIndexPilotTests
         await Enroll(pilot, yaker, "Primaria come a las 13:30.", shared: true, ct);
         var at = DateTimeOffset.Parse(utc, System.Globalization.CultureInfo.InvariantCulture);
         await SetQuestionZone(pilot, zone, at, ct);
-        var herd = new QuestionHerd(input => Task.FromResult<DomusMind.Application.Abstractions.Integrations.Herd.HerdDocumentAnswer?>(
+        var composer = new ScriptedComposer(input => Task.FromResult<DocumentAnswerDraft?>(
             Answer(new(input.Evidence.Single().Id, "Primaria come a las 13:30."))));
         var query = new AskDocumentQuestion.Query(pilot.FamilyId, pilot.Reader, question, locale, null, null);
-        var result = await AskAt(pilot, yaker, herd, query, at, ct);
+        var result = await AskAt(pilot, yaker, composer, query, at, ct);
 
         Assert.Equal(expected, result.DateLabel);
-        Assert.Contains(expected, herd.LastInput!.Question, StringComparison.Ordinal);
-        Assert.Equal(herd.LastInput.Question, yaker.LastQuery);
+        Assert.Contains(expected, composer.LastInput!.Question, StringComparison.Ordinal);
+        Assert.Equal(composer.LastInput.Question, yaker.LastQuery);
         Assert.Equal("answered", result.Status);
         Assert.Single(result.Quotes);
     }
@@ -42,9 +42,9 @@ public sealed partial class DocumentContentIndexPilotTests
         await Enroll(pilot, yaker, "Primaria come a las 13:30.", shared: true, ct);
         var at = DateTimeOffset.Parse("2027-01-03T23:30:00Z");
         await SetQuestionZone(pilot, "Europe/Madrid", at, ct);
-        var herd = new QuestionHerd(_ => Task.FromResult<DomusMind.Application.Abstractions.Integrations.Herd.HerdDocumentAnswer?>(
-            new("insufficient_evidence", [], "fixture", "fixture-execution")));
-        var result = await AskAt(pilot, yaker, herd,
+        var composer = new ScriptedComposer(_ => Task.FromResult<DocumentAnswerDraft?>(
+            new("insufficient_evidence", [])));
+        var result = await AskAt(pilot, yaker, composer,
             new(pilot.FamilyId, pilot.Reader, "¿Qué comen hoy y mañana?", "es", null, null), at, ct);
         Assert.Equal("lunes, 4 de enero de 2027; martes, 5 de enero de 2027", result.DateLabel);
         Assert.Equal("insufficient_evidence", result.Status);
@@ -58,12 +58,12 @@ public sealed partial class DocumentContentIndexPilotTests
         var at = DateTimeOffset.Parse("2027-01-03T23:30:00Z");
         await SetQuestionZone(pilot, "Europe/Madrid", at, CancellationToken.None);
         var yaker = new QuestionIndex();
-        var herd = new QuestionHerd(_ => throw new InvalidOperationException("Unsupported period reached inference"));
-        var error = await Assert.ThrowsAsync<DocumentException>(() => AskAt(pilot, yaker, herd,
+        var composer = new ScriptedComposer(_ => throw new InvalidOperationException("Unsupported period reached inference"));
+        var error = await Assert.ThrowsAsync<DocumentException>(() => AskAt(pilot, yaker, composer,
             new(pilot.FamilyId, pilot.Reader, "¿Qué comen la semana que viene?", "es", null, null), at, CancellationToken.None));
         Assert.Equal("document_question_date_required", error.Code);
         Assert.Equal(0, yaker.NonEmptySearches);
-        Assert.Equal(0, herd.Calls);
+        Assert.Equal(0, composer.Calls);
     }
 
     [DocumentQuestionPostgreSqlFact]
@@ -71,13 +71,13 @@ public sealed partial class DocumentContentIndexPilotTests
     {
         await using var pilot = await Pilot.CreateAsync();
         var yaker = new QuestionIndex();
-        var herd = new QuestionHerd(_ => throw new InvalidOperationException("Unknown household day reached inference"));
-        var error = await Assert.ThrowsAsync<DocumentException>(() => AskAt(pilot, yaker, herd,
+        var composer = new ScriptedComposer(_ => throw new InvalidOperationException("Unknown household day reached inference"));
+        var error = await Assert.ThrowsAsync<DocumentException>(() => AskAt(pilot, yaker, composer,
             new(pilot.FamilyId, pilot.Reader, "¿Qué comen hoy?", "es", null, null),
             DateTimeOffset.Parse("2027-01-03T23:30:00Z"), CancellationToken.None));
         Assert.Equal("document_question_date_required", error.Code);
         Assert.Equal(0, yaker.NonEmptySearches);
-        Assert.Equal(0, herd.Calls);
+        Assert.Equal(0, composer.Calls);
     }
 
     [DocumentQuestionPostgreSqlFact]
@@ -124,19 +124,19 @@ public sealed partial class DocumentContentIndexPilotTests
     {
         await using var pilot = await Pilot.CreateAsync();
         var yaker = new QuestionIndex();
-        var herd = new QuestionHerd(_ => throw new InvalidOperationException("Disabled personal surface called inference"))
+        var composer = new ScriptedComposer(_ => throw new InvalidOperationException("Disabled personal surface called inference"))
             { PersonalQuestionsEnabled = false };
         await using var db = pilot.OpenDb();
-        var status = await new GetDocumentsPilotStatus.Handler(pilot.Access(db), pilot.Storage, yaker, herd)
+        var status = await new GetDocumentsPilotStatus.Handler(pilot.Access(db), pilot.Storage, yaker, composer: composer)
             .Handle(new GetDocumentsPilotStatus.Query(pilot.FamilyId, pilot.Reader), CancellationToken.None);
         Assert.False(status.QuestionsConfigured);
         Assert.True(status.ContentSearchConfigured);
-        var error = await Assert.ThrowsAsync<DocumentException>(() => AskAt(pilot, yaker, herd,
+        var error = await Assert.ThrowsAsync<DocumentException>(() => AskAt(pilot, yaker, composer,
             new(pilot.FamilyId, pilot.Reader, "¿A qué hora es la boda?", "es", null, null),
             DateTimeOffset.Parse("2027-01-03T23:30:00Z"), CancellationToken.None));
         Assert.Equal("document_question_unavailable", error.Code);
         Assert.Equal(0, yaker.NonEmptySearches);
-        Assert.Equal(0, herd.Calls);
+        Assert.Equal(0, composer.Calls);
     }
 
     private static async Task SetQuestionZone(Pilot pilot, string zone, DateTimeOffset at, CancellationToken ct)
@@ -149,14 +149,14 @@ public sealed partial class DocumentContentIndexPilotTests
         await db.SaveChangesAsync(ct);
     }
 
-    private static async Task<DocumentQuestionModel> AskAt(Pilot pilot, QuestionIndex yaker, QuestionHerd herd,
+    private static async Task<DocumentQuestionModel> AskAt(Pilot pilot, QuestionIndex yaker, ScriptedComposer composer,
         AskDocumentQuestion.Query query, DateTimeOffset at, CancellationToken ct)
     {
         await using var db = pilot.OpenDb();
         var zones = new DomusMind.Modules.Family.DocumentFamilyTimeZoneReader(db.FamilyContext);
         var search = new DocumentContentSearch(db.Docs(), pilot.Access(db),
             new PdfDocumentTextExtractor(), zones, yaker);
-        return await new AskDocumentQuestion.Handler(search, herd, new DocumentQuestionClock(at), zones).Handle(query, ct);
+        return await new AskDocumentQuestion.Handler(search, composer, new DocumentQuestionClock(at), zones).Handle(query, ct);
     }
 
     private sealed class DocumentQuestionClock(DateTimeOffset at) : TimeProvider

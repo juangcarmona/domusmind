@@ -23,7 +23,6 @@
 
   <ItemGroup>
     <None Update="Documents/Fixtures/*.pdf" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="Integrations/Herd/Fixtures/*.json" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
   </ItemGroup>
 
