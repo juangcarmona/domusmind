@@ -31,7 +31,7 @@ public sealed class GeckoHomeClassificationTests(AgentsDatabase database) : ICla
         });
         await SeedAsync(trip, areasReviewed);
         using var request = await trip.Member.PostAsJsonAsync("/api/agent-requests",
-            new { agent = "gecko", text = "Prepara la clasificación por lotes de Paracuellos y Almorox." });
+            new { agent = "gecko", text = "Prepara la clasificación por lotes de Puertoluna y Aldeaclara." });
         request.StatusCode.Should().Be(HttpStatusCode.Accepted);
         var id = (await request.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         var proposal = $"/api/home/classification-offers/{id}";
@@ -43,7 +43,7 @@ public sealed class GeckoHomeClassificationTests(AgentsDatabase database) : ICla
         var review = await trip.Member.GetFromJsonAsync<JsonElement>(proposal);
         review.GetProperty("canConfirm").GetBoolean().Should().Be(areasReviewed);
         var homes = review.GetProperty("homes").EnumerateArray().ToArray();
-        homes.Select(home => home.GetProperty("home").GetString()).Should().Equal("Paracuellos", "Almorox");
+        homes.Select(home => home.GetProperty("home").GetString()).Should().Equal("Puertoluna", "Aldeaclara");
         homes[0].GetProperty("rows")[0].GetProperty("kind").GetString().Should().Be("temperature");
         homes[1].GetProperty("status").GetString().Should().Be(areasReviewed ? "Ready" : "AreaReviewRequired");
         (await ClassifiedAsync(trip)).Should().BeEmpty();
@@ -71,7 +71,7 @@ public sealed class GeckoHomeClassificationTests(AgentsDatabase database) : ICla
         var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
         foreach (var (name, entity, reviewed) in new[]
         {
-            ("Paracuellos", "sensor.temperature", true), ("Almorox", "climate.thermostat", areasReviewed),
+            ("Puertoluna", "sensor.temperature", true), ("Aldeaclara", "climate.thermostat", areasReviewed),
         })
         {
             var home = HomeAssistantConnection.Create(Guid.NewGuid(), Guid.NewGuid(), name);
@@ -107,7 +107,7 @@ public sealed class GeckoHomeClassificationTests(AgentsDatabase database) : ICla
         {
             request.GetProperty("tools").EnumerateArray().Should().Contain(tool =>
                 tool.GetProperty("function").GetProperty("name").GetString() == ToolNames.ProposeHomeClassification);
-            return ScriptedModel.ToolCalls(model, [(ToolNames.ProposeHomeClassification, """{"homes":["Paracuellos","Almorox"]}""")]);
+            return ScriptedModel.ToolCalls(model, [(ToolNames.ProposeHomeClassification, """{"homes":["Puertoluna","Aldeaclara"]}""")]);
         }
         return ScriptedModel.Text(model, "Revisa las clasificaciones en Chats.");
     }

@@ -40,7 +40,7 @@ public sealed class WorkspaceCustodyQualification
         try
         {
             foreach (var mode in new[] { "admit", "containers" })
-                (await LauncherCommand.RunAsync("/usr/local/libexec/bastion-storage-guard", [mode], home, TimeSpan.FromSeconds(5), default)).ExitCode.Should().Be(0);
+                (await LauncherCommand.RunAsync(Environment.GetEnvironmentVariable("DOMUSMIND_STORAGE_GUARD") ?? "/usr/local/libexec/storage-guard", [mode], home, TimeSpan.FromSeconds(5), default)).ExitCode.Should().Be(0);
             (await Command(WorkspaceCustodyPlan.CreateVolume(id))).ExitCode.Should().Be(0);
             (await Command(WorkspaceCustodyPlan.CreateCustodian(id))).ExitCode.Should().Be(0);
             (await Docker("start", keeper)).ExitCode.Should().Be(0);

@@ -31,7 +31,7 @@ internal sealed partial class SuricataRuntime : IAsyncDisposable
     public const string Route = "/api/operator-agents/suricata";
     private readonly string agentDatabase = $"suricata_agents_{Guid.NewGuid():N}";
     private readonly CancellationTokenSource stop = new();
-    private readonly string nodeName = $"bastion-657-{Guid.NewGuid():N}"[..20];
+    private readonly string nodeName = $"node-657-{Guid.NewGuid():N}"[..20];
     private string? admin;
     private WebApplication? agents;
     private NodeEndpointHost? wire;

@@ -80,7 +80,7 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         var partial = await AskAsync(harness, "/lists@fixture_bot", 101);
         Assert.InRange(ProductLines(partial), 59, 63);
         Assert.Contains("Vista parcial", partial);
-        Assert.Contains("Abrir Listas: http://node-home.fixture.invalid/lists", partial);
+        Assert.Contains("Abrir Listas: http://domusmind.fixture.invalid/lists", partial);
         Assert.DoesNotContain("Abrir Agenda", partial);
     }
 
@@ -128,7 +128,7 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         var reply = await AskAsync(harness, "/lists@fixture_bot", 100);
         Assert.InRange(ProductLines(reply), 16, 20);
         Assert.Contains("Vista parcial", reply);
-        Assert.Contains("Abrir Listas: http://node-home.fixture.invalid/lists", reply);
+        Assert.Contains("Abrir Listas: http://domusmind.fixture.invalid/lists", reply);
 
         model.UseTool(f, ToolNames.ReadShopping, new { }, "Synthetic shopping summary", ObserveBoundedProjection);
         Assert.Contains("Synthetic shopping summary", await AskAsync(harness, "@fixture_bot Synthetic shopping request", 101));
@@ -146,11 +146,11 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
     public void Transport_limit_keeps_the_correct_followup_link()
     {
         var parts = TelegramAnswerText.Parts("DomusMind", new string('x', 15_000),
-            "http://node-home.fixture.invalid/lists", "Abrir Listas");
+            "http://domusmind.fixture.invalid/lists", "Abrir Listas");
 
         var reply = Assert.Single(parts);
         Assert.Contains("demasiado extensa", reply);
-        Assert.Contains("Abrir Listas: http://node-home.fixture.invalid/lists", reply);
+        Assert.Contains("Abrir Listas: http://domusmind.fixture.invalid/lists", reply);
         Assert.True(reply.Length <= 3500);
     }
 

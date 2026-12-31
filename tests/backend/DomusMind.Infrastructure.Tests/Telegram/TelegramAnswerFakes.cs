@@ -4,7 +4,7 @@ using DomusMind.Modules.ModelGateway.Contracts;
 namespace DomusMind.Infrastructure.Tests.Telegram;
 
 internal sealed class FakeTelegramLinks : ITelegramPublicLinks
-{ public string? InboxCaptureUrl => "http://node-home.fixture.invalid/inbox"; }
+{ public string? InboxCaptureUrl => "http://domusmind.fixture.invalid/inbox"; }
 internal sealed class FakeModelsInUse : IModelsInUse
 {
     public IReadOnlyList<ModelInUse> Models { get; set; } = [new("Synthetic", "synthetic-model", IsLocal: true)];

@@ -30,7 +30,8 @@ public sealed class PreparationWorkspaceLossTests
         await File.WriteAllTextAsync(recipePath, recipe);
         foreach (var path in new[] { sourcePath, recipePath }) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         var config = new LauncherConfiguration(1, true, UnixPeerIdentity.CurrentUserId, Path.Combine(root, "control.sock"), root,
-            "/unused/engine", "/unused/worker", new string('a', 64), "/run/bastion-storage-capacity.json", "/usr/local/libexec/bastion-storage-guard",
+            "/unused/engine", "/unused/worker", new string('a', 64), Environment.GetEnvironmentVariable("DOMUSMIND_CAPACITY_REPORT") ?? "/run/storage-capacity.json",
+            Environment.GetEnvironmentVariable("DOMUSMIND_STORAGE_GUARD") ?? "/usr/local/libexec/storage-guard",
             new(1, true, source.WorkspaceId, Guid.NewGuid(), sourcePath, recipePath));
         var stage = FixedContainerPlan.DirectoryPath(config, id); ExecutionDirectory.EnsurePrivate(stage);
         await File.WriteAllBytesAsync(Path.Combine(stage, "preparation.json"), JsonSerializer.SerializeToUtf8Bytes(

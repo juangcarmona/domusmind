@@ -122,7 +122,7 @@ public sealed class TelegramBotApiTests
         await using var send = new WireFixture("""
             {"ok":true,"result":{"message_id":45,"chat":{"id":-1001234567890}}}
             """);
-        var result = await send.Client.SendInteractiveAsync(chat, "¿A qué hora en Almorox?", 20,
+        var result = await send.Client.SendInteractiveAsync(chat, "¿A qué hora en Aldeaclara?", 20,
             null, [new(15, 7)], true, default);
         Assert.Equal("Confirmed", result.Outcome);
         using var wire = System.Text.Json.JsonDocument.Parse(send.Handler.Body!);

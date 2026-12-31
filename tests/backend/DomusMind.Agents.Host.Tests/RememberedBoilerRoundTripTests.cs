@@ -16,9 +16,9 @@ public sealed class RememberedBoilerRoundTripTests(AgentsDatabase database) : IC
 {
     private const string Remember = "remember_home_reference";
     private const string Recall = "recall_home_reference";
-    private const string Teach = "Recuerda que la caldera es la de Paracuellos.";
+    private const string Teach = "Recuerda que la caldera es la de Puertoluna.";
     private const string Ask = "¿Cómo está la caldera?";
-    private const string Entity = "sensor.boiler_paracuellos";
+    private const string Entity = "sensor.boiler_puertoluna";
     private const string Facts = "/api/knowledge/home-references";
 
     [Theory]
@@ -35,14 +35,14 @@ public sealed class RememberedBoilerRoundTripTests(AgentsDatabase database) : IC
         readings.Reads.Should().Be(0);
 
         var learned = await AskAsync(trip, Teach, agent: agent);
-        learned.Answer.Should().Contain("Paracuellos").And.Contain("solo para ti");
+        learned.Answer.Should().Contain("Puertoluna").And.Contain("solo para ti");
         var fact = (await trip.Member.GetFromJsonAsync<JsonElement[]>(Facts))!.Should().ContainSingle().Subject;
-        fact.GetProperty("home").GetString().Should().Be("Paracuellos");
+        fact.GetProperty("home").GetString().Should().Be("Puertoluna");
 
         readings.Set(Entity, "heating", null, DateTimeOffset.UtcNow.AddMinutes(-1));
         var answer = await AskAsync(trip, Ask, agent: agent);
         answer.Conversation.Should().NotBe(learned.Conversation);
-        answer.Answer.Should().Contain("heating").And.Contain("Paracuellos").And.Contain("Reported");
+        answer.Answer.Should().Contain("heating").And.Contain("Puertoluna").And.Contain("Reported");
         readings.Reads.Should().Be(1);
 
         using var removed = await trip.Member.DeleteAsync(Facts + "/" + fact.GetProperty("id").GetGuid());
@@ -68,7 +68,7 @@ public sealed class RememberedBoilerRoundTripTests(AgentsDatabase database) : IC
                     {
                         await using var scope = trip.CoreServices.CreateAsyncScope();
                         var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
-                        var home = await db.HomeAssistantConnections.Include(c => c.Entities).SingleAsync(c => c.Name == "Paracuellos");
+                        var home = await db.HomeAssistantConnections.Include(c => c.Entities).SingleAsync(c => c.Name == "Puertoluna");
                         home.RestrictEntity(Entity, true);
                         await db.SaveChangesAsync();
                     }
@@ -86,9 +86,9 @@ public sealed class RememberedBoilerRoundTripTests(AgentsDatabase database) : IC
         var readings = new SimulatedHomeAssistant(TimeProvider.System);
         await using var running = await OpenAsync(scripted, readings);
         trip = running;
-        (await AskAsync(trip, Teach)).Answer.Should().Contain("Paracuellos");
+        (await AskAsync(trip, Teach)).Answer.Should().Contain("Puertoluna");
 
-        (await AskAsync(trip, Ask)).Answer.Should().Contain("not available").And.NotContain("Paracuellos");
+        (await AskAsync(trip, Ask)).Answer.Should().Contain("not available").And.NotContain("Puertoluna");
         (await AskAsync(trip, Ask)).Answer.Should().Be("¿De qué vivienda?");
         readings.Reads.Should().Be(0);
     }
@@ -102,7 +102,7 @@ public sealed class RememberedBoilerRoundTripTests(AgentsDatabase database) : IC
             await using var scope = trip.CoreServices.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
             var family = (await trip.Member.GetFromJsonAsync<JsonElement>("/api/families/mine")).GetProperty("familyId").GetGuid();
-            foreach (var (name, entity) in new[] { ("Paracuellos", Entity), ("Almorox", "sensor.boiler_almorox") })
+            foreach (var (name, entity) in new[] { ("Puertoluna", Entity), ("Aldeaclara", "sensor.boiler_aldeaclara") })
             {
                 var home = HomeAssistantConnection.Create(Guid.NewGuid(), Guid.NewGuid(), name);
                 home.SetConfigured(true);

@@ -27,7 +27,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 393, height: 852 
       if (path === endpoint) {
         expect(route.request().method()).toBe("GET");
         return route.fulfill({ json: saved
-          ? [{ id: factId, kind: "boiler", home: "Paracuellos", confirmedAt: "2026-12-30T09:00:00Z" }] : [] });
+          ? [{ id: factId, kind: "boiler", home: "Puertoluna", confirmedAt: "2026-12-30T09:00:00Z" }] : [] });
       }
       if (path === `${endpoint}/${factId}`) {
         expect(route.request().method()).toBe("DELETE");
@@ -41,7 +41,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 393, height: 852 
 
     await page.goto("/chats?remembered=1");
     const panel = page.getByRole("region", { name: "Remembered references" });
-    await expect(panel.getByText("Boiler in Paracuellos")).toBeVisible();
+    await expect(panel.getByText("Boiler in Puertoluna")).toBeVisible();
     await expect(panel.getByText("Only for you")).toBeVisible();
     expect((await new AxeBuilder({ page }).include("#remembered-home-references").analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
@@ -51,7 +51,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 393, height: 852 
 
     await panel.getByRole("button", { name: "Forget reference" }).click();
     await expect(panel.getByRole("alert")).toBeVisible();
-    await expect(panel.getByText("Boiler in Paracuellos")).toBeVisible();
+    await expect(panel.getByText("Boiler in Puertoluna")).toBeVisible();
     await panel.getByRole("button", { name: "Forget reference" }).click();
     await expect(panel.getByText("No private home references yet.")).toBeVisible();
     await page.reload();
