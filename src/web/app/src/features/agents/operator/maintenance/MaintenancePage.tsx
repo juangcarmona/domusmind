@@ -8,7 +8,8 @@ import { maintenanceMessages } from "./maintenanceMessages";
 import "../../agents.css";
 import "./maintenance.css";
 
-export function MaintenancePage() {
+/** The machines of the installation. Suricata is offered when this account owns it. */
+export function MaintenancePage({ suricata }: { suricata: boolean }) {
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
   const copy = maintenanceMessages(language);
@@ -56,8 +57,8 @@ export function MaintenancePage() {
   }
 
   const date = (value: string) => new Date(value).toLocaleString(language, { dateStyle: "short", timeStyle: "short" });
-  return <div className="agents-page page-wrap maintenance-page">
-    <header className="agents-page-header"><h1 className="page-title">{copy.title}</h1><Link to="/agents">{copy.agents}</Link></header>
+  return <div className="agents-page maintenance-page">
+    <header className="agents-page-header"><h2 className="page-title">{copy.title}</h2>{suricata && <Link to="/administration/machines/suricata">Suricata</Link>}</header>
     {!machines ? denied ? <p role="alert">{copy.unavailable}</p> : <p role="status">{copy.loading}</p> : <>
       <p>{copy.scope}</p>
       {problem && <p role="alert">{problem}</p>}

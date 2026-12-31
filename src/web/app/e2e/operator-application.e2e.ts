@@ -50,7 +50,7 @@ async function open(page: Page, width: number) {
         operationFinished: true, observedSha256: scope.afterSha256, observedBaseRevision: scope.baseRevision, observedAt: "2026-12-30T15:00:00Z" } : null } });
     return route.fulfill({ status: 404 });
   });
-  await page.goto(`/administration/machines/preparation?request=${parent}`); return state;
+  await page.goto(`/administration/machines/suricata/preparation?request=${parent}`); return state;
 }
 for (const width of [320, 1440]) test(`exact file preview needs a separate confirmation at ${width}px`, async ({ page }) => {
   const state = await open(page, width);

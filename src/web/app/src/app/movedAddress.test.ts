@@ -10,9 +10,10 @@ describe("addresses from before the surfaces moved", () => {
     ["/settings", "?tab=homes", "/administration/connections"],
     ["/settings", "?tab=agents", "/administration/automations"],
     ["/settings", "?tab=about", "/about"],
+    ["/agents/operator/maintenance", "", "/administration/machines"],
     ["/agents/automations", "", "/administration/automations"],
-    ["/chats/operator/suricata", "?request=1", "/administration/machines?request=1"],
-    ["/chats/operator/suricata/preparation", "?request=1", "/administration/machines/preparation?request=1"],
+    ["/chats/operator/suricata", "?request=1", "/administration/machines/suricata?request=1"],
+    ["/chats/operator/suricata/preparation", "?request=1", "/administration/machines/suricata/preparation?request=1"],
   ])("%s%s leads to %s", (path, search, target) => {
     expect(movedAddress(path, search)).toBe(target);
   });

@@ -36,7 +36,7 @@ async function open(page: Page, width: number, allowed = true) {
     if (path === `${base}/requests/${id}`) return route.fulfill({ json: { id, question: "How is the node?", status, answer: null } });
     return route.fulfill({ status: 404 });
   });
-  await page.goto("/administration/machines");
+  await page.goto("/administration/machines/suricata");
   return { counts: () => ({ sends, cancels }) };
 }
 

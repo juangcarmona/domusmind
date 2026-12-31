@@ -43,7 +43,7 @@ async function open(page: Page, width: number, reviewed = false) {
     } });
     return route.fulfill({ status: 404 });
   });
-  await page.goto(`/administration/machines/preparation${reviewed ? `?request=${id}` : ""}`);
+  await page.goto(`/administration/machines/suricata/preparation${reviewed ? `?request=${id}` : ""}`);
   return state;
 }
 for (const width of [320, 1440]) test(`preview precedes confirmation and accepted cancellation waits for node at ${width}px`, async ({ page }) => {

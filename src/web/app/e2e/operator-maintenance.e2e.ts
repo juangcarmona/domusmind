@@ -25,6 +25,7 @@ async function open(page: Page, width: number, allowed = true) {
     const method = route.request().method();
     if (path === "/api/session/mode") return route.fulfill({ json: { mode: "local-jwt" } });
     if (path === "/api/setup/status") return route.fulfill({ json: { isInitialized: true } });
+    if (path === "/api/operation/homes") return route.fulfill({ json: [] });
     if (path === "/api/auth/me") return route.fulfill({ json: { userId: "operator", email: "operator@example.test" } });
     if (path === "/api/operation/recipes") return route.fulfill(allowed ? { json: [machine] } : { status: 403 });
     if (path === `/api/operation/recipes/runs/${planId}`) return route.fulfill({ json: { run: plan, items } });
@@ -36,7 +37,7 @@ async function open(page: Page, width: number, allowed = true) {
     if (method === "DELETE") machine.approvals = [];
     return route.fulfill(method === "DELETE" ? { status: 204 } : { status: 202, json: { runId: planId } });
   });
-  await page.goto("/agents/operator/maintenance");
+  await page.goto("/administration/machines");
   return calls;
 }
 

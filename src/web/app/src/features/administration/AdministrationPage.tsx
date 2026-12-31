@@ -5,6 +5,8 @@ import { SectionTabs } from "../../components/SectionTabs";
 import { useAppSelector } from "../../store/hooks";
 import { OperatorIsolatedSuricataPage } from "../agents/operator/isolated/OperatorIsolatedSuricataPage";
 import { OperatorSuricataPage } from "../agents/operator/OperatorSuricataPage";
+import { maintenanceApi } from "../agents/operator/maintenance/maintenanceApi";
+import { MaintenancePage } from "../agents/operator/maintenance/MaintenancePage";
 import { OperatorPreparationPage } from "../agents/operator/preparation/OperatorPreparationPage";
 import { suricataApi } from "../agents/operator/suricataApi";
 import { AgentOperationsSection } from "../settings/agents/AgentOperationsSection";
@@ -18,13 +20,13 @@ export function AdministrationPage() {
   const { t } = useTranslation("nav");
   const operator = useIsOperator();
   const hasHousehold = useAppSelector(state => state.household.bootstrapStatus === "ready");
-  const machines = useMachinesAvailable(operator === true);
+  const machines = useMachines(operator === true);
 
   if (operator === false) return <Navigate to="/agenda" replace />;
   if (operator === undefined || machines === undefined) return <p className="page-wrap" role="status">{t("administrationLoading")}</p>;
 
   const tabs = [
-    ...(machines ? [{ to: "/administration/machines", label: t("machines") }] : []),
+    ...(machines.list || machines.suricata ? [{ to: "/administration/machines", label: t("machines") }] : []),
     ...(hasHousehold ? [
       { to: "/administration/automations", label: t("automations") },
       { to: "/administration/agents", label: t("agentChanges") },
@@ -38,9 +40,11 @@ export function AdministrationPage() {
       <SectionTabs label={t("administration")} tabs={tabs} />
     </header>
     <Routes>
-      <Route path="machines" element={<OperatorSuricataPage />} />
-      <Route path="machines/isolated" element={<OperatorIsolatedSuricataPage />} />
-      <Route path="machines/preparation" element={<OperatorPreparationPage />} />
+      <Route path="machines" element={machines.list || !machines.suricata ? <MaintenancePage suricata={machines.suricata} />
+        : <Navigate to="/administration/machines/suricata" replace />} />
+      <Route path="machines/suricata" element={<OperatorSuricataPage />} />
+      <Route path="machines/suricata/isolated" element={<OperatorIsolatedSuricataPage />} />
+      <Route path="machines/suricata/preparation" element={<OperatorPreparationPage />} />
       {hasHousehold && <>
         <Route path="automations" element={<AgentOperationsSection />} />
         <Route path="agents/:agentId?" element={<AgentChangesSection />} />
@@ -51,15 +55,15 @@ export function AdministrationPage() {
   </div>;
 }
 
-/** An operator sees Machines when they own an enabled Suricata. */
-function useMachinesAvailable(operator: boolean) {
-  const [available, setAvailable] = useState<boolean>();
+/** Which parts of Machines the server lets this account use. */
+function useMachines(operator: boolean) {
+  const [available, setAvailable] = useState<{ list: boolean; suricata: boolean }>();
   useEffect(() => {
     if (!operator) return;
     const controller = new AbortController();
-    void suricataApi.profile(controller.signal).then(() => true, () => false).then(result => {
-      if (!controller.signal.aborted) setAvailable(result);
-    });
+    const allowed = (call: Promise<unknown>) => call.then(() => true, () => false);
+    void Promise.all([allowed(maintenanceApi.machines(controller.signal)), allowed(suricataApi.profile(controller.signal))])
+      .then(([list, suricata]) => { if (!controller.signal.aborted) setAvailable({ list, suricata }); });
     return () => controller.abort();
   }, [operator]);
   return available;

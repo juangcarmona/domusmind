@@ -12,7 +12,6 @@ export function maintenanceMessages(language?: string) {
     failed: say("No se ha podido hacer. Vuelve a intentarlo.", "It could not be done. Try again."),
     busy: say("Ya hay una en marcha. Espera a que termine.", "One is already running. Wait until it ends."),
     planNeeded: say("La lista ya no vale. Pide otra antes de aprobar.", "The list is no longer valid. Ask for a new one before you approve."),
-    agents: say("Agentes", "Agents"),
     none: say("Todavía no hay ninguna máquina.", "There are no machines yet."),
     add: say("Añadir una máquina", "Add a machine"),
     machineName: say("Nombre de la máquina", "Name of the machine"),

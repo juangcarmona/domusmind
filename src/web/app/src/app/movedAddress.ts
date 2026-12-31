@@ -14,6 +14,7 @@ export function movedAddress(pathname: string, search: string): string | undefin
   const path = pathname.replace(/\/+$/, "");
   if (path === "/settings") return settingsTabs[new URLSearchParams(search).get("tab") ?? ""] ?? "/account";
   if (path === "/agents/automations") return "/administration/automations";
-  if (path === suricata || path.startsWith(`${suricata}/`)) return `/administration/machines${path.slice(suricata.length)}${search}`;
+  if (path === "/agents/operator/maintenance") return "/administration/machines";
+  if (path === suricata || path.startsWith(`${suricata}/`)) return `/administration/machines/suricata${path.slice(suricata.length)}${search}`;
   return undefined;
 }
