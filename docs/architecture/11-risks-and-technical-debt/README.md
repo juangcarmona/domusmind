@@ -136,7 +136,7 @@ The node program and the Operation module are built for development and tests on
 - **Collectors.** The `.prom` textfile and the JSON log lines are tested for format; no Prometheus or Loki instance has read them.
 - **Migration.** The Rust node observer still serves; comparing its readings with this program and retiring it ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)) is an operator step. Windows and macOS have no confinement equivalent.
 
-<!-- pdac:cite id="BR-MACHINE-CHANGES" digest="sha256:6539b699e0f505e07a405174d6de0f73c2dc824b04471c9429d3a66595119252" -->
+<!-- pdac:cite id="BR-MACHINE-CHANGES" digest="sha256:fbc9f80691b061b67ef6c76dd8f890a4692d476359b110940c9af7374f14f612" -->
 <!-- pdac:cite id="FR-NODE-OBSERVATIONS" digest="sha256:afba9caeea95b0eb38fadd41e6fb163fe599795b0bc6351304e1964f89db2b43" -->
 
 ## Integrated platform proposal — issue #442

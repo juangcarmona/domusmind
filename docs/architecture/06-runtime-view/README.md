@@ -208,7 +208,7 @@ Built in [#453](https://github.com/juangcarmona/domusmind/issues/453) for develo
 
 Failure behaviour: an unknown, disabled or unbound certificate is refused before any handler; an action whose outcome cannot be confirmed is `Unknown` and is not queued again; a confirmation is refused when used, expired or for another change.
 
-<!-- pdac:cite id="BR-MACHINE-CHANGES" digest="sha256:6539b699e0f505e07a405174d6de0f73c2dc824b04471c9429d3a66595119252" -->
+<!-- pdac:cite id="BR-MACHINE-CHANGES" digest="sha256:fbc9f80691b061b67ef6c76dd8f890a4692d476359b110940c9af7374f14f612" -->
 <!-- pdac:cite id="FR-NODE-OBSERVATIONS" digest="sha256:afba9caeea95b0eb38fadd41e6fb163fe599795b0bc6351304e1964f89db2b43" -->
 
 ## Household request round trip (issue #447)
