@@ -14,7 +14,6 @@ import "../../personal/personalAgentChat.css";
 import "./preparation.css";
 
 export function OperatorPreparationPage() {
-  const operatorText = translationCatalog.getFixedT(translationCatalog.language, "common");
   const { user } = useAuth();
   return user ? <PrivatePreparation key={user.userId} owner={user.userId} /> : null;
 }
@@ -26,6 +25,7 @@ function PrivatePreparation({ owner }: { owner: string }) {
   return <QueryClientProvider client={client}><PreparationScreen owner={owner} /></QueryClientProvider>;
 }
 function PreparationScreen({ owner }: { owner: string }) {
+  const operatorText = translationCatalog.getFixedT(translationCatalog.language, "common");
   const client = useQueryClient();
   const { i18n } = useTranslation();
   const es = i18n.resolvedLanguage?.startsWith("es") ?? false;
