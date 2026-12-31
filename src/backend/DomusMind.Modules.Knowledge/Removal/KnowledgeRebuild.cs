@@ -16,14 +16,13 @@ internal sealed class KnowledgeRebuild(KnowledgeDbContext db, RemovalReconciler 
     /// <summary>Returns false when the ledger could not be read; the passages are then already gone and reads stay closed.</summary>
     public async Task<bool> RebuildAsync(CancellationToken cancellationToken)
     {
-        // From here on the stored bookkeeping is not trusted: the next pass, in this process or after a restart, applies the whole ledger.
+        // The next pass reapplies the whole ledger. Keep the last applied sequence to detect a rollback.
         status.FullPassDone = false;
         var generation = Guid.NewGuid();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await IndexProfileFence.SetAsync(db, options.Value.EmbeddingProfile, cancellationToken);
         await db.Reconciliation.ExecuteUpdateAsync(
             s => s.SetProperty(r => r.Status, ReconciliationState.Pending)
-                .SetProperty(r => r.LastAppliedSequence, 0L)
                 .SetProperty(r => r.IndexGeneration, generation), cancellationToken);
         await db.Passages.ExecuteDeleteAsync(cancellationToken);
         await db.Sources.ExecuteDeleteAsync(cancellationToken);

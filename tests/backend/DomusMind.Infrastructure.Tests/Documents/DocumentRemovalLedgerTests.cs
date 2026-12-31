@@ -16,6 +16,8 @@ public sealed class InMemoryRemovalLedger : IRemovalLedger
 
     public bool Unwritable { get; set; }
 
+    public int VisibleRecords { get; set; } = int.MaxValue;
+
     public IReadOnlyList<RemovalRecord> Records => _records;
 
     public Task<RemovalRecord> RecordAsync(NewRemoval removal, CancellationToken cancellationToken)
@@ -28,10 +30,10 @@ public sealed class InMemoryRemovalLedger : IRemovalLedger
 
     public Task<IReadOnlyList<RemovalRecord>> ReadSinceAsync(long afterSequence, CancellationToken cancellationToken) =>
         Unreadable ? throw new IOException("Synthetic ledger outage")
-            : Task.FromResult<IReadOnlyList<RemovalRecord>>(_records.Where(r => r.Sequence > afterSequence).ToArray());
+            : Task.FromResult<IReadOnlyList<RemovalRecord>>(_records.Take(VisibleRecords).Where(r => r.Sequence > afterSequence).ToArray());
 
     public Task<IReadOnlyList<RemovalRecord>> ReadAllAsync(CancellationToken cancellationToken) =>
-        Unreadable ? throw new IOException("Synthetic ledger outage") : Task.FromResult<IReadOnlyList<RemovalRecord>>(_records.ToArray());
+        Unreadable ? throw new IOException("Synthetic ledger outage") : Task.FromResult<IReadOnlyList<RemovalRecord>>(_records.Take(VisibleRecords).ToArray());
 }
 
 public sealed partial class DocumentContentIndexPilotTests
@@ -136,6 +138,25 @@ public sealed partial class DocumentContentIndexPilotTests
         p.Ledger.Unreadable = true;
         Assert.False(await Reconcile(p, state, full: false));
         Assert.False(state.IsOpen);
+    }
+
+    [DocumentQuestionPostgreSqlFact]
+    public async Task A_missing_applied_removal_closes_the_document_gate()
+    {
+        // BR-REMOVAL-SURVIVES-RESTORE: an older ledger must not reopen document reads.
+        await using var p = await Pilot.CreateAsync();
+        var state = p.Removals = new DocumentRemovalState();
+        var pdf = await FamilyPdf(p, p.Owner, "Family menu", Guid.NewGuid());
+        await Delete(p, pdf);
+        Assert.True(await Reconcile(p, state));
+
+        p.Ledger.VisibleRecords = 0;
+        Assert.False(await Reconcile(p, state, full: false));
+        Assert.Equal(503, Assert.Throws<DocumentException>(state.RequireOpen).Status);
+
+        p.Ledger.VisibleRecords = int.MaxValue;
+        Assert.True(await Reconcile(p, state));
+        Assert.True(state.IsOpen);
     }
 
     private static async Task<bool> Reconcile(Pilot p, DocumentRemovalState state, bool full = true)

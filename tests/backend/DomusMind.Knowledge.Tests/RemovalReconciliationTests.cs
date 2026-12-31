@@ -40,6 +40,29 @@ public sealed class RemovalReconciliationTests(TestServer server)
         return world;
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_rolled_back_ledger_closes_reads_until_the_applied_record_returns(bool restart)
+    {
+        await using var world = await WorldWithTwoSourcesAsync(server);
+        var removal = await world.RemoveAsync("boiler-contract", RemovalReasons.Deleted, retired: true);
+        await world.StartGuardAsync();
+        (await world.IsOpenAsync()).Should().BeTrue();
+        await Sql.ScalarAsync<int>(world.LedgerConnection, $"DELETE FROM removals.records WHERE sequence = {removal.Sequence}");
+
+        if (restart) await world.RestartAsync();
+
+        (await world.IsOpenAsync()).Should().BeFalse("the ledger is missing a removal already applied by Knowledge");
+        (await SearchAsync(world, "garden-plan")).MeaningAvailable.Should().BeFalse();
+
+        await Sql.ScalarAsync<int>(world.LedgerConnection, $"""
+            INSERT INTO removals.records (sequence, source_kind, source_id, reason_kind, removed_at, retired)
+            OVERRIDING SYSTEM VALUE VALUES ({removal.Sequence}, 'documents', 'boiler-contract', 'deleted', now(), true)
+            """);
+        (await world.IsOpenAsync()).Should().BeTrue();
+    }
+
     [Fact]
     public async Task At_start_a_withdrawn_source_loses_its_passages_and_derived_memory_and_other_sources_stay()
     {
