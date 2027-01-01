@@ -32,7 +32,20 @@ internal sealed class ChatPlanNotices(DomusMindDbContext db, TimeProvider clock)
 
     // Notice-only rows have no callback code. Bind the delivery to the audience that was confirmed.
     internal static string Digest(Guid plan, PlanAudience audience) =>
-        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { plan, audience })));
+        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            plan, audience.Id, audience.Generation, audience.BotId, audience.ChatId,
+            audience.Bindings, audience.GrantId, audience.GrantRevision,
+        })));
+
+    internal static bool Matches(TelegramShoppingProposal offer, PlanAudience audience)
+    {
+        var plan = offer.CreatedPlanId!.Value;
+        if (offer.CodeDigest == Digest(plan, audience)) return true;
+        // An older notice included the receiver and policy revisions. Accept only an exact match.
+        var previous = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { plan, audience }));
+        return offer.CodeDigest == Convert.ToHexString(previous);
+    }
 
     public async Task QueueAsync(Guid family, PlanAudience group, Guid plan, CancellationToken ct)
     {
