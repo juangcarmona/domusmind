@@ -123,7 +123,7 @@ export function ItemRow({
         </button>
 
         {/* Body: name + meta row */}
-        <div className="li-row__body">
+        <button type="button" className="li-row__body" onClick={(e) => { e.stopPropagation(); handleRowClick(); }}>
           <span className="li-row__name">{item.name}</span>
           {(item.quantity || item.note || item.dueDate || item.reminder || item.repeat) && !gridMode && (
             <span className="li-row__meta">
@@ -149,7 +149,7 @@ export function ItemRow({
               )}
             </span>
           )}
-        </div>
+        </button>
 
         {/* Grid mode: date column (aligned with grid header) */}
         {gridMode && (
