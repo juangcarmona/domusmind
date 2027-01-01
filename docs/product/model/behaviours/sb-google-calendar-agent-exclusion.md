@@ -1,7 +1,7 @@
 ---
 id: SB-GOOGLE-CALENDAR-AGENT-EXCLUSION
 type: structured-behaviour
-title: Google Calendar entries stay out of agent answers
+title: Imported Google calendars join local agent answers
 status: active
 illustrates:
   - BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
@@ -13,14 +13,16 @@ when: The member opens the web Agenda and then asks an agent about today's sched
 then:
   - The web Agenda shows the Google event with its existing source and freshness information
   - The agent answer includes the eligible Outlook event
-  - The agent answer includes neither the Google event nor the Google refresh failure
+  - With the configured local model the agent answer includes eligible own Google events from every connected account and reports the Google refresh failure
+  - Other people remain visible only as busy time
+  - A hosted run excludes Google entries and status and explains the local-only restriction
   - Other Google Calendar settings and web Agenda behavior remain unchanged
 ---
 
 ## Intent
 
-Keep the web Agenda useful while keeping Google Calendar data outside agent context.
+Read existing Google imports with local processing and the same conversational disclosure as Outlook.
 
 ## Boundaries
 
-This applies to agent context and answers, including a private agent conversation and a Telegram household answer. It does not change web Agenda display or current Outlook behavior.
+This applies to agent context and answers, including a private agent conversation and a Telegram household answer. It does not change web Agenda display or current Outlook privacy rules.
