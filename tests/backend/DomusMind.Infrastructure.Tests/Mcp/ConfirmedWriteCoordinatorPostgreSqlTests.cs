@@ -3,6 +3,7 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Abstractions.Integrations.Mcp;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Lists;
 using DomusMind.Modules.Lists.Persistence;
 using DomusMind.Modules.Lists.Contracts;
@@ -35,7 +36,7 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
         var familyId = FamilyId.New();
         var listId = ListId.New();
 
-        await database.SeedAsync(familyId, listId);
+        await database.SeedAsync(familyId, listId, userId);
         await using var db = new DomusMindDbContext(database.Options);
         await using var services = CreateServices(db);
         var coordinator = CreateCoordinator(db, services.GetRequiredService<ICommandDispatcher>());
@@ -66,7 +67,9 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
         var savedList = await verification.Lists
             .Include(list => list.Items)
             .SingleAsync(list => list.Id == listId);
-        savedList.Items.Should().ContainSingle(item => item.Name.Value == "Milk");
+        var member = (await verification.Families.Include(family => family.Members).SingleAsync()).Members.Single();
+        savedList.Items.Should().ContainSingle(item => item.Name.Value == "Milk")
+            .Which.CreatedByMemberId.Should().Be(member.Id.Value);
         (await verification.EventLog.CountAsync()).Should().Be(1);
         (await verification.McpIdempotency.SingleAsync()).Status.Should().Be(McpIdempotencyStatuses.Completed);
     }
@@ -79,7 +82,7 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
         var familyId = FamilyId.New();
         var listId = ListId.New();
 
-        await database.SeedAsync(familyId, listId);
+        await database.SeedAsync(familyId, listId, userId);
         await using var db = new DomusMindDbContext(database.Options);
         await using var services = CreateServices(db);
         var dispatcher = services.GetRequiredService<ICommandDispatcher>();
@@ -122,7 +125,7 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
         var userId = Guid.NewGuid();
         var familyId = FamilyId.New();
         var listId = ListId.New();
-        await database.SeedAsync(familyId, listId);
+        await database.SeedAsync(familyId, listId, userId);
 
         await using var approvalDb = new DomusMindDbContext(database.Options);
         await using var approvalServices = CreateServices(approvalDb);
@@ -166,7 +169,9 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
         var savedList = await verification.Lists
             .Include(list => list.Items)
             .SingleAsync(list => list.Id == listId);
-        savedList.Items.Should().ContainSingle(item => item.Name.Value == "Milk");
+        var member = (await verification.Families.Include(family => family.Members).SingleAsync()).Members.Single();
+        savedList.Items.Should().ContainSingle(item => item.Name.Value == "Milk")
+            .Which.CreatedByMemberId.Should().Be(member.Id.Value);
         (await verification.EventLog.CountAsync()).Should().Be(1);
         (await verification.McpIdempotency.SingleAsync()).Status.Should().Be(McpIdempotencyStatuses.Completed);
     }
@@ -178,7 +183,7 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
         var userId = Guid.NewGuid();
         var familyId = FamilyId.New();
         var listId = ListId.New();
-        await database.SeedAsync(familyId, listId);
+        await database.SeedAsync(familyId, listId, userId);
 
         await using var setupDb = new DomusMindDbContext(database.Options);
         await using var setupServices = CreateServices(setupDb);
@@ -248,6 +253,7 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
         var services = new ServiceCollection();
         services.AddSingleton<IDomusMindDbContext>(db);
         services.AddSingleton(db.ListsContext);
+        services.AddSingleton<IHouseholdReader>(new DomusMind.Modules.Family.HouseholdReader(db.FamilyContext));
         services.AddSingleton<IEventLogWriter>(new EventLogWriter(db, null,
             [new ListsEventCommitParticipant(db.ListsContext)]));
         services.AddSingleton<IFamilyAuthorizationService, AllowFamilyAuthorization>();
@@ -367,14 +373,16 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
         public static async Task<PostgreSqlDatabase> CreateAsync() =>
             new(await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!));
 
-        public async Task SeedAsync(FamilyId familyId, ListId listId)
+        public async Task SeedAsync(FamilyId familyId, ListId listId, Guid userId)
         {
             await using var db = new DomusMindDbContext(Options);
-            db.Families.Add(Family.Create(
+            var family = Family.Create(
                 familyId,
                 FamilyName.Create("MCP confirmed writes"),
                 "en",
-                DateTime.UtcNow));
+                DateTime.UtcNow);
+            family.AddMember(MemberId.New(), MemberName.Create("Mira"), MemberRole.Adult, true, null, DateTime.UtcNow, userId);
+            db.Families.Add(family);
             db.Lists.Add(SharedList.Create(
                 listId,
                 familyId,

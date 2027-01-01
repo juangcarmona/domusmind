@@ -45,8 +45,10 @@ internal static class AgentCatalogue
         source.Delegates.Contains(target, StringComparer.Ordinal) &&
         Find(target) is { } specialist && specialist.Tools.All(grant.Tools.Contains);
 
-    public static IReadOnlySet<string> ToolsForRequest(bool adultChat) => Entries
+    public static IReadOnlySet<string> ToolsForRequest(bool adultChat, bool childChat) => Entries
         .Where(entry => adultChat || !RequiresAdultChat(entry.Name))
         .SelectMany(entry => entry.Tools)
-        .Where(tool => adultChat || tool != ToolNames.ReadAgenda).ToHashSet(StringComparer.Ordinal);
+        .Where(tool => adultChat || tool != ToolNames.ReadAgenda)
+        .Where(tool => adultChat || childChat || tool != ToolNames.AddShopping)
+        .ToHashSet(StringComparer.Ordinal);
 }

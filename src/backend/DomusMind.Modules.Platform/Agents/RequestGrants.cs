@@ -37,10 +37,12 @@ internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operator
                 : null;
 
         var admittedAsAdult = AgentRequestPayload.IsAdultConversation(item.Payload);
-        var linked = admittedAsAdult && AgentRequestPayload.FamilyIdOf(item.Payload) is { } adultFamily && members is not null
-            ? await members.FindMemberByAccountAsync(adultFamily, member, cancellationToken)
+        var admittedAsChild = AgentRequestPayload.IsChildConversation(item.Payload);
+        var linked = (admittedAsAdult || admittedAsChild) && AgentRequestPayload.FamilyIdOf(item.Payload) is { } chatFamily && members is not null
+            ? await members.FindMemberByAccountAsync(chatFamily, member, cancellationToken)
             : null;
-        var adultChat = linked is { Role: "Adult" };
+        var adultChat = admittedAsAdult && linked is { Role: "Adult" };
+        var childChat = admittedAsChild && linked is { Role: "Child" };
         var setupManager = AgentRequestPayload.IsHomeSetupManager(item.Payload);
         if (setupManager && linked is not { Role: "Adult", IsManager: true }) return null;
         // An admitted adult chat may have already read adult-only data directly through Owl.
@@ -59,7 +61,7 @@ internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operator
                     return null;
         }
 
-        var tools = AgentCatalogue.ToolsForRequest(adultChat);
+        var tools = AgentCatalogue.ToolsForRequest(adultChat, childChat);
         if (AgentRequestPayload.ConversationIdOf(item.Payload) is not null)
             tools = tools.Concat(AgentCatalogue.PrivateHomeReferenceTools).Append(ToolNames.RecallRememberedFacts).ToHashSet(StringComparer.Ordinal);
         if (setupManager)
