@@ -301,11 +301,17 @@ test("an archived list offers no way to change its items", async ({ page }) => {
   await page.getByRole("button", { name: /completed \(1\)/i }).click();
   for (const view of ["list", "grid"]) {
     if (view === "grid") await page.getByTitle("View as grid").click();
-    for (const name of ["Tent", "Torch"])
-      for (const button of await row(page, name).getByRole("button").all()) await expect(button).toBeDisabled();
+    for (const name of ["Tent", "Torch"]) {
+      await expect(row(page, name).locator(".li-row__check")).toBeDisabled();
+      await expect(row(page, name).locator(".li-row__star")).toBeDisabled();
+      const details = row(page, name).getByRole("button", { name, exact: true });
+      await expect(details).toBeEnabled();
+      await details.focus();
+      await page.keyboard.press(name === "Tent" ? "Enter" : "Space");
+      await expect(page.locator(".li-inspector").getByRole("textbox", { name: "Item name" })).toHaveValue(name);
+    }
   }
 
-  await row(page, "Torch").locator(".li-row__name").click();
   const inspector = page.locator(".li-inspector");
   await expect(inspector.getByRole("textbox", { name: "Item name" })).toHaveValue("Torch");
   await expect(inspector.getByRole("textbox", { name: "Item name" })).toBeDisabled();
