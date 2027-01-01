@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
@@ -6,16 +7,26 @@ using DomusMind.Modules.Platform.Persistence;
 namespace DomusMind.Modules.Platform.Requests;
 
 /// <summary>Rechecks source evidence before displaying or reusing an agent's answer.</summary>
-internal sealed class AgentDocumentEvidence(IEnumerable<IAgentDocumentAccess> readers, IListPresenceReader? lists = null)
+internal sealed class AgentDocumentEvidence(IEnumerable<IAgentDocumentAccess> readers, WorkQueue queue, IListPresenceReader? lists = null)
 {
-    internal async Task<bool> IsCurrentAsync(WorkItem root, Guid account, CancellationToken ct, Guid? householdId = null)
+    internal async Task<bool> CanDiscloseAsync(WorkItem root, Guid account, CancellationToken ct, Guid? householdId = null)
+    {
+        var hasLists = root.ListEvidence.Length > 0 || ChatShopping.ReceiptOf(root.Outcome)?.View.ListId is not null;
+        var alreadyRead = hasLists && root.Outcome is not null &&
+            System.Text.Json.Nodes.JsonNode.Parse(root.Outcome)?["listAnswerRead"]?.GetValue<bool>() == true;
+        if (!await IsCurrentAsync(root, account, ct, householdId, alreadyRead)) return false;
+        return !hasLists || alreadyRead || await queue.MarkListAnswerReadAsync(root, ct);
+    }
+
+    internal async Task<bool> IsCurrentAsync(WorkItem root, Guid account, CancellationToken ct,
+        Guid? householdId = null, bool allowDeleted = false)
     {
         var receipt = ChatShopping.ReceiptOf(root.Outcome)?.View.ListId;
         if (root.ListEvidence.Length > 0 || receipt.HasValue)
         {
             if (lists is null || (householdId ?? AgentRequestPayload.FamilyIdOf(root.Payload)) is not { } family) return false;
             var ids = receipt is { } id ? root.ListEvidence.Append(id).Distinct().ToArray() : root.ListEvidence;
-            if (!await lists.CanReadAllAsync(family, ids, account, ct)) return false;
+            if (!await lists.CanReadAllAsync(family, ids, account, ct, allowDeleted)) return false;
         }
         if (!root.DocumentDerived) return true;
         AgentDocumentVersion[]? evidence;

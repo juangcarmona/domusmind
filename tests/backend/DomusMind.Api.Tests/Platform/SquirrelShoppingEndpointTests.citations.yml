@@ -19,3 +19,5 @@ citations:
     digest: sha256:ea237feffbca694d475189380cc209d3a8d4a610f5dc7a5142ffaab960db120a
   - id: SB-LISTS-PRIVACY-CHANGED-PENDING-WORK
     digest: sha256:0f3b56eaf7bbc93aed936781823ef62bc6d5a6ef04726ad2a263f9ac6fbd88c4
+  - id: BR-CHAT-MEMBER-ACCESS
+    digest: sha256:d1b8097108c247e3eab395e1328fe8778375cc43d4143d5097f80d7a9c428b3b

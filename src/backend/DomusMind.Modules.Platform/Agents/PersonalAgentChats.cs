@@ -93,7 +93,7 @@ internal static class PersonalAgentChats
                     payload.HouseholdExecutionId != authorization;
                 var status = item.CancelledAt is not null || (open && stale) ? WorkStatus.Cancelled : item.Status;
                 var answer = status == WorkStatus.Completed ? AgentRequestPayload.AnswerOf(item.Outcome) : null;
-                if (answer is not null && !await evidence.IsCurrentAsync(item, caller.Account, ct, payload.HouseholdId))
+                if (answer is not null && !await evidence.CanDiscloseAsync(item, caller.Account, ct, payload.HouseholdId))
                     answer = null;
                 turns.Add(new PersonalAgentTurn(item.Id.Value, payload.Text, status, answer));
             }

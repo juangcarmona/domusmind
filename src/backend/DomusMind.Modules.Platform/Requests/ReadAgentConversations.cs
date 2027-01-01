@@ -79,7 +79,7 @@ internal static class ReadAgentConversations
             foreach (var item in page)
             {
                 var response = GetAgentRequest.ToResponse(item, parts.GetValueOrDefault(item.Id) ?? []);
-                if ((response.Answer is not null || response.Shopping is not null) && !await evidence.IsCurrentAsync(item, owner, ct))
+                if ((response.Answer is not null || response.Shopping is not null) && !await evidence.CanDiscloseAsync(item, owner, ct))
                     response = AgentDocumentEvidence.Withhold(response);
                 turns.Add(new(AgentRequestPayload.TextOf(item.Payload), item.CreatedAt, response));
             }
