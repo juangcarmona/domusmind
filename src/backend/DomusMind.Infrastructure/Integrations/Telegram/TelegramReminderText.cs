@@ -1,11 +1,28 @@
 using System.Globalization;
 using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Family.Contracts;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 /// <summary>The words of a reminder in the family group, in the language of the household.</summary>
 internal static class TelegramReminderText
 {
+    internal static string PlanNotice(string title, string[] people, DateOnly day, TimeOnly time, HouseholdSettings settings)
+    {
+        var label = settings.PrimaryLanguageCode?.Split('-', '_')[0].ToLowerInvariant() switch
+        {
+            "es" => "Agenda de",
+            "de" => "Termin für",
+            "fr" => "Agenda de",
+            "it" => "Agenda di",
+            "ja" => "予定",
+            "zh" => "日程",
+            _ => "Agenda for",
+        };
+        var date = day.ToString(settings.DateFormatPreference ?? "dd/MM/yyyy", CultureInfo.InvariantCulture);
+        return $"{label} {string.Join(", ", people)}: «{title}» · {date} · {time:HH:mm}";
+    }
+
     internal static string Write(PlanReminderOccurrence reminder, IReadOnlyList<string> people, DateTime now, bool late, string? language)
     {
         var code = language?.Split('-', '_')[0].ToLowerInvariant() ?? "es";
