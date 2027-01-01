@@ -351,7 +351,7 @@
   display: flex;
   flex-direction: column;
   position: relative;
-  /* Height of one 30-min slot — must match SLOT_H_REM in HourTimeline.tsx */
+  /* Height of one 30-min slot */
   --ht-slot-h: 1.5rem;
 }
 

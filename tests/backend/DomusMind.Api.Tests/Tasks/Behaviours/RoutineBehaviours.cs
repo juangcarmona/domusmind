@@ -20,6 +20,20 @@ public sealed class RoutineBehaviours(ComposedApp app)
     private static readonly DateOnly Friday = Monday.AddDays(4);
 
     [Fact]
+    public async Task A_stale_skip_does_not_replace_a_move()
+    {
+        var tasks = await CreateAsync(app);
+        var original = Today.AddDays(1);
+        var id = await tasks.CreateRoutineAsync(original.DayOfWeek);
+        var path = $"/api/routines/{id}/occurrences/{original:yyyy-MM-dd}";
+        var destination = original.AddDays(1);
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync(path + "/move", new { date = destination, time = "18:00" }));
+        await IsRefusedAsync(tasks.Client.PutAsync(path + "/skip", null), HttpStatusCode.BadRequest);
+        (await tasks.AgendaDaysAsync(id, original)).Should().Equal(destination);
+        (await tasks.RoutinesAsync()).Single().SkippedDays.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Only_an_adult_can_approve_the_moved_reminder_at_its_own_time()
     {
         var tasks = await CreateAsync(app);

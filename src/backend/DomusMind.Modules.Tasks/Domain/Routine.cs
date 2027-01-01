@@ -133,6 +133,9 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         Name = newName;
         Scope = newScope;
         Color = newColor;
+        if (Schedule.Reminder != newSchedule.Reminder && Exceptions.Any(item => item.AtItsOwnTime))
+            Exceptions = [.. Exceptions.Select(item => item.AtItsOwnTime && item.ReplacementDate >= ShownFrom
+                ? item with { AtItsOwnTime = false } : item)];
         Schedule = newSchedule;
         AreaId = newAreaId;
 
@@ -215,7 +218,7 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         if (skipped)
         {
             if (existing is { ReplacementDate: null }) return;
-            if (existing?.ReplacementDate < today) throw new InvalidOperationException("Past occurrences cannot change.");
+            if (existing?.ReplacementDate is not null) throw new InvalidOperationException("This occurrence has already moved.");
             if (ScheduledOn(date) is null) throw new InvalidOperationException("No occurrence on this date.");
             Exceptions = [.. Exceptions.Where(item => item != existing), new RoutineException(date)];
         }
@@ -285,10 +288,10 @@ internal sealed class Routine : AggregateRoot<RoutineId>
             // The effective day determines which period applies, including pauses.
             // The original day identifies the slot in that period's recurrence.
             if (!period.Schedule.OccursOn(move.OriginalDate)) continue;
-            yield return (move.OriginalDate, period with
-            {
-                Schedule = period.Schedule.AtTime(move.ReplacementTime, move.ReplacementEndTime)
-            }, true);
+            var slot = period.Schedule.AtTime(move.ReplacementTime, move.ReplacementEndTime);
+            if (move.AtItsOwnTime && slot.Reminder is { } reminder)
+                slot = slot.WithReminder(reminder with { AtItsOwnTime = true, OwnTimeDate = move.OriginalDate });
+            yield return (move.OriginalDate, period with { Schedule = slot }, true);
         }
     }
 
@@ -299,6 +302,11 @@ internal sealed class Routine : AggregateRoot<RoutineId>
     {
         if (Schedule.Reminder is not { } reminder)
             throw new InvalidOperationException("The routine has no reminder.");
+        // Preserve the previous single-date choice on its own exception before
+        // recording the latest choice for clients that read OwnTimeDate.
+        Exceptions = [.. Exceptions.Select(item => item.ReplacementDate is not null &&
+            (item.OriginalDate == original || reminder.OverridesQuietHoursOn(item.OriginalDate))
+                ? item with { AtItsOwnTime = true } : item)];
         Schedule = Schedule.WithReminder(reminder with { AtItsOwnTime = true, OwnTimeDate = original });
     }
 
