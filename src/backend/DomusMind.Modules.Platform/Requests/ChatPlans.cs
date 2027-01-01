@@ -17,7 +17,7 @@ namespace DomusMind.Modules.Platform.Requests;
 internal sealed record PlanView(string Status, bool CanConfirm, string? Date = null, string? Name = null, bool NotifyGroup = false, bool GroupUnavailable = false, Guid? ReplacesPendingPlan = null);
 
 internal sealed class ChatPlans(IHouseholdReader members, WorkQueue queue, TimeProvider clock, AgentDocumentEvidence evidence,
-    ITaskReader tasks, ICalendarExternalEntryReader calendars,
+    ITaskReader? tasks = null, ICalendarExternalEntryReader? calendars = null,
     ICalendarPlanReader? plans = null, ICalendarWriter? writer = null, IChatPlanNotices? notices = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -41,7 +41,7 @@ internal sealed class ChatPlans(IHouseholdReader members, WorkQueue queue, TimeP
 
     internal async Task<Receipt> PrepareAsync(WorkItem item, Guid family, Guid owner, ChatPlanOffer input, CancellationToken ct)
     {
-        if (plans is null || writer is null || await members.FindMemberByAccountAsync(family, owner, ct) is not { } actor)
+        if (plans is null || writer is null || tasks is null || calendars is null || await members.FindMemberByAccountAsync(family, owner, ct) is not { } actor)
             return new(new("unavailable", false));
         if (input.Date == default || input.Time is not { } time || time.Ticks % TimeSpan.TicksPerMinute != 0 ||
             !ShoppingChanges.BoundedText(input.Title, 800) || input.Title.Trim().Length > 200 ||
@@ -112,7 +112,7 @@ internal sealed class ChatPlans(IHouseholdReader members, WorkQueue queue, TimeP
     {
         var plan = offer.Pending!;
         var actor = await members.FindMemberByAccountAsync(family, owner, ct);
-        if (actor is null || plans is null || writer is null) return offer.Close("unavailable");
+        if (actor is null || plans is null || writer is null || tasks is null || calendars is null) return offer.Close("unavailable");
         var (people, error, _) = await FamilyPlanPlanning.ResolveParticipantsAsync(members, family, actor.Id, plan.Participants, ct);
         if (error is not null || !people.Select(person => person.Id).SequenceEqual(offer.Participants!))
             return offer.Close("changed");

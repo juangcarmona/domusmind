@@ -60,8 +60,10 @@ internal sealed class AccessCases(Household home, Household neighbours)
         RevokesSubscription("another adult", home.Manager),
         RevokesSubscription("another household", neighbours.Manager),
         // BR-FAMILY-ACTION-CONFIRMATION
-        ShoppingDecision("confirm"),
-        ShoppingDecision("undo"),
+        ChatDecision("shopping", "confirm", "Add milk"),
+        ChatDecision("shopping", "undo", "Add milk"),
+        ChatDecision("plan", "confirm", "Schedule practice on 2030-05-04 at 20:00"),
+        ChatDecision("plan", "cancel", "Schedule practice on 2030-05-04 at 20:00"),
         // BR-RECURRING-AGENT-ASSIGNMENT
         new("POST /api/agents/assignments/preview", "another adult", async () =>
             Unrefused(await home.Adult.Client.PostAsJsonAsync("/api/agents/assignments/preview",
@@ -88,13 +90,13 @@ internal sealed class AccessCases(Household home, Household neighbours)
         }),
     ];
 
-    private AccessCase ShoppingDecision(string action) =>
-        new($"POST /api/agent-requests/{{id:guid}}/shopping/{action}", "another adult", async () =>
+    private AccessCase ChatDecision(string kind, string action, string text) =>
+        new($"POST /api/agent-requests/{{id:guid}}/{kind}/{action}", "another adult", async () =>
         {
-            using var request = await home.Adult.Client.PostAsJsonAsync("/api/agent-requests", new { text = "Add milk" });
+            using var request = await home.Adult.Client.PostAsJsonAsync("/api/agent-requests", new { text });
             request.EnsureSuccessStatusCode();
             var id = (await request.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
-            using var response = await home.Manager.Client.PostAsync($"/api/agent-requests/{id}/shopping/{action}", null);
+            using var response = await home.Manager.Client.PostAsync($"/api/agent-requests/{id}/{kind}/{action}", null);
             return Unrefused(response);
         });
     private static IEnumerable<AccessCase> GmailCalls(Person child)
