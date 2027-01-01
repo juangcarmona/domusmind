@@ -24,13 +24,13 @@ internal static class TelegramHistoryEndpoints
         .Produces<TelegramMemberHistory.View>().Produces(401).Produces(403).Produces(404)
         .RequireAuthorization().WithTags("Telegram");
 
-        routes.MapDelete(path + "/{pairingId:guid}/{generation:long}", async (Guid familyId, Guid pairingId, long generation,
+        routes.MapDelete(path + "/{pairingId:guid}/{revision:long}", async (Guid familyId, Guid pairingId, long revision,
             ICurrentUser user, TelegramMemberHistory history, CancellationToken ct) =>
         {
             if (user.UserId is not { } actor) return Results.Unauthorized();
             try
             {
-                return await history.DeleteAsync(familyId, actor, pairingId, generation, ct)
+                return await history.DeleteAsync(familyId, actor, pairingId, revision, ct)
                     ? Results.NoContent() : Results.NotFound();
             }
             catch (UnauthorizedAccessException) { return Results.Forbid(); }

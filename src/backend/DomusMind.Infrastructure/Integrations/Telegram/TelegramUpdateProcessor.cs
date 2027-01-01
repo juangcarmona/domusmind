@@ -35,7 +35,7 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
                             .SetProperty(x => x.Reason, "membership_changed")
                             .SetProperty(x => x.Generation, x => x.Generation + 1)
                             .SetProperty(x => x.Revision, x => x.Revision + 1), ct);
-                    if (memory is not null) await memory.ClearAsync(bot.Id, changedChat.Value, item.BotLeft, ct);
+                    if (memory is not null) await memory.ClearAsync(bot.Id, changedChat.Value, item.BotLeft, item.ChangedMembers, ct);
                 }
             }
             stream.LastPollAtUtc = clock.GetUtcNow().UtcDateTime; stream.IsContinuous = true; stream.Fault = null;

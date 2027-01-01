@@ -11,7 +11,8 @@ public sealed record TelegramOriginalPdf(long ChatId, long SenderId, long Messag
     string FileId, long Bytes, string ProposedTitle, bool ShareWithFamily, bool AllowGroupSearch);
 
 public sealed record TelegramIngressUpdate(long Id, long? ChangedChat, TelegramOriginalText? Message,
-    TelegramOriginalPdf? Pdf = null, TelegramCallbackPress? Callback = null, TelegramOriginalText? OrdinaryText = null, bool BotLeft = false);
+    TelegramOriginalPdf? Pdf = null, TelegramCallbackPress? Callback = null, TelegramOriginalText? OrdinaryText = null, bool BotLeft = false,
+    long[]? ChangedMembers = null);
 
 public static class TelegramMentionFilter
 {
@@ -31,7 +32,8 @@ public static class TelegramMentionFilter
                     && changedChat is null) throw new TelegramTransportUnavailableException();
                 var (pdf, help) = changedChat is null && (allowPdfImports || allowPdfHelp)
                     ? TelegramPdfCaption.Read(update, bot, allowPdfImports) : default;
-                normalized.Add(new(id, changedChat, Read(update, bot) ?? (allowPdfHelp ? help : null), allowPdfImports ? pdf : null, TelegramFamilyInteraction.ReadCallback(update, bot)));
+                normalized.Add(new(id, changedChat, Read(update, bot) ?? (allowPdfHelp ? help : null), allowPdfImports ? pdf : null, TelegramFamilyInteraction.ReadCallback(update, bot),
+                    ChangedMembers: changedChat is not null ? ChangedMembers(update) : null));
             }
             if (normalized.Select(x => x.Id).Distinct().Count() != normalized.Count)
                 throw new TelegramTransportUnavailableException();
@@ -111,6 +113,26 @@ public static class TelegramMentionFilter
                 && id == bot.Id && (!startsCaption || length == bot.Username.Length + 1)) return true;
         }
         return false;
+    }
+
+    private static long[]? ChangedMembers(JsonElement update)
+    {
+        if (update.TryGetProperty("chat_member", out var change)
+            && change.ValueKind == JsonValueKind.Object
+            && change.TryGetProperty("new_chat_member", out var member) && member.ValueKind == JsonValueKind.Object
+            && member.TryGetProperty("user", out var user) && Number(user, "id", out var id))
+            return [id];
+        if (!update.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.Object) return null;
+        if (message.TryGetProperty("left_chat_member", out var left) && Number(left, "id", out var departed))
+            return [departed];
+        if (!message.TryGetProperty("new_chat_members", out var joined) || joined.ValueKind != JsonValueKind.Array) return null;
+        var ids = new List<long>();
+        foreach (var person in joined.EnumerateArray())
+        {
+            if (!Number(person, "id", out var added)) return null;
+            ids.Add(added);
+        }
+        return ids.Count > 0 ? ids.ToArray() : null;
     }
 
     public static long? ChangedChat(JsonElement update)

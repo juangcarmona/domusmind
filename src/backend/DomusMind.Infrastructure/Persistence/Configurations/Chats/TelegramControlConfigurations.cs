@@ -54,6 +54,7 @@ public sealed class TelegramBindingConfiguration : IEntityTypeConfiguration<Tele
         b.Property(x => x.BotId).HasColumnName("bot_id");
         b.Property(x => x.TelegramUserId).HasColumnName("telegram_user_id");
         b.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken();
+        b.Property(x => x.HistoryStartGeneration).HasColumnName("history_start_generation");
         b.Property(x => x.ProvedAtUtc).HasColumnName("proved_at_utc");
         b.Property(x => x.RevokedAtUtc).HasColumnName("revoked_at_utc");
         b.HasOne<TelegramPairingRecord>().WithMany().HasForeignKey(x => x.PairingId).OnDelete(DeleteBehavior.Restrict);

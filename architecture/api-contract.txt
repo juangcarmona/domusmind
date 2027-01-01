@@ -878,13 +878,13 @@ GET /api/families/{familyId}/telegram/history -> 200: TelegramMemberHistoryView
 GET /api/families/{familyId}/telegram/history -> 401:
 GET /api/families/{familyId}/telegram/history -> 403:
 GET /api/families/{familyId}/telegram/history -> 404:
-DELETE /api/families/{familyId}/telegram/history/{pairingId}/{generation} path familyId: string(uuid)
-DELETE /api/families/{familyId}/telegram/history/{pairingId}/{generation} path generation: integer(int64)
-DELETE /api/families/{familyId}/telegram/history/{pairingId}/{generation} path pairingId: string(uuid)
-DELETE /api/families/{familyId}/telegram/history/{pairingId}/{generation} -> 204:
-DELETE /api/families/{familyId}/telegram/history/{pairingId}/{generation} -> 401:
-DELETE /api/families/{familyId}/telegram/history/{pairingId}/{generation} -> 403:
-DELETE /api/families/{familyId}/telegram/history/{pairingId}/{generation} -> 404:
+DELETE /api/families/{familyId}/telegram/history/{pairingId}/{revision} path familyId: string(uuid)
+DELETE /api/families/{familyId}/telegram/history/{pairingId}/{revision} path pairingId: string(uuid)
+DELETE /api/families/{familyId}/telegram/history/{pairingId}/{revision} path revision: integer(int64)
+DELETE /api/families/{familyId}/telegram/history/{pairingId}/{revision} -> 204:
+DELETE /api/families/{familyId}/telegram/history/{pairingId}/{revision} -> 401:
+DELETE /api/families/{familyId}/telegram/history/{pairingId}/{revision} -> 403:
+DELETE /api/families/{familyId}/telegram/history/{pairingId}/{revision} -> 404:
 DELETE /api/families/{familyId}/telegram/identity path familyId: string(uuid)
 DELETE /api/families/{familyId}/telegram/identity -> 200: TelegramMutationResult
 POST /api/families/{familyId}/telegram/identity/challenge path familyId: string(uuid)
@@ -3336,9 +3336,9 @@ TelegramMemberHistoryExchange.request?: string
 TelegramMemberHistoryExchange.sentAtUtc: string(date-time)
 TelegramMemberHistoryView.canDelete: boolean
 TelegramMemberHistoryView.exchanges?: TelegramMemberHistoryExchange[]
-TelegramMemberHistoryView.generation: integer(int64)
 TelegramMemberHistoryView.managersCanRead: boolean
 TelegramMemberHistoryView.pairingId: string(uuid)
+TelegramMemberHistoryView.revision: integer(int64)
 TelegramMutationResult.id: string(uuid)
 TelegramMutationResult.reason?: string
 TelegramMutationResult.state?: string

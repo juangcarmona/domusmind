@@ -53,8 +53,10 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
                 AND state = 'Verified' AND evidence_epoch = {epoch} FOR UPDATE
             """).AsNoTracking().SingleOrDefaultAsync(ct);
         if (pairing is null) return;
-        var notice = await db.Set<TelegramMemoryNotice>().AsNoTracking()
-            .SingleOrDefaultAsync(x => x.PairingId == pairing.Id && x.Generation == pairing.Generation, ct);
+        var notice = await db.Set<TelegramMemoryNotice>().FromSqlInterpolated($"""
+            SELECT * FROM telegram_memory_notices WHERE pairing_id = {pairing.Id}
+                AND generation = {pairing.Generation} FOR SHARE
+            """).AsNoTracking().SingleOrDefaultAsync(ct);
         if (announced is not null && execution?.PairingId == pairing.Id && execution.PairingGeneration == pairing.Generation)
         {
             await db.Set<TelegramMemoryNotice>().Where(x => x.PairingId == pairing.Id).ExecuteDeleteAsync(ct);
@@ -62,11 +64,16 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
             db.Add(notice);
         }
         if (notice?.DisclosedChildren is null) return;
-        if (execution is not null)
-        {
-            var children = await ChildrenAsync(execution, ct);
-            if (!notice.DisclosedChildren.SequenceEqual(children)) return;
-        }
+        // Check only the disclosure authority. Ordinary text must not open the household directory.
+        var roster = System.Text.Json.JsonSerializer.Deserialize<Guid[]>(pairing.AttestedBindingIdsJson) ?? [];
+        var children = await db.Database.SqlQuery<Guid>($"""
+            SELECT b.id AS "Value" FROM telegram_identity_bindings b
+            JOIN family.family_members m ON m.id = b.person_id AND m.family_id = b.family_id
+            WHERE b.pairing_id = {pairing.Id} AND b.id = ANY({roster}) AND b.revoked_at_utc IS NULL
+                AND m.role = 'Child'
+            ORDER BY b.id FOR SHARE OF m
+            """).ToArrayAsync(ct);
+        if (!notice.DisclosedChildren.SequenceEqual(children)) return;
         if (execution is { BindingId: { } binding } && execution.PairingId == pairing.Id && execution.PairingGeneration == pairing.Generation)
             db.Add(new TelegramConversationTurn
             {
@@ -78,6 +85,10 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
         if (message.MessageId > notice.MessageId)
             await AddRecentAsync(pairing.Id, pairing.Generation, message.MessageId, message.SenderId, message.SentAtUtc, message.Text, ct);
     }
+
+    internal Task<bool> HasRequestAsync(TelegramExecutionRecord row, CancellationToken ct) =>
+        db.Set<TelegramConversationTurn>().AnyAsync(x => x.ExecutionId == row.Id
+            && x.PairingId == row.PairingId && x.Generation == row.PairingGeneration, ct);
 
     internal async Task RecordAnswerAsync(TelegramExecutionRecord execution, long messageId, string text, bool proposal, CancellationToken ct)
     {
@@ -110,9 +121,14 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
             .ExecuteDeleteAsync(ct);
     }
 
-    internal async Task ClearAsync(long botId, long chatId, bool botLeft, CancellationToken ct)
+    internal async Task ClearAsync(long botId, long chatId, bool botLeft, long[]? changedMembers, CancellationToken ct)
     {
         var pairings = db.Set<TelegramPairingRecord>().Where(x => x.BotId == botId && x.ChatId == chatId);
+        // An observed departure or re-entry ends continuity even when the same binding is re-attested.
+        var affected = db.Set<TelegramIdentityBindingRecord>().Where(x => pairings.Any(p => p.Id == x.PairingId));
+        if (!botLeft && changedMembers is not null)
+            affected = affected.Where(x => changedMembers.Contains(x.TelegramUserId));
+        await affected.ExecuteUpdateAsync(set => set.SetProperty(x => x.HistoryStartGeneration, (long?)null), ct);
         await db.Set<TelegramRecentMessage>().Where(x => pairings.Any(p => p.Id == x.PairingId)).ExecuteDeleteAsync(ct);
         await db.Set<TelegramMemoryNotice>().Where(x => pairings.Any(p => p.Id == x.PairingId)).ExecuteDeleteAsync(ct);
         if (botLeft) await db.Set<TelegramConversationTurn>().Where(x => pairings.Any(p => p.Id == x.PairingId)).ExecuteDeleteAsync(ct);
