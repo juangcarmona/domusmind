@@ -75,6 +75,8 @@ internal static class DeleteList
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
 
+            await _household.RequireWriteAsync(list, command.RequestedByUserId, cancellationToken);
+
             var actor = await _household.FindMemberByAccountAsync(list.FamilyId.Value, command.RequestedByUserId, cancellationToken);
             if (actor?.CanRemove(list.CreatedByMemberId) != true)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");

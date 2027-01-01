@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Persistence;
@@ -48,6 +49,7 @@ internal static class SetItemTemporal
         : ICommandHandler<Command, SetItemTemporalResponse>
     {
         private readonly ListsDbContext _dbContext;
+        private readonly IHouseholdReader _household;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
         private readonly IListTimeZoneReader _timeZones;
@@ -56,9 +58,11 @@ internal static class SetItemTemporal
             ListsDbContext dbContext,
             IEventLogWriter eventLogWriter,
             IFamilyAuthorizationService authorizationService,
-            IListTimeZoneReader timeZones)
+            IListTimeZoneReader timeZones,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
+            _household = household;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
             _timeZones = timeZones;
@@ -87,6 +91,8 @@ internal static class SetItemTemporal
 
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+
+            await _household.RequireWriteAsync(list, command.RequestedByUserId, cancellationToken);
 
             list.RequireActive();
 

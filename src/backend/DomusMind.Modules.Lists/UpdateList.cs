@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
@@ -23,7 +24,7 @@ internal static class UpdateList
         {
             try
             {
-                var response = await commands.Dispatch(new Command(listId, request.Name, request.AreaId, request.ClearArea, request.LinkedPlanId, request.ClearLinkedPlan, request.Kind, request.Color, request.ClearColor, user.UserId!.Value), ct);
+                var response = await commands.Dispatch(new Command(listId, request.Name, request.AreaId, request.ClearArea, request.LinkedPlanId, request.ClearLinkedPlan, request.Kind, request.Color, request.ClearColor, user.UserId!.Value, request.IsPrivate), ct);
                 changes.Publish(listId);
                 return Results.Ok(response);
             }
@@ -47,7 +48,8 @@ internal static class UpdateList
         string? Kind,
         string? Color,
         bool ClearColor,
-        Guid RequestedByUserId) : ICommand<UpdateListResponse>;
+        Guid RequestedByUserId,
+        bool? IsPrivate = null) : ICommand<UpdateListResponse>;
 
     internal sealed class Handler
         : ICommandHandler<Command, UpdateListResponse>
@@ -55,6 +57,7 @@ internal static class UpdateList
         private static readonly Regex HexColorRegex = new("^#[0-9A-Fa-f]{6}$", RegexOptions.Compiled);
 
         private readonly ListsDbContext _dbContext;
+        private readonly IHouseholdReader _household;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
         private readonly IResponsibilityAreaReader _areas;
@@ -63,9 +66,11 @@ internal static class UpdateList
             ListsDbContext dbContext,
             IEventLogWriter eventLogWriter,
             IFamilyAuthorizationService authorizationService,
-            IResponsibilityAreaReader areas)
+            IResponsibilityAreaReader areas,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
+            _household = household;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
             _areas = areas;
@@ -95,7 +100,16 @@ internal static class UpdateList
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
 
+            await _household.RequireWriteAsync(list, command.RequestedByUserId, cancellationToken);
+
             list.RequireActive();
+            if (command.IsPrivate is { } isPrivate)
+            {
+                var creator = await _household.FindMemberByAccountAsync(list.FamilyId.Value, command.RequestedByUserId, cancellationToken);
+                if (creator is null || creator.Id != list.CreatedByMemberId || creator.Role == "Pet")
+                    throw new ListException(ListErrorCode.AccessDenied, "Only the creator can change list privacy.");
+                list.SetPrivacy(isPrivate, creator.Role == "Child");
+            }
 
             if (command.AreaId is { } area && !await _areas.IsActiveAsync(list.FamilyId.Value, area, cancellationToken))
                 throw new ListException(ListErrorCode.InvalidInput, "The Area is not an active one of this household.");

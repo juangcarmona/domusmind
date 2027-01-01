@@ -21,7 +21,8 @@ public sealed class LinkListCommandHandlerTests
         var context = db ?? CreateDb();
         return new LinkList.Handler(
             context, new StubListEventLogWriter(),
-            auth ?? new StubListAuthorizationService());
+            auth ?? new StubListAuthorizationService(),
+            new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
     }
 
     private static async Task<(ListsDbContext db, SharedList list)> SeedListAsync()

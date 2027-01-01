@@ -8,7 +8,8 @@ public sealed record UpdateListRequest(
     bool ClearLinkedPlan,
     string? Kind,
     string? Color,
-    bool ClearColor);
+    bool ClearColor,
+    bool? IsPrivate = null);
 
 public sealed record UpdateListResponse(
     Guid ListId,

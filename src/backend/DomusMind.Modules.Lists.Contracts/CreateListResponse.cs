@@ -8,4 +8,5 @@ public sealed record CreateListResponse(
     Guid? AreaId,
     Guid? LinkedPlanId,
     DateTime CreatedAtUtc,
-    Guid? CreatedByMemberId = null);
+    Guid? CreatedByMemberId = null,
+    bool IsPrivate = false);

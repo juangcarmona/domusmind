@@ -5,4 +5,5 @@ public sealed record CreateListRequest(
     string Name,
     string? Kind,
     Guid? AreaId,
-    Guid? LinkedPlanId);
+    Guid? LinkedPlanId,
+    bool IsPrivate = false);

@@ -10,7 +10,8 @@ public sealed record ListSummary(
     int ItemCount = 0,
     string? LinkedEntityType = null,
     Guid? LinkedEntityId = null,
-    Guid? CreatedByMemberId = null);
+    Guid? CreatedByMemberId = null,
+    bool IsPrivate = false);
 
 public sealed record GetFamilyListsResponse(
     IReadOnlyList<ListSummary> Lists);

@@ -22,7 +22,8 @@ public sealed class GetFamilyListsQueryHandlerTests
     {
         var context = db ?? CreateDb();
         return new GetFamilyLists.Handler(
-            context, auth ?? new StubListAuthorizationService());
+            context, auth ?? new StubListAuthorizationService(),
+            new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
     }
 
     [Fact]

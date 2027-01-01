@@ -50,26 +50,26 @@ internal static class StreamListChanges
         {
             var heartbeat = Task.Delay(TimeSpan.FromSeconds(15), ct);
             var completed = await Task.WhenAny(changesReady, heartbeat);
+            if (completed == changesReady && !await changesReady)
+                break;
+
+            try
+            {
+                await queries.Dispatch(new GetListDetail.Query(listId, user.UserId!.Value), ct);
+            }
+            catch (ListException)
+            {
+                await response.WriteAsync("event: closed\ndata: {}\n\n", ct);
+                await response.Body.FlushAsync(ct);
+                return;
+            }
+
             if (completed == heartbeat)
             {
-                try
-                {
-                    await queries.Dispatch(new GetListDetail.Query(listId, user.UserId!.Value), ct);
-                }
-                catch (ListException)
-                {
-                    await response.WriteAsync("event: closed\ndata: {}\n\n", ct);
-                    await response.Body.FlushAsync(ct);
-                    return;
-                }
-
                 await response.WriteAsync(": keep-alive\n\n", ct);
                 await response.Body.FlushAsync(ct);
                 continue;
             }
-
-            if (!await changesReady)
-                break;
 
             while (subscription.Changes.TryRead(out _))
             {

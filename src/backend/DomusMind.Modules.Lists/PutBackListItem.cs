@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
@@ -14,7 +15,7 @@ internal static class PutBackListItem
 {
     internal sealed record Command(Guid ListId, RemovedListItem Item, Guid RequestedByUserId) : ICommand<bool>;
 
-    internal sealed class Handler(ListsDbContext db, IEventLogWriter events, IFamilyAuthorizationService authorization)
+    internal sealed class Handler(ListsDbContext db, IEventLogWriter events, IFamilyAuthorizationService authorization, IHouseholdReader household)
         : ICommandHandler<Command, bool>
     {
         public async Task<bool> Handle(Command command, CancellationToken cancellationToken)
@@ -24,6 +25,7 @@ internal static class PutBackListItem
                 ?? throw new ListException(ListErrorCode.ListNotFound, "Shared list not found.");
             if (!await authorization.CanAccessFamilyAsync(command.RequestedByUserId, list.FamilyId.Value, cancellationToken))
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+            await household.RequireWriteAsync(list, command.RequestedByUserId, cancellationToken);
             list.RequireActive();
 
             var (item, now) = (command.Item, DateTime.UtcNow);

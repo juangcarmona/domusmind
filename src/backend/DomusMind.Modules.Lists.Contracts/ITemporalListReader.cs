@@ -2,7 +2,8 @@ namespace DomusMind.Modules.Lists.Contracts;
 
 public interface ITemporalListReader
 {
-    Task<IReadOnlyList<TemporalListItem>> ReadAsync(Guid familyId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<TemporalListItem>> ReadAsync(Guid familyId, CancellationToken cancellationToken,
+        Guid? privateOwner = null, bool childListsOnly = false);
 }
 
 public interface ISharedTemporalListReader
@@ -24,7 +25,8 @@ public sealed record TemporalListItem(
     string? Repeat,
     Guid? ItemAreaId,
     Guid? TargetMemberId,
-    DateOnly? RepeatSetOn)
+    DateOnly? RepeatSetOn,
+    bool IsPrivate = false)
 {
     /// <summary>The first day of the repeat: the due date, or the day on which the repeat was set.</summary>
     public DateOnly RepeatStartsOn => DueDate ?? RepeatSetOn ?? default;

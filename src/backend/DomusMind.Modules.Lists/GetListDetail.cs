@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Persistence;
@@ -40,6 +41,7 @@ internal static class GetListDetail
         : IQueryHandler<Query, GetListDetailResponse>
     {
         private readonly ListsDbContext _dbContext;
+        private readonly IHouseholdReader _household;
         private readonly IFamilyAuthorizationService _authorizationService;
         private readonly ICalendarPlanReader _plans;
         private readonly IMealPlanWeekReader _mealPlanWeeks;
@@ -48,11 +50,13 @@ internal static class GetListDetail
             ListsDbContext dbContext,
             IFamilyAuthorizationService authorizationService,
             IMealPlanWeekReader mealPlanWeeks,
-            ICalendarPlanReader plans)
+            ICalendarPlanReader plans,
+            IHouseholdReader household)
         {
             _mealPlanWeeks = mealPlanWeeks;
             _plans = plans;
             _dbContext = dbContext;
+            _household = household;
             _authorizationService = authorizationService;
         }
 
@@ -78,6 +82,8 @@ internal static class GetListDetail
 
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+
+            await _household.RequireReadAsync(list, query.RequestedByUserId, cancellationToken);
 
             var items = list.Items
                 .OrderBy(i => i.Order).ThenBy(i => i.Id.Value)
@@ -124,7 +130,7 @@ internal static class GetListDetail
                 list.LinkedEntityType,
                 list.LinkedEntityId,
                 linkedMealPlanWeekStart,
-                list.IsArchived, list.CreatedByMemberId);
+                list.IsArchived, list.CreatedByMemberId, list.Visibility == ListVisibility.Private);
         }
     }
 }

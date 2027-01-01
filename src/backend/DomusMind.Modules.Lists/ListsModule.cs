@@ -44,9 +44,7 @@ public static class ListsModule
         services.AddScoped<IDomainEventHandler<ShoppingListRequested>, CreateShoppingListFromMealPlan>();
         services.AddScoped<IDomainEventHandler<ResponsibilityDomainArchived>, ForgetArchivedArea>();
         services.AddScoped<IListItemCountReader, ListItemCountReader>();
-        services.AddScoped<IListPresenceReader, ListPresenceReader>();
         services.AddScoped<ISharedListCatalogReader, SharedListCatalogReader>();
-        services.AddScoped<ITemporalListReader, TemporalListReader>();
         services.AddHouseholdListReads();
         services.AddScoped<IListWriter, ListWriter>();
         services.AddScoped<IListQueries, ListQueries>();
@@ -56,6 +54,8 @@ public static class ListsModule
 
     public static IServiceCollection AddHouseholdListReads(this IServiceCollection services)
     {
+        services.TryAddScoped<IListPresenceReader, ListPresenceReader>();
+        services.TryAddScoped<ITemporalListReader, TemporalListReader>();
         services.TryAddScoped<ISharedTemporalListReader, TemporalListReader>();
         return services.AddScoped<IHouseholdListReader, HouseholdListReader>();
     }
