@@ -64,6 +64,9 @@ internal static class ManageAccessInvitation
             if (command.Revoke)
             {
                 MemberAccess.RequireCanWithdraw(member, command.RequestedByUserId);
+                // Only the operator can issue recovery for a sole manager.
+                if (member.IsManager)
+                    throw new FamilyException(FamilyErrorCode.AccessDenied, "A manager's invitation is protected.");
                 if (member.AuthUserId.HasValue) await access.RevokeAsync(member.AuthUserId.Value, cancellationToken);
                 await mutation.CommitAsync(cancellationToken);
                 return null;
