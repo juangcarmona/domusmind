@@ -120,8 +120,8 @@ public static class PlatformModule
         dispatcher.Dispatch(new ReadAgentShopping.Query(agent), ct);
 
     public static Task<AgendaReadToolResponse?> ReadAgendaForAgentAsync(
-        IQueryDispatcher dispatcher, AgentPrincipal agent, string day, CancellationToken ct) =>
-        dispatcher.Dispatch(new ReadAgentAgenda.Query(agent, day), ct);
+        IQueryDispatcher dispatcher, AgentPrincipal agent, string day, CancellationToken ct, bool mine = false) =>
+        dispatcher.Dispatch(new ReadAgentAgenda.Query(agent, day, mine), ct);
 
     /// <summary>Maps the household request routes (signed-in members) and the agent API routes (agents host tokens only).</summary>
     public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder routes)

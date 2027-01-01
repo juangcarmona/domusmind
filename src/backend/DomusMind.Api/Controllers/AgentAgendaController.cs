@@ -15,7 +15,7 @@ public sealed class AgentAgendaController(IAgentAuthority authority, IWorkLeases
 {
     [HttpGet("read")]
     [ProducesResponseType<AgendaReadToolResponse>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Read([FromQuery] string day, CancellationToken ct)
+    public async Task<IActionResult> Read([FromQuery] string day, CancellationToken ct, [FromQuery] bool mine = false)
     {
         var subject = AgentWorkAccess.SubjectOf(User);
         var derived = await authority.DeriveAsync(subject, ct);
@@ -26,12 +26,13 @@ public sealed class AgentAgendaController(IAgentAuthority authority, IWorkLeases
         if (!await leases.IsCurrentAsync(principal.ItemId, principal.Generation, ct))
             return Conflict();
 
-        if (Request.Query.Count != 1 || Request.Query["day"].Count != 1 ||
+        if (Request.Query.Keys.Any(key => key is not ("day" or "mine")) || Request.Query["day"].Count != 1 ||
+            Request.Query["mine"].Count > 1 ||
             (day is not ("today" or "tomorrow") &&
              !DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)))
             return BadRequest();
 
-        var answer = await PlatformModule.ReadAgendaForAgentAsync(queries, principal, day, ct);
+        var answer = await PlatformModule.ReadAgendaForAgentAsync(queries, principal, day, ct, mine);
         var current = await authority.DeriveAsync(subject, ct);
         if (current.Principal is not { } live)
             return Refused(current.Refusal);

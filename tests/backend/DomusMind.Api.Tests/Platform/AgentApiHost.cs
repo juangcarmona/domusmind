@@ -149,6 +149,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
         builder.Services.AddAuthorization();
         builder.Services.AddCalendarPersistence(builder.Configuration);
         builder.Services.AddCalendarPlanReader();
+        builder.Services.AddSingleton<DomusMind.Modules.Calendar.Contracts.ICalendarExternalEntryReader, EmptyCalendars>();
         builder.Services.AddPlatformModule(builder.Configuration);
         if (gateway)
         {
@@ -248,6 +249,17 @@ internal sealed class AgentApiHost : IAsyncDisposable
     private sealed class FixedManagers : IHouseholdManagers
     {
         public Task<bool> IsManagerAsync(Guid userId, CancellationToken cancellationToken = default) => Task.FromResult(userId == Alice);
+    }
+
+    private sealed class EmptyCalendars : DomusMind.Modules.Calendar.Contracts.ICalendarExternalEntryReader
+    {
+        public Task<IReadOnlyList<DomusMind.Modules.Calendar.Contracts.ExternalCalendarEntryRecord>> GetEntriesAsync(
+            IReadOnlyCollection<Guid> members, DateOnly start, DateOnly end, CancellationToken ct,
+            Guid? privateOwner = null, bool includeGoogleCalendarEntries = true) =>
+            Task.FromResult<IReadOnlyList<DomusMind.Modules.Calendar.Contracts.ExternalCalendarEntryRecord>>([]);
+
+        public Task<IReadOnlyList<Guid>> GetMembersWithStoppedCalendarsAsync(IReadOnlyCollection<Guid> members,
+            CancellationToken ct, bool includeGoogleCalendarEntries = true) => Task.FromResult<IReadOnlyList<Guid>>([]);
     }
 
     private sealed class Roster(IConfiguration settings) : IHouseholdReader

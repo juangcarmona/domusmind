@@ -3,11 +3,14 @@ using System.Net.Http.Json;
 using DomusMind.Agents.Contracts;
 using DomusMind.Api.Controllers;
 using DomusMind.Domain.Calendar;
+using DomusMind.Domain.Calendar.ExternalConnections;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Shared;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
@@ -46,6 +49,59 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
         result.Truncated.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("normal", "Alice appointment")]
+    [InlineData("private", "Busy")]
+    [InlineData(null, "Busy")]
+    public async Task Calendars_include_owner_details_other_busy_time_and_only_Outlook_refresh_failures(string? sensitivity, string ownerTitle)
+    {
+        await using var host = await StartAsync("America/New_York");
+        await using var scope = host.Services.CreateAsyncScope();
+        var roster = (await scope.ServiceProvider.GetRequiredService<IHouseholdReader>()
+            .GetMembersAsync(AgentApiHost.Household, default))!;
+        var db = scope.ServiceProvider.GetRequiredService<CalendarDbContext>();
+        await db.Set<ExternalCalendarEntry>().ExecuteDeleteAsync();
+        await db.Set<ExternalCalendarFeed>().ExecuteDeleteAsync();
+        await db.Set<ExternalCalendarConnection>().ExecuteDeleteAsync();
+        var now = DateTime.UtcNow;
+        foreach (var person in roster)
+        foreach (var provider in new[] { ExternalCalendarProvider.Microsoft, ExternalCalendarProvider.Google })
+        {
+            if (person.AuthUserId == AgentApiHost.Operator && provider != ExternalCalendarProvider.Google) continue;
+            var id = ExternalCalendarConnectionId.New();
+            var connection = ExternalCalendarConnection.Connect(id, FamilyId.From(AgentApiHost.Household),
+                MemberId.From(person.Id), provider, Guid.NewGuid().ToString(), "owner@example.test", null, null, now);
+            connection.RecordSyncFailure("synthetic", "Synthetic failure", false, now);
+            db.Set<ExternalCalendarConnection>().Add(connection);
+            var feed = ExternalCalendarFeed.Create(id, "calendar", "Calendar", true, true, now);
+            db.Set<ExternalCalendarFeed>().Add(feed);
+            db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
+            {
+                Id = Guid.NewGuid(), ConnectionId = id.Value, FeedId = feed.Id,
+                Provider = ExternalCalendarProviderNames.ToProviderString(provider), ExternalEventId = "event",
+                Title = provider == ExternalCalendarProvider.Google ? "Google secret" : person.DisplayName + " appointment",
+                Status = "confirmed", ProviderSensitivity = sensitivity,
+                StartsAtUtc = Day.AddDays(1).ToDateTime(new TimeOnly(2, 0), DateTimeKind.Utc),
+                EndsAtUtc = Day.AddDays(1).ToDateTime(new TimeOnly(3, 0), DateTimeKind.Utc),
+                LastSeenAtUtc = now, CreatedAtUtc = now, UpdatedAtUtc = now
+            });
+        }
+        await db.SaveChangesAsync();
+        var claim = await ClaimAsync(host, "elephant");
+        var response = await host.Client.SendAsync(host.WithBearer(HttpMethod.Get, Path + "?day=2027-01-18&mine=true", claim.WorkToken));
+        var result = (await response.Content.ReadFromJsonAsync<AgendaReadToolResponse>())!;
+        result.CalendarsNotUpdated.Should().BeEquivalentTo("Alice", "Brian");
+        result.Entries.Should().Contain(x => x.Kind == "external-calendar-entry" && x.Title == ownerTitle && x.People.Contains("Alice") && x.Time == new TimeOnly(21, 0));
+        result.Entries.Should().Contain(x => x.Kind == "external-calendar-entry" && x.Title == "Busy" && x.People.Contains("Brian"));
+        (await response.Content.ReadAsStringAsync()).Should().NotContain("Google secret").And.NotContain("Brian appointment");
+        if (sensitivity != "normal")
+            (await response.Content.ReadAsStringAsync()).Should().NotContain("Alice appointment");
+        var shared = await ReadAsync(host, claim, "2027-01-18");
+        var sharedData = (await shared.Content.ReadFromJsonAsync<AgendaReadToolResponse>())!;
+        sharedData.Entries.Where(x => x.Kind == "external-calendar-entry").Should().OnlyContain(x => x.Title == "Busy");
+
+    }
+
     [Fact]
     public async Task Unauthorized_callers_and_out_of_contract_selectors_cannot_read_the_agenda()
     {
@@ -75,7 +131,11 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
     private Task<AgentApiHost> StartAsync(string? timeZone = null) => AgentApiHost.StartAsync(database,
         fakeClock: timeZone is not null,
         settings: new Dictionary<string, string?> { ["Tests:HouseholdTimeZone"] = timeZone, ["Tests:AgendaFixture"] = "true" },
-        configureServices: services => services.AddControllers().AddApplicationPart(typeof(AgentAgendaController).Assembly),
+        configureServices: services =>
+        {
+            services.AddScoped<ICalendarExternalEntryReader, CalendarExternalEntryReader>();
+            services.AddControllers().AddApplicationPart(typeof(AgentAgendaController).Assembly);
+        },
         configureApp: async app =>
         {
             app.MapControllers();
