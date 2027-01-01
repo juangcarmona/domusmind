@@ -38,14 +38,18 @@ export const fetchMembers = createAsyncThunk(
 export const bootstrapHousehold = createAsyncThunk(
   "household/bootstrap",
   async (_) => {
+    let family;
     try {
-      const family = await domusmindApi.getMyFamily();
-      const members = await domusmindApi.getMembers(family.familyId);
-      storeFamilyId(family.familyId);
-      return { family, members };
-    } catch {
-      return null;
+      family = await domusmindApi.getMyFamily();
+    } catch (err: unknown) {
+      if (typeof err === "object" && err !== null && "status" in err && err.status === 404) {
+        return null;
+      }
+      throw err;
     }
+    const members = await domusmindApi.getMembers(family.familyId);
+    storeFamilyId(family.familyId);
+    return { family, members };
   },
 );
 
@@ -217,14 +221,16 @@ export const completeOnboarding = createAsyncThunk(
       selfBirthDate?: string | null;
       additionalMembers?: AdditionalMemberRequest[];
     },
-    { rejectWithValue },
+    { dispatch, rejectWithValue },
   ) => {
     try {
-      return await domusmindApi.completeOnboarding(payload.familyId, {
+      const response = await domusmindApi.completeOnboarding(payload.familyId, {
         selfName: payload.selfName,
         selfBirthDate: payload.selfBirthDate,
         additionalMembers: payload.additionalMembers,
       });
+      await dispatch(bootstrapHousehold());
+      return response;
     } catch (err: unknown) {
       return rejectWithValue(
         (err as { message?: string }).message ?? "Failed to complete onboarding",
