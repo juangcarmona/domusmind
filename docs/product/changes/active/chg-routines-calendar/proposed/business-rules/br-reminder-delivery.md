@@ -18,7 +18,7 @@ uses-terms:
 - At the time of each reminder for a Plan or routine occurrence, the bot MUST publish it in the Telegram family group with the activity, its date, start time if known and who takes part.
 - A reminder follows its Plan when it moves. A cancelled Plan has none. Routine reminder timing follows TERM-REMINDER.
 - When someone sets a reminder that falls in quiet hours, the product says so, and says when it will be sent. It asks an adult whether to send it at its own time anyway, and offers a child another time. This question answers the person's own request; it is not an agent proposing an exception.
-- Unless an adult chose its own time, a reminder that falls in quiet hours is sent when they end. If the activity starts before they end, or within the hour after, it is sent just before they start instead (BR-QUIET-HOURS).
+- Unless an adult chose its own time, a reminder that falls in quiet hours is sent when they end. If the activity starts before they end, or within the hour after, or it is a routine without a start time, it is sent just before quiet hours start the previous evening instead (BR-QUIET-HOURS).
 - Each reminder is published once. If it could not be sent on time, it is sent late, and says so, only while the activity has not started.
 - For now all reminders go to the family group, also when the activity was created in another conversation.
 

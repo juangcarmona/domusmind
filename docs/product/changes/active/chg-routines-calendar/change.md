@@ -3,7 +3,7 @@ id: CHG-ROUTINES-CALENDAR
 type: product-change
 title: Schedule repeating activities as routines
 status: draft
-base-revision: 'acf49dc3cf9d83ac1fedffefc088fd6c0ff95b6a'
+base-revision: '1fff156676706b00546346b32446ed6e48c9ca05'
 operations:
   add: []
   modify:
@@ -197,25 +197,25 @@ unaffected:
     cause: BR-QUIET-HOURS
     relationship: applies-to
     digest: sha256:564bfd39f233292bad9db8bd1dba94e72d78e70beb619624e4aa101f4b120625
-    cause-digest: sha256:c84ba8953ecd077aad62cced491f92c3a585bef785bd0c138489b4f2cf7bc3a6
+    cause-digest: sha256:eb5d84d830041a7da342a6f844ebc79ff358da9d6aefcb1358a37f9e5c914a07
     reason: "The household setting, waiting rules and one-off exceptions still apply."
   - id: BC-FAMILY
     cause: BR-QUIET-HOURS
     relationship: applies-to
     digest: sha256:f47f348c87f368e4a3d46c89283bd61b72a986caf2e7fa91b11552280c6a7adb
-    cause-digest: sha256:c84ba8953ecd077aad62cced491f92c3a585bef785bd0c138489b4f2cf7bc3a6
+    cause-digest: sha256:eb5d84d830041a7da342a6f844ebc79ff358da9d6aefcb1358a37f9e5c914a07
     reason: "The household setting, waiting rules and one-off exceptions still apply."
   - id: BC-CALENDAR
     cause: BR-REMINDER-DELIVERY
     relationship: applies-to
     digest: sha256:283eda1802d647a654aa32336b7acad606ba5a94348bacee13854d3b0b3e48bb
-    cause-digest: sha256:5ea044584445f662d57bdb1f868e6be34854dd7bcef7a3a71ea95f54a1f5a9ee
+    cause-digest: sha256:b79f1957932f5cca5c2ca6911e02b3c8710d354336a04657c982c09f64b391b5
     reason: "The verified family group and delivery of a Plan reminder stay the same."
   - id: BC-CHATS
     cause: BR-REMINDER-DELIVERY
     relationship: applies-to
     digest: sha256:564bfd39f233292bad9db8bd1dba94e72d78e70beb619624e4aa101f4b120625
-    cause-digest: sha256:5ea044584445f662d57bdb1f868e6be34854dd7bcef7a3a71ea95f54a1f5a9ee
+    cause-digest: sha256:b79f1957932f5cca5c2ca6911e02b3c8710d354336a04657c982c09f64b391b5
     reason: "The verified family group and delivery of a Plan reminder stay the same."
   - id: BC-AGENTS
     cause: BR-STANDING-PERMISSION
@@ -491,7 +491,7 @@ unaffected:
     cause: BR-QUIET-HOURS
     relationship: derived-from
     digest: sha256:f066713b613f29fb31f43a258d23dc894f7bf6cfe96135088d6e975013df702c
-    cause-digest: sha256:c84ba8953ecd077aad62cced491f92c3a585bef785bd0c138489b4f2cf7bc3a6
+    cause-digest: sha256:eb5d84d830041a7da342a6f844ebc79ff358da9d6aefcb1358a37f9e5c914a07
     reason: "The household setting, waiting rules and one-off exceptions still apply."
   - id: FR-STANDING-PERMISSIONS
     cause: BR-STANDING-PERMISSION
@@ -563,7 +563,7 @@ unaffected:
     cause: BR-QUIET-HOURS
     relationship: governed-by
     digest: sha256:9b4d65d1b25f3251fcb7951785090609f663955c1bd2f9d2fec2a5e76b518d13
-    cause-digest: sha256:c84ba8953ecd077aad62cced491f92c3a585bef785bd0c138489b4f2cf7bc3a6
+    cause-digest: sha256:eb5d84d830041a7da342a6f844ebc79ff358da9d6aefcb1358a37f9e5c914a07
     reason: "The household setting, waiting rules and one-off exceptions still apply."
   - id: UC-GIVE-STANDING-PERMISSION
     cause: BR-STANDING-PERMISSION
@@ -623,25 +623,25 @@ unaffected:
     cause: BR-QUIET-HOURS
     relationship: illustrates
     digest: sha256:0933383aac109eb5d634d3650c566bd4ddbb9967a568d24dec415d3c6e7d4d09
-    cause-digest: sha256:c84ba8953ecd077aad62cced491f92c3a585bef785bd0c138489b4f2cf7bc3a6
+    cause-digest: sha256:eb5d84d830041a7da342a6f844ebc79ff358da9d6aefcb1358a37f9e5c914a07
     reason: "The household setting, waiting rules and one-off exceptions still apply."
   - id: SB-REMINDER-PUBLISHED
     cause: BR-REMINDER-DELIVERY
     relationship: illustrates
     digest: sha256:9432ad8e81eb7354667a847b1e7da573c1dddb16480af5a8ea2170bd0c1e34f1
-    cause-digest: sha256:5ea044584445f662d57bdb1f868e6be34854dd7bcef7a3a71ea95f54a1f5a9ee
+    cause-digest: sha256:b79f1957932f5cca5c2ca6911e02b3c8710d354336a04657c982c09f64b391b5
     reason: "The verified family group and delivery of a Plan reminder stay the same."
   - id: SB-TASKS-AGENDA-SHOWS-ROUTINE-OCCURRENCE
     cause: BR-TASKS-ROUTINES-PROJECTED
     relationship: illustrates
     digest: sha256:8f906c3cd815100e77ad9e58b7644e040d6a56fb5a90e044e9d10374723ffe57
-    cause-digest: sha256:5206eec8f3666c8d97fca6bf1c3632be3d00df52fa6a8f9f3c73cfa5cc70671a
+    cause-digest: sha256:28c67ef0b53d618a833567e07bcaed2be74af9838157e1d0499efe70157bcf7b
     reason: "An active routine without exceptions still appears on each matching day."
   - id: SB-TASKS-CREATE-WEEKLY-ROUTINE
     cause: BR-TASKS-ROUTINES-PROJECTED
     relationship: illustrates
     digest: sha256:65a8de7739f2b91097d53b213361c6abbff255bd889a5635014f0428d5ff9125
-    cause-digest: sha256:5206eec8f3666c8d97fca6bf1c3632be3d00df52fa6a8f9f3c73cfa5cc70671a
+    cause-digest: sha256:28c67ef0b53d618a833567e07bcaed2be74af9838157e1d0499efe70157bcf7b
     reason: "An active routine without exceptions still appears on each matching day."
   - id: SB-TELEGRAM-UNCERTAIN-DELIVERY
     cause: BR-TELEGRAM-DELIVERY
@@ -2523,10 +2523,7 @@ Tasks owns the routine and its schedule. Calendar owns individual Plans. The Age
 
 ## Open Questions
 
-- If the family sets 30 June as the end date and there is a lesson that day, should it be the last lesson or should lessons stop before it? **Recommendation** — include 30 June and call it “Last day”.
-- If Mira moves Thursday’s lesson to Saturday and there is already a lesson on Saturday, should the family see both or be asked to pick another day? **Recommendation** — show both so the other lesson stays intact.
 - If a fixed reminder at 16:00 would come after a lesson moved to 15:00, should the family be asked to change the move or should the reminder be skipped that day? **Recommendation** — ask before saving so the family knows the reminder would be too late.
-- If an untimed routine has a 07:00 reminder during quiet hours, should it wait until quiet hours end or arrive just before they begin the previous evening? **Recommendation** — wait until quiet hours end because there is no start time to beat.
 
 ## Product Acceptance
 

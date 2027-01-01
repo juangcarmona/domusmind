@@ -16,6 +16,7 @@ verification:
   - scenario: "A reminder falls at 07:00 for a Plan at 10:00; it is sent at 08:00, when quiet hours end, and does not say that it is late."
   - scenario: "A reminder falls at 07:00 for a Plan at 08:30; it is sent just before quiet hours start the evening before."
   - scenario: "A lesson starts at 10:00. Its 07:00 reminder reaches the family group at 08:00 when quiet hours end."
+  - scenario: "Leo sets a 07:00 reminder for an untimed routine with quiet hours from 22:00 to 08:00. It is sent just before 22:00 the previous evening."
 uses-terms:
   - TERM-REMINDER
 ---

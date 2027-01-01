@@ -13,12 +13,13 @@ verification:
   - scenario-ref: "SB-TASKS-UPDATE-ROUTINE"
   - scenario-ref: "SB-TASKS-ROUTINE-CHANGE-FROM-ITS-DAY"
   - scenario: "Mira skips this Thursday’s dance class. It disappears from the household Agenda and Mira’s Agenda. Next Thursday still shows it."
-  - scenario: "Leo sets an end date for weekly lessons. The first lesson after that date disappears. Clearing the date restores the pattern."
+  - scenario: "Leo sets 30 June as the end date for weekly lessons. A lesson on 30 June stays visible and the first lesson after that date disappears. Clearing the date restores the pattern."
   - scenario: "Mira ticks Remind me for Thursday classes at 17:00 and chooses one hour before. The group gets a reminder at 16:00 each week except on a skipped Thursday."
   - scenario: "For an untimed routine Leo can choose 18:00 the day before or 09:00 on the day. No lead time is offered."
   - scenario: "Leo unticks Remind me. The next lesson stays in the Agenda and the group receives no reminder."
   - scenario: "Mira moves one Thursday class to Friday at 18:00. Thursday is clear, Friday shows the class once and the group hears at 17:00 on Friday. The following Thursday stays at 17:00."
   - scenario: "Leo moves only this Saturday’s rehearsal from 10:00 to 11:00. Its fixed 09:00 reminder stays at 09:00."
+  - scenario: "Mira moves a Thursday lesson to a Saturday that already has another lesson. Saturday shows both occurrences."
 uses-terms:
   - TERM-ROUTINE
   - TERM-ROUTINE-OCCURRENCE
