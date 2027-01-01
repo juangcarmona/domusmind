@@ -160,7 +160,7 @@ export default {
     "operator32": "Nombre de la máquina",
     "operator33": "Añadir",
     "operator34": "Crear código de alta",
-    "operator35": "Úsalo en la máquina con domusmind-node enrol. Sirve una vez y no se vuelve a mostrar.",
+    "operator35": "Úsalo en la máquina con {{command}}. Sirve una vez y no se vuelve a mostrar.",
     "operator36": "Última señal: {{value0}}",
     "operator37": "Aún no se ha conectado.",
     "operator38": "Desactivada",

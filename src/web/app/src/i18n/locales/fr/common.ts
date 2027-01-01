@@ -160,7 +160,7 @@ export default {
     "operator32": "Nom de la machine",
     "operator33": "Ajouter",
     "operator34": "Créer un code d'inscription",
-    "operator35": "Utilisez-le sur la machine avec l'inscription du nœud domusmind. Cela fonctionne une fois et n'est plus affiché.",
+    "operator35": "Utilisez-le sur la machine avec {{command}}. Ce code ne sert qu’une fois et ne sera plus affiché.",
     "operator36": "Vu pour la dernière fois : {{value0}}",
     "operator37": "Il n'est pas encore connecté.",
     "operator38": "Éteint",

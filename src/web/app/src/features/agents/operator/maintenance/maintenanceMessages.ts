@@ -16,7 +16,7 @@ export function maintenanceMessages(language?: string) {
     machineName: operatorText("embedded.operator32"),
     register: operatorText("embedded.operator33"),
     token: operatorText("embedded.operator34"),
-    tokenHelp: operatorText("embedded.operator35"),
+    tokenHelp: operatorText("embedded.operator35", { command: "domusmind-node enrol" }),
     seen: (at: string) => operatorText("embedded.operator36", { value0: at }),
     never: operatorText("embedded.operator37"),
     disabled: operatorText("embedded.operator38"),
