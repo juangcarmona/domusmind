@@ -354,6 +354,14 @@ public sealed class TelegramReminderPostgreSqlTests
         await AtAsync(f, "2026-12-18T15:59");
         Assert.Empty(f.Messages.Sent);
         await AtAsync(f, "2026-12-18T16:00");
+        // Replay the same scan in a fresh scope. Only the confirmed deliveries can prevent a repeat.
+        await using (var db = f.Open())
+        {
+            var scan = await db.Set<TelegramReminderScanRecord>().SingleAsync();
+            scan.ScannedUntilUtc = scan.ScannedUntilUtc.AddMinutes(-1);
+            await db.SaveChangesAsync();
+        }
+        Assert.All(await RowsAsync(f), row => Assert.Equal("Confirmed", row.State));
         await AtAsync(f, "2026-12-18T16:01");
         await AtAsync(f, "2026-12-19T16:00");
         Assert.Equal(2, f.Messages.Sent.Count);
