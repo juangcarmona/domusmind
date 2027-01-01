@@ -9,7 +9,7 @@ namespace DomusMind.Modules.Tasks;
 
 internal static class MoveRoutineDay
 {
-    internal sealed record Slot(DateOnly Date, TimeOnly? Time, TimeOnly? EndTime);
+    internal sealed record Slot(DateOnly Date, TimeOnly? Time, TimeOnly? EndTime, bool AtItsOwnTime = false);
     internal sealed record Command(Guid RoutineId, DateOnly Original, Slot? Slot, Guid RequestedByUserId) : ICommand<bool>;
 
     internal static void MapEndpoint(IEndpointRouteBuilder routes)
@@ -52,7 +52,7 @@ internal static class MoveRoutineDay
         {
             await changes.ChangeAsync(command.RoutineId, command.RequestedByUserId, (routine, today) =>
                 routine.Move(command.Original, today, command.Slot?.Date, command.Slot?.Time, command.Slot?.EndTime),
-                cancellationToken);
+                cancellationToken, command.Slot?.AtItsOwnTime == true ? command.Original : null);
             return command.Slot is not null;
         }
     }

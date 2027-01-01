@@ -103,10 +103,10 @@ internal static class GetRoutinesByFamily
                     today,
                     r.Exceptions.Where(item => item.OriginalDate >= today && item.ReplacementDate == null)
                         .Select(item => item.OriginalDate).Order().ToArray(), r.CreatedByMemberId,
-                    r.Schedule.Reminder is { OwnTimeDate: { } date } reminder && date < today
+                    r.Schedule.Reminder is { OwnTimeDate: { } date } reminder && r.EffectiveDate(date) < today
                         ? reminder with { AtItsOwnTime = false, OwnTimeDate = null }
                         : r.Schedule.Reminder,
-                    r.Schedule.Reminder?.OwnTimeDate is { } ownDate && ownDate >= today
+                    r.Schedule.Reminder?.OwnTimeDate is { } ownDate && r.EffectiveDate(ownDate) >= today
                         ? r.Exceptions.FirstOrDefault(item => item.OriginalDate == ownDate)?.ReplacementTime
                         : null))
                 .ToList();

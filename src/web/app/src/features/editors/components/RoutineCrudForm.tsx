@@ -225,7 +225,7 @@ export function RoutineCrudForm({
     <>
       <h2>{mode === "create" ? tRoutines("addHeading") : tRoutines("title")}</h2>
       {occurrence?.date && occurrenceDate && initialRoutine?.householdToday &&
-        occurrenceDate >= initialRoutine.householdToday && occurrence.date >= initialRoutine.householdToday && (
+        occurrence.date >= initialRoutine.householdToday && (
           <RoutineDayEditor routine={initialRoutine} original={occurrenceDate} entry={occurrence}
             onSaved={onSuccess} onClose={onCancel} />
         )}

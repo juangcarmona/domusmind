@@ -97,13 +97,15 @@ export function HourTimeline({ timedEntries, onItemClick, onSlotClick, isToday, 
     }
   }
 
-  // Coincident occurrences of one routine need separate hit targets.
-  const groups = new Map<string, CalendarEntry[]>();
-  for (const entry of durationEvents) {
-    const key = entry.routineId ? `${entry.routineId}:${entry.time}` : entry.id;
-    const group = groups.get(key) ?? [];
-    group.push(entry);
-    groups.set(key, group);
+  // Group overlapping blocks of the same routine, even when one contains another.
+  const groups = new Map<string, CalendarEntry[][]>();
+  for (const entry of [...durationEvents].sort((a, b) => a.time!.localeCompare(b.time!))) {
+    const key = entry.routineId ?? entry.id;
+    const runs = groups.get(key) ?? [];
+    const current = runs.at(-1);
+    if (current?.some(other => other.endTime! > entry.time!)) current.push(entry);
+    else runs.push([entry]);
+    groups.set(key, runs);
   }
 
   // Bucket point-in-time items by slot index.
@@ -176,7 +178,7 @@ export function HourTimeline({ timedEntries, onItemClick, onSlotClick, isToday, 
       })}
 
       {/* Duration blocks: absolutely positioned over the slot rail */}
-      {Array.from(groups.values(), group => group.map((entry, column) => (
+      {Array.from(groups.values()).flat().map(group => group.map((entry, column) => (
         <DurationBlock key={entry.id} entry={entry} onItemClick={onItemClick} column={column} columns={group.length} />
       )))}
 
