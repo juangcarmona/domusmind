@@ -117,7 +117,7 @@ internal sealed partial class TelegramShoppingActions
         var wording = Wording(batch.Change);
         var question = $"¿{wording.Question} «{SingleLine(chosen.Name)}»?\n" + preview;
         if (expand)
-            question += "\nLa autorización del grupo incluirá crear listas, añadir productos, quitarlos, marcarlos como comprados y añadir planes propios. La compra se cambia al momento y se puede deshacer; un plan se confirma antes.";
+            question += "\n" + PlanText.In((await household.GetSettingsAsync(execution.FamilyId, ct))?.PrimaryLanguageCode).Policy;
         var label = expand ? "Activar y " + char.ToLowerInvariant(wording.Button[0]) + wording.Button.Split(' ')[0][1..] : wording.Button;
         return FamilyReply(question, expires: expires, evidence: [new(chosen.Id, chosen.Name, RequiresListsRead: expand)],
             buttons: [Option(execution, label, "y"), Option(execution, "Cancelar", "x")]);

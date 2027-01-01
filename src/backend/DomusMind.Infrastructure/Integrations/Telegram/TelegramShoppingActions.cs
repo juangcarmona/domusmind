@@ -21,7 +21,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, TelegramShoppingAuthority authority,
     TelegramStreamStore streams, TelegramProcessIdentity process, ITelegramTransientBodies bodies,
     ICommandDispatcher commands, IShoppingLists shopping, IListWriter listWriter, ICalendarWriter calendarWriter,
-    ICalendarPlanReader calendarPlans, IHouseholdReader household, ITelegramPublicLinks links, TimeProvider clock, IHouseholdProposalAdmission proposals,
+    ICalendarPlanReader calendarPlans, IPlanReminderReader planReminders, IHouseholdReader household, ITelegramPublicLinks links, TimeProvider clock, IHouseholdProposalAdmission proposals,
     ITaskReader tasks, ICalendarExternalEntryReader calendars, TelegramReadAuthority? readAuthority = null,
     IListChangePublisher? openLists = null) : ITelegramShoppingActions
 {
@@ -35,7 +35,10 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         var proof = await authority.CurrentAsync(execution, true, ct);
         if (proof is null) return null;
         if (execution.IsFamilyAction)
-            return await ProduceFamilyActionAsync(execution, proof, PlanReply(original) ?? original, ct);
+        {
+            var words = PlanText.In((await household.GetSettingsAsync(execution.FamilyId, ct))?.PrimaryLanguageCode);
+            return await ProduceFamilyActionAsync(execution, proof, words.Decision(original) ?? original, ct);
+        }
         return null;
     }
 
@@ -108,9 +111,8 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         }
         catch (CalendarException ex)
         {
-            return FamilyReply(ex.Code == CalendarErrorCode.AccessDenied
-                ? "No puedes cambiar este plan. Una persona adulta puede hacerlo."
-                : "No he podido cambiar el plan. Revisa la Agenda y vuelve a pedirlo.");
+            var words = PlanText.In((await household.GetSettingsAsync(execution.FamilyId, ct))?.PrimaryLanguageCode);
+            return FamilyReply(ex.Code == CalendarErrorCode.AccessDenied ? words.Adult : words.Unavailable);
         }
         catch (ListException ex) when (ex.Code == ListErrorCode.AccessDenied)
         {
@@ -173,7 +175,9 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         TelegramProducedAnswer? answer;
         if (cancel)
         {
-            answer = proposal.IsFamilyAction ? FamilyReply("Cancelado.") : Reply("La propuesta se canceló.");
+            answer = proposed?.Change is not null
+                ? FamilyReply(PlanText.In((await household.GetSettingsAsync(execution.FamilyId, ct))?.PrimaryLanguageCode).Declined)
+                : proposal.IsFamilyAction ? FamilyReply("Cancelado.") : Reply("La propuesta se canceló.");
         }
         else
         {
@@ -187,19 +191,22 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
             }
             if (proposed.Change is not null)
             {
-                if (proposed.Target is not { } target) return Reply(InvalidProposal);
+                if (proposed.Target is not { } target || (proposed.ApprovesPolicy
+                    ? proposed.DisclosureRevision : current.Pairing.FamilyActionDisclosureRevision)
+                    != TelegramShoppingAuthority.CurrentFamilyActionDisclosure) return Reply(InvalidProposal);
                 var latest = await calendarWriter.LockPlanAsync(execution.FamilyId, target.Id, tx.GetDbTransaction(), ct);
                 if (latest is null || latest.IsCancelled)
                 {
                     await ConsumeOfferAsync(tx, execution, proposal, ct);
-                    return FamilyReply("El plan ya no está activo. No he cambiado nada.");
+                    return FamilyReply(PlanText.In((await household.GetSettingsAsync(execution.FamilyId, ct))?.PrimaryLanguageCode).Unavailable);
                 }
                 if (JsonSerializer.Serialize(latest) != JsonSerializer.Serialize(target))
                     return await OfferPlanChangeAsync(tx, execution, current, proposed, ct, proposal, latest, changed: true);
             }
             if (proposed.ApprovesPolicy)
             {
-                if (!current.ActorIsManager) return Reply(InvalidProposal);
+                if (!current.ActorIsManager || proposed.DisclosureRevision is TelegramShoppingAuthority.ShoppingDisclosure)
+                    return Reply(InvalidProposal);
                 if (proposed.Batch is not null && (await ShoppingPreviewScopesAsync(execution, ct)).Length == 0) return null;
                 await commands.Dispatch(new SetTelegramShoppingConsentCommand(execution.FamilyId, current.Binding.UserId,
                     new(execution.PairingId, execution.PairingGeneration, execution.GrantRevision, true,
@@ -212,7 +219,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
             }
             if (proposed.Change is { } change && proposal.IsFamilyAction)
             {
-                answer = await ApplyPlanChangeAsync(current, proposed.Target!, change, ct);
+                answer = await ApplyPlanChangeAsync(current, proposal, proposed.Target!, change, deliveryAuthority.GrantRevision, ct);
             }
             else if (proposed.Agenda is { } agenda && proposal.IsFamilyAction)
             {

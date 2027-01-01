@@ -119,7 +119,7 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
             {
                 x.OriginExecutionId,
                 Open = x.StreamEpoch == row.StreamEpoch && x.DecisionExecutionId == null && x.ExpiresAtUtc > now && x.Ciphertext != null,
-                ConfirmedPlan = x.CreatedPlanId != null,
+                ConfirmedPlan = x.CreatedPlanId != null || x.ChangedPlanId != null,
             }).ToDictionaryAsync(x => x.OriginExecutionId, ct);
         var budget = HistoryCharacters;
         var result = new List<TelegramPlanningTurn>();

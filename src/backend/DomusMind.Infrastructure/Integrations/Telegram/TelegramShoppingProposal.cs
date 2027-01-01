@@ -23,6 +23,7 @@ internal sealed class TelegramShoppingProposal
     public bool IsFamilyAction { get; set; }
     public long? PlanNoticeRevision { get; set; }
     public Guid? CreatedPlanId { get; set; }
+    public Guid? ChangedPlanId { get; set; }
     public string CodeDigest { get; set; } = "";
     public byte[]? Ciphertext { get; set; }
     public DateTime ExpiresAtUtc { get; set; }
@@ -71,6 +72,7 @@ internal sealed class TelegramShoppingProposalConfiguration : IEntityTypeConfigu
         builder.Property(x => x.IsFamilyAction).HasColumnName("is_family_action");
         builder.Property(x => x.PlanNoticeRevision).HasColumnName("plan_notice_revision");
         builder.Property(x => x.CreatedPlanId).HasColumnName("created_plan_id");
+        builder.Property(x => x.ChangedPlanId).HasColumnName("changed_plan_id");
         builder.Property(x => x.CodeDigest).HasColumnName("code_digest").HasMaxLength(64).IsRequired();
         builder.Property(x => x.Ciphertext).HasColumnName("ciphertext");
         builder.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");

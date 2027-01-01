@@ -64,21 +64,23 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
     {
         var pending = await db.Set<TelegramShoppingProposal>().AsNoTracking()
             .Where(x => x.PairingId == pairing.Id && x.PairingGeneration == pairing.Generation
-                && x.PlanNoticeRevision != null && x.CreatedPlanId != null)
+                && x.PlanNoticeRevision != null && (x.CreatedPlanId != null || x.ChangedPlanId != null))
             .OrderBy(x => x.ExpiresAtUtc).Take(20).ToListAsync(ct);
         foreach (var offer in pending)
         {
-            var plan = await plans.FindAsync(pairing.FamilyId, offer.CreatedPlanId!.Value, ct);
+            var changed = offer.ChangedPlanId.HasValue;
+            var plan = await plans.FindAsync(pairing.FamilyId, (offer.ChangedPlanId ?? offer.CreatedPlanId)!.Value, ct);
             // Private notices use the Plan itself as the origin. A group action uses a Telegram execution.
             var privateNotice = !offer.IsFamilyAction && offer.OriginExecutionId == offer.CreatedPlanId;
             var now = Local(UtcNow, zone);
-            if (!privateNotice && offer.PlanNoticeRevision != pairing.FamilyActionConsentRevision || plan is null || plan.IsCancelled
-                || !privateNotice && plan.Date.ToDateTime(plan.Time ?? TimeOnly.MinValue) <= now)
+            if (!privateNotice && offer.PlanNoticeRevision != pairing.FamilyActionConsentRevision || plan is null
+                || !changed && (plan.IsCancelled || !privateNotice && plan.Date.ToDateTime(plan.Time ?? TimeOnly.MinValue) <= now))
             {
                 await TakeNoticeAsync(offer, ct);
                 continue;
             }
-            if (plan.Time is not { } time || settings.QuietHours.Contains(TimeOnly.FromDateTime(now))) continue;
+            if (settings.QuietHours.Contains(TimeOnly.FromDateTime(now)) || !changed && plan.Time is null) continue;
+            var time = plan.Time ?? TimeOnly.MinValue;
             var members = await household.GetMembersAsync(pairing.FamilyId, ct) ?? [];
             var names = members.Where(m => plan.ParticipantIds.Contains(m.Id))
                 .Select(m => TelegramAnswerText.SingleLine(m.DisplayName)).ToArray();
@@ -105,10 +107,23 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
             if (stream is null || !streams.Owns(stream, process.Id, pairing.EvidenceEpoch) || !stream.IsContinuous) return;
             now = Local(UtcNow, zone);
             if (settings.QuietHours.Contains(TimeOnly.FromDateTime(now))) return;
+            if (changed)
+            {
+                if (await TakeNoticeAsync(offer, ct) == 0) continue;
+                var changedTitle = TelegramAnswerText.SingleLine(plan.Title);
+                var words = PlanText.In(settings.PrimaryLanguageCode);
+                var people = names.Length == 0 ? words.Household : string.Join(", ", names);
+                var description = $"«{changedTitle}» ({people})";
+                var schedule = words.Schedule(plan.Date, plan.Time, plan.EndDate, plan.EndTime);
+                var changedText = plan.IsCancelled ? string.Format(words.Cancelled, $"{description} · {schedule}")
+                    : string.Format(words.Moved, description, schedule);
+                await messages.SendPlainAsync(pairing.ChatId, changedText, null, ct);
+                continue;
+            }
             if (!privateNotice && plan.Date.ToDateTime(time) <= now) continue;
             var receipt = await ClaimNoticeAsync(offer, plan.Date.ToDateTime(time), ct);
             if (receipt is null) continue;
-            var title = TelegramAnswerText.SingleLine(plan.Title);
+            var changedTitle = TelegramAnswerText.SingleLine(plan.Title);
             var text = TelegramReminderText.PlanNotice(title, names, plan.Date, time, settings);
             var result = await messages.SendPlainAsync(pairing.ChatId, text, null, ct);
             await RecordAsync(receipt, result, ct);
@@ -208,6 +223,15 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
         }
         await tx.CommitAsync(ct);
     }
+
+    // A move can place the due time behind the scan cursor. Keep the same occurrence key as the normal sweep.
+    internal static Task QueueMovedReminderAsync(DomusMindDbContext db, TelegramPairingRecord pairing,
+        PlanReminderOccurrence reminder, DateTime now, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO telegram_reminders (id, family_id, pairing_id, plan_id, minutes_before, plan_starts_at, queued_at_utc, state, retry_count)
+            VALUES ({Guid.NewGuid()}, {pairing.FamilyId}, {pairing.Id}, {reminder.PlanId}, {reminder.MinutesBefore}, CAST({reminder.StartsAt.ToString("s", CultureInfo.InvariantCulture)} AS timestamp), {now}, 'Pending', 0)
+            ON CONFLICT (plan_id, minutes_before, plan_starts_at) DO NOTHING
+            """, ct);
 
     private static PlanReminderOccurrence AsReminder(RoutineReminderOccurrence occurrence) =>
         new(occurrence.RoutineId, RoutineOffset, occurrence.AtItsOwnTime, occurrence.Name, occurrence.StartsAt,

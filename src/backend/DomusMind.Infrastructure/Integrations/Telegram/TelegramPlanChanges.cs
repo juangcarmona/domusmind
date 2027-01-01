@@ -1,4 +1,3 @@
-using System.Globalization;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Family.Contracts;
@@ -9,17 +8,10 @@ using static DomusMind.Application.Features.Chats.Telegram.TelegramFamilyIntent;
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 internal sealed record ChangePlan(string Title, DateOnly? OriginalDate, TimeOnly? OriginalTime,
-    DateOnly? Date, TimeOnly? Time, bool SameTime) : TelegramFamilyIntent("agenda.change");
+    DateOnly? Date, TimeOnly? Time, bool SameTime, DateOnly? EndDate, TimeOnly? EndTime) : TelegramFamilyIntent("agenda.change");
 
 internal sealed partial class TelegramShoppingActions
 {
-    private static string? PlanReply(string text) => text.Trim().ToLowerInvariant() switch
-    {
-        "sí" or "si" or "yes" => "accept",
-        "no" => "cancel",
-        _ => null,
-    };
-
     private async Task<TelegramProducedAnswer?> ChoosePlanAsync(TelegramExecutionRecord execution,
         AuthorizedTelegramShopping proof, TelegramShoppingProposal snapshot, ProposalBody body, string choice, CancellationToken ct)
     {
@@ -35,7 +27,7 @@ internal sealed partial class TelegramShoppingActions
         if (plan is null || plan.IsCancelled)
         {
             await ConsumeOfferAsync(tx, execution, pending, ct);
-            return FamilyReply("Ese plan ya no está activo.");
+            return FamilyReply(PlanText.In((await household.GetSettingsAsync(execution.FamilyId, ct))?.PrimaryLanguageCode).Unavailable);
         }
         return await OfferPlanChangeAsync(tx, execution, current, body with { Options = null }, ct, pending, plan);
     }
@@ -46,11 +38,11 @@ internal sealed partial class TelegramShoppingActions
     {
         var change = body.Change!;
         var settings = await household.GetSettingsAsync(execution.FamilyId, ct);
-        if (settings?.TimeZoneId is null)
-            return FamilyReply("Una persona gestora debe confirmar la zona horaria del hogar.");
+        var words = PlanText.In(settings?.PrimaryLanguageCode);
+        if (settings?.TimeZoneId is null) return FamilyReply(words.Unavailable);
         var members = await household.GetMembersAsync(execution.FamilyId, ct) ?? [];
         var actor = members.SingleOrDefault(x => x.Id == current.Binding.PersonId);
-        if (actor is null) return FamilyReply("No puedo verificar tu acceso a la Agenda.");
+        if (actor is null) return FamilyReply(words.Unavailable);
         if (selected is null)
         {
             var plans = await calendarPlans.GetPlansAsync(execution.FamilyId, ct);
@@ -58,90 +50,123 @@ internal sealed partial class TelegramShoppingActions
                 && plan.Title.Contains(change.Title.Trim(), StringComparison.OrdinalIgnoreCase)
                 && (change.OriginalDate is null || plan.Date == change.OriginalDate)
                 && (change.OriginalTime is null || plan.Time == change.OriginalTime)).ToArray();
-            if (matches.Length == 0) return FamilyReply("No encuentro ese plan activo. ¿Cuál es su título en la Agenda?");
-            if (matches.Length > ShoppingChoiceLimit) return FamilyReply("¿Cuál de esos planes? Indica el día y la hora.");
+            if (matches.Length == 0) return FamilyReply(words.Missing);
+            if (matches.Length > ShoppingChoiceLimit) return FamilyReply(words.More);
             if (matches.Length > 1)
             {
                 var (_, expiry) = await RecordOfferAsync(tx, execution, current, Guid.Empty,
                     body with { Options = matches.Select(x => x.Id).ToArray() }, ct);
-                var lines = matches.Select((plan, index) => $"{index + 1}. {DescribePlan(plan, members)}");
-                return FamilyReply("¿Cuál de estos planes?\n" + string.Join("\n", lines), expires: expiry,
-                    buttons: [.. matches.Select((plan, index) => Option(execution, $"{index + 1}. {Start(plan.Date, plan.Time)}", $"{index + 1}")),
-                        Option(execution, "Cancelar", "x")]);
+                var lines = matches.Select((plan, index) => $"{index + 1}. {DescribePlan(plan, members, words)}");
+                return FamilyReply(words.Which + "\n" + string.Join("\n", lines), expires: expiry,
+                    buttons: [.. matches.Select((plan, index) => Option(execution, $"{index + 1}. {words.Schedule(plan.Date, plan.Time)}", $"{index + 1}")),
+                        Option(execution, words.No, "x")]);
             }
             selected = matches[0];
         }
 
         if (!selected.MayChange(actor.Id, actor.Role))
-            return FamilyReply("Solo puedes cambiar los planes que creaste para ti. Una persona adulta puede hacerlo.");
+            return FamilyReply(words.Adult);
         var people = members.Where(x => selected.ParticipantIds.Contains(x.Id)).ToArray();
-        if (people.Length != selected.ParticipantIds.Count) return FamilyReply("No puedo verificar los participantes del plan.");
-        var description = DescribePlan(selected, members);
-        var question = $"¿Seguro que quieres cancelar {description}?";
+        if (people.Length != selected.ParticipantIds.Count) return FamilyReply(words.Unavailable);
+        var description = DescribePlan(selected, members, words);
+        var question = string.Format(words.Cancel, description);
         if (change.Date is { } date)
         {
             var time = change.SameTime ? selected.Time : change.Time;
-            if (selected.Time.HasValue != time.HasValue)
-                return FamilyReply("El plan tiene otro tipo de horario. Indica el cambio completo en la Agenda.");
-            if (selected.EndDate is { } end && date.DayNumber + (end.DayNumber - selected.Date.DayNumber) > DateOnly.MaxValue.DayNumber)
-                return FamilyReply("La fecha de fin queda fuera del calendario. Elige otro día.");
-            if (selected.EndDate is not null && time != selected.Time)
-                return FamilyReply("¿A qué hora termina? Para cambiar el inicio y el fin, abre la Agenda.",
-                    buttons: OpenLink("Abrir Agenda", AgendaLink(selected.Date)));
-            question = $"¿Muevo {description} al {Start(date, time)}{End(selected, date)}?";
+            if (selected.Time.HasValue != time.HasValue) return FamilyReply(words.Unavailable);
+            if (change.EndDate is null && selected.EndDate is { } end)
+            {
+                if (time != selected.Time) return FamilyReply(words.EndNeeded);
+                var span = end.DayNumber - selected.Date.DayNumber;
+                if (date.DayNumber + span > DateOnly.MaxValue.DayNumber) return FamilyReply(words.Unavailable);
+                change = change with { EndDate = date.AddDays(span), EndTime = selected.EndTime };
+            }
+            if (change.EndDate is { } last && (last < date || time.HasValue != change.EndTime.HasValue
+                || last == date && change.EndTime <= time)) return FamilyReply(words.EndNeeded);
+            question = string.Format(words.Move, description, words.Schedule(date, time, change.EndDate, change.EndTime));
             if (time is { } start)
             {
-                var agenda = new CreateSelfAgendaEvent(selected.Title, date, start);
                 var affected = people.Length == 0 ? members : people;
-                var overlaps = await OverlapsAsync(execution.FamilyId, affected.ToArray(), agenda, ct);
+                var conflicts = await ConflictsAsync(selected, date, start, change.EndDate, change.EndTime, ct);
                 foreach (var person in affected)
                 {
-                    var conflicts = overlaps.Where(x => x.Id != selected.Id && x.ParticipantIds.Contains(person.Id)).ToArray();
-                    if (conflicts.Length > 0) question += $"\n{SingleLine(person.DisplayName)}:" + OverlapText(conflicts);
+                    var matches = conflicts.Where(x => x.ParticipantIds.Count == 0 || x.ParticipantIds.Contains(person.Id));
+                    var lines = matches.Select(x => DescribePlan(x, members, words)).ToArray();
+                    if (lines.Length > 0) question += $"\n{SingleLine(person.DisplayName)} · {words.Conflict} {string.Join("; ", lines)}";
                 }
             }
         }
-        if (changed) question = "El plan cambió. No he hecho ningún cambio.\n" + question;
-        if (execution.IsFamilyPolicyRequest) question += FamilyPolicyText;
+        if (changed) question = words.Changed + "\n" + question;
+        if (ForOthers(selected, current)) question += "\n" + words.Deferred;
+        if (execution.IsFamilyPolicyRequest) question += "\n" + words.Policy;
         var (_, expires) = await RecordOfferAsync(tx, execution, current, Guid.Empty,
             body with { Target = selected, ApprovesPolicy = execution.IsFamilyPolicyRequest,
                 DisclosureRevision = execution.IsFamilyPolicyRequest ? TelegramShoppingAuthority.CurrentFamilyActionDisclosure : null },
             ct, previous);
         return FamilyReply(question, expires: expires,
-            buttons: [Option(execution, execution.IsFamilyPolicyRequest ? "Sí, activar y confirmar" : "Sí", "y"), Option(execution, "No", "x")]);
+            buttons: [Option(execution, execution.IsFamilyPolicyRequest ? words.Activate : words.Yes, "y"), Option(execution, words.No, "x")]);
     }
 
-    private static string Start(DateOnly date, TimeOnly? time) =>
-        date.ToString("d 'de' MMMM 'de' yyyy", CultureInfo.GetCultureInfo("es-ES")) +
-        (time is { } hour ? " a las " + TelegramFamilyActionPlanning.FormatClock(hour) : "");
+    private async Task<CalendarPlanRecord[]> ConflictsAsync(CalendarPlanRecord plan, DateOnly date, TimeOnly time,
+        DateOnly? endDate, TimeOnly? endTime, CancellationToken ct)
+    {
+        var start = date.ToDateTime(time);
+        var finish = endDate?.ToDateTime(endTime!.Value);
+        var lastDay = endDate ?? date;
+        var candidates = lastDay == DateOnly.MaxValue
+            ? await calendarPlans.GetPlansAsync(plan.FamilyId, ct)
+            : await calendarPlans.GetActivePlansOverlappingAsync(plan.FamilyId, date, lastDay.AddDays(1), ct);
+        return candidates.Where(x => x.Id != plan.Id && !x.IsCancelled && x.Time is { } otherStart
+            && x.EndTime is { } otherEnd && x.EndDate is { } otherDay
+            && otherDay.ToDateTime(otherEnd) > start
+            && (finish is { } until ? x.Date.ToDateTime(otherStart) < until : x.Date.ToDateTime(otherStart) <= start))
+            .OrderBy(x => x.Date).ThenBy(x => x.Time).ToArray();
+    }
 
-    private static string DescribePlan(CalendarPlanRecord plan, IReadOnlyList<HouseholdMember> members)
+    private static bool ForOthers(CalendarPlanRecord plan, AuthorizedTelegramShopping actor) =>
+        plan.ParticipantIds.Count == 0 || plan.ParticipantIds.Any(id => id != actor.Binding.PersonId);
+
+    private static string DescribePlan(CalendarPlanRecord plan, IReadOnlyList<HouseholdMember> members, PlanText words)
     {
         var names = members.Where(x => plan.ParticipantIds.Contains(x.Id)).Select(x => SingleLine(x.DisplayName));
-        var participants = plan.ParticipantIds.Count == 0 ? "todo el hogar" : string.Join(", ", names);
-        var end = End(plan, plan.Date);
-        return $"«{SingleLine(plan.Title)}» del {Start(plan.Date, plan.Time)}{end} ({participants})";
+        var participants = plan.ParticipantIds.Count == 0 ? words.Household : string.Join(", ", names);
+        return $"«{SingleLine(plan.Title)}» · {words.Schedule(plan.Date, plan.Time, plan.EndDate, plan.EndTime)} ({participants})";
     }
 
-    private static string End(CalendarPlanRecord plan, DateOnly start) =>
-        plan.EndDate is { } end ? " hasta el " + Start(start.AddDays(end.DayNumber - plan.Date.DayNumber), plan.EndTime) : "";
-
     private async Task<TelegramProducedAnswer> ApplyPlanChangeAsync(AuthorizedTelegramShopping actor,
-        CalendarPlanRecord plan, ChangePlan change, CancellationToken ct)
+        TelegramShoppingProposal proposal, CalendarPlanRecord plan, ChangePlan change, long revision, CancellationToken ct)
     {
+        var settings = await household.GetSettingsAsync(plan.FamilyId, ct);
+        var words = PlanText.In(settings?.PrimaryLanguageCode);
+        if (settings?.TimeZoneId is not { } zoneId || !TelegramPublicationTiming.TryZone(zoneId, out var zone))
+            throw new CalendarException(CalendarErrorCode.InvalidInput, "Missing household time zone.");
+        var now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone!).DateTime;
         var date = change.Date ?? plan.Date;
         var time = change.SameTime ? plan.Time : change.Time;
         var members = await household.GetMembersAsync(plan.FamilyId, ct) ?? [];
-        var description = DescribePlan(plan, members);
-        var text = $"Cancelé {description}.";
+        var description = DescribePlan(plan, members, words);
+        var text = string.Format(words.Cancelled, description);
         if (change.Date is null)
             await calendarWriter.CancelPlanAsync(plan.Id, actor.Binding.UserId, ct);
         else
         {
-            var endDate = plan.EndDate?.AddDays(date.DayNumber - plan.Date.DayNumber);
-            await calendarWriter.ReschedulePlanAsync(plan.Id, date, time, endDate, plan.EndTime, actor.Binding.UserId, ct);
-            text = $"Moví {description} al {Start(date, time)}{End(plan, date)}.";
+            var endDate = change.EndDate ?? plan.EndDate?.AddDays(date.DayNumber - plan.Date.DayNumber);
+            var endTime = change.EndDate.HasValue ? change.EndTime : plan.EndTime;
+            await calendarWriter.ReschedulePlanAsync(plan.Id, date, time, endDate, endTime, actor.Binding.UserId, ct);
+            text = string.Format(words.Moved, description, words.Schedule(date, time, endDate, endTime));
+            foreach (var minutes in plan.ReminderOffsets)
+            {
+                if (await planReminders.FindAsync(plan.FamilyId, plan.Id, minutes, ct) is { } reminder
+                    && reminder.SentAt <= now && reminder.StartsAt > now)
+                    await TelegramReminders.QueueMovedReminderAsync(db, actor.Pairing, reminder, clock.GetUtcNow().UtcDateTime, ct);
+            }
         }
-        return FamilyReply(text, buttons: OpenLink("Abrir Agenda", AgendaLink(date)));
+        proposal.ChangedPlanId = plan.Id;
+        if (ForOthers(plan, actor) && settings.QuietHours.Contains(TimeOnly.FromDateTime(now)))
+        {
+            proposal.PlanNoticeRevision = revision;
+            return FamilyReply(words.Wait);
+        }
+        return FamilyReply(text, buttons: OpenLink(words.Agenda, AgendaLink(date)));
     }
 }

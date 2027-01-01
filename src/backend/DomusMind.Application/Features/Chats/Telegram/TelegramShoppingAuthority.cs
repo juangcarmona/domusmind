@@ -10,10 +10,11 @@ public sealed record AuthorizedTelegramShopping(TelegramPairingRecord Pairing, T
 public sealed class TelegramShoppingAuthority(IDomusMindDbContext db, TelegramAccess access, TelegramAudiencePolicy audience)
 {
     public const int ListAndPlanDisclosure = 2;
-    public const int CurrentFamilyActionDisclosure = 3;
+    public const int ShoppingDisclosure = 3;
+    public const int CurrentFamilyActionDisclosure = 4;
 
     public static bool CanChangeShoppingProducts(TelegramPairingRecord pairing) =>
-        ConsentIsCurrent(pairing, familyAction: true) && pairing.FamilyActionDisclosureRevision == CurrentFamilyActionDisclosure;
+        ConsentIsCurrent(pairing, familyAction: true) && pairing.FamilyActionDisclosureRevision is ShoppingDisclosure or CurrentFamilyActionDisclosure;
     public static Guid? Authorizer(TelegramPairingRecord pairing, bool familyAction) =>
         familyAction ? pairing.FamilyActionAuthorizerUserId : pairing.ShoppingAuthorizerUserId;
 
@@ -22,7 +23,7 @@ public sealed class TelegramShoppingAuthority(IDomusMindDbContext db, TelegramAc
 
     public static bool ConsentIsCurrent(TelegramPairingRecord pairing, bool familyAction = false) =>
         pairing.State == "Verified" && Authorizer(pairing, familyAction).HasValue
-        && (!familyAction || pairing.FamilyActionDisclosureRevision is ListAndPlanDisclosure or CurrentFamilyActionDisclosure)
+        && (!familyAction || pairing.FamilyActionDisclosureRevision is ListAndPlanDisclosure or ShoppingDisclosure or CurrentFamilyActionDisclosure)
         && (familyAction ? pairing.FamilyActionConsentGeneration : pairing.ShoppingConsentGeneration) == pairing.Generation;
 
     public async Task<AuthorizedTelegramShopping?> CurrentAsync(TelegramExecutionRecord execution, bool checkLiveAudience,
@@ -36,7 +37,7 @@ public sealed class TelegramShoppingAuthority(IDomusMindDbContext db, TelegramAc
             && (execution.IsFamilyAction ? x.FamilyActionConsentRevision : x.ShoppingConsentRevision) == execution.GrantRevision
             && x.AttestedAtUtc != null, ct);
         if (pairing is null || (execution.IsFamilyPolicyRequest
-            ? !execution.IsFamilyAction || CanChangeShoppingProducts(pairing)
+            ? !execution.IsFamilyAction || pairing.FamilyActionDisclosureRevision == CurrentFamilyActionDisclosure
             : !ConsentIsCurrent(pairing, execution.IsFamilyAction))) return null;
 
         Guid[]? ids;

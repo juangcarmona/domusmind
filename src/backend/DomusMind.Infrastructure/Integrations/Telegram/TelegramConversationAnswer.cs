@@ -76,7 +76,7 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
                 var offer = result.ToolEvidence?.SingleOrDefault(evidence => evidence.Tool is
                     TelegramToolNames.OfferPlan or TelegramToolNames.OfferShopping or ToolNames.OfferHomeAction);
                 if (offer is not null)
-                    return tools is not null && await tools.PrepareAsync(row, offer, copy, showFirst: lookedBack, ct) is { } prepared
+                    return tools is not null && await tools.PrepareAsync(row, offer, copy, language, showFirst: lookedBack, ct) is { } prepared
                         ? Sign(prepared.Answer with
                         {
                             FamilyActionRevision = prepared.FamilyActionRevision,

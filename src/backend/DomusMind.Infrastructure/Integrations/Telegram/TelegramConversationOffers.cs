@@ -20,6 +20,8 @@ public sealed partial class TelegramConversationTools
 
     private static bool ValidPlanOperation(TelegramPlanOffer plan)
     {
+        if (plan.Operation != "move" && (plan.EndDate.HasValue || plan.EndTime.HasValue)) return false;
+        if (plan.EndTime.HasValue && !plan.EndDate.HasValue) return false;
         if (plan.Operation is null or "create")
             return plan.Date is { } date && date != default && plan.Time.HasValue
                 && !plan.SameTime && plan.OriginalDate is null && plan.OriginalTime is null;
@@ -71,7 +73,7 @@ public sealed partial class TelegramConversationTools
         };
     }
 
-    internal async Task<StagedOffer?> PrepareAsync(TelegramExecutionRecord row, TelegramToolEvidence chosen, TelegramConversationText copy, bool showFirst, CancellationToken ct)
+    internal async Task<StagedOffer?> PrepareAsync(TelegramExecutionRecord row, TelegramToolEvidence chosen, TelegramConversationText copy, string language, bool showFirst, CancellationToken ct)
     {
         if (await AccessAsync(row, ct) is not { } access) return null;
         if (chosen.Tool == ToolNames.OfferHomeAction && homeActions is not null
@@ -97,18 +99,21 @@ public sealed partial class TelegramConversationTools
         {
             TelegramToolNames.OfferPlan when access.Scope.Allows("Agenda") && chosen.Data.Deserialize<TelegramPlanOffer>(Wire) is { } plan
                 => plan.Operation is "move" or "cancel"
-                    ? new ChangePlan(plan.Title, plan.OriginalDate, plan.OriginalTime, plan.Date, plan.Time, plan.SameTime)
+                    ? new ChangePlan(plan.Title, plan.OriginalDate, plan.OriginalTime, plan.Date, plan.Time, plan.SameTime, plan.EndDate, plan.EndTime)
                     : new TelegramFamilyIntent.CreateSelfAgendaEvent(plan.Title, plan.Date!.Value, plan.Time!.Value, plan.Participants),
             TelegramToolNames.OfferShopping when access.Scope.Allows("Lists") => ToShoppingIntent(chosen.Data.Deserialize<TelegramShoppingOffer>(Wire)),
             _ => null,
         };
         if (intent is null || shopping is null) return null;
         var policy = !TelegramShoppingAuthority.ConsentIsCurrent(access.Pairing, familyAction: true);
+        if (intent is ChangePlan && access.Pairing.FamilyActionDisclosureRevision != TelegramShoppingAuthority.CurrentFamilyActionDisclosure)
+            policy = true;
         if (intent is TelegramFamilyIntent.AddShoppingProducts or TelegramFamilyIntent.PurchaseShoppingProducts)
         {
             policy = !TelegramShoppingAuthority.CanChangeShoppingProducts(access.Pairing);
         }
-        if (policy && access.RequesterUserId != access.Pairing.ManagerUserId) return null;
+        if (policy && access.RequesterUserId != access.Pairing.ManagerUserId)
+            return intent is ChangePlan ? new(new([PlanText.In(language).Manager], "DomusMind")) : null;
         var forOffer = AsDocument(row, access.Pairing.FamilyActionConsentRevision);
         forOffer.GrantId = row.PairingId;
         forOffer.IsDocumentSearch = false;
