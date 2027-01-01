@@ -14,6 +14,70 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 public sealed partial class TelegramFamilyActionsPostgreSqlTests
 {
     [TelegramPostgreSqlFact]
+    public async Task Empty_and_blank_participants_schedule_only_the_requester()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await CreateAgendaScenarioAsync(model);
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        await EnableAgendaActionsAsync(f);
+        await using var db = f.Open();
+        foreach (var participants in new[] { Array.Empty<string>(), new[] { " ", "" } })
+        {
+            model.UseTool(f, TelegramToolNames.OfferPlan, new
+            {
+                title = "Practice", date = h.Day, time = new TimeOnly(17, 0), participants
+            });
+            var update = 130 + model.Calls * 2;
+            Assert.Contains("a tu Agenda", await Reply(h, "@fixture_bot Practice at 17:00", update));
+            await ButtonReply(h, update + 1, "Añadir Practice");
+        }
+        var plans = await db.CalendarEvents.ToListAsync();
+        Assert.Equal(2, plans.Count);
+        Assert.All(plans, plan => Assert.Equal(f.ManagerPersonId, Assert.Single(plan.ParticipantIds).Value));
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Stale_notices_release_the_batch_but_quiet_hours_preserve_a_future_notice()
+    {
+        await using var scenario = await CreateAgendaScenarioAsync(new TelegramFixtureConversation());
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        await EnableAgendaActionsAsync(f);
+        await using var db = f.Open();
+        var pairing = await db.Set<TelegramPairingRecord>().SingleAsync();
+        var revision = pairing.FamilyActionConsentRevision;
+        var proposals = db.Set<TelegramShoppingProposal>();
+        for (var index = 0; index <= 20; index++)
+        {
+            var plan = Event("Practice", EventTime.Moment(h.Day, new(index % 4 == 2 ? 8 : 17, 0)), f);
+            if (index % 4 == 0 && index < 20) plan.Cancel();
+            if (index % 4 != 1) db.CalendarEvents.Add(plan);
+            proposals.Add(new TelegramShoppingProposal
+            {
+                Id = Guid.NewGuid(), OriginExecutionId = Guid.NewGuid(), CodeDigest = Guid.NewGuid().ToString("N"),
+                FamilyId = f.FamilyId, PairingId = pairing.Id, PairingGeneration = pairing.Generation,
+                CreatedPlanId = plan.Id.Value, PlanNoticeRevision = index % 4 == 3 ? revision - 1 : revision,
+                ExpiresAtUtc = f.Clock.Now.UtcDateTime.AddSeconds(index)
+            });
+        }
+        await db.SaveCalendarAsync();
+        await db.SaveChangesAsync();
+        await using var scope = f.Services.CreateAsyncScope();
+        var notices = scope.ServiceProvider.GetRequiredService<TelegramReminders>();
+        await notices.RunAsync(pairing.Id, default);
+        Assert.Empty(f.Messages.Sent);
+        f.Clock.Now = f.Clock.Now.AddHours(4);
+        await db.Set<TelegramStreamRecord>().ExecuteUpdateAsync(set => set
+            .SetProperty(x => x.LeaseExpiresAtUtc, f.Clock.Now.UtcDateTime.AddSeconds(60))
+            .SetProperty(x => x.LastPollAtUtc, f.Clock.Now.UtcDateTime));
+        await notices.RunAsync(pairing.Id, default);
+        await notices.RunAsync(pairing.Id, default);
+        Assert.Empty(await proposals.AsNoTracking().Where(x => x.PlanNoticeRevision != null).ToListAsync());
+        Assert.Contains("Practice", Assert.Single(f.Messages.Sent).Text);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task A_changed_participant_cannot_be_substituted_after_the_offer()
     {
         var model = new TelegramFixtureConversation();

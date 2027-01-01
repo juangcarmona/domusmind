@@ -43,7 +43,6 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
     private async Task NotifyParticipantsAsync(TelegramPairingRecord pairing, TimeZoneInfo zone,
         HouseholdSettings settings, CancellationToken ct)
     {
-        if (settings.QuietHours.Contains(TimeOnly.FromDateTime(Local(UtcNow, zone)))) return;
         var pending = await db.Set<TelegramShoppingProposal>().AsNoTracking()
             .Where(x => x.PairingId == pairing.Id && x.PairingGeneration == pairing.Generation
                 && x.PlanNoticeRevision != null && x.CreatedPlanId != null)
@@ -51,26 +50,40 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
         foreach (var offer in pending)
         {
             var plan = await plans.FindAsync(pairing.FamilyId, offer.CreatedPlanId!.Value, ct);
-            if (plan is not { IsCancelled: false, Time: { } time }) continue;
+            var now = Local(UtcNow, zone);
+            if (offer.PlanNoticeRevision != pairing.FamilyActionConsentRevision || plan is null || plan.IsCancelled
+                || plan.Date.ToDateTime(plan.Time ?? TimeOnly.MinValue) <= now)
+            {
+                await TakeNoticeAsync(offer, ct);
+                continue;
+            }
+            if (plan.Time is not { } time || settings.QuietHours.Contains(TimeOnly.FromDateTime(now))) continue;
             var members = await household.GetMembersAsync(pairing.FamilyId, ct) ?? [];
             var names = members.Where(m => plan.ParticipantIds.Contains(m.Id))
                 .Select(m => TelegramAnswerText.SingleLine(m.DisplayName)).ToArray();
             if (names.Length != plan.ParticipantIds.Count) continue;
             using var pacing = await pacer.EnterAsync(pairing.BotId, pairing.ChatId, ct);
-            if (await GrantAsync(pairing, ct) is not { } grant || !grant.Scope.Allows("Agenda")
-                || !TelegramShoppingAuthority.ConsentIsCurrent(grant.Pairing, familyAction: true)
-                || grant.Pairing.FamilyActionConsentRevision != offer.PlanNoticeRevision) continue;
+            if (await GrantAsync(pairing, ct) is not { } grant) continue;
+            if (grant.Pairing.FamilyActionConsentRevision != offer.PlanNoticeRevision)
+            {
+                await TakeNoticeAsync(offer, ct);
+                continue;
+            }
+            if (!grant.Scope.Allows("Agenda") || !TelegramShoppingAuthority.ConsentIsCurrent(grant.Pairing, familyAction: true)) continue;
             var stream = await db.Set<TelegramStreamRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.BotId == pairing.BotId, ct);
             if (stream is null || !streams.Owns(stream, process.Id, pairing.EvidenceEpoch) || !stream.IsContinuous) return;
-            if (settings.QuietHours.Contains(TimeOnly.FromDateTime(Local(UtcNow, zone)))) return;
-            var claimed = await db.Set<TelegramShoppingProposal>().Where(x => x.Id == offer.Id && x.PlanNoticeRevision == offer.PlanNoticeRevision)
-                .ExecuteUpdateAsync(set => set.SetProperty(x => x.PlanNoticeRevision, (long?)null), ct);
-            if (claimed == 0) continue;
+            now = Local(UtcNow, zone);
+            if (settings.QuietHours.Contains(TimeOnly.FromDateTime(now))) return;
+            if (await TakeNoticeAsync(offer, ct) == 0 || plan.Date.ToDateTime(time) <= now) continue;
             var title = TelegramAnswerText.SingleLine(plan.Title);
             var text = $"Agenda de {string.Join(", ", names)}: «{title}» · {plan.Date:dd/MM/yyyy} · {time:HH:mm}";
             await messages.SendPlainAsync(pairing.ChatId, text, null, ct);
         }
     }
+
+    private Task<int> TakeNoticeAsync(TelegramShoppingProposal offer, CancellationToken ct) =>
+        db.Set<TelegramShoppingProposal>().Where(x => x.Id == offer.Id && x.PlanNoticeRevision == offer.PlanNoticeRevision)
+            .ExecuteUpdateAsync(set => set.SetProperty(x => x.PlanNoticeRevision, (long?)null), ct);
 
     /// <summary>Writes down what came due since the last time, once, together with how far it looked.</summary>
     private async Task QueueAsync(TelegramPairingRecord pairing, TimeZoneInfo zone, CancellationToken ct)
