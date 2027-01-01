@@ -1,4 +1,16 @@
 export default {
+  reminder: {
+    enable: "通知する",
+    channel: "通知はTelegramの家族グループにのみ送信されます。",
+    before: "開始前",
+    same: "当日",
+    previous: "前日",
+    minutes: "開始の何分前",
+    time: "通知時刻",
+    invalid: "ルーティンの開始前に通知できる別の時刻を選んでください。",
+    unavailable: "通知を控える時間帯を確認できませんでした。",
+    quiet: "{{time}}は通知を控える時間帯です。{{day}}の{{sent}}に通知します。",
+  },
   endDateLabel: "終了日（任意、この日を含む）",
   skipDay: "{{date}}だけスキップ",
   skippedDays: "スキップしたルーティンの日",

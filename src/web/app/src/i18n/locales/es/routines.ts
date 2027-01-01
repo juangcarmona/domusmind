@@ -1,4 +1,16 @@
 export default {
+  reminder: {
+    enable: "Avisar",
+    channel: "El aviso solo se envía al grupo familiar de Telegram.",
+    before: "Antes de empezar",
+    same: "El mismo día",
+    previous: "El día anterior",
+    minutes: "Minutos antes de empezar",
+    time: "Hora del aviso",
+    invalid: "Elige otra hora para el aviso, antes de que empiece la rutina.",
+    unavailable: "No se han podido comprobar las horas de silencio.",
+    quiet: "Las {{time}} caen en horas de silencio. El aviso se enviará a las {{sent}} ({{day}}).",
+  },
   endDateLabel: "Fecha de fin (opcional, incluida)",
   skipDay: "Saltar solo el {{date}}",
   skippedDays: "Días saltados de las rutinas",

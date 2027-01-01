@@ -17,6 +17,7 @@ import type {
 } from "./types/domainTypes";
 import type {
   RoutineListItem,
+  RoutineReminderTime,
   RoutineListResponse,
   CreateRoutineRequest,
   UpdateRoutineRequest,
@@ -78,6 +79,9 @@ export const domainApi = {
     }),
 
   /* Routines */
+  getRoutineReminderTime: (params: URLSearchParams, signal: AbortSignal) =>
+    request<RoutineReminderTime>(`/api/routines/reminder-time?${params}`, { signal }),
+
   getRoutines: (familyId: string) =>
     request<RoutineListResponse>(`/api/routines?familyId=${familyId}`),
 

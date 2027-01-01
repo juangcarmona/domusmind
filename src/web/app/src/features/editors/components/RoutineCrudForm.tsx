@@ -8,6 +8,8 @@ import { domusmindApi, type RoutineListItem } from "../../../api/domusmindApi";
 import { toLocalTimeInput } from "../utils";
 import { useDateFormatter } from "../../../hooks/useDateFormatter";
 import { parseDaysOfMonth } from "../routineMonthDays";
+import { validReminder } from "../routineReminder";
+import { RoutineReminderFields } from "./RoutineReminderFields";
 import { RoutineMonthDays, type MonthDays } from "./RoutineMonthDays";
 import { MemberAvatar } from "../../settings/components/avatar/MemberAvatar";
 import { DAY_ORDER } from "../../agenda-today/utils/dateUtils";
@@ -88,6 +90,7 @@ export function RoutineCrudForm({
   });
   const [routineMonthOfYear, setRoutineMonthOfYear] = useState(initialRoutine?.monthOfYear ? String(initialRoutine.monthOfYear) : "");
   const [routineTime, setRoutineTime] = useState(toLocalTimeInput(initialRoutine?.time));
+  const [reminder, setReminder] = useState(initialRoutine?.reminder ?? null);
   const [endDate, setEndDate] = useState(initialRoutine?.endDate ?? "");
   const [routineEndTime, setRoutineEndTime] = useState(toLocalTimeInput(initialRoutine?.endTime));
   const [routineTargetMemberIds, setRoutineTargetMemberIds] = useState<string[]>(initialRoutine?.targetMemberIds ?? []);
@@ -107,6 +110,10 @@ export function RoutineCrudForm({
     e.preventDefault();
     if (!routineName.trim()) return;
 
+    if (reminder && !validReminder(reminder, routineTime)) {
+      setError(tRoutines("reminder.invalid"));
+      return;
+    }
     setSubmitting(true);
     setError(null);
 
@@ -124,6 +131,7 @@ export function RoutineCrudForm({
           ? parseInt(routineMonthOfYear, 10)
           : null,
       endDate: endDate || null,
+      reminder,
       time: routineTime || null,
       endTime: (routineTime && routineEndTime) ? routineEndTime : null,
       targetMemberIds: routineScope === "Members" ? routineTargetMemberIds : [],
@@ -369,7 +377,13 @@ export function RoutineCrudForm({
               value={routineTime}
               onChange={(e) => {
                 setRoutineTime(e.target.value);
-                if (!e.target.value) setRoutineEndTime("");
+                if (!e.target.value) {
+                  setRoutineEndTime("");
+                  if (reminder?.minutesBefore != null) setReminder({ at: "" });
+                }
+                if (reminder?.atItsOwnTime && (e.target.value || reminder.at)) {
+                  setReminder({ ...reminder, atItsOwnTime: false });
+                }
               }}
             />
           </div>
@@ -387,6 +401,7 @@ export function RoutineCrudForm({
             </div>
           )}
         </div>
+        <RoutineReminderFields familyId={familyId} start={routineTime} value={reminder} onChange={setReminder} />
         <div className="form-group">
           <label htmlFor="routine-form-end-date">{tRoutines("endDateLabel")}</label>
           <input

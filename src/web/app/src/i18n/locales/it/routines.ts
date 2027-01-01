@@ -1,4 +1,16 @@
 export default {
+  reminder: {
+    enable: "Avvisami",
+    channel: "L’avviso viene inviato solo al gruppo di famiglia su Telegram.",
+    before: "Prima dell’inizio",
+    same: "Il giorno stesso",
+    previous: "Il giorno prima",
+    minutes: "Minuti prima dell’inizio",
+    time: "Ora dell’avviso",
+    invalid: "Scegli un altro orario per l’avviso, prima che inizi la routine.",
+    unavailable: "Impossibile verificare le ore di silenzio.",
+    quiet: "Le {{time}} rientrano nelle ore di silenzio. L’avviso verrà inviato alle {{sent}} ({{day}}).",
+  },
   endDateLabel: "Data di fine (facoltativa, inclusa)",
   skipDay: "Salta solo il {{date}}",
   skippedDays: "Giorni saltati delle routine",
