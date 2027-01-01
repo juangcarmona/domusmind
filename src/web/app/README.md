@@ -1,3 +1,16 @@
+## Translation checks before commits
+
+From the repository root, install the web development dependencies and enable the versioned Git hook:
+
+```sh
+npm ci --prefix src/web/app
+git config core.hooksPath .githooks
+```
+
+The pre-commit hook runs only when `src/web/app/` has staged changes. It checks the staged catalogs and supported languages, so an unstaged fix cannot hide a missing translation in the commit. It reports the language, namespace and missing key or interpolation mismatch. Telegram remains outside this web check. The hook needs the web development dependencies; it does not install packages or run lint, tests or a build during a commit.
+
+For a manual check of the working tree, run `npm run check:translations --prefix src/web/app`. CI also runs that check and verifies registered i18next resources.
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

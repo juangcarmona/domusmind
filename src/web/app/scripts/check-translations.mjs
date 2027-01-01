@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, basename, relative, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 import ts from 'typescript';
@@ -11,9 +12,10 @@ function files(directory) {
     throw error;
   }
 }
-function load(path) {
+function load(path, read = path => readFileSync(path, 'utf8')) {
   try {
-    const source = readFileSync(path, 'utf8');
+    const source = read(path);
+    if (source === undefined) return {};
     return vm.runInNewContext(source.replace('export default', '(').replace(/\s+as const;?\s*$/, ')'));
   } catch (error) {
     if (error.code === 'ENOENT') return {};
@@ -30,12 +32,13 @@ function flatten(value, prefix = '', result = {}) {
 }
 const variables = text => JSON.stringify(text.match(/{{.*?}}/g)?.sort() ?? []);
 
-export function checkTranslations(root, languages) {
+export function checkTranslations(root, languages, storage = {}) {
+  const list = storage.files ?? files;
   // Telegram is maintained separately from this web-only change (#647).
-  const namespaces = [...new Set(languages.flatMap(language => files(`${root}/${language}`)))].filter(name => name !== 'telegram.ts');
+  const namespaces = [...new Set(languages.flatMap(language => list(`${root}/${language}`)))].filter(name => name !== 'telegram.ts');
   const problems = [];
   for (const namespace of namespaces) {
-    const catalogs = Object.fromEntries(languages.map(language => [language, flatten(load(`${root}/${language}/${namespace}`))]));
+    const catalogs = Object.fromEntries(languages.map(language => [language, flatten(load(`${root}/${language}/${namespace}`, storage.read))]));
     const keys = new Set(Object.values(catalogs).flatMap(catalog => Object.keys(catalog)));
     for (const key of keys) {
       const reference = catalogs.en?.[key] ?? Object.values(catalogs).find(catalog => typeof catalog[key] === 'string')?.[key];
@@ -50,8 +53,8 @@ export function checkTranslations(root, languages) {
   return problems;
 }
 
-export function supportedLanguages(indexPath) {
-  const source = ts.createSourceFile(indexPath, readFileSync(indexPath, 'utf8'), ts.ScriptTarget.Latest, true);
+export function supportedLanguages(indexPath, read = path => readFileSync(path, 'utf8')) {
+  const source = ts.createSourceFile(indexPath, read(indexPath), ts.ScriptTarget.Latest, true);
   for (const statement of source.statements) {
     if (!ts.isVariableStatement(statement)) continue;
     for (const declaration of statement.declarationList.declarations) {
@@ -64,10 +67,39 @@ export function supportedLanguages(indexPath) {
   throw new Error('SUPPORTED_LANG_CODES must be an explicit array of language codes.');
 }
 
+export function stagedStorage() {
+  const repository = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  const index = execFileSync('git', ['ls-files', '--stage', '-z', '--', 'src/web/app/src/i18n'], { cwd: repository, encoding: 'utf8' });
+  const entries = new Map(index.split('\0').filter(Boolean).map(entry => {
+    const [metadata, name] = entry.split('\t');
+    const [, oid, stage] = metadata.split(' ');
+    if (stage !== '0') throw new Error(`Resolve the staged conflict in ${name} before checking translations.`);
+    return [name, oid];
+  }));
+  // Read all staged blobs in one Git process instead of spawning one per catalog.
+  const oids = [...new Set(entries.values())];
+  const output = execFileSync('git', ['cat-file', '--batch'], { cwd: repository, input: oids.join('\n') + '\n', maxBuffer: 8 * 1024 * 1024 });
+  const contents = new Map();
+  let offset = 0;
+  for (const oid of oids) {
+    const newline = output.indexOf(10, offset);
+    const [actualOid, type, size] = output.subarray(offset, newline).toString('utf8').split(' ');
+    if (actualOid !== oid || type !== 'blob') throw new Error(`Cannot read staged translation blob ${oid}.`);
+    const end = newline + 1 + Number(size);
+    contents.set(oid, output.subarray(newline + 1, end).toString('utf8'));
+    offset = end + 1;
+  }
+  return {
+    files: directory => [...entries.keys()].filter(path => dirname(path) === relative(repository, directory)).map(path => basename(path)),
+    read: path => contents.get(entries.get(relative(repository, path))),
+  };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const root = fileURLToPath(new URL('../src/i18n/locales/', import.meta.url));
-  const languages = supportedLanguages(fileURLToPath(new URL('../src/i18n/index.ts', import.meta.url)));
-  const problems = checkTranslations(root, languages);
+  const storage = process.argv.includes('--staged') ? stagedStorage() : {};
+  const languages = supportedLanguages(fileURLToPath(new URL('../src/i18n/index.ts', import.meta.url)), storage.read);
+  const problems = checkTranslations(root, languages, storage);
   problems.forEach(problem => console.error(problem));
   console.log(`${problems.length} translation problems (Telegram excluded).`);
   process.exitCode = problems.length ? 1 : 0;
