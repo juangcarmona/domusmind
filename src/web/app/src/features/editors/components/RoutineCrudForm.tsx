@@ -172,7 +172,8 @@ export function RoutineCrudForm({
     if (updateRoutine.fulfilled.match(result)) {
       await Promise.resolve(onSuccess());
     } else {
-      setError((result.payload as string) ?? tCommon("failed"));
+      setError(result.payload === "Choose another reminder time before the routine starts."
+        ? tRoutines("reminder.invalid") : (result.payload as string) ?? tCommon("failed"));
     }
   }
 

@@ -73,6 +73,7 @@ export function RoutineDayEditor({ routine, original, entry, onSaved, onClose }:
         {invalid && <p role="alert">{t("reminder.invalid")}</p>}
         {previewFailed && <p role="alert">{t("reminder.unavailable")}</p>}
         {preview?.inQuietHours && !ownTime && <RoutineQuietHours preview={preview} />}
+        {preview?.inQuietHours && !preview.canChooseOwnTime && <p>{plan("reminders.askAdult")}</p>}
         {canApprove && (
           <label>
             <input type="checkbox" checked={approval} onChange={event => setApproval(event.target.checked)} />

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { openHousehold, type HouseholdSession } from "./household-session.fixture";
+import { openHousehold, signInAs, type HouseholdSession } from "./household-session.fixture";
 
 // What a person sees of Tasks. Each test checks one Structured Behaviour of the product model.
 // The rules and refusals are checked through the API, in tests/backend/DomusMind.Api.Tests/Tasks/Behaviours.
@@ -75,6 +75,72 @@ test("a completed task stays on its day with less emphasis and is not edited", a
   await expect(page.locator("#task-form-title")).toHaveCount(0);
   await entry(page, open).click();
   await expect(page.locator("#task-form-title")).toHaveValue(open);
+});
+
+test("the mobile personal timeline aligns both classes with 17:00", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const home = await openHousehold(page);
+  const name = unique("Dance");
+  const { memberId } = await home.send<{ memberId: string }>("POST", `/api/families/${home.familyId}/members`, {
+    name: unique("Mira"), role: "Adult",
+  });
+  const { routineId } = await home.send<{ routineId: string }>("POST", "/api/routines", {
+    name, familyId: home.familyId, scope: "Members", color: "#A9BCF5", frequency: "Daily",
+    daysOfWeek: [], daysOfMonth: [], targetMemberIds: [memberId], time: "17:00", endTime: "18:00",
+  });
+  await home.send("PUT", `/api/routines/${routineId}/occurrences/${today()}/move`, { date: today(1), time: "17:00" });
+  await page.goto(`/agenda/members/${memberId}?date=${today(1)}`);
+  const blocks = page.locator(".ht-duration-block").filter({ hasText: name });
+  await expect(blocks).toHaveCount(2);
+  const start = (await page.locator('[data-slot="17:00"]').boundingBox())!;
+  const end = (await page.locator('[data-slot="18:00"]').boundingBox())!;
+  for (const block of await blocks.all()) {
+    const bounds = (await block.boundingBox())!;
+    expect(Math.abs(bounds.y - start.y)).toBeLessThan(2);
+    expect(Math.abs(bounds.y + bounds.height - end.y)).toBeLessThan(2);
+  }
+});
+
+test("a child is offered another time for a quiet hours reminder on a changed day", async ({ page }) => {
+  const home = await openHousehold(page);
+  const name = unique("Lesson");
+  await home.send("POST", "/api/routines", {
+    name, familyId: home.familyId, scope: "Household", color: "#A9BCF5", frequency: "Daily",
+    daysOfWeek: [], daysOfMonth: [], targetMemberIds: [], time: "10:00", reminder: { minutesBefore: 60 },
+  });
+  const { memberId } = await home.send<{ memberId: string }>("POST", `/api/families/${home.familyId}/members`, {
+    name: unique("Leo"), role: "Child",
+  });
+  await signInAs(page, home, memberId);
+  await openDay(page);
+  await entry(page, name).click();
+  await page.getByText(/Change only/).click();
+  const day = page.locator("details").filter({ hasText: "Save this occurrence" });
+  await day.locator('input[type="time"]').fill("08:00");
+  await expect(day.getByText(/Choose another time/)).toBeVisible({ timeout: 2500 });
+  await expect(day.getByRole("checkbox")).toHaveCount(0);
+});
+
+test.describe("Spanish routine editor", () => {
+  test.use({ locale: "es-ES" });
+  test("a reminder rejected for an earlier occurrence is explained in Spanish", async ({ page }) => {
+    const home = await openHousehold(page);
+    const name = unique("Dance");
+    const { routineId } = await home.send<{ routineId: string }>("POST", "/api/routines", {
+      name, familyId: home.familyId, scope: "Household", color: "#A9BCF5", frequency: "Daily",
+      daysOfWeek: [], daysOfMonth: [], targetMemberIds: [], time: "17:00", reminder: { at: "14:00" },
+    });
+    await home.send("PUT", `/api/routines/${routineId}/occurrences/${today(1)}/move`, { date: today(1), time: "15:00" });
+    await page.route("**/api/families/mine", async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...await response.json(), primaryLanguageCode: "es" } });
+    });
+    await page.goto(`/agenda?date=${today()}`);
+    await entry(page, name).click();
+    await page.locator("form").filter({ has: page.locator("#routine-form-name") }).locator('input[type="time"]').last().fill("16:00");
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(page.getByText(/Elige otra hora para el aviso/)).toBeVisible({ timeout: 2500 });
+  });
 });
 
 test("both household occurrences appear in the personal day, week and month", async ({ page }) => {

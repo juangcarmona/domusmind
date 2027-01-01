@@ -15,12 +15,6 @@ const SLOT_COUNT = 48;
 const DAY_SLOT_START = 6 * 2;   // 12
 const DAY_SLOT_END   = 21 * 2 + 1; // 43
 
-/**
- * Height in rem of a single 30-minute slot. Must match CSS `--ht-slot-h` on `.hour-timeline`.
- * Used to compute absolute top/height for duration blocks.
- */
-const SLOT_H_REM = 1.5;
-
 /** Convert "HH:MM" to fractional 30-min slot units from midnight. */
 function timeToSlots(time: string): number {
   const [hStr, mStr] = time.split(":");
@@ -121,14 +115,18 @@ export function HourTimeline({ timedEntries, onItemClick, onSlotClick, isToday, 
     bySlot.get(idx)!.push(entry);
   }
 
+  const visibleSlots = Array.from({ length: SLOT_COUNT }, (_, idx) => idx).filter(idx =>
+    !compact || !isNightSlot(idx) || bySlot.get(idx)!.length > 0 ||
+    durationEvents.some(entry => timeToSlots(entry.time!) < idx + 1 && timeToSlots(entry.endTime!) > idx));
+
+  // Measure positions in rendered slots, including fractional starts within a slot.
+  const position = (slot: number) => visibleSlots.filter(idx => idx < Math.floor(slot)).length + slot % 1;
+
   return (
     <div className={`hour-timeline${compact ? " hour-timeline--compact" : ""}`} aria-label={uiText("literal.hourlySchedule")}>
       {/* Slot rail: provides the time grid background and point-in-time items */}
-      {Array.from({ length: SLOT_COUNT }, (_, idx) => {
+      {visibleSlots.map(idx => {
         const night = isNightSlot(idx);
-        // In compact mode, skip empty night slots entirely to reduce scroll area.
-        if (compact && night && (bySlot.get(idx) ?? []).length === 0) return null;
-
         const isHalf = idx % 2 === 1;
         const entries = bySlot.get(idx) ?? [];
         const hasItems = entries.length > 0;
@@ -179,14 +177,14 @@ export function HourTimeline({ timedEntries, onItemClick, onSlotClick, isToday, 
 
       {/* Duration blocks: absolutely positioned over the slot rail */}
       {Array.from(groups.values()).flat().map(group => group.map((entry, column) => (
-        <DurationBlock key={entry.id} entry={entry} onItemClick={onItemClick} column={column} columns={group.length} />
+        <DurationBlock key={entry.id} entry={entry} onItemClick={onItemClick} column={column} columns={group.length} position={position} />
       )))}
 
       {/* Current-time indicator — only shown when viewing today */}
       {isToday && nowMinutes !== undefined && (
         <div
           className="ht-now-line"
-          style={{ top: `${(nowMinutes / 30) * SLOT_H_REM}rem` }}
+          style={{ top: `calc(${position(nowMinutes / 30)} * var(--ht-slot-h))` }}
           aria-hidden="true"
         >
           <div className="ht-now-dot" />
@@ -257,20 +255,20 @@ function TimelineItem({ entry, onItemClick }: TimelineItemProps) {
 interface DurationBlockProps {
   column: number;
   columns: number;
+  position: (slot: number) => number;
   entry: CalendarEntry;
   onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }
 
-function DurationBlock({ entry, onItemClick, column, columns }: DurationBlockProps) {
+function DurationBlock({ entry, onItemClick, column, columns, position }: DurationBlockProps) {
   const startSlots = timeToSlots(entry.time!);
   const endSlots = timeToSlots(entry.endTime!);
-  const topRem = startSlots * SLOT_H_REM;
-  const heightRem = Math.max(SLOT_H_REM, (endSlots - startSlots) * SLOT_H_REM);
+  const height = Math.max(1, endSlots - startSlots);
 
   const style: React.CSSProperties = {
     position: "absolute",
-    top: `${topRem}rem`,
-    height: `${heightRem}rem`,
+    top: `calc(${position(startSlots)} * var(--ht-slot-h))`,
+    height: `calc(${height} * var(--ht-slot-h))`,
     left: `calc(2.6rem + (100% - 3rem) * ${column / columns})`,
     width: `calc((100% - 3rem) / ${columns})`,
     zIndex: 1,
