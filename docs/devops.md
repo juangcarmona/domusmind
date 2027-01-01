@@ -23,6 +23,38 @@ The backend CI build runs the DMARCH analyzers on every project (attached by `Di
 
 CodeQL, dependency and secret scanning remain repository security controls. A skipped or missing expected security check does not prove the change has passed that check.
 
+## API test connection lifetime
+
+API tests use isolated databases, but disposing an EF context or a test host returns its connections to Npgsql's pools; it does not close those pools. Production-host factories previously retained their pools until collection teardown, while migration helpers and agent hosts called `ClearAllPools`, retiring connections belonging to concurrently running tests as well. Each distinct connection string otherwise permits 100 connections by default against a server whose default total is also 100.
+
+Test hosts now stop before clearing only their own core/ledger pools; database helpers clear only the database being retired. The API server helper and shared migrated databases cap each pool at five connections. The regression `HostConnectionPoolTests` verifies that host disposal removes its idle backend while an unrelated pool retains its backend. These are test lifecycle controls, governed by the contribution checks above and [ADR-0007](architecture/09-architecture-decisions/ADR-0007-use-ef-core-directly-without-generic-repositories.md); production persistence is unchanged.
+
+Full Release API-suite qualification on disposable `pgvector/pgvector:pg17`, with `max_connections=100` and default test parallelism (20 logical processors):
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Passed / skipped / failed | 1258 / 8 / 0 | 1259 / 8 / 0 |
+| Duration | 4 min 29 s | 4 min 39 s |
+| Peak simultaneous client connections | 66 | 55 |
+| Peak idle client connections | 66 | 54 |
+| Peak active client connections | 8 | 5 |
+| Peak distinct connected databases | 32 | 24 |
+
+The extra passing test is the lifecycle regression; no existing test was removed or disabled. The intermittent 53300 was not reproduced in this qualification. The observed headroom does not require increasing the helper or CI server's `max_connections`.
+
+To repeat, use a fresh disposable pgvector PostgreSQL server for each revision, supply its administrator string through `DOMUSMIND_TEST_POSTGRES`, and run `dotnet test tests/backend/DomusMind.Api.Tests -c Release`. Use a private temporary directory without inherited setgid permissions for the filesystem tests. Sample the following query every 200 ms during each complete run, excluding the monitoring connection; take each column's maximum independently (the peaks need not coincide):
+
+```sql
+SELECT count(*),
+       count(*) FILTER (WHERE state = 'active'),
+       count(*) FILTER (WHERE state = 'idle'),
+       count(DISTINCT datname)
+FROM pg_stat_activity
+WHERE backend_type = 'client backend' AND pid <> pg_backend_pid();
+```
+
+Remove the disposable server and its storage after verification.
+
 ## Lighthouse adoption
 
 Lighthouse owns the delivery harness; DomusMind retains its product model, architecture, design, runtime, and approval decisions. The canonical design remains [surface-system.md](design/surface-system.md); the Lighthouse visual profile is integration guidance, not a replacement for product styling. ProductShape, OpenSpec, and ArcShape own their generated integration assets and their respective authorities.

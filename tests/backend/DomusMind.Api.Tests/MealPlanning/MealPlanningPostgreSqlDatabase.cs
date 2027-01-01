@@ -56,7 +56,7 @@ internal sealed class MealPlanningPostgreSqlDatabase : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        NpgsqlConnection.ClearAllPools();
+        PostgreSqlServer.ClearPool(ConnectionString);
         await ExecuteAsync(admin, $"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)");
     }
 

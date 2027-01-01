@@ -89,7 +89,7 @@ public sealed class DocumentsMigrationPostgreSqlTests
         }
         finally
         {
-            NpgsqlConnection.ClearAllPools();
+            PostgreSqlServer.ClearPool(connectionString);
             await ExecuteAsync(admin, $"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)");
         }
     }
