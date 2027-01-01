@@ -243,7 +243,7 @@ public sealed class TelegramPublicationPostgreSqlTests
         await TellAsync(f); await TellAsync(f);
         var told = Assert.Single(notices.Sent);
         Assert.Equal((f.FamilyId, f.ManagerId), (told.HouseholdId, told.RecipientUserId));
-        Assert.Equal("El resumen diario de la Agenda no se envió al grupo de Telegram. DomusMind no estaba disponible a su hora. Puedes enviarlo hoy: abre Ajustes → Telegram y pulsa Enviar ahora.", told.Text);
+        Assert.Equal("El resumen diario de la Agenda no se envió al grupo de Telegram. DomusMind no estaba disponible a su hora. Puedes enviarlo hoy: abre Ajustes de la familia → Telegram y pulsa Enviar ahora.", told.Text);
 
         var shown = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId)); Assert.True(shown.CanRetry);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => RetryAsync(f, f.MemberId, shown.JobRevision!.Value));

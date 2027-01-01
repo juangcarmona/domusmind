@@ -112,7 +112,7 @@ public sealed class TelegramHelp(IDomusMindDbContext db, TelegramAccess access, 
 
     private string IntakeInstructions(bool approved) => approved && imports?.Enabled == true
         ? "Adjunta un PDF al grupo para guardarlo e indexarlo. Para un guardado privado, usa el pie de foto de abajo."
-        : "Un gestor puede activar Documentos familiares en Ajustes de Telegram. Para guardar un PDF en privado, usa el pie de foto de abajo.";
+        : "Un gestor puede activar Documentos familiares en Ajustes de la familia → Telegram. Para guardar un PDF en privado, usa el pie de foto de abajo.";
 
     private static (string Family, string Private, string Search) PdfCaptions(string bot) =>
         ($"{bot} {TelegramPdfCaption.Family} Menú de ejemplo",

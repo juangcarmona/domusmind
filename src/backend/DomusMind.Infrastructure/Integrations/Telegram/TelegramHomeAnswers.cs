@@ -9,7 +9,7 @@ internal static class TelegramHomeAnswers
         HomeOfferStatus.SecurityOnlyInWebChats or HomeOfferStatus.SecurityOnlyForAdults =>
             "Security devices can only be used by adults from Chats in the web app. Nothing has been sent.",
         HomeOfferStatus.ActionConsentRequired =>
-            "Un administrador debe revisar el acceso de la vivienda en DomusMind → Ajustes → Casas. No se ha enviado ninguna orden.",
+            "Un administrador debe revisar el acceso de la vivienda en DomusMind → Casas → la casa → Gestionar casa. No se ha enviado ninguna orden.",
         HomeOfferStatus.Ambiguous => "More than one device matches. Name the home, for example: \"turn off the living room light at the main house\". Nothing has been sent.",
         _ => "That is not available. If it is new, a manager has to classify it before anyone can use it. Nothing has been sent.",
     };
