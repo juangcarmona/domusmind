@@ -7,7 +7,6 @@ using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Calendar.Contracts;
-using DomusMind.Modules.Responsibilities;
 using DomusMind.Modules.Family.Contracts;
 using System.Net;
 using Microsoft.Extensions.Configuration;
@@ -633,8 +632,6 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
                 var configuration = new ConfigurationBuilder()
                     .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = database.ConnectionString })
                     .Build();
-                services.AddResponsibilitiesPersistence(configuration);
-                services.AddResponsibilitiesHandlers();
                 services.AddCalendarHandlers(configuration);
                 services.AddScoped<ICalendarExternalEntryReader, PlanCalendars>();
                 var telegram = new ServiceCollection();
