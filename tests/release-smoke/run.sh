@@ -33,6 +33,9 @@ cleanup() {
   fi
   if [ -n "${SMOKE_KEEP:-}" ]; then echo "[smoke] kept: $install_dir (project $run_id)" >&2; exit "$status"; fi
   [ -d "$install_dir" ] && compose down --volumes --remove-orphans >/dev/null 2>&1 || true
+  if [ -d "$work/family" ]; then
+    docker run --rm -v "$work/family:/family" alpine:3 rm -rf /family/data /family/previous
+  fi
   docker image rm "$core_image" "$agents_image" >/dev/null 2>&1 || true
   rm -rf "$work"
   exit "$status"
@@ -186,14 +189,17 @@ code="$(call --output /dev/null --write-out '%{http_code}' -X POST -H 'Content-T
 [[ "$(call --fail "$base/api/setup/status")" == *'"isInitialized":true'* ]] || fail "setup status is not initialised"
 psql_in removals "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired) VALUES ('document','smoke-record','deleted', now(), false)" >/dev/null
 psql_in removals "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired) VALUES ('documents','$(cat /proc/sys/kernel/random/uuid)','deleted', now(), true)" >/dev/null
-removed_document="$(cat /proc/sys/kernel/random/uuid)"
-removed_document_family="$(cat /proc/sys/kernel/random/uuid)"
-deletion_marker="./.deletions/${removed_document_family//-/}-${removed_document//-/}.deleted.json"
-psql_in domusmind "INSERT INTO documents.household_documents
-  (id, creation_request_id, family_id, owner_id, title, provenance, external_url, updated_at_utc,
-   version, is_family_document, share_with_whole_family)
-  VALUES ('$removed_document', gen_random_uuid(), '$removed_document_family', gen_random_uuid(), 'Synthetic contract',
-          'Smoke fixture', 'https://example.test/contract', now(), 0, true, true)" >/dev/null
+seed_document() {
+  removed_document="$(cat /proc/sys/kernel/random/uuid)"
+  removed_document_family="$(cat /proc/sys/kernel/random/uuid)"
+  deletion_marker="./.deletions/${removed_document_family//-/}-${removed_document//-/}.deleted.json"
+  psql_in domusmind "INSERT INTO documents.household_documents
+    (id, creation_request_id, family_id, owner_id, title, provenance, external_url, updated_at_utc,
+     version, is_family_document, share_with_whole_family)
+    VALUES ('$removed_document', gen_random_uuid(), '$removed_document_family', gen_random_uuid(), 'Synthetic contract',
+            'Smoke fixture', 'https://example.test/contract', now(), 0, true, true)" >/dev/null
+}
+seed_document
 docs_volume="$(docker volume ls -q --filter "label=com.docker.compose.project=$run_id" --filter "label=com.docker.compose.volume=documents")"
 docker run --rm -v "$docs_volume:/v" alpine:3 sh -c 'mkdir -m 700 /v/synthetic-household && echo SMOKE-MARKER-DOCUMENT > /v/synthetic-household/note.txt && chmod 600 /v/synthetic-household/note.txt && chown -R 1000:1000 /v/synthetic-household'
 documents_before="$(volume_fingerprint documents)"
@@ -212,9 +218,12 @@ if grep -rl SMOKE-MARKER-DOCUMENT "$repository" >/dev/null 2>&1; then fail "plai
 
 # BR-REMOVAL-SURVIVES-RESTORE: an older core backup contains the document before deletion.
 log "A newer live removal survives restoring an older ledger snapshot"
-psql_in removals "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired)
-  VALUES ('documents','$removed_document','deleted', now(), true)" >/dev/null
-psql_in domusmind "UPDATE documents.household_documents SET deleted_at_utc = now() WHERE id = '$removed_document'" >/dev/null
+remove_document() {
+  psql_in removals "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired)
+    VALUES ('documents','$removed_document','deleted', now(), true)" >/dev/null
+  psql_in domusmind "UPDATE documents.household_documents SET deleted_at_utc = now() WHERE id = '$removed_document'" >/dev/null
+}
+remove_document
 "$install_dir/backup/restore.sh" --yes
 wait_healthy
 assert_document_removed() {
@@ -248,4 +257,30 @@ assert_document_removed
 [ "$(volume_fingerprint documents "$deletion_marker")" = "$documents_before" ] || fail "the documents volume differs after the restore"
 [ "$(volume_fingerprint data_protection_keys)" = "$keys_before" ] || fail "the Data Protection keys differ after the restore"
 
-log "Passed: fresh install healthy, backup encrypted and versioned, full wipe, restore in ledger-first order, healthy with the same state."
+# ADR-0030: use the same packaged stack with the family overlay and a new document.
+log "Restoring family files with a newer live removal"
+mkdir -m 700 "$work/family" "$work/copies"
+export DOMUSMIND_FAMILY_FILES_DIR="$work/family/data"
+sed -i '/^COMPOSE_FILE=/s/$/:docker-compose.family-files.yml/' "$install_dir/.env"
+echo "FAMILY_BACKUP_DIR=$work/copies" >> "$install_dir/backup/backup.env"
+prepare_family_root() {
+  docker run --rm -v "$work/family:/family" alpine:3 sh -ec '
+    mkdir -m 700 /family/data
+    touch /family/data/.domusmind-family-files
+    chown -R 1000:1000 /family/data'
+}
+prepare_family_root
+compose up -d --wait domusmind agents-host
+wait_healthy
+seed_document
+compose exec -T domusmind sh -ec 'echo family > /var/lib/domusmind/family-files/input/note.txt'
+"$install_dir/backup/backup.sh" run
+remove_document
+compose stop domusmind agents-host
+mv "$work/family/data" "$work/family/previous"
+prepare_family_root
+"$install_dir/backup/restore.sh" --yes
+wait_healthy
+assert_document_removed
+compose exec -T domusmind cat /var/lib/domusmind/family-files/input/note.txt | grep -qx family
+log "Passed: volume and family filesystem restores with removal reconciliation."
