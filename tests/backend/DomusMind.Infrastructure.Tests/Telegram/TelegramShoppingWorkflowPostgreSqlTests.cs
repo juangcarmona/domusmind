@@ -136,7 +136,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
         Assert.Equal("leche", milk.Name.Value);
         Assert.Null(milk.Note);
         var pairing = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync();
-        Assert.Equal(3, pairing.FamilyActionDisclosureRevision);
+        Assert.Equal(4, pairing.FamilyActionDisclosureRevision);
         Assert.Null(pairing.ShoppingAuthorizerUserId);
 
         await f.Send(new AddItemToList.Command(list, "turrón", null, null, f.ManagerPersonId, f.ManagerId, f.FamilyId));
@@ -225,6 +225,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
         Assert.Contains("2 litros", preview);
         Assert.Contains("turrón", preview, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("marcarlos como comprados", preview);
+        Assert.Contains("mover o cancelar", preview);
         Assert.Empty(await scenario.Items(list.Id.Value));
 
         var other = Press(f, 303, "Activar y añadir", sender: TelegramDatabaseFixture.HumanId + 1);
@@ -234,7 +235,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
         await ButtonReply(h, 304, "Activar y añadir");
         await h.Process([repeat]);
         var receipt = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync();
-        Assert.Equal(3, receipt.FamilyActionDisclosureRevision);
+        Assert.Equal(4, receipt.FamilyActionDisclosureRevision);
         Assert.Null(receipt.ShoppingAuthorizerUserId);
         Assert.Null(receipt.ShoppingConsentGeneration);
         Assert.Equal(0, receipt.ShoppingConsentRevision);
