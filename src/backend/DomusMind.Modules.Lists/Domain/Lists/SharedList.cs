@@ -14,6 +14,7 @@ internal sealed class SharedList : AggregateRoot<ListId>
 {
     private readonly List<ListItem> _items = [];
 
+    public Guid? CreatedByMemberId { get; private set; }
     public FamilyId FamilyId { get; private set; }
     public ListName Name { get; private set; }
     public ListKind Kind { get; private set; }
@@ -68,9 +69,10 @@ internal sealed class SharedList : AggregateRoot<ListId>
         ResponsibilityDomainId? areaId,
         string? linkedEntityType,
         Guid? linkedEntityId,
-        DateTime createdAtUtc)
+        DateTime createdAtUtc, Guid? createdByMemberId = null)
     {
         var list = new SharedList(id, familyId, name, kind, areaId, linkedEntityType, linkedEntityId, createdAtUtc);
+        list.CreatedByMemberId = createdByMemberId;
         list.RaiseDomainEvent(new ListCreated(
             Guid.NewGuid(), id.Value, familyId.Value, name.Value, kind.Value, createdAtUtc));
         return list;
@@ -81,12 +83,12 @@ internal sealed class SharedList : AggregateRoot<ListId>
         ListItemName name,
         string? quantity,
         string? note,
-        DateTime now)
+        DateTime now, Guid? createdByMemberId = null)
     {
         EnsureActive();
 
         var order = _items.Count == 0 ? 1 : _items.Max(i => i.Order) + 1;
-        var item = ListItem.Create(itemId, name, quantity, note, order, now);
+        var item = ListItem.Create(itemId, name, quantity, note, order, now, createdByMemberId);
         _items.Add(item);
         Touch();
 

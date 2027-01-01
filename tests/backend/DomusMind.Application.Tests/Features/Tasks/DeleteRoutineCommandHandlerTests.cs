@@ -34,7 +34,7 @@ public sealed class DeleteRoutineCommandHandlerTests
         await db.SaveChangesAsync();
         routine.ClearDomainEvents();
         var handler = new DeleteRoutineCommandHandler(
-            db, new TasksEventLogWriter(db), new StubTasksAuthorizationService());
+            db, new TasksEventLogWriter(db), new StubTasksAuthorizationService(), new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
 
         var result = await handler.Handle(
             new DeleteRoutineCommand(routine.Id.Value, Guid.NewGuid()), CancellationToken.None);
@@ -52,7 +52,7 @@ public sealed class DeleteRoutineCommandHandlerTests
         db.Set<Routine>().Add(routine);
         await db.SaveChangesAsync();
         var handler = new DeleteRoutineCommandHandler(
-            db, new TasksEventLogWriter(db), new StubTasksAuthorizationService { CanAccess = false });
+            db, new TasksEventLogWriter(db), new StubTasksAuthorizationService { CanAccess = false }, new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
 
         var act = () => handler.Handle(
             new DeleteRoutineCommand(routine.Id.Value, Guid.NewGuid()), CancellationToken.None);

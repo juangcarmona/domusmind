@@ -12,6 +12,7 @@ namespace DomusMind.Domain.Lists;
 /// </summary>
 internal sealed class ListItem : Entity<ListItemId>
 {
+    public Guid? CreatedByMemberId { get; private set; }
     public ListItemName Name { get; private set; }
     public bool Checked { get; private set; }
     public string? Quantity { get; private set; }
@@ -66,15 +67,16 @@ internal sealed class ListItem : Entity<ListItemId>
         string? quantity,
         string? note,
         int order,
-        DateTime createdAtUtc)
-        => new(id, name, quantity, note, order, createdAtUtc);
+        DateTime createdAtUtc, Guid? createdByMemberId = null)
+        => new(id, name, quantity, note, order, createdAtUtc) { CreatedByMemberId = createdByMemberId };
 
     /// <summary>An item that was removed, as it was. Only the time of its last change is new.</summary>
     internal static ListItem PutBack(ListItemId id, ListItemName name, string? quantity, string? note, int order, bool isChecked,
         bool importance, DateOnly? dueDate, DateTimeOffset? reminder, string? repeat, DateOnly? repeatSetOn,
-        Guid? itemAreaId, Guid? targetMemberId, DateTime now) =>
+        Guid? itemAreaId, Guid? targetMemberId, DateTime now, Guid? createdByMemberId) =>
         new(id, name, quantity, note, order, now)
         {
+            CreatedByMemberId = createdByMemberId,
             Checked = isChecked, Importance = importance, DueDate = dueDate, Reminder = reminder, Repeat = repeat,
             RepeatSetOn = repeatSetOn, ItemAreaId = itemAreaId, TargetMemberId = targetMemberId,
         };

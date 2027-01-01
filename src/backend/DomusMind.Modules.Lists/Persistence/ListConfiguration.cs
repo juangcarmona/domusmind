@@ -11,6 +11,7 @@ internal sealed class SharedListConfiguration : IEntityTypeConfiguration<SharedL
 {
     public void Configure(EntityTypeBuilder<SharedList> builder)
     {
+        builder.Property(entry => entry.CreatedByMemberId).HasColumnName("created_by_member_id");
         builder.ToTable("shared_lists");
 
         builder.HasKey(l => l.Id);

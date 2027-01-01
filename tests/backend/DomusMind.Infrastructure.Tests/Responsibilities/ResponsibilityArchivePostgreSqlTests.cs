@@ -38,8 +38,9 @@ public sealed class ResponsibilityArchivePostgreSqlTests(AssetPostgreSqlFixture 
                     .BuildServiceProvider();
                 var writer = new EventLogWriter(db, new DomainEventDispatcher(services),
                     [new ResponsibilitiesEventCommitParticipant(areas)]);
+                await using var family = isolated.CreateFamilyContext();
                 var handler = new ArchiveResponsibilityDomain.Handler(
-                    areas, writer, new FamilyAuthorizationService(db));
+                    areas, writer, new FamilyAuthorizationService(db), new DomusMind.Modules.Family.HouseholdReader(family));
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     handler.Handle(new ArchiveResponsibilityDomain.Command(isolated.AreaId.Value, isolated.UserId), default));
             }
@@ -82,8 +83,9 @@ public sealed class ResponsibilityArchivePostgreSqlTests(AssetPostgreSqlFixture 
                 .BuildServiceProvider();
             var writer = new EventLogWriter(db, new DomainEventDispatcher(services),
                 [new ResponsibilitiesEventCommitParticipant(areas)]);
+            await using var family = fixture.CreateFamilyContext();
             var handler = new ArchiveResponsibilityDomain.Handler(
-                areas, writer, new FamilyAuthorizationService(db));
+                areas, writer, new FamilyAuthorizationService(db), new DomusMind.Modules.Family.HouseholdReader(family));
             await handler.Handle(new ArchiveResponsibilityDomain.Command(fixture.AreaId.Value, fixture.UserId), default);
         }
 

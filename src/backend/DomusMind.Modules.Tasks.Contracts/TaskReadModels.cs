@@ -11,7 +11,8 @@ public sealed record TaskItem(
     string Color,
     Guid? AreaId,
     Guid? AssigneeId,
-    string? Description = null);
+    string? Description = null,
+    Guid? CreatedByMemberId = null);
 
 /// <summary>Read model of a routine for agenda, timeline and chat projections.</summary>
 public sealed record RoutineItem(
@@ -28,7 +29,8 @@ public sealed record RoutineItem(
     int? MonthOfYear,
     TimeOnly? Time,
     TimeOnly? EndTime,
-    IReadOnlyCollection<Guid> TargetMemberIds);
+    IReadOnlyCollection<Guid> TargetMemberIds,
+    Guid? CreatedByMemberId = null);
 
 /// <summary>A routine on one of its days, as it was defined on that day.</summary>
 public sealed record RoutineOccurrence(

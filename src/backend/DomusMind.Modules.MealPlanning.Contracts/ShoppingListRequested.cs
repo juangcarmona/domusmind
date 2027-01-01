@@ -8,5 +8,6 @@ public sealed record ShoppingListRequested(
     Guid FamilyId,
     Guid ShoppingListId,
     string ShoppingListName,
-    DateTime OccurredAtUtc
+    DateTime OccurredAtUtc,
+    Guid? CreatedByMemberId = null
 ) : IDomainEvent;

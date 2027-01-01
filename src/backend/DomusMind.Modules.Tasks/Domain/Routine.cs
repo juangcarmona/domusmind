@@ -12,6 +12,7 @@ internal sealed class Routine : AggregateRoot<RoutineId>
 {
     private readonly List<RoutineTargetMember> _targetMembers = [];
 
+    public Guid? CreatedByMemberId { get; private set; }
     public FamilyId FamilyId { get; private set; }
     public RoutineName Name { get; private set; }
     public RoutineScope Scope { get; private set; }
@@ -71,7 +72,7 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         ResponsibilityDomainId? areaId,
         IEnumerable<MemberId>? targetMembers,
         DateTime? createdAtUtc = null,
-        DateOnly? today = null)
+        DateOnly? today = null, Guid? createdByMemberId = null)
     {
         var effectiveCreatedAtUtc = createdAtUtc ?? DateTime.UtcNow;
         var members = targetMembers?.Distinct().ToList() ?? [];
@@ -90,6 +91,7 @@ internal sealed class Routine : AggregateRoot<RoutineId>
             effectiveCreatedAtUtc,
             today ?? DateOnly.FromDateTime(effectiveCreatedAtUtc));
 
+        routine.CreatedByMemberId = createdByMemberId;
         routine.RaiseDomainEvent(new RoutineCreated(
             Guid.NewGuid(),
             id.Value,

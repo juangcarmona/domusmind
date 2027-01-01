@@ -110,6 +110,10 @@ internal static class CreateRoutine
 
             var id = RoutineId.New();
             var familyId = FamilyId.From(command.FamilyId);
+            var actor = await _household.FindMemberByAccountAsync(command.FamilyId, command.RequestedByUserId, cancellationToken);
+            if (actor is null || actor.Role == "Pet")
+                throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
+
             var now = DateTime.UtcNow;
 
             try
@@ -136,7 +140,7 @@ internal static class CreateRoutine
                     areaId,
                     targetMembers,
                     now,
-                    today);
+                    today, actor.Id);
 
                 _dbContext.Set<Routine>().Add(routine);
 

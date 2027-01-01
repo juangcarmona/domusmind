@@ -20,7 +20,8 @@ public sealed record RoutineListItem(
     DateOnly? PausedUntil = null,
     DateOnly? EndDate = null,
     DateOnly? HouseholdToday = null,
-    IReadOnlyCollection<DateOnly>? SkippedDays = null);
+    IReadOnlyCollection<DateOnly>? SkippedDays = null,
+    Guid? CreatedByMemberId = null);
     
 public sealed record RoutineListResponse(
     IReadOnlyCollection<RoutineListItem> Routines);

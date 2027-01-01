@@ -207,7 +207,7 @@ internal sealed class MealPlan : AggregateRoot<MealPlanId>
         RaiseDomainEvent(new MealPlanCompleted(Guid.NewGuid(), Id.Value, FamilyId.Value, now));
     }
 
-    public void RequestShoppingList(Guid shoppingListId, string shoppingListName, DateTime now)
+    public void RequestShoppingList(Guid shoppingListId, string shoppingListName, DateTime now, Guid? createdByMemberId = null)
     {
         if (Status == MealPlanStatus.Completed)
             throw new InvalidOperationException("Cannot modify a completed meal plan.");
@@ -222,6 +222,6 @@ internal sealed class MealPlan : AggregateRoot<MealPlanId>
         UpdatedAtUtc = now;
 
         RaiseDomainEvent(new ShoppingListRequested(
-            Guid.NewGuid(), Id.Value, FamilyId.Value, shoppingListId, shoppingListName, now));
+            Guid.NewGuid(), Id.Value, FamilyId.Value, shoppingListId, shoppingListName, now, createdByMemberId));
     }
 }

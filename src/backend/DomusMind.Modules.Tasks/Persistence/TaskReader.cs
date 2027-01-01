@@ -41,7 +41,7 @@ internal sealed class TaskReader(TasksDbContext db, IHouseholdReader household) 
         var rows = await limited.ToListAsync(cancellationToken);
         return rows.Select(task => new TaskItem(
             task.Id.Value, task.FamilyId.Value, task.Title.Value, task.Schedule.Date, task.Schedule.Time,
-            task.Status.ToString(), task.Color.Value, task.AreaId?.Value, task.AssigneeId?.Value, task.Description)).ToArray();
+            task.Status.ToString(), task.Color.Value, task.AreaId?.Value, task.AssigneeId?.Value, task.Description, task.CreatedByMemberId)).ToArray();
     }
 
     public async Task<IReadOnlyList<RoutineItem>> ListRoutinesAsync(
@@ -56,7 +56,7 @@ internal sealed class TaskReader(TasksDbContext db, IHouseholdReader household) 
             routine.Color.Value, routine.StatusOn(today).ToString(), routine.AreaId?.Value,
             routine.Schedule.Frequency.ToString(), routine.Schedule.DaysOfWeek.ToArray(),
             routine.Schedule.DaysOfMonth.ToArray(), routine.Schedule.MonthOfYear, routine.Schedule.Time,
-            routine.Schedule.EndTime, routine.TargetMemberIds.Select(member => member.Value).ToArray())).ToArray();
+            routine.Schedule.EndTime, routine.TargetMemberIds.Select(member => member.Value).ToArray(), routine.CreatedByMemberId)).ToArray();
     }
 
     public async Task<IReadOnlyList<RoutineOccurrence>> ListRoutineOccurrencesAsync(

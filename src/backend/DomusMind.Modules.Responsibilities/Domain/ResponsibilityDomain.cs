@@ -11,6 +11,7 @@ internal sealed class ResponsibilityDomain : AggregateRoot<ResponsibilityDomainI
 {
     private readonly List<MemberId> _secondaryOwnerIds = [];
 
+    public Guid? CreatedByMemberId { get; private set; }
     public FamilyId FamilyId { get; private set; }
     public ResponsibilityAreaName Name { get; private set; }
     public HexColor Color { get; private set; }
@@ -38,9 +39,10 @@ internal sealed class ResponsibilityDomain : AggregateRoot<ResponsibilityDomainI
         FamilyId familyId,
         ResponsibilityAreaName name,
         HexColor color,
-        DateTime createdAtUtc)
+        DateTime createdAtUtc, Guid? createdByMemberId = null)
     {
         var domain = new ResponsibilityDomain(id, familyId, name, color, createdAtUtc);
+        domain.CreatedByMemberId = createdByMemberId;
         domain.RaiseDomainEvent(new ResponsibilityDomainCreated(
             Guid.NewGuid(), id.Value, familyId.Value, createdAtUtc));
         return domain;

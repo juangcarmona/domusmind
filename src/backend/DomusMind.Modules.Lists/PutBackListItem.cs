@@ -28,7 +28,7 @@ internal static class PutBackListItem
 
             var (item, now) = (command.Item, DateTime.UtcNow);
             var restored = ListItem.PutBack(ListItemId.From(item.Id), ListItemName.Create(item.Name), item.Quantity, item.Note, item.Order,
-                item.Checked, item.Importance, item.DueDate, item.Reminder, item.Repeat, item.RepeatSetOn, item.AreaId, item.TargetMemberId, now);
+                item.Checked, item.Importance, item.DueDate, item.Reminder, item.Repeat, item.RepeatSetOn, item.AreaId, item.TargetMemberId, now, item.CreatedByMemberId);
             list.PutBack(restored, now);
             // The item brings its own key, so it has to be marked as new.
             db.Entry(restored).State = EntityState.Added;

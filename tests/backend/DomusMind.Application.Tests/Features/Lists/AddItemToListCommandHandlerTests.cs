@@ -22,7 +22,7 @@ public sealed class AddItemToListCommandHandlerTests
         var context = db ?? CreateDb();
         return new AddItemToList.Handler(
             context, new StubListEventLogWriter(),
-            auth ?? new StubListAuthorizationService());
+            auth ?? new StubListAuthorizationService(), new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
     }
 
     private static async Task<(ListsDbContext db, SharedList list)> SeedListAsync()
@@ -160,7 +160,7 @@ public sealed class AddItemToListCommandHandlerTests
     {
         var (db, list) = await SeedListAsync();
         var eventLog = new StubListEventLogWriter();
-        var handler = new AddItemToList.Handler(db, eventLog, new StubListAuthorizationService());
+        var handler = new AddItemToList.Handler(db, eventLog, new StubListAuthorizationService(), new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
 
         await handler.Handle(
             new AddItemToList.Command(list.Id.Value, "Tomatoes", null, null, null, Guid.NewGuid()),

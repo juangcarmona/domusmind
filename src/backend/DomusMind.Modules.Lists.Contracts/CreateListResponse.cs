@@ -7,4 +7,5 @@ public sealed record CreateListResponse(
     string Kind,
     Guid? AreaId,
     Guid? LinkedPlanId,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    Guid? CreatedByMemberId = null);

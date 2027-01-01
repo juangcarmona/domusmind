@@ -1,9 +1,13 @@
+using DomusMind.Modules.Family;
+using DomusMind.Modules.Family.Persistence;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Lists;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
+using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Domain.MealPlanning.Entities;
 using DomusMind.Domain.MealPlanning.Enums;
 using DomusMind.Domain.MealPlanning.Events;
@@ -41,6 +45,9 @@ public sealed class MealPlanningShoppingListPostgreSqlTests
         var services = new ServiceCollection();
         services.AddDbContext<DomusMindDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IDomusMindDbContext>(sp => sp.GetRequiredService<DomusMindDbContext>());
+        services.AddFamilyPersistence(new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = connectionString }).Build());
+        services.AddScoped<IHouseholdReader, HouseholdReader>();
         services.AddMealPlanningPersistence(new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = connectionString }).Build());
         if (failingReaction) services.AddScoped<IShoppingListSourceReader, FailingSource>();
@@ -76,9 +83,23 @@ public sealed class MealPlanningShoppingListPostgreSqlTests
         return (plan.Id.Value, family.Value);
     }
 
+    private static async Task<Guid> LinkMemberAsync(IServiceProvider scope, Guid familyId)
+    {
+        var db = scope.GetRequiredService<FamilyDbContext>();
+        await db.Database.MigrateAsync();
+        var user = Guid.NewGuid();
+        var family = Domain.Family.Family.Create(FamilyId.From(familyId), FamilyName.Create("Kitchen"), "en", DateTime.UtcNow);
+        var member = MemberId.New();
+        family.AddMember(member, MemberName.Create("Mira"), MemberRole.Child, DateTime.UtcNow);
+        family.LinkMemberAccount(member, user, DateTime.UtcNow);
+        db.Families.Add(family);
+        await db.SaveChangesAsync();
+        return user;
+    }
+
     private static RequestShoppingList.RequestShoppingListCommandHandler Handler(IServiceProvider scope) =>
         new(scope.GetRequiredService<MealPlanningDbContext>(), scope.GetRequiredService<IEventLogWriter>(),
-            scope.GetRequiredService<IFamilyAuthorizationService>(), scope.GetRequiredService<IListItemCountReader>());
+            scope.GetRequiredService<IFamilyAuthorizationService>(), scope.GetRequiredService<IHouseholdReader>(), scope.GetRequiredService<IListItemCountReader>());
 
     [Fact]
     public async Task Request_persists_the_plan_the_event_log_and_the_Lists_reaction_together()
@@ -88,8 +109,9 @@ public sealed class MealPlanningShoppingListPostgreSqlTests
         await using var provider = Compose(database.ConnectionString, failingReaction: false);
         await using var scope = provider.CreateAsyncScope();
 
+        var user = await LinkMemberAsync(scope.ServiceProvider, familyId);
         var response = await Handler(scope.ServiceProvider).Handle(
-            new RequestShoppingList.RequestShoppingListCommand(planId, familyId, "Groceries", Guid.NewGuid()),
+            new RequestShoppingList.RequestShoppingListCommand(planId, familyId, "Groceries", user),
             CancellationToken.None);
 
         response.ItemCount.Should().Be(2);
@@ -121,8 +143,9 @@ public sealed class MealPlanningShoppingListPostgreSqlTests
         await using var provider = Compose(database.ConnectionString, failingReaction: true);
         await using var scope = provider.CreateAsyncScope();
 
+        var user = await LinkMemberAsync(scope.ServiceProvider, familyId);
         var request = () => Handler(scope.ServiceProvider).Handle(
-            new RequestShoppingList.RequestShoppingListCommand(planId, familyId, null, Guid.NewGuid()),
+            new RequestShoppingList.RequestShoppingListCommand(planId, familyId, null, user),
             CancellationToken.None);
 
         await request.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Synthetic Lists failure*");

@@ -9,7 +9,8 @@ public sealed record ListSummary(
     int UncheckedCount,
     int ItemCount = 0,
     string? LinkedEntityType = null,
-    Guid? LinkedEntityId = null);
+    Guid? LinkedEntityId = null,
+    Guid? CreatedByMemberId = null);
 
 public sealed record GetFamilyListsResponse(
     IReadOnlyList<ListSummary> Lists);

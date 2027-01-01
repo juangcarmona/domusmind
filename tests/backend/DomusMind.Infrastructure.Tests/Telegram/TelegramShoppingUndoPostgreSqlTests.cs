@@ -3,6 +3,7 @@ using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Modules.Lists;
+using DomusMind.Domain.Family.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static DomusMind.Infrastructure.Tests.Telegram.TelegramFamilyActionsPostgreSqlTests;
@@ -203,6 +204,30 @@ public sealed class TelegramShoppingUndoPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task A_child_cannot_remove_a_mixed_batch_even_when_the_first_product_is_their_own()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenAsync(model);
+        var (h, f) = (scenario.Answers, scenario.Answers.Fixture);
+        var list = await scenario.AddList("Compra", "shopping");
+        await using var db = f.Open();
+        var family = await db.Families.Include(x => x.Members).SingleAsync();
+        var child = family.Members.Single(x => x.DisplayName == "Participant");
+        family.UpdateMember(child.Id, child.Name, MemberRole.Child, false, null, f.Clock.Now.UtcDateTime);
+        await db.SaveFamiliesAsync();
+        await f.Send(new AddItemToList.Command(list, "peras", null, null, child.Id.Value, f.MemberId, f.FamilyId));
+        await f.Send(new AddItemToList.Command(list, "pan", null, null, f.ManagerPersonId, f.ManagerId, f.FamilyId));
+        model.OfferShopping(f, "remove", "Compra", [new { name = "peras" }, new { name = "pan" }]);
+        var id = await Accept(h, TelegramIngressPrivacyTests.Update("@fixture_bot Remove pears and bread",
+            new[] { new { type = "mention", offset = 0, length = 12 } },
+            updateId: 789, sent: f.Clock.Now.UtcDateTime, sender: TelegramDatabaseFixture.HumanId + 1), 789);
+        Assert.True(await h.Produce(id));
+        await h.Deliver(id);
+        Assert.Contains("No tienes permiso", f.Messages.Sent.Last().Text);
+        Assert.Equal(["peras", "pan"], (await scenario.Items(list)).OrderBy(item => item.Order).Select(item => item.Name.Value));
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task A_removed_product_comes_back_with_everything_it_had()
     {
         var model = new TelegramFixtureConversation();
@@ -222,9 +247,9 @@ public sealed class TelegramShoppingUndoPostgreSqlTests
 
         Assert.Equal(before, (await SnapshotAsync()).Where(item => item.Name != "velas"));
 
-        async Task<(Guid Id, string Name, string? Quantity, string? Note, bool Important, bool Checked)[]> SnapshotAsync() =>
+        async Task<(Guid Id, string Name, string? Quantity, string? Note, bool Important, bool Checked, Guid? Creator)[]> SnapshotAsync() =>
             [.. (await scenario.Items(list)).OrderBy(item => item.Order).Select(item =>
-                (item.Id.Value, item.Name.Value, item.Quantity, item.Note, item.Importance, item.Checked))];
+                (item.Id.Value, item.Name.Value, item.Quantity, item.Note, item.Importance, item.Checked, item.CreatedByMemberId))];
     }
 
     [TelegramPostgreSqlFact]

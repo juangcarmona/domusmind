@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Persistence;
@@ -45,18 +46,21 @@ internal static class CreateLinkedListForEvent
         private readonly ListsDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
         private readonly ICalendarPlanReader _plans;
 
         public Handler(
             ListsDbContext dbContext,
             IEventLogWriter eventLogWriter,
             IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household,
             ICalendarPlanReader plans)
         {
             _plans = plans;
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<CreateListResponse> Handle(
@@ -94,6 +98,10 @@ internal static class CreateLinkedListForEvent
             var id = ListId.New();
             var familyId = FamilyId.From(command.FamilyId);
             var kind = ListKind.Create("General");
+            var actor = await _household.FindMemberByAccountAsync(command.FamilyId, command.RequestedByUserId, cancellationToken);
+            if (actor is null || actor.Role == "Pet")
+                throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+
             var now = DateTime.UtcNow;
 
             var list = SharedList.Create(
@@ -101,7 +109,7 @@ internal static class CreateLinkedListForEvent
                 areaId: null,
                 linkedEntityType: "CalendarEvent",
                 linkedEntityId: command.CalendarEventId,
-                createdAtUtc: now);
+                createdAtUtc: now, actor.Id);
 
             _dbContext.Set<SharedList>().Add(list);
             await _eventLogWriter.WriteAsync([list], cancellationToken);
@@ -110,7 +118,7 @@ internal static class CreateLinkedListForEvent
 
             return new CreateListResponse(
                 list.Id.Value, list.FamilyId.Value, list.Name.Value, list.Kind.Value,
-                list.AreaId?.Value, list.LinkedEntityId, list.CreatedAtUtc);
+                list.AreaId?.Value, list.LinkedEntityId, list.CreatedAtUtc, list.CreatedByMemberId);
         }
     }
 }

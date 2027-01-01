@@ -51,6 +51,10 @@ internal static class CreateResponsibilityDomain
 
             var id = ResponsibilityDomainId.New();
             var familyId = FamilyId.From(command.FamilyId);
+            var actor = await household.FindMemberByAccountAsync(command.FamilyId, command.RequestedByUserId, cancellationToken);
+            if (actor is null || actor.Role == "Pet")
+                throw new ResponsibilitiesException(ResponsibilitiesErrorCode.AccessDenied, "Access to this family is denied.");
+
             var now = DateTime.UtcNow;
             Guid[] support = [.. command.SecondaryOwnerIds ?? []];
             foreach (var person in command.PrimaryOwnerId is { } primary ? [primary, .. support] : support)
@@ -59,7 +63,7 @@ internal static class CreateResponsibilityDomain
             ResponsibilityDomain area;
             try
             {
-                area = ResponsibilityDomain.Create(id, familyId, ResponsibilityAreaName.Create(command.Name), HexColor.From(command.Color ?? "#6A4C93"), now);
+                area = ResponsibilityDomain.Create(id, familyId, ResponsibilityAreaName.Create(command.Name), HexColor.From(command.Color ?? "#6A4C93"), now, actor.Id);
                 if (command.PrimaryOwnerId is { } owner) area.AssignPrimaryOwner(MemberId.From(owner));
                 foreach (var person in support) area.AssignSecondaryOwner(MemberId.From(person));
             }

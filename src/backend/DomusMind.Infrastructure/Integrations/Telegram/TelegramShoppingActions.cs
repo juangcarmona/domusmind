@@ -89,6 +89,11 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         {
             return await CommitDecisionAsync(execution, proof, digest, origin, cancel, ct);
         }
+        catch (ListException ex) when (ex.Code == ListErrorCode.AccessDenied)
+        {
+            db.ChangeTracker.Clear();
+            return FamilyReply("No tienes permiso para hacer ese cambio.");
+        }
         catch (Exception ex) when (ex is DbException or IOException or TimeoutException)
         {
             // A lost PostgreSQL response can hide a committed item. Read the consumption

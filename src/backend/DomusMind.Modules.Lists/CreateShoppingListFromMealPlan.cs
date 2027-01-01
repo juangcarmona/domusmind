@@ -59,7 +59,7 @@ internal sealed class CreateShoppingListFromMealPlan
             areaId: null,
             linkedEntityType: "MealPlan",
             linkedEntityId: domainEvent.MealPlanId,
-            createdAtUtc: domainEvent.OccurredAtUtc);
+            createdAtUtc: domainEvent.OccurredAtUtc, createdByMemberId: domainEvent.CreatedByMemberId);
 
         foreach (var ingredient in ingredients)
         {
@@ -72,7 +72,7 @@ internal sealed class CreateShoppingListFromMealPlan
                 ListItemName.Create(ingredient.Name),
                 quantity,
                 note: null,
-                domainEvent.OccurredAtUtc);
+                domainEvent.OccurredAtUtc, domainEvent.CreatedByMemberId);
         }
 
         _dbContext.Set<SharedList>().Add(sharedList);

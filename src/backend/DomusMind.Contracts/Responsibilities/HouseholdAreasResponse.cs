@@ -7,7 +7,8 @@ public sealed record HouseholdAreaItem(
     Guid? PrimaryOwnerId,
     string? PrimaryOwnerName,
     IReadOnlyCollection<Guid> SecondaryOwnerIds,
-    bool IsArchived);
+    bool IsArchived,
+    Guid? CreatedByMemberId = null);
 
 public sealed record HouseholdAreasResponse(
     IReadOnlyCollection<HouseholdAreaItem> Areas);

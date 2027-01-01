@@ -1,4 +1,5 @@
 using System.Data.Common;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -47,6 +48,10 @@ internal sealed partial class TelegramShoppingActions
         Func<Task<TelegramProducedAnswer?>> change, CancellationToken ct)
     {
         try { return await change(); }
+        catch (ListException ex) when (ex.Code == ListErrorCode.AccessDenied)
+        {
+            return FamilyReply("No tienes permiso para hacer ese cambio.");
+        }
         catch (Exception error) when (error is DbException or IOException or TimeoutException)
         {
             db.ChangeTracker.Clear();

@@ -12,6 +12,7 @@ internal sealed class RoutineConfiguration : IEntityTypeConfiguration<Routine>
 {
     public void Configure(EntityTypeBuilder<Routine> builder)
     {
+        builder.Property(entry => entry.CreatedByMemberId).HasColumnName("created_by_member_id");
         builder.ToTable("routines");
 
         builder.HasKey(r => r.Id);

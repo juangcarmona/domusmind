@@ -11,4 +11,5 @@ public sealed record AddItemToListResponse(
     bool Importance,
     DateOnly? DueDate,
     DateTimeOffset? Reminder,
-    string? Repeat);
+    string? Repeat,
+    Guid? CreatedByMemberId = null);

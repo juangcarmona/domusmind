@@ -11,6 +11,7 @@ internal sealed class HouseholdTaskConfiguration : IEntityTypeConfiguration<Hous
 {
     public void Configure(EntityTypeBuilder<HouseholdTask> builder)
     {
+        builder.Property(entry => entry.CreatedByMemberId).HasColumnName("created_by_member_id");
         builder.ToTable("household_tasks");
 
         builder.HasKey(t => t.Id);

@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
@@ -48,17 +49,20 @@ internal static class CreateList
         private readonly ListsDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
         private readonly IResponsibilityAreaReader _areas;
 
         public Handler(
             ListsDbContext dbContext,
             IEventLogWriter eventLogWriter,
             IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household,
             IResponsibilityAreaReader areas)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
             _areas = areas;
         }
 
@@ -95,12 +99,16 @@ internal static class CreateList
             var areaId = command.AreaId.HasValue
                 ? ResponsibilityDomainId.From(command.AreaId.Value)
                 : (ResponsibilityDomainId?)null;
+            var actor = await _household.FindMemberByAccountAsync(command.FamilyId, command.RequestedByUserId, cancellationToken);
+            if (actor is null || actor.Role == "Pet")
+                throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+
             var now = DateTime.UtcNow;
 
             var list = SharedList.Create(
                 id, familyId, name, kind, areaId,
                 command.LinkedEntityId.HasValue ? "CalendarEvent" : null,
-                command.LinkedEntityId, now);
+                command.LinkedEntityId, now, actor.Id);
 
             _dbContext.Set<SharedList>().Add(list);
             await _eventLogWriter.WriteAsync([list], cancellationToken);
@@ -116,7 +124,7 @@ internal static class CreateList
                 kind.Value,
                 areaId?.Value,
                 linkedPlanId,
-                now);
+                now, list.CreatedByMemberId);
         }
     }
 }

@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Persistence;
@@ -42,15 +43,18 @@ internal static class ArchiveList
         private readonly ListsDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public Handler(
             ListsDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<bool> Handle(
@@ -69,6 +73,10 @@ internal static class ArchiveList
                 command.RequestedByUserId, list.FamilyId.Value, cancellationToken);
 
             if (!canAccess)
+                throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+
+            var actor = await _household.FindMemberByAccountAsync(list.FamilyId.Value, command.RequestedByUserId, cancellationToken);
+            if (actor?.CanRemove(list.CreatedByMemberId) != true)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
 
             try

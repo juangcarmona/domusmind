@@ -115,12 +115,16 @@ internal static class CreateTask
 
             var id = TaskId.New();
             var familyId = FamilyId.From(command.FamilyId);
+            var actor = await _household.FindMemberByAccountAsync(command.FamilyId, command.RequestedByUserId, cancellationToken);
+            if (actor is null || actor.Role == "Pet")
+                throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
+
             var now = DateTime.UtcNow;
             var areaId = command.AreaId.HasValue
                 ? ResponsibilityDomainId.From(command.AreaId.Value)
                 : (ResponsibilityDomainId?)null;
 
-            var task = HouseholdTask.Create(id, familyId, title, command.Description, schedule, taskColor, areaId, now);
+            var task = HouseholdTask.Create(id, familyId, title, command.Description, schedule, taskColor, areaId, now, actor.Id);
             if (command.AssigneeId is { } assignee) task.Assign(MemberId.From(assignee));
             _dbContext.Set<HouseholdTask>().Add(task);
 

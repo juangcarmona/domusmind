@@ -54,6 +54,11 @@ internal sealed partial class TelegramShoppingActions
             openLists?.Publish(change.ListId);
             return answer;
         }
+        catch (ListException ex) when (ex.Code == ListErrorCode.AccessDenied)
+        {
+            db.ChangeTracker.Clear();
+            return FamilyReply("No tienes permiso para hacer ese cambio.");
+        }
         catch (Exception error) when (error is DbException or IOException or TimeoutException)
         {
             // The commit may have happened. It is not tried again.

@@ -13,6 +13,7 @@ internal sealed class ResponsibilityDomainConfiguration : IEntityTypeConfigurati
 {
     public void Configure(EntityTypeBuilder<ResponsibilityDomain> builder)
     {
+        builder.Property(entry => entry.CreatedByMemberId).HasColumnName("created_by_member_id");
         builder.ToTable("responsibility_domains");
 
         builder.HasKey(d => d.Id);

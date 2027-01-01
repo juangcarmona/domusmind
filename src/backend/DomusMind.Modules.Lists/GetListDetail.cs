@@ -93,7 +93,7 @@ internal static class GetListDetail
                     i.Reminder,
                     i.Repeat,
                     i.ItemAreaId,
-                    i.TargetMemberId))
+                    i.TargetMemberId, i.CreatedByMemberId))
                 .ToList();
 
             string? linkedEntityDisplayName = null;
@@ -124,7 +124,7 @@ internal static class GetListDetail
                 list.LinkedEntityType,
                 list.LinkedEntityId,
                 linkedMealPlanWeekStart,
-                list.IsArchived);
+                list.IsArchived, list.CreatedByMemberId);
         }
     }
 }

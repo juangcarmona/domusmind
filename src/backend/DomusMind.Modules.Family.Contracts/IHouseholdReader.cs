@@ -7,7 +7,10 @@ namespace DomusMind.Modules.Family.Contracts;
 /// <param name="AuthUserId">The account linked to the member, when one exists (ADR-0002).</param>
 /// <param name="Role">The role value: <c>Adult</c>, <c>Child</c> or <c>Pet</c>.</param>
 /// <param name="IsManager">True when the member manages the household.</param>
-public sealed record HouseholdMember(Guid Id, string Name, string DisplayName, Guid? AuthUserId, string Role, bool IsManager);
+public sealed record HouseholdMember(Guid Id, string Name, string DisplayName, Guid? AuthUserId, string Role, bool IsManager)
+{
+    public bool CanRemove(Guid? creatorId) => Role == "Adult" || Role == "Child" && Id == creatorId;
+}
 
 /// <summary>The household settings other modules read: time zone, first day of the week, language and date format.</summary>
 public sealed record HouseholdSettings(string? TimeZoneId, string? FirstDayOfWeek, string? PrimaryLanguageCode,
