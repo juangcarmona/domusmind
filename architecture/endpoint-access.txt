@@ -181,6 +181,8 @@ GET /api/families/{familyId:guid}/telegram/assistance | member | BR-TELEGRAM-JOB
 PUT /api/families/{familyId:guid}/telegram/assistance | manager | BR-TELEGRAM-JOB-POLICY
 PUT /api/families/{familyId:guid}/telegram/audience | unreviewed | #574
 PUT /api/families/{familyId:guid}/telegram/document-answers | unreviewed | #574
+GET /api/families/{familyId:guid}/telegram/history | by-rule | BR-CHAT-MEMBER-ACCESS
+DELETE /api/families/{familyId:guid}/telegram/history/{pairingId:guid}/{generation:long} | by-rule | BR-CHAT-MEMBER-ACCESS
 DELETE /api/families/{familyId:guid}/telegram/identity | unreviewed | #574
 POST /api/families/{familyId:guid}/telegram/identity/challenge | unreviewed | #574
 POST /api/families/{familyId:guid}/telegram/identity/confirm | unreviewed | #574

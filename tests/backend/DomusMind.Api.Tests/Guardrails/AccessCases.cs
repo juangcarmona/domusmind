@@ -34,6 +34,11 @@ internal sealed class AccessCases(Household home, Household neighbours)
     public IReadOnlyList<AccessCase> All =>
     [
         .. GmailCalls(home.Child),
+        // BR-CHAT-MEMBER-ACCESS
+        new("GET /api/families/{familyId:guid}/telegram/history", "a member outside the group", async () =>
+            Unrefused(await home.Adult.Client.GetAsync($"/api/families/{home.Id}/telegram/history"))),
+        new("DELETE /api/families/{familyId:guid}/telegram/history/{pairingId:guid}/{generation:long}", "a child", async () =>
+            Unrefused(await home.Child.Client.DeleteAsync($"/api/families/{home.Id}/telegram/history/{Guid.NewGuid()}/1"))),
         // BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
         .. ImportedEntryReads("another adult", home.Adult, home.Manager),
         .. ImportedEntryReads("a child", home.Adult, home.Child),

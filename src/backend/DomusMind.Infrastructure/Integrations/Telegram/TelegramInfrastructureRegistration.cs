@@ -14,6 +14,7 @@ public static class TelegramInfrastructureRegistration
     public static IEndpointRouteBuilder MapTelegramEndpoints(this IEndpointRouteBuilder routes)
     {
         TelegramGroupAssistance.MapEndpoints(routes);
+        TelegramHistoryEndpoints.Map(routes);
         RetryTelegramSummary.MapEndpoint(routes);
         return routes;
     }
