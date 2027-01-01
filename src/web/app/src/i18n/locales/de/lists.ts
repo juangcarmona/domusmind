@@ -79,7 +79,7 @@ export default {
   "scopePrivate": "Privat",
   "makePrivate": "Privat machen",
   "shareList": "Mit dem Haushalt teilen",
-  "childPrivacy": "Die Personen, die deinen Haushalt verwalten, können deine privaten Listen lesen.",
+  "childPrivacy": "Die Personen, die deinen Haushalt verwalten, können Listen lesen, die du als Kind privat machst. Listen, die du als Erwachsener privat gemacht hast, können sie nicht lesen.",
   "areaNone": "Kein Bereich",
   "memberNone": "Kein Mitglied",
   "unlinkPlan": "Plan lösen",

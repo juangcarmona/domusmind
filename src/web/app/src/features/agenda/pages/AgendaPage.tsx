@@ -50,11 +50,16 @@ import "../../editors/editors.css";
 const VALID_MODES: AgendaView[] = ["day", "week", "month"];
 
 export function AgendaPage() {
-  const dispatch = useAppDispatch();
   const { memberId } = useParams<{ memberId?: string }>();
+  return <ScopedAgenda key={memberId ?? "household"} memberId={memberId} />;
+}
+
+function ScopedAgenda({ memberId }: { memberId?: string }) {
+  const dispatch = useAppDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation("agenda");
+  const { t: tLists } = useTranslation("lists");
   const { t: tMeals } = useTranslation("mealPlanning");
   const isMobile = useIsMobile();
 
@@ -519,6 +524,9 @@ export function AgendaPage() {
           onTouchStart={(event) => { touchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }}
           onTouchEnd={handleTouchEnd}
         >
+          {householdMember?.isCurrentUser && householdMember.role === "Child" && (
+            <p>{tLists("childPrivacy")}</p>
+          )}
           {gridLoading && <div className="loading-wrap">{t("loading")}</div>}
           {gridError && <p className="error-msg">{gridError}</p>}
 

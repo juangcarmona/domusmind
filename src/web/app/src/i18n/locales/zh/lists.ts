@@ -76,7 +76,7 @@ export default {
   "scopePrivate": "私密",
   "makePrivate": "设为私密",
   "shareList": "与家庭共享",
-  "childPrivacy": "家里的管理员可以查看你的私密清单。",
+  "childPrivacy": "家里的管理员可以查看你在儿童身份下设为私密的清单。你在成人身份下设为私密的清单，他们仍然看不到。",
   "archiveList": "归档",
   "restoreList": "恢复",
   "archivedLists": "已归档",
