@@ -127,7 +127,7 @@ public sealed class CalendarSharingAuthorizationTests
     }
 
     [Fact]
-    public async Task AgentAgendaReadsOmitGoogleEntriesWhilePersonalAgendaKeepsThem()
+    public async Task HostedAgendaReadsCanOmitGoogleEntriesWhilePersonalAgendaKeepsThem()
     {
         var (db, family, member, _, _, _, user) = await Seed(ExternalCalendarProvider.Google);
         var owner = new SharingHousehold(family, member, user);

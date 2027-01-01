@@ -2,10 +2,10 @@
 citations:
   - id: FR-TASKS-AGENDA-PROJECTION
     digest: sha256:c547beb92941156d31a59210ca09956122e98703203ed4e1766eb1435a1fdd51
-  # Private agent reads retain Outlook disclosure and exclude Google entries and freshness.
+  # Private agent reads use both providers and exclude Google on hosted roots.
   - id: BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
-    digest: sha256:677ea8dc8b65c87f7abe0e20253409ec600a13585ff8eedbe880670267234e2d
+    digest: sha256:d915125e1ec360429c9e447ac7e288dd5bae4faece164215d3f149ea18496300
   - id: BR-AGENT-WORK-IS-GRANTED
     digest: sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698
   - id: SB-GOOGLE-CALENDAR-AGENT-EXCLUSION
-    digest: sha256:306b264ad29d0b77f8f295d9a5845ecff05b2aceb0a6f8a1ddbe9b14ed3a30b7
+    digest: sha256:d2cf63153360d0fd51cd6406678f0064067b9f704f3c6602fcd268f26fc3a31c

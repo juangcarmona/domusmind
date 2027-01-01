@@ -28,7 +28,7 @@ public sealed class SharedHouseholdAgendaCalendarTests
     }
 
     [Fact]
-    public async Task Telegram_projection_excludes_google_entries_and_refresh_status()
+    public async Task Telegram_projection_includes_google_entries_and_refresh_status()
     {
         var familyId = Guid.NewGuid();
         var memberId = Guid.NewGuid();
@@ -42,8 +42,8 @@ public sealed class SharedHouseholdAgendaCalendarTests
 
         await SharedHouseholdAgendaProjection.AddCalendarsAsync(household, calendars, access, question, [], CancellationToken.None);
 
-        Assert.False(calendars.IncludeGoogleCalendarEntries);
-        Assert.False(calendars.IncludeGoogleCalendarStatus);
+        Assert.True(calendars.IncludeGoogleCalendarEntries);
+        Assert.True(calendars.IncludeGoogleCalendarStatus);
     }
 
     private sealed class ProjectionHousehold(Guid memberId) : IHouseholdReader

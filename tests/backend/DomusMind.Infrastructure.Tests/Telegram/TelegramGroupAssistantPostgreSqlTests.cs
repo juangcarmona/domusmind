@@ -104,13 +104,16 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task Google_calendar_entries_and_refresh_failures_stay_out_of_telegram_agent_context()
+    public async Task Google_calendar_accounts_and_refresh_failures_join_telegram_agent_context()
     {
         var model = new TelegramFixtureConversation();
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
         var h = await TelegramAnswerHarness.CreateAsync(f, inference: true);
         await ConnectAsync(f, f.ManagerPersonId, h.Day, ("OUTLOOK EVENT", "normal", 7));
         await ConnectAsync(f, f.ManagerPersonId, h.Day, ExternalCalendarProvider.Google, ("GOOGLE EVENT", "normal", 9));
+
+        await ConnectAsync(f, f.ManagerPersonId, h.Day, ExternalCalendarProvider.Google, ("SECOND GOOGLE EVENT", "normal", 10));
+        await ConnectAsync(f, await OtherAdultAsync(f), h.Day, ExternalCalendarProvider.Google, ("OTHER GOOGLE EVENT", "normal", 11));
 
         await using (var db = f.Open())
         {
@@ -124,9 +127,11 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
         Assert.Contains(household.Rows, row => row.Title == "Ocupado" && row.Kind == "Calendario personal");
         Assert.Contains(own.Rows, row => row.Title == "OUTLOOK EVENT");
         Assert.DoesNotContain(household.Rows, row => row.Title == "GOOGLE EVENT");
-        Assert.DoesNotContain(own.Rows, row => row.Title == "GOOGLE EVENT");
-        Assert.DoesNotContain("sin actualizar", household.Coverage, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("sin actualizar", own.Coverage, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(own.Rows, row => row.Title == "GOOGLE EVENT");
+        Assert.Contains(own.Rows, row => row.Title == "SECOND GOOGLE EVENT");
+        Assert.DoesNotContain(own.Rows, row => row.Title == "OTHER GOOGLE EVENT");
+        Assert.Contains("sin actualizar", household.Coverage, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("sin actualizar", own.Coverage, StringComparison.OrdinalIgnoreCase);
     }
 
     [TelegramPostgreSqlFact]

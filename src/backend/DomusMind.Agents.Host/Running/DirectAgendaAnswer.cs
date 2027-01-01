@@ -49,6 +49,9 @@ internal static class DirectAgendaAnswer
             .OrderBy(row => row.Time is null).ThenBy(row => row.Time).ToArray();
 
         var output = new StringBuilder(spanish ? $"Agenda del {day:dd/MM/yyyy}" : $"Agenda for {day:yyyy-MM-dd}");
+        if (data.GoogleCalendarsExcluded)
+            output.Append(spanish ? ". Google Calendar requiere el modelo local; sus citas no se han consultado."
+                : ". Google Calendar requires the local model; its entries were not consulted.");
         if (data.CalendarsNotUpdated.Count > 0)
             output.Append(spanish ? ". Calendarios sin actualizar: " : ". Calendars not updated: ")
                 .Append(string.Join(", ", data.CalendarsNotUpdated)).Append('.');

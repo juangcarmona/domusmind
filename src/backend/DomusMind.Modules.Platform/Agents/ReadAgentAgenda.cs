@@ -1,4 +1,6 @@
 using System.Globalization;
+using DomusMind.Modules.Platform.Persistence;
+using Microsoft.EntityFrameworkCore;
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
@@ -21,7 +23,7 @@ internal static class ReadAgentAgenda
 
     internal sealed class Handler(IUserFamilyAccessReader households, IHouseholdReader members,
         ICalendarPlanReader plans, ITaskReader tasks, ISharedTemporalListReader lists,
-        IMealPlanAgendaReader meals, ICalendarExternalEntryReader calendars, TimeProvider clock) : IQueryHandler<Query, AgendaReadToolResponse?>
+        IMealPlanAgendaReader meals, ICalendarExternalEntryReader calendars, TimeProvider clock, PlatformDbContext db) : IQueryHandler<Query, AgendaReadToolResponse?>
     {
         public async Task<AgendaReadToolResponse?> Handle(Query query, CancellationToken ct)
         {
@@ -68,13 +70,16 @@ internal static class ReadAgentAgenda
             entries.AddRange(week.Slots.Where(slot => slot.DayOfWeek == day.DayOfWeek.ToString())
                 .Select(slot => new AgendaEntryToolItem(slot.MealType, slot.Label ?? slot.Notes ?? "", null, null, [])));
 
+            var includeGoogle = await db.WorkItems.AsNoTracking().AnyAsync(
+                item => item.Id == new WorkItemId(query.Agent.RootId) && item.Routing == WorkRoutings.LocalOnly, ct);
+
             // Reuse Calendar's disclosure port, as Telegram does; provider privacy and feed selection stay there.
             var stopped = await calendars.GetMembersWithStoppedCalendarsAsync(roster.Keys.ToArray(), ct,
-                includeGoogleCalendarEntries: false);
+                includeGoogleCalendarEntries: includeGoogle);
             var calendarRows = await calendars.GetEntriesAsync(roster.Keys.ToArray(),
                 DateOnly.FromDayNumber(Math.Max(0, day.DayNumber - 1)),
                 DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber, day.DayNumber + 2)), ct,
-                privateOwner: query.Mine ? requester.Id : null, includeGoogleCalendarEntries: false);
+                privateOwner: query.Mine ? requester.Id : null, includeGoogleCalendarEntries: includeGoogle);
             var zoneAvailable = TimeZoneInfo.TryFindSystemTimeZoneById(settings?.TimeZoneId ?? "", out var zone);
             foreach (var entry in calendarRows)
             {
@@ -98,6 +103,7 @@ internal static class ReadAgentAgenda
 
             return new AgendaReadToolResponse(day, planRows.Take(Limit).ToArray(), planRows.Length + entries.Count > Limit)
             {
+                GoogleCalendarsExcluded = !includeGoogle,
                 CalendarsNotUpdated = stopped.Concat(zoneAvailable ? [] : calendarRows.Where(x => !x.IsAllDay).Select(x => x.MemberId))
                     .Distinct().Where(roster.ContainsKey).Select(id => roster[id]).Order(StringComparer.Ordinal).ToArray(),
                 Entries = entries.OrderBy(item => item.Time is null).ThenBy(item => item.Time)
