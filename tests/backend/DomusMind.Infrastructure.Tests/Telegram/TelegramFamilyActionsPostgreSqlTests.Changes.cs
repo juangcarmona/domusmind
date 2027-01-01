@@ -19,6 +19,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         var f = h.Fixture;
         await EnableAgendaActionsAsync(f);
         await using var db = f.Open();
+        await SetGroupClockAsync(f, new(h.Day, new TimeOnly(16, 0), TimeSpan.FromHours(1)));
         var plan = Event("Cita con el dentista", EventTime.Moment(h.Day, new(17, 0)), f);
         var participant = (await db.Families.Include(x => x.Members).SingleAsync()).Members.Single(x => x.DisplayName == "Participant");
         plan.AddParticipant(participant.Id);
@@ -108,7 +109,11 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
     [TelegramPostgreSqlFact]
     public Task A_child_can_cancel_a_plan_created_for_themselves() => ChildCancellationAsync(own: true);
 
-    private static async Task ChildCancellationAsync(bool own)
+    [TelegramPostgreSqlFact]
+    public Task A_child_cannot_cancel_a_plan_after_an_adult_adds_another_participant() =>
+        ChildCancellationAsync(own: true, shared: true);
+
+    private static async Task ChildCancellationAsync(bool own, bool shared = false)
     {
         var model = new TelegramFixtureConversation();
         await using var scenario = await CreateAgendaScenarioAsync(model);
@@ -124,6 +129,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             EventTitle.Create("Dentista"), null, EventTime.Moment(h.Day, new(17, 0)), HexColor.From("#AABBCC"),
             null, f.Clock.Now.UtcDateTime, own ? child.Id : MemberId.From(f.ManagerPersonId));
         plan.AddParticipant(child.Id);
+        if (shared) plan.AddParticipant(MemberId.From(f.ManagerPersonId));
         db.CalendarEvents.Add(plan);
         await db.SaveCalendarAsync();
 
@@ -133,7 +139,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             updateId: 730, sent: f.Clock.Now.UtcDateTime, sender: TelegramDatabaseFixture.HumanId + 1), 730);
         Assert.True(await h.Produce(id));
         await h.Deliver(id);
-        if (!own)
+        if (!own || shared)
         {
             Assert.Contains("adulta", f.Messages.Sent.Last().Text);
             Assert.Empty(f.Messages.Keyboards);
