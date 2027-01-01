@@ -7,6 +7,8 @@ derived-from:
   - UC-LISTS-MAKE-LIST-PRIVATE
   - BR-LISTS-PRIVATE-LIST
 verification:
+  - scenario-ref: SB-LISTS-EXISTING-STAY-SHARED
+  - scenario-ref: SB-LISTS-PRIVATE-AT-CREATION
   - scenario-ref: SB-LISTS-SHARED-BY-DEFAULT
   - scenario-ref: SB-LISTS-CREATOR-PRIVACY-ROUNDTRIP
   - scenario-ref: SB-LISTS-PRIVATE-DIRECT-AND-LINKED-READS

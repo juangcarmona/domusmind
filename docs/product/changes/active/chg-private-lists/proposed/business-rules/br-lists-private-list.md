@@ -17,7 +17,7 @@ provenance:
 
 ## Rule
 
-Lists are shared with the household by default. Each person may make lists they created private to themselves and share them with the household again. Only that person controls this visibility choice. Making a list private changes its audience, not its household ownership or its items. Existing lifecycle and action permissions still apply.
+Lists are shared with the household by default. Existing lists remain shared when private lists become available. Each person may choose a private list at creation or make a list they created private later, and share it with the household again. Only that person controls this visibility choice. Making a list private changes its audience, not its household ownership or its items. Existing lifecycle and action permissions still apply.
 
 Privacy applies to the whole list and its items on every read and write, checked on the server against the current person and visibility. It covers browsing active and archived lists, direct detail access, lookup through a linked Plan or Area, names, counts, cues, Agenda entries, web updates, Telegram answers and notices, and agent reads and actions. Knowing an identifier or being able to open the linked Plan or Area gives no list access. A person without access receives no private list content or metadata and cannot change the list or its items, including timing, checks, order, archive, restore, deletion or visibility.
 
