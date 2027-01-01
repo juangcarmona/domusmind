@@ -17,7 +17,8 @@ public sealed class UserFamilyAccessReader : IUserFamilyAccessReader
     {
         var access = await _dbContext.UserFamilyAccesses
             .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.UserId == userId, cancellationToken);
+            .FirstOrDefaultAsync(a => a.UserId == userId
+                && !_dbContext.AuthUsers.Any(user => user.UserId == userId && user.IsDisabled), cancellationToken);
 
         return access?.FamilyId;
     }

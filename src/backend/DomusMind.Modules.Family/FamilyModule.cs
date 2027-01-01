@@ -22,6 +22,7 @@ public static class FamilyModule
         services.AddScoped<ICommandHandler<CompleteOnboarding.CompleteOnboardingCommand, CompleteOnboardingResponse>, CompleteOnboarding.CompleteOnboardingCommandHandler>();
         services.AddScoped<ICommandHandler<ConfirmFamilyTimeZone.ConfirmFamilyTimeZoneCommand, ConfirmFamilyTimeZoneResponse>, ConfirmFamilyTimeZone.ConfirmFamilyTimeZoneHandler>();
         services.AddScoped<ICommandHandler<CreateFamily.CreateFamilyCommand, CreateFamilyResponse>, CreateFamily.CreateFamilyCommandHandler>();
+        services.AddScoped<ICommandHandler<LeaveHousehold.Command, Guid?>, LeaveHousehold.Handler>();
         services.AddScoped<ICommandHandler<DisableMemberAccess.DisableMemberAccessCommand, DisableMemberAccessResponse>, DisableMemberAccess.DisableMemberAccessCommandHandler>();
         services.AddScoped<ICommandHandler<EnableMemberAccess.EnableMemberAccessCommand, EnableMemberAccessResponse>, EnableMemberAccess.EnableMemberAccessCommandHandler>();
         services.AddScoped<IQueryHandler<GetEnrichedTimeline.GetEnrichedTimelineQuery, EnrichedTimelineResponse>, GetEnrichedTimeline.GetEnrichedTimelineQueryHandler>();
@@ -66,6 +67,7 @@ public static class FamilyModule
         CompleteOnboarding.MapEndpoint(routes);
         ConfirmFamilyTimeZone.MapEndpoint(routes);
         CreateFamily.MapEndpoint(routes);
+        LeaveHousehold.MapEndpoint(routes);
         DisableMemberAccess.MapEndpoint(routes);
         EnableMemberAccess.MapEndpoint(routes);
         GetEnrichedTimeline.MapEndpoint(routes);

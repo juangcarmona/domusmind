@@ -13,6 +13,15 @@ internal sealed class FamilyDbContext(DbContextOptions<FamilyDbContext> options)
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.Entity<Departure>(builder =>
+        {
+            builder.ToTable("departures");
+            builder.HasKey(d => d.MemberId);
+            builder.Property(d => d.MemberId).HasColumnName("member_id");
+            builder.Property(d => d.Token).HasColumnName("token");
+            builder.Property(d => d.Step).HasColumnName("step");
+            builder.Property(d => d.SessionVersion).HasColumnName("session_version");
+        });
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FamilyDbContext).Assembly);
     }
 }
