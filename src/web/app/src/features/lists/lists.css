@@ -734,6 +734,12 @@
 }
 
 .li-row__body {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -1552,4 +1558,9 @@
   border-radius: 3px;
   padding: 0.1em 0.55em;
   margin-top: 0.25rem;
+}
+
+.li-row__body:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
