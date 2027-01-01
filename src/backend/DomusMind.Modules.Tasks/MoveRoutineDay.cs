@@ -16,9 +16,19 @@ internal static class MoveRoutineDay
     {
         const string path = "/api/routines/{id:guid}/occurrences/{date}/move";
         routes.MapPut(path, (Guid id, DateOnly date, Slot slot, ICurrentUser user, ICommandDispatcher commands, CancellationToken ct) =>
-            Handle(id, date, slot, user, commands, ct)).RequireAuthorization().WithTags("Routines");
+            Handle(id, date, slot, user, commands, ct)).RequireAuthorization().WithTags("Routines")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound);
         routes.MapDelete(path, (Guid id, DateOnly date, ICurrentUser user, ICommandDispatcher commands, CancellationToken ct) =>
-            Handle(id, date, null, user, commands, ct)).RequireAuthorization().WithTags("Routines");
+            Handle(id, date, null, user, commands, ct)).RequireAuthorization().WithTags("Routines")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound);
     }
 
     private static async Task<IResult> Handle(Guid id, DateOnly date, Slot? slot, ICurrentUser user,
@@ -33,6 +43,17 @@ internal static class MoveRoutineDay
         catch (TasksException ex)
         {
             return TasksEndpointErrors.Result(ex);
+        }
+    }
+
+    internal sealed class Handler(RoutineDayChanges changes) : ICommandHandler<Command, bool>
+    {
+        public async Task<bool> Handle(Command command, CancellationToken cancellationToken)
+        {
+            await changes.ChangeAsync(command.RoutineId, command.RequestedByUserId, (routine, today) =>
+                routine.Move(command.Original, today, command.Slot?.Date, command.Slot?.Time, command.Slot?.EndTime),
+                cancellationToken);
+            return command.Slot is not null;
         }
     }
 }

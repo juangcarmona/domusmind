@@ -84,6 +84,6 @@ public sealed class TasksModuleTests
 
         problems.Should().BeEmpty();
         assembly.GetTypes().Count(type => type.GetInterfaces().Any(i => i.IsGenericType
-            && i.GetGenericTypeDefinition() == typeof(ICommand<>))).Should().Be(13);
+            && i.GetGenericTypeDefinition() == typeof(ICommand<>))).Should().Be(14);
     }
 }
