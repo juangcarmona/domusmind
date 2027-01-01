@@ -4,10 +4,12 @@ type: functional-requirement
 title: Archive a list without losing data
 status: active
 derived-from:
+  - BR-CHILD-LIMITS
   - UC-LISTS-ARCHIVE-LIST
   - BR-LISTS-ARCHIVE-STATE
   - BR-LISTS-ARCHIVED-READ-ONLY
 verification:
+  - scenario: A child tries to archive an entry they did not create. It stays active.
   - scenario-ref: SB-LISTS-ARCHIVE
   - scenario-ref: SB-LISTS-ARCHIVE-TWICE-REJECTED
   - scenario-ref: SB-LISTS-ARCHIVED-ITEM-ADD-REFUSED

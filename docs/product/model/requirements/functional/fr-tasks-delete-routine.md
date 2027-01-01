@@ -4,8 +4,10 @@ type: functional-requirement
 title: Deleted routines no longer appear in the product
 status: active
 derived-from:
+  - BR-CHILD-LIMITS
   - UC-TASKS-DELETE-ROUTINE
 verification:
+  - scenario: A child deletes a paused routine they created for the household.
   - scenario-ref: SB-TASKS-DELETE-ROUTINE
 uses-terms:
   - TERM-ROUTINE

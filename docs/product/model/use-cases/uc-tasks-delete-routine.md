@@ -6,7 +6,8 @@ status: active
 primary-actor: ACT-HOUSEHOLD-MEMBER
 supporting-actors: []
 bounded-context: BC-TASKS
-governed-by: []
+governed-by:
+  - BR-CHILD-LIMITS
 uses-terms:
   - TERM-ROUTINE
 provenance:
@@ -38,7 +39,7 @@ None stated.
 
 ## Failure Conditions
 
-None specified (observed: openspec/specs/tasks/spec.md, Notes 5). Routine.Delete and the DeleteRoutine handler now implement removal (observed: src/backend/DomusMind.Domain/Tasks/Routine.cs; src/backend/DomusMind.Application/Features/Tasks/DeleteRoutine/DeleteRoutineCommandHandler.cs).
+- The product refuses the request under BR-CHILD-LIMITS. Nothing changes.
 
 ## Postconditions
 

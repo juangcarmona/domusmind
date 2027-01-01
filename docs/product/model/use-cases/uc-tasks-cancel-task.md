@@ -7,6 +7,7 @@ primary-actor: ACT-HOUSEHOLD-MEMBER
 supporting-actors: []
 bounded-context: BC-TASKS
 governed-by:
+  - BR-CHILD-LIMITS
   - BR-TASKS-CLOSED-TASK-FINAL
 uses-terms:
   - TERM-TASK
@@ -40,6 +41,7 @@ None.
 
 ## Failure Conditions
 
+- The product refuses the request under BR-CHILD-LIMITS. Nothing changes.
 - The task is completed or already cancelled: cancellation is rejected (observed: openspec/specs/tasks/spec.md, scenarios Completed task cannot be cancelled; Already cancelled task cannot be cancelled again).
 
 ## Postconditions

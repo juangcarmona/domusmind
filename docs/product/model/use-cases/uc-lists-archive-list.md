@@ -7,6 +7,7 @@ primary-actor: ACT-HOUSEHOLD-MEMBER
 supporting-actors: []
 bounded-context: BC-LISTS
 governed-by:
+  - BR-CHILD-LIMITS
   - BR-LISTS-ARCHIVE-STATE
 uses-terms:
   - TERM-LIST
@@ -40,6 +41,7 @@ None.
 
 ## Failure Conditions
 
+- The member lacks permission under BR-CHILD-LIMITS. Nothing changes.
 - The list is already archived: the archive is rejected.
 
 ## Postconditions

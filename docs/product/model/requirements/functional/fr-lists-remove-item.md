@@ -4,8 +4,10 @@ type: functional-requirement
 title: "Permanently remove an item"
 status: active
 derived-from:
+  - BR-CHILD-LIMITS
   - UC-LISTS-REMOVE-ITEM
 verification:
+  - scenario: A child removes their own item from a shared list another person created.
   - scenario-ref: "SB-LISTS-REMOVE-ITEM"
   - scenario-ref: "SB-LISTS-REMOVE-DATED-ITEM"
 uses-terms:

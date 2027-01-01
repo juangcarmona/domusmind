@@ -4,9 +4,11 @@ type: functional-requirement
 title: Cancel an open task
 status: active
 derived-from:
+  - BR-CHILD-LIMITS
   - UC-TASKS-CANCEL-TASK
   - BR-TASKS-CLOSED-TASK-FINAL
 verification:
+  - scenario: A child tries to cancel a pending task a parent created for them. It stays pending.
   - scenario-ref: "SB-TASKS-CANCEL-TASK"
   - scenario-ref: "SB-TASKS-CANCEL-COMPLETED-REJECTED"
   - scenario-ref: "SB-TASKS-CANCEL-TWICE-REJECTED"
