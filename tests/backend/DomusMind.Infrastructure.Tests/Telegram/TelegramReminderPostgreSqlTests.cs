@@ -43,6 +43,45 @@ public sealed class TelegramReminderPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task A_moved_routine_notifies_on_the_new_day_even_beyond_the_last_regular_day()
+    {
+        await using var f = await StartAsync();
+        var thursday = Friday.AddDays(-1);
+        await RoutineAsync(f, "Dance", new(17, 0), new(60), thursday);
+        await using (var db = f.OpenTasks())
+        {
+            (await db.Routines.SingleAsync()).Move(thursday, thursday, Friday, new(18, 0));
+            await db.SaveChangesAsync();
+        }
+        await AtAsync(f, "2026-12-17T16:00");
+        await AtAsync(f, "2026-12-18T16:00");
+        Assert.Empty(f.Messages.Sent);
+        await AtAsync(f, "2026-12-18T17:00");
+        Assert.Contains("18:00, Dance", Assert.Single(f.Messages.Sent).Text);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Two_occurrences_on_the_same_day_each_notify_once_at_the_fixed_time()
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Dance", new(10, 0), new(At: new(9, 0)), daily: true);
+        var thursday = Friday.AddDays(-1);
+        await using (var db = f.OpenTasks())
+        {
+            var routine = await db.Routines.SingleAsync();
+            routine.Move(thursday, thursday, Friday, new(11, 0));
+            await db.SaveChangesAsync();
+        }
+        await AtAsync(f, "2026-12-17T09:00");
+        Assert.Empty(f.Messages.Sent);
+        await AtAsync(f, "2026-12-18T09:00");
+        await AtAsync(f, "2026-12-18T09:01");
+        Assert.Equal(2, f.Messages.Sent.Count);
+        Assert.Contains(f.Messages.Sent, x => x.Text.Contains("10:00, Dance"));
+        Assert.Contains(f.Messages.Sent, x => x.Text.Contains("11:00, Dance"));
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task The_repeated_hour_cannot_restart_a_rate_limited_reminder()
     {
         await using var f = await AutumnAsync();

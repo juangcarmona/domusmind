@@ -40,21 +40,31 @@ internal static class SkipRoutineDay
     internal sealed record Command(Guid RoutineId, DateOnly Date, bool Skipped, Guid RequestedByUserId) : ICommand<bool>;
 
     internal sealed class Handler(TasksDbContext db, IEventLogWriter events, IFamilyAuthorizationService authorization,
-        IHouseholdReader household) : ICommandHandler<Command, bool>
+        IHouseholdReader household) : ICommandHandler<Command, bool>, ICommandHandler<MoveRoutineDay.Command, bool>
     {
-        public async Task<bool> Handle(Command command, CancellationToken cancellationToken)
+        public Task<bool> Handle(Command command, CancellationToken cancellationToken) =>
+            ChangeAsync(command.RoutineId, command.RequestedByUserId, (routine, today) =>
+                routine.SetSkipped(command.Date, today, command.Skipped), command.Skipped, cancellationToken);
+
+        public Task<bool> Handle(MoveRoutineDay.Command command, CancellationToken cancellationToken) =>
+            ChangeAsync(command.RoutineId, command.RequestedByUserId, (routine, today) =>
+                routine.Move(command.Original, today, command.Slot?.Date, command.Slot?.Time, command.Slot?.EndTime),
+                command.Slot is not null, cancellationToken);
+
+        private async Task<bool> ChangeAsync(Guid routineId, Guid userId, Action<Routine, DateOnly> change, bool applied,
+            CancellationToken cancellationToken)
         {
-            var id = RoutineId.From(command.RoutineId);
+            var id = RoutineId.From(routineId);
             var routine = await db.Set<Routine>().SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
                 ?? throw new TasksException(TasksErrorCode.RoutineNotFound, "Routine was not found.");
 
-            if (!await authorization.CanAccessFamilyAsync(command.RequestedByUserId, routine.FamilyId.Value, cancellationToken))
+            if (!await authorization.CanAccessFamilyAsync(userId, routine.FamilyId.Value, cancellationToken))
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
             var today = await household.TodayAsync(routine.FamilyId, cancellationToken);
             try
             {
-                routine.SetSkipped(command.Date, today, command.Skipped);
+                change(routine, today);
             }
             catch (InvalidOperationException ex)
             {
@@ -66,7 +76,7 @@ internal static class SkipRoutineDay
                 await events.WriteAsync([routine], cancellationToken);
                 routine.ClearDomainEvents();
             }
-            return command.Skipped;
+            return applied;
         }
     }
 }

@@ -342,7 +342,11 @@ internal sealed class FixtureAgendaSources(IConfiguration configuration, IHouseh
         var person = (await roster.GetMembersAsync(familyId, ct))!.Single(member => member.AuthUserId == AgentApiHost.Brian);
         List<RoutineOccurrence> routines = [new(from, Guid.NewGuid(), "Daily routine", "Members", "", "Daily", null, null, [person.Id])];
         if (from.DayOfWeek == DayOfWeek.Monday)
-            routines.Add(new(from, Guid.NewGuid(), "Swimming", "Members", "", "Weekly", new TimeOnly(9, 0), null, [person.Id]));
+        {
+            var id = Guid.NewGuid();
+            routines.Add(new(from, id, "Swimming", "Members", "", "Weekly", new TimeOnly(9, 0), null, [person.Id], from));
+            routines.Add(new(from, id, "Swimming", "Members", "", "Weekly", new TimeOnly(11, 0), null, [person.Id], from.AddDays(1), true));
+        }
         if (from.DayOfWeek == DayOfWeek.Tuesday)
             routines.Add(new(from, Guid.NewGuid(), "Tuesday only", "Members", "", "Weekly", null, null, [person.Id]));
         return routines;

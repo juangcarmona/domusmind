@@ -32,6 +32,15 @@ public sealed class RoutineSchedule : ValueObject
         return new(Frequency, DaysOfWeek, DaysOfMonth, MonthOfYear, Time, EndTime, LastDayOfMonth, EndDate, reminder);
     }
 
+    internal RoutineSchedule AtTime(TimeOnly? time, TimeOnly? endTime)
+    {
+        time ??= Time;
+        endTime ??= EndTime;
+        ValidateTimes(time, endTime);
+        return new RoutineSchedule(Frequency, DaysOfWeek, DaysOfMonth, MonthOfYear, time, endTime, LastDayOfMonth, EndDate)
+            .WithReminder(Reminder);
+    }
+
     internal RoutineSchedule WithEndDate(DateOnly? endDate) =>
         new(Frequency, DaysOfWeek, DaysOfMonth, MonthOfYear, Time, EndTime, LastDayOfMonth, endDate, Reminder);
 

@@ -16,6 +16,80 @@ public sealed class RoutineBehaviours(ComposedApp app)
     private static readonly DateOnly Tuesday = Monday.AddDays(1);
     private static readonly DateOnly Friday = Monday.AddDays(4);
 
+    [Fact]
+    public async Task A_move_into_a_later_pause_is_hidden()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await DailyAsync(tasks);
+        var tomorrow = Today.AddDays(1);
+        var later = Today.AddDays(2);
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync($"/api/routines/{id}/occurrences/{tomorrow:yyyy-MM-dd}/move",
+            new { date = later, time = "18:00" }));
+        await SucceedsAsync(tasks.PauseAsync(id, later.AddDays(1)));
+        (await tasks.AgendaDaysAsync(id, Today)).Should().Equal(later.AddDays(1), later.AddDays(2), later.AddDays(3), later.AddDays(4));
+    }
+
+    [Fact]
+    public async Task A_move_to_an_earlier_day_stays_in_history_after_a_series_edit()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await DailyAsync(tasks);
+        var later = Today.AddDays(3);
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync($"/api/routines/{id}/occurrences/{later:yyyy-MM-dd}/move",
+            new { date = Today, time = "18:00" }));
+        await tasks.DaysPassAsync(id, 1);
+        await SucceedsAsync(tasks.UpdateRoutineAsync(id, new UpdateRoutineRequest("Reading", "Household", "#112233", "Daily",
+            [], [], null, new(17, 0), null, [], null)));
+        var yesterday = Today.AddDays(-1);
+        var week = await tasks.Client.GetFromJsonAsync<DomusMind.Contracts.Family.WeeklyGridResponse>(
+            $"/api/families/{tasks.Home.Id}/weekly-grid?weekStart={yesterday:yyyy-MM-dd}");
+        var entries = week!.SharedCells.Single(c => c.Date == yesterday.ToString("yyyy-MM-dd")).Routines;
+        entries.Single(r => r.Time == "18:00").Name.Should().Be("Take the bins out");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Moving_one_Thursday_to_Saturday_keeps_both_and_can_be_undone(bool forOnePerson)
+    {
+        var tasks = await CreateAsync(app);
+        var request = Weekly(tasks.Home.Id, DayOfWeek.Thursday, DayOfWeek.Saturday) with { Time = new(17, 0) };
+        if (forOnePerson)
+            request = request with { Scope = "Members", TargetMemberIds = [tasks.Home.Child.MemberId] };
+        var id = (await ReadAsync<CreateRoutineResponse>(tasks.SendRoutineAsync(request))).RoutineId;
+        var thursday = Today.AddDays(7 + (4 - (int)Today.DayOfWeek + 7) % 7);
+        var saturday = thursday.AddDays(2);
+        var url = $"/api/routines/{id}/occurrences/{thursday:yyyy-MM-dd}/move";
+        var move = new { date = saturday, time = "18:00" };
+        await IsRefusedAsync((await CreateAsync(app)).Client.PutAsJsonAsync(url, move), HttpStatusCode.Forbidden);
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync(url, move));
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync(url, move));
+        (await tasks.AgendaDaysAsync(id, thursday)).Should().Equal(saturday);
+        var week = await tasks.Client.GetFromJsonAsync<DomusMind.Contracts.Family.WeeklyGridResponse>(
+            $"/api/families/{tasks.Home.Id}/weekly-grid?weekStart={thursday:yyyy-MM-dd}");
+        var cells = forOnePerson ? week!.Members.SelectMany(m => m.Cells) : week!.SharedCells;
+        var entries = cells.Where(c => c.Date == saturday.ToString("yyyy-MM-dd")).SelectMany(c => c.Routines);
+        entries.Select(r => r.Time).Should().BeEquivalentTo(["17:00", "18:00"]);
+        (await tasks.RoutineEntryAsync(id, thursday.AddDays(7))).Time.Should().Be("17:00");
+        await SucceedsAsync(tasks.Client.DeleteAsync(url));
+        (await tasks.AgendaDaysAsync(id, thursday)).Should().Equal(thursday, saturday);
+        (await tasks.TasksAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Changing_only_the_time_requires_the_fixed_reminder_to_precede_it()
+    {
+        var tasks = await CreateAsync(app);
+        var request = Weekly(tasks.Home.Id, DayOfWeek.Saturday) with { Time = new(17, 0), Reminder = new(At: new(16, 0)) };
+        var id = (await ReadAsync<CreateRoutineResponse>(tasks.SendRoutineAsync(request))).RoutineId;
+        var day = Today.AddDays(7 + (6 - (int)Today.DayOfWeek + 7) % 7);
+        var url = $"/api/routines/{id}/occurrences/{day:yyyy-MM-dd}/move";
+        await IsRefusedAsync(tasks.Client.PutAsJsonAsync(url, new { date = day, time = "15:00" }), HttpStatusCode.BadRequest);
+        (await tasks.RoutineEntryAsync(id, day)).Time.Should().Be("17:00");
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync(url, new { date = day, time = "18:00" }));
+        (await tasks.RoutineEntryAsync(id, day)).Time.Should().Be("18:00");
+    }
+
     [Theory]
     [InlineData("22:00", "21:58", "21:58")]
     [InlineData("00:00", "08:00", "23:55")]

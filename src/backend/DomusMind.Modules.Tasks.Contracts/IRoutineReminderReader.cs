@@ -1,7 +1,7 @@
 namespace DomusMind.Modules.Tasks.Contracts;
 
 public sealed record RoutineReminderOccurrence(Guid RoutineId, string Name, DateTime StartsAt, bool HasTime,
-    DateTime SentAt, bool AtItsOwnTime, IReadOnlyCollection<Guid> TargetMemberIds);
+    DateTime SentAt, bool AtItsOwnTime, IReadOnlyCollection<Guid> TargetMemberIds, DateOnly OriginalDate);
 
 public interface IRoutineReminderReader
 {
