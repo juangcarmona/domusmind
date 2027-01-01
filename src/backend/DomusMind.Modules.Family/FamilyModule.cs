@@ -24,6 +24,7 @@ public static class FamilyModule
         services.AddScoped<ICommandHandler<CreateFamily.CreateFamilyCommand, CreateFamilyResponse>, CreateFamily.CreateFamilyCommandHandler>();
         services.AddScoped<ICommandHandler<LeaveHousehold.Command, Guid?>, LeaveHousehold.Handler>();
         services.AddScoped<ICommandHandler<DisableMemberAccess.DisableMemberAccessCommand, DisableMemberAccessResponse>, DisableMemberAccess.DisableMemberAccessCommandHandler>();
+        services.AddScoped<ICommandHandler<DismissRecoveryNotice.Command, bool>, DismissRecoveryNotice.Handler>();
         services.AddScoped<ICommandHandler<EnableMemberAccess.EnableMemberAccessCommand, EnableMemberAccessResponse>, EnableMemberAccess.EnableMemberAccessCommandHandler>();
         services.AddScoped<IQueryHandler<GetEnrichedTimeline.GetEnrichedTimelineQuery, EnrichedTimelineResponse>, GetEnrichedTimeline.GetEnrichedTimelineQueryHandler>();
         services.AddScoped<IQueryHandler<GetFamily.GetFamilyQuery, FamilyResponse>, GetFamily.GetFamilyQueryHandler>();
@@ -84,6 +85,7 @@ public static class FamilyModule
         LinkMemberAccount.MapEndpoint(routes);
         ManageAccessInvitation.MapEndpoint(routes);
         GetRecoveryNotices.MapEndpoint(routes);
+        DismissRecoveryNotice.MapEndpoint(routes);
         ProvisionMemberAccess.MapEndpoint(routes);
         RegenerateTemporaryPassword.MapEndpoint(routes);
         UpdateFamilySettings.MapEndpoint(routes);

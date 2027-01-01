@@ -37,6 +37,70 @@ public sealed class RecoveryBehaviours(ComposedApp app)
         return result.GetProperty("path").GetString()!["/access#".Length..];
     }
 
+    [Theory]
+    [InlineData("Adult")]
+    [InlineData("Child")]
+    public async Task The_person_receives_a_private_warning_on_their_existing_session(string role)
+    {
+        var (installation, manager, family) = await ProviderInstallation.WithHouseholdAsync(app);
+        await using var _ = installation;
+        var person = await manager.AddAsync(family, "Nora", role);
+        var old = await Join(installation, manager, family, person, Nora);
+        var token = await Link(manager, family, person);
+        var notice = await (await old.GetAsync(Notices)).EnsureSuccessStatusCode().Content.ReadAsStringAsync();
+        notice.Should().Contain("\"isTarget\":true").And.NotContain(token).And.NotContain(NewIdentity.Email);
+        (await (await manager.GetAsync(Notices)).Content.ReadAsStringAsync()).Should().Contain("\"isTarget\":false");
+    }
+
+    [Fact]
+    public async Task Only_the_recipient_can_dismiss_a_notice_across_devices()
+    {
+        var (installation, manager, family) = await ProviderInstallation.WithHouseholdAsync(app);
+        await using var _ = installation;
+        var person = await manager.AddAsync(family, "Nora");
+        var old = await Join(installation, manager, family, person, Nora);
+        await Link(manager, family, person);
+        var notices = await (await manager.GetAsync(Notices)).Content.ReadFromJsonAsync<System.Text.Json.JsonElement[]>();
+        var id = notices!.Single().GetProperty("id").GetGuid();
+        var path = $"{Notices}/{id}";
+        (await old.SendAsync(HttpMethod.Delete, path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var otherDevice = await installation.SignInAsync(ProviderInstallation.Ana);
+        (await (await otherDevice.GetAsync(Notices)).Content.ReadAsStringAsync()).Should().Contain(id.ToString());
+        (await manager.SendAsync(HttpMethod.Delete, path)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await (await otherDevice.GetAsync(Notices)).Content.ReadAsStringAsync()).Should().Be("[]");
+        (await (await old.GetAsync(Notices)).Content.ReadAsStringAsync()).Should().Contain("Nora");
+        await Link(manager, family, person);
+        (await (await otherDevice.GetAsync(Notices)).Content.ReadAsStringAsync()).Should().Contain("Nora").And.NotContain(id.ToString());
+    }
+
+    [Fact]
+    public async Task A_former_adult_and_another_household_cannot_read_the_notice()
+    {
+        var (installation, manager, family) = await ProviderInstallation.WithHouseholdAsync(app);
+        await using var _ = installation;
+        var person = await manager.AddAsync(family, "Nora");
+        await Join(installation, manager, family, person, Nora);
+        var adult = await manager.AddAsync(family, "Tess");
+        var tess = await Join(installation, manager, family, adult, new("tess", "tess@example.test"));
+        await Link(manager, family, person);
+        (await (await tess.GetAsync(Notices)).Content.ReadAsStringAsync()).Should().Contain("Nora");
+        (await manager.SendAsync(HttpMethod.Put, $"/api/families/{family}/members/{adult}",
+            new UpdateMemberRequest("Tess", "Child", null, false))).EnsureSuccessStatusCode();
+        (await (await tess.GetAsync(Notices)).EnsureSuccessStatusCode().Content.ReadAsStringAsync()).Should().Be("[]");
+        using var scope = installation.Service<IServiceScopeFactory>().CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
+        var identity = new ProviderAccount("neighbour", "neighbour@example.test");
+        db.AuthUsers.Add(new AuthUser { UserId = Guid.NewGuid(), Email = identity.Email, PasswordHash = "",
+            CreatedAtUtc = DateTime.UtcNow, ExternalIssuer = "https://identity.example.test", ExternalSubject = identity.Subject });
+        await db.SaveChangesAsync();
+        var neighbour = await installation.SignInAsync(identity);
+        var created = await neighbour.SendAsync(HttpMethod.Post, "/api/families", new CreateFamilyRequest("The Hills", "en"));
+        var other = (await created.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<CreateFamilyResponse>())!.FamilyId;
+        (await neighbour.SendAsync(HttpMethod.Post, $"/api/families/{other}/onboarding",
+            new CompleteOnboardingRequest("Ivo", null, null))).EnsureSuccessStatusCode();
+        (await (await neighbour.GetAsync(Notices)).EnsureSuccessStatusCode().Content.ReadAsStringAsync()).Should().Be("[]");
+    }
+
     [Fact]
     public async Task Recovery_notifies_other_adults_and_only_one_replacement_can_enter()
     {
@@ -71,8 +135,8 @@ public sealed class RecoveryBehaviours(ComposedApp app)
             var notice = await (await adult.GetAsync(Notices)).EnsureSuccessStatusCode().Content.ReadAsStringAsync();
             notice.Should().Contain("Nora").And.NotContain(token).And.NotContain(NewIdentity.Email);
         }
-        foreach (var excluded in new[] { old, child })
-            (await (await excluded.GetAsync(Notices)).Content.ReadAsStringAsync()).Should().Be("[]");
+        (await (await child.GetAsync(Notices)).Content.ReadAsStringAsync()).Should().Be("[]");
+        (await (await second.GetAsync(Notices)).Content.ReadAsStringAsync()).Should().Contain("Nora");
         (await old.AccountAsync()).Should().Be(account);
         (await ivo.PeopleAsync(family)).Single(m => m.MemberId == person).AccessStatus.Should().Be(MemberAccessStatus.Active);
 
@@ -137,6 +201,9 @@ public sealed class RecoveryBehaviours(ComposedApp app)
         var peer = await Join(installation, replacement, family, await replacement.AddAsync(family, "Ivo", manager: true),
             new("ivo", "ivo@example.test"));
         (await Recover(peer, family, person)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await peer.RevokeAsync(family, person)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await peer.SendAsync(HttpMethod.Post, $"/api/families/{family}/members/{person}/disable-access"))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await outsider.SendAsync(HttpMethod.Put, path, request)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 

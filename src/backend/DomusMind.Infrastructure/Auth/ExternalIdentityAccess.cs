@@ -93,8 +93,8 @@ public sealed class ExternalIdentityAccess(DomusMindDbContext db, ISystemInitial
             throw new InvalidOperationException("Revoke the pending invitation before you use another email.");
 
         var now = DateTime.UtcNow;
-        foreach (var adult in members!.Where(m => m.Id != memberId && m.Role == "Adult"))
-            db.Add(new RecoveryNotice { Id = Guid.NewGuid(), RecipientId = adult.Id, FamilyId = familyId,
+        foreach (var recipient in members!.Where(m => m.Id == memberId || m.Role == "Adult"))
+            db.Add(new RecoveryNotice { Id = Guid.NewGuid(), RecipientId = recipient.Id, FamilyId = familyId,
                 MemberId = memberId, SentAtUtc = now });
         var link = await IssueAsync(userId, normalized, familyId, operatorRecovery, cancellationToken);
         await tx.CommitAsync(cancellationToken);
@@ -115,15 +115,28 @@ public sealed class ExternalIdentityAccess(DomusMindDbContext db, ISystemInitial
         foreach (var family in families)
         {
             var members = await households!.GetMembersAsync(family, cancellationToken);
-            var adult = members?.SingleOrDefault(m => m.AuthUserId == userId && m.Role == "Adult");
-            if (adult is null) continue;
+            var recipient = members?.SingleOrDefault(m => m.AuthUserId == userId);
+            if (recipient is null) continue;
             var notices = await db.Set<RecoveryNotice>().AsNoTracking()
-                .Where(n => n.RecipientId == adult.Id && n.FamilyId == family).ToListAsync(cancellationToken);
+                .Where(n => n.RecipientId == recipient.Id && n.FamilyId == family &&
+                    (recipient.Role == "Adult" || n.MemberId == recipient.Id)).ToListAsync(cancellationToken);
             foreach (var notice in notices)
                 if (members!.SingleOrDefault(m => m.Id == notice.MemberId) is { } target)
-                    messages.Add(new RecoveryMessage(target.DisplayName, notice.SentAtUtc));
+                    messages.Add(new RecoveryMessage(notice.Id, target.DisplayName, notice.SentAtUtc, target.Id == recipient.Id));
         }
         return messages.OrderByDescending(m => m.SentAtUtc).ToArray();
+    }
+
+    public async Task<bool> DismissNoticeAsync(Guid userId, Guid noticeId, CancellationToken cancellationToken)
+    {
+        var notices = db.Set<RecoveryNotice>().Where(n => n.Id == noticeId &&
+            db.UserFamilyAccesses.Any(g => g.UserId == userId && g.FamilyId == n.FamilyId));
+        var notice = await notices.AsNoTracking().SingleOrDefaultAsync(cancellationToken);
+        if (notice is null) return false;
+        var recipient = await households!.FindMemberByAccountAsync(notice.FamilyId, userId, cancellationToken);
+        if (recipient?.Id != notice.RecipientId || (recipient.Role != "Adult" && notice.MemberId != recipient.Id))
+            return false;
+        return await notices.ExecuteDeleteAsync(cancellationToken) == 1;
     }
 
     public async Task RevokeAsync(Guid userId, CancellationToken cancellationToken)
