@@ -47,6 +47,7 @@ internal static class UpdateMember
     internal sealed class UpdateMemberCommandHandler : ICommandHandler<UpdateMemberCommand, UpdateMemberResponse>
     {
         private readonly FamilyDbContext _dbContext;
+        private readonly IFamilyMutationLock _mutationLock;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
         private readonly IAuthUserRepository _accounts;
@@ -55,11 +56,13 @@ internal static class UpdateMember
 
         public UpdateMemberCommandHandler(
             FamilyDbContext dbContext,
+            IFamilyMutationLock mutationLock,
             IEventLogWriter eventLogWriter,
             IFamilyAuthorizationService authorizationService,
             IAuthUserRepository accounts, ITaskReader tasks, IResponsibilityAreaReader areas)
         {
             _dbContext = dbContext;
+            _mutationLock = mutationLock;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
             _accounts = accounts;
@@ -69,6 +72,7 @@ internal static class UpdateMember
 
         public async Task<UpdateMemberResponse> Handle(UpdateMemberCommand command, CancellationToken cancellationToken)
         {
+            await using var mutation = await _mutationLock.BeginAsync(command.FamilyId, command.RequestedByUserId, cancellationToken);
             var canAccess = await _authorizationService.CanAccessFamilyAsync(
                 command.RequestedByUserId, command.FamilyId, cancellationToken);
 
@@ -84,20 +88,23 @@ internal static class UpdateMember
             if (family is null)
                 throw new FamilyException(FamilyErrorCode.FamilyNotFound, "Family was not found.");
 
-            // A manager changes anyone. Anybody else changes only their own name and birth date.
+            // Only the holder of a designation can resign.
             var requestingMember = family.Members.FirstOrDefault(m => m.AuthUserId == command.RequestedByUserId);
             var ownDetails = requestingMember is not null && requestingMember.Id.Value == command.MemberId
                 && requestingMember.Role.Equals(role) && requestingMember.IsManager == command.IsManager;
             if (requestingMember is not { IsManager: true } && !ownDetails)
                 throw new FamilyException(FamilyErrorCode.AccessDenied, "Only household managers can edit the role of a person or the details of others.");
 
-            // Whoever changes somebody else stays a manager, so only a manager who gives up the role can leave the household without one.
-            if (requestingMember is { IsManager: true } && !command.IsManager && requestingMember.Id.Value == command.MemberId
-                && !await AnotherManagerHasAccessAsync(family, requestingMember, cancellationToken))
-                throw new FamilyException(FamilyErrorCode.InvalidInput, "A household needs a manager. Make somebody else a manager with access first.");
+            var target = family.Members.FirstOrDefault(m => m.Id.Value == command.MemberId);
+            if (target is { IsManager: true } && !command.IsManager)
+            {
+                if (target.Id != requestingMember!.Id)
+                    throw new FamilyException(FamilyErrorCode.InvalidInput, "Only the manager can give up their own designation.");
+                if (!await AnotherManagerHasAccessAsync(family, target, cancellationToken))
+                    throw new FamilyException(FamilyErrorCode.InvalidInput, "A household needs a manager. Make somebody else a manager with access first.");
+            }
 
             // BR-FAMILY-PET-RESTRICTIONS: reject before changing any member details.
-            var target = family.Members.FirstOrDefault(m => m.Id.Value == command.MemberId);
             if (role.Equals(MemberRole.Pet) && target is not null
                 && (target.AuthUserId.HasValue
                     || (await _tasks.ListAsync(command.FamilyId, new TaskListFilter(AssigneeId: command.MemberId, Limit: 1), cancellationToken)).Count > 0
@@ -121,6 +128,7 @@ internal static class UpdateMember
             await _eventLogWriter.WriteAsync([family], cancellationToken);
             family.ClearDomainEvents();
 
+            await mutation.CommitAsync(cancellationToken);
             return new UpdateMemberResponse(
                 updatedMember.Id.Value,
                 family.Id.Value,

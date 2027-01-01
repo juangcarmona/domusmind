@@ -26,6 +26,7 @@ public sealed class RegenerateTemporaryPasswordCommandHandlerTests
         StubTemporaryPasswordGenerator? passwordGen = null)
         => new(
             db,
+            new StubFamilyMutationLock(),
             auth ?? new StubFamilyAuthorizationService(),
             users ?? new InMemoryAuthUserRepository(),
             new StubPasswordHasher(),

@@ -40,7 +40,7 @@ internal static class ConfirmFamilyTimeZone
         : ICommand<ConfirmFamilyTimeZoneResponse>;
 
     internal sealed class ConfirmFamilyTimeZoneHandler(FamilyDbContext db, IFamilyAuthorizationService authorization,
-        IAuthUserRepository users, IFamilyTimeZoneSetupLock setupLock, IEventLogWriter events, TimeProvider clock)
+        IAuthUserRepository users, IFamilyMutationLock mutationLock, IEventLogWriter events, TimeProvider clock)
         : ICommandHandler<ConfirmFamilyTimeZoneCommand, ConfirmFamilyTimeZoneResponse>
     {
         public async Task<ConfirmFamilyTimeZoneResponse> Handle(ConfirmFamilyTimeZoneCommand command, CancellationToken ct)
@@ -49,7 +49,7 @@ internal static class ConfirmFamilyTimeZone
                 || !TimeZoneInfo.TryFindSystemTimeZoneById(command.TimeZoneId, out var zone) || !zone.HasIanaId)
                 throw new FamilyException(FamilyErrorCode.InvalidInput, "Provide a supported IANA household time zone.");
 
-            await using var mutation = await setupLock.BeginAsync(command.FamilyId, command.UserId, ct);
+            await using var mutation = await mutationLock.BeginAsync(command.FamilyId, command.UserId, ct);
             if (!await authorization.CanAccessFamilyAsync(command.UserId, command.FamilyId, ct))
                 throw new FamilyException(FamilyErrorCode.AccessDenied, "Access to this family is denied.");
             var statuses = await users.GetStatusByIdsAsync([command.UserId], ct);

@@ -103,7 +103,6 @@ child permissions and private lists. The following behaviours still need impleme
 | Accepted behaviour | Current evidence and gap | Follow-up |
 | --- | --- | --- |
 | Recovery first uses the provider. If that is impossible, an invitation binds a new sign-in identity to the existing DomusMind account, invalidates the old binding and its sessions, and notifies the other adults. The operator issues it for a sole manager | [ExternalIdentityAccess.InviteAsync](../../../src/backend/DomusMind.Infrastructure/Auth/ExternalIdentityAccess.cs) rejects accounts already bound to a provider. The replacement flow, adult notifications and sole-manager operator path are absent | [#737](https://github.com/juangcarmona/domusmind/issues/737) |
-| Managers cannot remove another manager's designation or access. Each can resign subject to the last-manager rule. In a serious conflict the operator only helps reach an agreement | [DisableMemberAccess](../../../src/backend/DomusMind.Modules.Family/DisableMemberAccess.cs) rejects self-disable but does not protect another manager. [Family.UpdateMember](../../../src/backend/DomusMind.Modules.Family/Domain/Family.cs) accepts a changed manager flag. Server protection is pending. The operator's mediation grants no suspension authority | [#738](https://github.com/juangcarmona/domusmind/issues/738) |
 
 <!-- pdac:cite id="UC-FAMILY-LEAVE-HOUSEHOLD" digest="sha256:479ded308a92934f9146c2b6a9b4dca7813d1960b2405a53dd22644ad4c6b967" -->
 <!-- pdac:cite id="UC-FAMILY-RECOVER-ACCESS" digest="sha256:393885c8de8e5b0f5809171da9f946fc3ac770999871a27d08d616b129f4174f" -->
@@ -209,7 +208,7 @@ Before deployment, back up `public.families` and `public.family_members` and tes
 Known boundary gaps of the Family move:
 
 - `InviteMember`, `ProvisionMemberAccess` and `ManageAccessInvitation` write the sign-in account and its `user_family_access` row (core, `public`) together with the household aggregate (module, `family`) in one event log transaction through the commit participant. The coupling is kept deliberately: authentication identity and member identity are separate concepts (ADR-0002), but the invitation flow still creates both in one unit of work.
-- Raw SQL row locks in Infrastructure (`FamilyTimeZoneSetupLock`, `DocumentWriteLock`, `TelegramAuthorityRows`, `TelegramAgendaSettingsFence`) reach `family.families` and `family.family_members` directly because they lock across the core, Documents and Telegram contexts.
+- Raw SQL row locks in Infrastructure (`FamilyMutationLock`, `DocumentWriteLock`, `TelegramAuthorityRows`, `TelegramAgendaSettingsFence`) reach `family.families` and `family.family_members` directly because they lock across the core, Documents and Telegram contexts.
 - Telegram code still in `DomusMind.Application` (Chats is not moved) reads the household through `IHouseholdReader` but keeps its own core-context transactions.
 - The module still references `DomusMind.Application` for the messaging, security and event-log abstractions and for `TemporalParser` and `RepeatExpansion` (through `InternalsVisibleTo`); the compiler gap recorded for Languages.
 - The module reads Tasks, Responsibilities, Calendar, Lists and Documents data for its timelines through their Contracts ports; the weekly grid file is slightly over the 300-line target.

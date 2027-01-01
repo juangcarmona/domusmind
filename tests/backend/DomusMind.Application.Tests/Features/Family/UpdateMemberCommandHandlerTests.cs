@@ -20,7 +20,7 @@ public sealed class UpdateMemberCommandHandlerTests
     private static UpdateMemberCommandHandler BuildHandler(
         FamilyDbContext db,
         StubFamilyAuthorizationService? auth = null, PetRestrictionTasks? tasks = null, PetRestrictionAreas? areas = null)
-        => new(db, new FamilyEventLogWriter(db), auth ?? new StubFamilyAuthorizationService(),
+        => new(db, new StubFamilyMutationLock(), new FamilyEventLogWriter(db), auth ?? new StubFamilyAuthorizationService(),
             new DomusMind.Application.Tests.Features.Auth.InMemoryAuthUserRepository(), tasks ?? new(), areas ?? new());
 
     private static async Task<(FamilyDbContext Db, Domain.Family.Family Family, Guid ManagerUserId, MemberId TargetMemberId)> BuildFamilyWithManagerAndMemberAsync()

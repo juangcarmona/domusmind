@@ -4,8 +4,9 @@ import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { request } from "../../../api/request";
 
-export function OidcAccessInvitation({ familyId, memberId, initialEmail }: {
+export function OidcAccessInvitation({ familyId, memberId, initialEmail, isManager, pending }: {
   familyId: string; memberId: string; initialEmail?: string | null;
+  isManager: boolean; pending: boolean;
 }) {
   const { t } = useTranslation("auth");
   const inputId = useId();
@@ -36,11 +37,11 @@ export function OidcAccessInvitation({ familyId, memberId, initialEmail }: {
     <p>{t("invitationManagerHint")}</p>
     <form onSubmit={invite}>
       <label htmlFor={inputId}>{t("email")}</label>
-      <input id={inputId} className="form-control" type="email" value={email} required
+      <input id={inputId} className="form-control" type="email" value={email} required readOnly={pending}
         onChange={e => setEmail(e.target.value)} />
       <div className="modal-footer">
         <button className="btn" disabled={saving}>{t("createInvitation")}</button>
-        <button type="button" className="btn btn-ghost" disabled={saving} onClick={revoke}>{t("revokeInvitation")}</button>
+        {pending && !isManager && <button type="button" className="btn btn-ghost" disabled={saving} onClick={revoke}>{t("revokeInvitation")}</button>}
       </div>
     </form>
     {link && <><label htmlFor={`${inputId}-link`}>{t("invitationLink")}</label>

@@ -171,8 +171,9 @@ export function MemberDetailPanel({
                   </div>
                 )}
               </div>
-              {isBffMode() && isCurrentUserManager && member.role !== "Pet" && !member.externalIdentityBound && !member.isCurrentUser && member.accessStatus !== "Disabled" &&
-                <OidcAccessInvitation familyId={member.familyId} memberId={member.memberId} initialEmail={member.linkedEmail} />}
+              {isBffMode() && isCurrentUserManager && member.role !== "Pet" && !member.externalIdentityBound && !member.isCurrentUser && (member.accessStatus === "NoAccess" || member.accessStatus === "InvitedOrProvisioned") &&
+                <OidcAccessInvitation familyId={member.familyId} memberId={member.memberId} initialEmail={member.linkedEmail}
+                  isManager={member.isManager} pending={member.accessStatus === "InvitedOrProvisioned"} />}
               <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
                 {!isBffMode() && member.canGrantAccess && (
                   <button
@@ -184,7 +185,7 @@ export function MemberDetailPanel({
                     {tM("provisionAccess")}
                   </button>
                 )}
-                {isCurrentUserManager && member.hasAccount && member.accessStatus !== "Disabled" && member.accessStatus !== "NoAccess" && (
+                {isCurrentUserManager && !member.isManager && member.hasAccount && member.accessStatus !== "Disabled" && member.accessStatus !== "NoAccess" && (
                   <>
                     {!isBffMode() && (<button
                       type="button"
