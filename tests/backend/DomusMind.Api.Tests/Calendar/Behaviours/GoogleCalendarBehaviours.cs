@@ -46,7 +46,7 @@ public sealed class GoogleCalendarBehaviours(ComposedApp app)
         Assert.Equal(3, connections.Select(connection => connection.AccountEmail).Distinct().Count());
         var connected = connections[0];
         var feed = Assert.Single(connected.Feeds);
-        Assert.False(feed.ShareWithHousehold);
+        Assert.True(feed.ShareWithHousehold);
         var failingRefresh = connections[2];
         Wire.UnavailableAccounts.TryAdd(failingRefresh.AccountEmail, 0);
         try { Assert.NotEqual("success", (await SyncAsync(home, failingRefresh)).Status); }
@@ -58,10 +58,13 @@ public sealed class GoogleCalendarBehaviours(ComposedApp app)
         Assert.Equal(3, agenda!.Items.Count(item => item.Title == "Google appointment"));
         Assert.Contains(agenda.Items, item => item.Title == "Outlook meeting");
 
-        Assert.DoesNotContain(await SharedTitlesAsync(home, date), title => title == "Google appointment");
+        Assert.Equal(3, (await SharedTitlesAsync(home, date)).Count(title => title == "Google appointment"));
+        await IsAsync(home.Adult.Client.PutAsJsonAsync($"{baseRoute}/{connected.ConnectionId}/feeds/{feed.FeedId}/sharing",
+            new CalendarSharingRequest("full", null, false)), HttpStatusCode.NoContent);
+        Assert.Equal(2, (await SharedTitlesAsync(home, date)).Count(title => title == "Google appointment"));
         Assert.Equal(3, (await SharedTitlesAsync(home, date, home.Adult, home.Adult.MemberId))
             .Count(title => title == "Google appointment"));
-        Assert.DoesNotContain("Google appointment", await SharedTitlesAsync(home, date, home.Manager, home.Adult.MemberId));
+        Assert.Equal(2, (await SharedTitlesAsync(home, date, home.Manager, home.Adult.MemberId)).Count(title => title == "Google appointment"));
         await IsAsync(home.Adult.Client.PutAsJsonAsync($"{baseRoute}/{connected.ConnectionId}/feeds/{feed.FeedId}/sharing",
             new CalendarSharingRequest("label", "Personal", true)), HttpStatusCode.NoContent);
         Assert.Contains("Personal", await SharedTitlesAsync(home, date));

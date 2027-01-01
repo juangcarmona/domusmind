@@ -138,6 +138,8 @@ internal static class ConfigureExternalCalendarConnection
                 else
                 {
                     var newFeed = ExternalCalendarFeed.Create(connection.Id, calendarId, calendarName, false, isSelected, now, colorHex);
+                    if (connection.Provider == ExternalCalendarProvider.Google)
+                        newFeed.SetHouseholdVisibility(true, now);
                     _dbContext.Set<ExternalCalendarFeed>().Add(newFeed);
                     added++;
                 }

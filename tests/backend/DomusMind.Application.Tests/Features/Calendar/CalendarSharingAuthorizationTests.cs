@@ -13,6 +13,24 @@ namespace DomusMind.Application.Tests.Features.Calendar;
 public sealed class CalendarSharingAuthorizationTests
 {
     [Fact]
+    public async Task NewGoogleCalendarIsSharedByDefaultAndOwnerChoiceSurvivesReconfiguration()
+    {
+        var (db, family, member, connection, _, _, user) = await Seed(ExternalCalendarProvider.Google);
+        var handler = new ConfigureExternalCalendarConnection.Handler(db, new StubCalendarEventLogWriter(),
+            new StubCalendarAuthorizationService(), new SharingHousehold(family, member, user),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<ConfigureExternalCalendarConnection.Handler>.Instance);
+        var command = new ConfigureExternalCalendarConnection.Command(family, member, connection,
+            [("new-calendar", "New calendar", true, null)], 90, true, 60, user);
+        await handler.Handle(command, default);
+        var feed = await db.Set<ExternalCalendarFeed>().SingleAsync(feed => feed.ProviderCalendarId == "new-calendar");
+        Assert.True(feed.ShareWithHousehold);
+        feed.SetHouseholdVisibility(false, DateTime.UtcNow);
+        await db.SaveChangesAsync();
+        await handler.Handle(command, default);
+        Assert.False(feed.ShareWithHousehold);
+    }
+
+    [Fact]
     public async Task OwnerCanSetFeedAndEventChoicesWithoutChangingProviderFields()
     {
         var (db, family, member, connection, feed, entry, user) = await Seed();
