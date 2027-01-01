@@ -99,6 +99,12 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 
 Each gap below is a missing operation, invariant or client call. The product artifact owns the expected behaviour.
 
+The child limits accepted through CHG-CHILD-LIMITS await implementation in [#739](https://github.com/juangcarmona/domusmind/issues/739). Lists, list items, tasks, routines and Areas have no persisted creator identity. Their removal, cancellation and archive handlers check household access without the creator checks required for children. The adult-only handling of unknown creators and the distinction between deleting a whole list and removing one item therefore also remain pending. The existing Area behaviour tests cover adults creating, assigning and renaming Areas and a manager archiving them; they do not establish the child limits.
+
+Evidence is in [SharedList](../../../src/backend/DomusMind.Modules.Lists/Domain/Lists/SharedList.cs), [ListItem](../../../src/backend/DomusMind.Modules.Lists/Domain/Lists/ListItem.cs), [HouseholdTask](../../../src/backend/DomusMind.Modules.Tasks/Domain/HouseholdTask.cs), [Routine](../../../src/backend/DomusMind.Modules.Tasks/Domain/Routine.cs), [ResponsibilityDomain](../../../src/backend/DomusMind.Modules.Responsibilities/Domain/ResponsibilityDomain.cs) and their module command handlers. Creator persistence, server enforcement across direct and conversational requests, and child permission coverage belong to that implementation.
+
+<!-- pdac:cite id="BR-CHILD-LIMITS" digest="sha256:47b377eb23252b07c451a4124350de96569bb7549c6fd90e60cc8c623e5fccf1" -->
+
 The code stores whether a list is private ([`ListVisibility.cs`](../../../src/backend/DomusMind.Modules.Lists/Domain/Lists/ListVisibility.cs)), but members have no way to make one private.
 
 <!-- pdac:cite id="FR-LISTS-PRIVATE-LIST" digest="sha256:03d03de22918babcba38f48e98c1b8ca196ef22173de5499802dae21cb6b9790" -->
