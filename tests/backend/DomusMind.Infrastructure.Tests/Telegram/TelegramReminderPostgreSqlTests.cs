@@ -43,6 +43,32 @@ public sealed class TelegramReminderPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task Two_unchanged_days_each_keep_their_approved_reminder()
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Dance", new(8, 0), new(60), daily: true);
+        await using (var db = f.OpenTasks())
+        {
+            var routine = await db.Routines.SingleAsync();
+            var thursday = Friday.AddDays(-1);
+            foreach (var date in new[] { thursday, Friday })
+            {
+                routine.Move(date, thursday, date, new(8, 0));
+                routine.ApproveQuietHours(date);
+                await db.SaveChangesAsync();
+            }
+        }
+        await AtAsync(f, "2026-12-16T21:55");
+        Assert.Empty(f.Messages.Sent);
+        await AtAsync(f, "2026-12-17T07:00");
+        Assert.Single(f.Messages.Sent);
+        await AtAsync(f, "2026-12-17T21:55");
+        Assert.Single(f.Messages.Sent);
+        await AtAsync(f, "2026-12-18T07:00");
+        Assert.Equal(2, f.Messages.Sent.Count);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task Two_approved_moved_days_each_notify_at_their_own_hour()
     {
         await using var f = await StartAsync();

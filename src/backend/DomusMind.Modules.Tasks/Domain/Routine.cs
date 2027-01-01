@@ -134,8 +134,12 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         Scope = newScope;
         Color = newColor;
         if (Schedule.Reminder != newSchedule.Reminder && Exceptions.Any(item => item.AtItsOwnTime))
-            Exceptions = [.. Exceptions.Select(item => item.AtItsOwnTime && item.ReplacementDate >= ShownFrom
-                ? item with { AtItsOwnTime = false } : item)];
+        {
+            Exceptions = [.. Exceptions
+                .Where(item => !item.AtItsOwnTime || item.ReplacementDate is not null || item.OriginalDate < ShownFrom)
+                .Select(item => item.AtItsOwnTime && item.ReplacementDate >= ShownFrom
+                    ? item with { AtItsOwnTime = false } : item)];
+        }
         Schedule = newSchedule;
         AreaId = newAreaId;
 
@@ -217,14 +221,14 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         var existing = Exceptions.SingleOrDefault(item => item.OriginalDate == date);
         if (skipped)
         {
-            if (existing is { ReplacementDate: null }) return;
+            if (existing?.IsSkipped == true) return;
             if (existing?.ReplacementDate is not null) throw new InvalidOperationException("This occurrence has already moved.");
             if (ScheduledOn(date) is null) throw new InvalidOperationException("No occurrence on this date.");
             Exceptions = [.. Exceptions.Where(item => item != existing), new RoutineException(date)];
         }
         else
         {
-            if (existing is null || existing.ReplacementDate is not null) return;
+            if (existing?.IsSkipped != true) return;
             Exceptions = [.. Exceptions.Where(item => item != existing)];
         }
         RaiseDomainEvent(new RoutineSkipChanged(Guid.NewGuid(), Id.Value, date, skipped, DateTime.UtcNow));
@@ -244,7 +248,7 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         {
             var period = PeriodOn(destination.Value);
             if (period is null) throw new InvalidOperationException("The routine is paused on this date.");
-            if (!period.Schedule.OccursOn(original) || existing is { ReplacementDate: null } ||
+            if (!period.Schedule.OccursOn(original) || existing?.IsSkipped == true ||
                 (existing is null && ScheduledOn(original) is null))
                 throw new InvalidOperationException("No occurrence on this date.");
             var slot = period.Schedule.AtTime(time, endTime);
@@ -260,10 +264,13 @@ internal sealed class Routine : AggregateRoot<RoutineId>
             Schedule = Schedule.WithReminder(reminder with { AtItsOwnTime = false, OwnTimeDate = null });
 
         Exceptions = [.. Exceptions.Where(item => item != existing)];
-        if (destination is not null)
+        var keepApproval = sameReminderTime && existing?.AtItsOwnTime == true;
+        if (destination is not null || keepApproval)
         {
-            var move = RoutineException.Move(original, destination.Value, time, endTime);
-            Exceptions = [.. Exceptions, move with { AtItsOwnTime = sameReminderTime && existing?.AtItsOwnTime == true }];
+            var change = destination is { } date
+                ? RoutineException.Move(original, date, time, endTime)
+                : new RoutineException(original);
+            Exceptions = [.. Exceptions, change with { AtItsOwnTime = keepApproval }];
         }
         RaiseDomainEvent(new RoutineDayMoved(Guid.NewGuid(), Id.Value, original, destination, time, endTime, DateTime.UtcNow));
     }
@@ -284,7 +291,7 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         if (period.Schedule.OccursOn(date) && !Exceptions.Any(item => item.OriginalDate == date))
             yield return (date, period, false);
 
-        foreach (var move in Exceptions.Where(item => item.ReplacementDate == date))
+        foreach (var move in Exceptions.Where(item => !item.IsSkipped && item.EffectiveDate == date))
         {
             // The effective day determines which period applies, including pauses.
             // The original day identifies the slot in that period's recurrence.
@@ -292,7 +299,7 @@ internal sealed class Routine : AggregateRoot<RoutineId>
             var slot = period.Schedule.AtTime(move.ReplacementTime, move.ReplacementEndTime);
             if (move.AtItsOwnTime && slot.Reminder is { } reminder)
                 slot = slot.WithReminder(reminder with { AtItsOwnTime = true, OwnTimeDate = move.OriginalDate });
-            yield return (move.OriginalDate, period with { Schedule = slot }, true);
+            yield return (move.OriginalDate, period with { Schedule = slot }, move.ReplacementDate is not null);
         }
     }
 
@@ -305,10 +312,17 @@ internal sealed class Routine : AggregateRoot<RoutineId>
             throw new InvalidOperationException("The routine has no reminder.");
         // Preserve the previous single-date choice on its own exception before
         // recording the latest choice for clients that read OwnTimeDate.
-        Exceptions = [.. Exceptions.Select(item => item.ReplacementDate is not null &&
-            (item.OriginalDate == original || reminder.OverridesQuietHoursOn(item.OriginalDate))
-                ? item with { AtItsOwnTime = true } : item)];
+        if (reminder is { AtItsOwnTime: true, OwnTimeDate: { } previous }) RecordApproval(previous);
+        RecordApproval(original);
         Schedule = Schedule.WithReminder(reminder with { AtItsOwnTime = true, OwnTimeDate = original });
+    }
+
+    private void RecordApproval(DateOnly date)
+    {
+        var existing = Exceptions.SingleOrDefault(item => item.OriginalDate == date);
+        if (existing?.IsSkipped == true) return;
+        var change = existing ?? new RoutineException(date);
+        Exceptions = [.. Exceptions.Where(item => item != existing), change with { AtItsOwnTime = true }];
     }
 
     internal void ValidateQuietHoursException(DateOnly today)

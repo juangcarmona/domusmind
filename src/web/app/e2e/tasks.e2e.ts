@@ -205,6 +205,31 @@ test("a future replacement remains editable after its original date", async ({ p
   await expect(page.getByRole("button", { name: "Undo change" })).toHaveCount(0);
 });
 
+test("approving two unchanged days keeps both permissions without moving either class", async ({ page }) => {
+  const home = await openHousehold(page);
+  const name = unique("Dance");
+  await home.send("POST", "/api/routines", {
+    name, familyId: home.familyId, scope: "Household", color: "#A9BCF5", frequency: "Daily",
+    daysOfWeek: [], daysOfMonth: [], targetMemberIds: [], time: "08:00", endTime: "11:00",
+    reminder: { minutesBefore: 60 },
+  });
+  const day = page.locator("details").filter({ hasText: "Save this occurrence" });
+  for (const date of [today(), today(1)]) {
+    await page.goto(`/agenda?date=${date}`);
+    await entry(page, name).click();
+    await page.getByText(/Change only/).click();
+    await day.getByRole("checkbox", { name: /07:00/ }).check();
+    await day.getByRole("button", { name: "Save this occurrence" }).click();
+    await expect(day).toHaveCount(0);
+  }
+  await openDay(page);
+  await entry(page, name).click();
+  await page.getByText(/Change only/).click();
+  await expect(day.getByText(/It is sent on 07:00/)).toBeVisible({ timeout: 2500 });
+  await expect(day.getByRole("checkbox")).toHaveCount(0);
+  await expect(day.getByRole("button", { name: "Undo change" })).toHaveCount(0);
+});
+
 test("the first approved day still shows its own reminder after approving a second", async ({ page }) => {
   const home = await openHousehold(page);
   const name = unique("Dance");
