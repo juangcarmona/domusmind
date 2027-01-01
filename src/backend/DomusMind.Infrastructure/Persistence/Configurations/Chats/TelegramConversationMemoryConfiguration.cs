@@ -6,6 +6,7 @@ namespace DomusMind.Infrastructure.Persistence.Configurations.Chats;
 
 internal sealed class TelegramMemoryNotice
 {
+    public Guid[]? DisclosedChildren { get; set; }
     public Guid PairingId { get; set; }
     public long Generation { get; set; }
     public long MessageId { get; set; }
@@ -23,6 +24,7 @@ internal sealed class TelegramRecentMessage
 
 internal sealed class TelegramConversationTurn
 {
+    public Guid[]? DisclosedChildren { get; set; }
     public Guid ExecutionId { get; set; }
     public Guid PairingId { get; set; }
     public long Generation { get; set; }

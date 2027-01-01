@@ -204,6 +204,10 @@ await OperationModule.MigrateOperationAsync(app.Services, CancellationToken.None
 await PlatformModule.MigratePlatformAsync(app.Services, CancellationToken.None);
 await ModelGatewayModule.MigrateModelGatewayAsync(app.Services, CancellationToken.None);
 await RemovalsModule.MigrateRemovalsAsync(app.Services, CancellationToken.None);
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<TelegramMemberHistory>().ReconcileAsync(CancellationToken.None);
+}
 await KnowledgeModule.MigrateKnowledgeAsync(app.Services, CancellationToken.None);
 // Operator command (ADR-0027): `dotnet DomusMind.Api.dll --rebuild-knowledge-index` deletes the passages, applies the whole removal
 // ledger again and exits; the owning modules then queue their current versions for indexing.
