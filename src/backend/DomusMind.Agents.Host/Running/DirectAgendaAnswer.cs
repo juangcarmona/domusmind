@@ -49,6 +49,9 @@ internal static class DirectAgendaAnswer
             .OrderBy(row => row.Time is null).ThenBy(row => row.Time).ToArray();
 
         var output = new StringBuilder(spanish ? $"Agenda del {day:dd/MM/yyyy}" : $"Agenda for {day:yyyy-MM-dd}");
+        if (data.CalendarsNotUpdated.Count > 0)
+            output.Append(spanish ? ". Calendarios sin actualizar: " : ". Calendars not updated: ")
+                .Append(string.Join(", ", data.CalendarsNotUpdated)).Append('.');
         if (rows.Length == 0 && !data.Truncated)
             return output.Append(spanish ? ". No hay entradas." : ". There are no entries.").ToString();
 
@@ -73,6 +76,8 @@ internal static class DirectAgendaAnswer
 
     private static string Label(string kind, bool spanish) => (kind, spanish) switch
     {
+        ("external-calendar-entry", true) => "Calendario conectado",
+        ("external-calendar-entry", false) => "Connected calendar",
         ("plan", true) => "Plan",
         ("task", true) => "Tarea",
         ("routine", true) => "Rutina",

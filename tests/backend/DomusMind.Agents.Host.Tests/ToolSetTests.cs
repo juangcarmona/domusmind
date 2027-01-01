@@ -63,19 +63,21 @@ public sealed class ToolSetTests
             """[Boiler service agreement \[2026\], page 1](/documents/8a155d15-4569-407a-9e82-c11b68089d31?revision=1&page=1)""");
     }
 
-    [Fact]
-    public async Task Read_agenda_sends_only_one_day_and_returns_typed_plan_evidence()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Read_agenda_sends_one_day_and_explicit_owner_scope_and_returns_typed_evidence(bool mine)
     {
         const string planId = "7830f069-5ed0-46a1-9ae0-e83d3624add1";
         var core = Core(_ => FakeCore.Json(HttpStatusCode.OK,
             $$"""{"day":"2027-01-18","plans":[{"planId":"{{planId}}","title":"Shared appointment","date":"2027-01-18","time":"09:00:00"}],"truncated":false}"""));
         var tools = new ToolFixture(core, "elephant", [ToolNames.ReadAgenda]);
-        var answer = await tools.InvokeAsync(ToolNames.ReadAgenda, ("day", "today"));
+        var answer = await tools.InvokeAsync(ToolNames.ReadAgenda, ("day", "today"), ("mine", mine));
 
         var call = core.Calls.Should().ContainSingle().Subject;
         call.Method.Should().Be(HttpMethod.Get);
         call.Path.Should().Be("/api/agent/agenda/read");
-        call.Query.Should().Be("?day=today");
+        call.Query.Should().Be(mine ? "?day=today&mine=true" : "?day=today");
         call.Bearer.Should().Be(ToolFixture.WorkToken);
         call.Body.Should().BeEmpty();
         answer.Should().Contain(planId).And.Contain("Shared appointment").And.Contain("2027-01-18");

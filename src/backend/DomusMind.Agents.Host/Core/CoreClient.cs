@@ -125,9 +125,9 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
         ToolAsync<ShoppingReadToolResponse>(
             HttpMethod.Get, "api/agent/shopping/read", workToken, null, cancellationToken);
 
-    public Task<ToolCall<AgendaReadToolResponse>> ReadAgendaAsync(string workToken, string day, CancellationToken cancellationToken) =>
+    public Task<ToolCall<AgendaReadToolResponse>> ReadAgendaAsync(string workToken, string day, CancellationToken cancellationToken, bool mine = false) =>
         ToolAsync<AgendaReadToolResponse>(
-            HttpMethod.Get, $"api/agent/agenda/read?day={Uri.EscapeDataString(day)}", workToken, null, cancellationToken);
+            HttpMethod.Get, $"api/agent/agenda/read?day={Uri.EscapeDataString(day)}{(mine ? "&mine=true" : "")}", workToken, null, cancellationToken);
 
     public Task<ToolCall<HomeClassificationToolResponse>> ProposeHomeClassificationAsync(string workToken, HomeClassificationToolRequest input, CancellationToken cancellationToken) =>
         ToolAsync<HomeClassificationToolResponse>(
