@@ -1,4 +1,5 @@
 using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Infrastructure.BackgroundJobs.Telegram;
 using DomusMind.Agents.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Infrastructure.Integrations.Telegram;
@@ -139,7 +140,9 @@ public sealed class TelegramMemberHistoryTests
         await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [binding]));
         await using var db = f.Open();
         var pairing = await db.Set<TelegramPairingRecord>().SingleAsync();
-        db.Add(Turn(pairing, binding, 10));
+        var turn = Turn(pairing, binding, 10);
+        turn.AuthorPersonId = (await db.Set<TelegramIdentityBindingRecord>().SingleAsync()).PersonId;
+        db.Add(turn);
         db.Add(new TelegramRecentMessage
         {
             PairingId = pairing.Id, Generation = pairing.Generation, MessageId = 11, Body = "Lunch",
@@ -149,6 +152,16 @@ public sealed class TelegramMemberHistoryTests
         await f.Send(new DisconnectTelegramGroupCommand(f.FamilyId, f.ManagerId));
         Assert.Equal(1, await db.Set<TelegramConversationTurn>().CountAsync());
         Assert.Equal(1, await db.Set<TelegramRecentMessage>().CountAsync());
+        await f.Pair();
+        var replacement = await f.Bind(f.MemberId);
+        await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [replacement]));
+        await using var scope = f.Services.CreateAsyncScope();
+        var history = scope.ServiceProvider.GetRequiredService<TelegramMemberHistory>();
+        Assert.Single((await history.ReadAsync(f.FamilyId, f.MemberId, default))!.Exchanges);
+        f.Clock.Now += TimeSpan.FromDays(91);
+        await TelegramIdentityRetention.PurgeAsync(db, f.Clock.Now.UtcDateTime, default);
+        Assert.Single((await history.ReadAsync(f.FamilyId, f.MemberId, default))!.Exchanges);
+        Assert.Null(await history.ReadAsync(f.FamilyId, f.ManagerId, default));
     }
 
     [TelegramPostgreSqlFact]
@@ -284,9 +297,172 @@ public sealed class TelegramMemberHistoryTests
         Assert.DoesNotContain(f.Messages.Sent, message => message.Text.Contains("Lunch at noon"));
     }
 
+    [TelegramPostgreSqlFact]
+    public async Task RevocationCleanupCannotCascadeIntoHistory()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        await f.Pair();
+        var binding = await f.Bind(f.MemberId);
+        f.Stream.Snapshot = new(true, 1);
+        await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [binding]));
+        await using var db = f.Open();
+        db.Add(Turn(await db.Set<TelegramPairingRecord>().SingleAsync(), binding, 10));
+        await db.SaveChangesAsync();
+        await f.Send(new DisconnectTelegramGroupCommand(f.FamilyId, f.ManagerId));
+        await TelegramIdentityRetention.PurgeAsync(db, f.Clock.Now.UtcDateTime.AddDays(91), default);
+        Assert.Empty(await db.Set<TelegramIdentityBindingRecord>().ToListAsync());
+        Assert.Single(await db.Set<TelegramConversationTurn>().ToListAsync());
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task AManagerCannotReadBeforeAChildRejoins()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        await f.Pair();
+        var binding = await f.Bind(f.MemberId);
+        f.Stream.Snapshot = new(true, 1);
+        await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [binding]));
+        await using var db = f.Open();
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE family.family_members SET role = 'Child' WHERE auth_user_id = {f.MemberId}");
+        var pairing = await db.Set<TelegramPairingRecord>().SingleAsync();
+        var old = Turn(pairing, binding, 10);
+        old.DisclosedChildren = [binding];
+        db.Add(old);
+        await db.SaveChangesAsync();
+        await using var scope = f.Services.CreateAsyncScope();
+        var memory = new TelegramConversationMemory(db, f.Clock, scope.ServiceProvider.GetRequiredService<IHouseholdReader>());
+        await memory.ClearAsync(pairing.BotId, pairing.ChatId, false, [TelegramDatabaseFixture.HumanId], default);
+        await db.Set<TelegramPairingRecord>().ExecuteUpdateAsync(set => set.SetProperty(x => x.State, "Paused")
+            .SetProperty(x => x.Generation, x => x.Generation + 1), default);
+        await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [binding]));
+        await db.Entry(pairing).ReloadAsync();
+        var next = Turn(pairing, binding, 20);
+        next.DisclosedChildren = [binding];
+        db.Add(next);
+        db.Add(new TelegramMemoryNotice
+        {
+            PairingId = pairing.Id, Generation = pairing.Generation, MessageId = 19, DisclosedChildren = [binding],
+        });
+        await db.SaveChangesAsync();
+        var history = scope.ServiceProvider.GetRequiredService<TelegramMemberHistory>();
+        Assert.Single((await history.ReadAsync(f.FamilyId, f.MemberId, default))!.Exchanges);
+        Assert.Single((await history.ReadAsync(f.FamilyId, f.ManagerId, default))!.Exchanges);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task PromotionDoesNotInterruptParticipation()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services => services.AddScoped<TelegramConversationMemory>());
+        var harness = await TelegramAnswerHarness.CreateAsync(f);
+        await using var db = f.Open();
+        var pairing = await db.Set<TelegramPairingRecord>().SingleAsync();
+        var binding = await db.Set<TelegramIdentityBindingRecord>().SingleAsync();
+        db.Add(Turn(pairing, binding.Id, 10));
+        await db.SaveChangesAsync();
+        var user = new { id = binding.TelegramUserId };
+        var update = System.Text.Json.JsonSerializer.SerializeToElement(new
+        {
+            update_id = 100,
+            chat_member = new
+            {
+                chat = new { id = pairing.ChatId },
+                old_chat_member = new { user, status = "member" },
+                new_chat_member = new { user, status = "administrator" },
+            },
+        });
+        await using var scope = f.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<TelegramUpdateProcessor>().ProcessAsync(
+            new(pairing.BotId, "fixture_bot"), harness.Lease.OwnerId, harness.Lease.Epoch,
+            TelegramConversationIngress.Normalize([update], new(pairing.BotId, "fixture_bot")), default);
+        await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [binding.Id]));
+        var history = scope.ServiceProvider.GetRequiredService<TelegramMemberHistory>();
+        Assert.Single((await history.ReadAsync(f.FamilyId, f.ManagerId, default))!.Exchanges);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task LegacyAuthorCanReadOwnEarlierQuestionsWithoutOpeningAnUnknownAudience()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        await TelegramAnswerHarness.CreateAsync(f);
+        await using var db = f.Open();
+        var pairing = await db.Set<TelegramPairingRecord>().SingleAsync();
+        var binding = await db.Set<TelegramIdentityBindingRecord>().SingleAsync();
+        db.Add(Turn(pairing, binding.Id, 10));
+        db.Add(Turn(pairing, Guid.NewGuid(), 11));
+        await db.SaveChangesAsync();
+        await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [binding.Id]));
+        await db.Set<TelegramIdentityBindingRecord>().ExecuteUpdateAsync(set => set.SetProperty(x => x.HistoryStartGeneration, (long?)null));
+        await using var scope = f.Services.CreateAsyncScope();
+        var history = scope.ServiceProvider.GetRequiredService<TelegramMemberHistory>();
+        Assert.Single((await history.ReadAsync(f.FamilyId, f.ManagerId, default))!.Exchanges);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task BotDepartureSurvivesRestoringTheOldHistory()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services => services.AddScoped<TelegramConversationMemory>());
+        var harness = await TelegramAnswerHarness.CreateAsync(f);
+        await using var db = f.Open();
+        var pairing = await db.Set<TelegramPairingRecord>().SingleAsync();
+        var binding = await db.Set<TelegramIdentityBindingRecord>().SingleAsync();
+        var old = Turn(pairing, binding.Id, 10);
+        db.Add(old);
+        await db.SaveChangesAsync();
+        await using var scope = f.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<TelegramUpdateProcessor>().ProcessAsync(
+            new(pairing.BotId, "fixture_bot"), harness.Lease.OwnerId, harness.Lease.Epoch,
+            [new(100, pairing.ChatId, null, BotLeft: true)], default);
+        Assert.Empty(await db.Set<TelegramConversationTurn>().ToListAsync());
+        db.ChangeTracker.Clear();
+        db.Add(old);
+        await db.SaveChangesAsync();
+        await scope.ServiceProvider.GetRequiredService<TelegramMemberHistory>().ReconcileAsync(default);
+        Assert.Empty(await db.Set<TelegramConversationTurn>().ToListAsync());
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task DeletedHistoryCancelsAReplyWithoutTools()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services =>
+        {
+            model.Register(services);
+            services.AddScoped<TelegramConversationMemory>();
+        });
+        var harness = await TelegramAnswerHarness.CreateAsync(f, inference: true);
+        await using var db = f.Open();
+        var pairing = await db.Set<TelegramPairingRecord>().SingleAsync();
+        var binding = await db.Set<TelegramIdentityBindingRecord>().SingleAsync();
+        db.Add(Turn(pairing, binding.Id, 1));
+        await db.SaveChangesAsync();
+        model.Script = (input, _) => Task.FromResult<TelegramPlanningReply?>(new(Assert.Single(input.RecentExchange!).Answer, []));
+        var id = await harness.Mention("@fixture_bot What did we agree?", 560);
+        Assert.True(await harness.Produce(id));
+        await using var scope = f.Services.CreateAsyncScope();
+        var history = scope.ServiceProvider.GetRequiredService<TelegramMemberHistory>();
+        Assert.True(await history.DeleteAsync(f.FamilyId, f.ManagerId, pairing.Id, pairing.Revision, default));
+        await harness.Deliver(id);
+        Assert.DoesNotContain(f.Messages.Sent, message => message.Text.Contains("Noon"));
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task AnUncertainNoticeIsNotRepeatedAndDoesNotEnableStorage()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services => services.AddScoped<TelegramConversationMemory>());
+        var harness = await TelegramAnswerHarness.CreateAsync(f);
+        f.Messages.Result = new("Uncertain", "acknowledgement_lost");
+        await harness.Mention("@fixture_bot First question", 560);
+        await harness.Mention("@fixture_bot Second question", 561);
+        Assert.Single(f.Messages.Sent);
+        await using var db = f.Open();
+        Assert.Empty(await db.Set<TelegramConversationTurn>().ToListAsync());
+    }
+
     private static TelegramConversationTurn Turn(TelegramPairingRecord pairing, Guid binding, long messageId) => new()
     {
         ExecutionId = Guid.NewGuid(), PairingId = pairing.Id, Generation = pairing.Generation,
+        FamilyId = pairing.FamilyId, BotId = pairing.BotId, ChatId = pairing.ChatId,
         BindingId = binding, BindingRevision = 1, MessageId = messageId, Request = "Lunch?",
         Answer = "Noon", SentAtUtc = DateTime.UtcNow,
     };

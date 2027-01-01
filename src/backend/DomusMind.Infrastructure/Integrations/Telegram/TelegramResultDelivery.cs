@@ -67,6 +67,8 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
                 if (text.Length > 3500)
                 { await finalizer.CloseAsync(id, "Failed", "part_invalid", ct, true); return; }
             }
+            if (result.RequiresHistory && (memory is null || !await memory.HasRequestAsync(row, ct)))
+            { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct, true); return; }
             var replyTo = row.JobId is null ? (long?)row.ReplyToMessageId : null;
             TelegramSendResult outcome;
             var interactive = row.JobId is null && result.FormatText;

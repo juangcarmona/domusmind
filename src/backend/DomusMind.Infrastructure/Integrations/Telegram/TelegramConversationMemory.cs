@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
-public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvider clock, IHouseholdReader household)
+public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvider clock, IHouseholdReader household, TelegramMemberHistory? history = null)
 {
     internal const int RecentLimit = 100;
     private const int HistoryLimit = 6;
@@ -19,9 +19,22 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
         var children = await ChildrenAsync(execution, ct);
         var notice = await db.Set<TelegramMemoryNotice>().AsNoTracking()
             .SingleOrDefaultAsync(x => x.PairingId == execution.PairingId && x.Generation == execution.PairingGeneration, ct);
-        if (notice?.DisclosedChildren?.SequenceEqual(children) == true) return null;
+        if (notice?.MessageId == 0 || notice?.DisclosedChildren?.SequenceEqual(children) == true) return null;
         var language = (await household.GetSettingsAsync(execution.FamilyId, ct))?.PrimaryLanguageCode;
+        // Reserve before sending. A lost acknowledgement or a crash cannot authorize storage or a second send.
+        var claimed = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO telegram_memory_notices (pairing_id, generation, message_id)
+            VALUES ({execution.PairingId}, {execution.PairingGeneration}, 0)
+            ON CONFLICT (pairing_id) DO UPDATE SET generation = EXCLUDED.generation, message_id = 0, "DisclosedChildren" = NULL
+            WHERE telegram_memory_notices.generation < EXCLUDED.generation
+                OR telegram_memory_notices.generation = EXCLUDED.generation AND telegram_memory_notices.message_id > 0
+                    AND telegram_memory_notices."DisclosedChildren" IS DISTINCT FROM {children}
+            """, ct);
+        if (claimed == 0) return null;
         var result = await messages.SendPlainAsync(execution.ChatId, TelegramConversationText.In(language).RetentionNotice, null, ct);
+        if (result.Outcome == "Rejected")
+            await db.Set<TelegramMemoryNotice>().Where(x => x.PairingId == execution.PairingId
+                && x.Generation == execution.PairingGeneration && x.MessageId == 0).ExecuteDeleteAsync(ct);
         return result.Outcome == "Confirmed" && result.MessageId is > 0
             ? new TelegramMemoryNotice
             {
@@ -78,6 +91,10 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
             db.Add(new TelegramConversationTurn
             {
                 DisclosedChildren = notice.DisclosedChildren,
+                FamilyId = pairing.FamilyId, BotId = pairing.BotId, ChatId = pairing.ChatId,
+                AuthorPersonId = await db.Set<TelegramIdentityBindingRecord>()
+                    .Where(x => x.PairingId == pairing.Id && x.Id == binding && x.Revision == execution.BindingRevision)
+                    .Select(x => (Guid?)x.PersonId).SingleOrDefaultAsync(ct),
                 ExecutionId = execution.Id, PairingId = pairing.Id, Generation = pairing.Generation,
                 BindingId = binding, BindingRevision = execution.BindingRevision, MessageId = message.MessageId,
                 SentAtUtc = message.SentAtUtc, Request = message.Text, RepliedToBotMessageId = message.ReplyToBotMessageId,
@@ -129,9 +146,17 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
         if (!botLeft && changedMembers is not null)
             affected = affected.Where(x => changedMembers.Contains(x.TelegramUserId));
         await affected.ExecuteUpdateAsync(set => set.SetProperty(x => x.HistoryStartGeneration, (long?)null), ct);
-        await db.Set<TelegramRecentMessage>().Where(x => pairings.Any(p => p.Id == x.PairingId)).ExecuteDeleteAsync(ct);
+        if (botLeft)
+        {
+            var removed = await db.Set<TelegramConversationTurn>().Where(x => x.BotId == botId && x.ChatId == chatId)
+                .Select(x => x.PairingId).Union(pairings.Select(x => x.Id)).ToListAsync(ct);
+            foreach (var id in removed)
+                await (history ?? throw new InvalidOperationException("Removal ledger required.")).EraseAsync(id, ct);
+        }
+        else
+            await db.Set<TelegramRecentMessage>().Where(x => pairings.Any(p => p.Id == x.PairingId)).ExecuteDeleteAsync(ct);
         await db.Set<TelegramMemoryNotice>().Where(x => pairings.Any(p => p.Id == x.PairingId)).ExecuteDeleteAsync(ct);
-        if (botLeft) await db.Set<TelegramConversationTurn>().Where(x => pairings.Any(p => p.Id == x.PairingId)).ExecuteDeleteAsync(ct);
+
     }
 
     // A reply has its own turn. Buttons follow the offer chain back to the request.

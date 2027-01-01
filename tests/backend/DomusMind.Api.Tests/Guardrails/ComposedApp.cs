@@ -34,6 +34,9 @@ public sealed class ComposedApp : IAsyncLifetime
 
     internal IServiceProvider Services => _host!.Services;
 
+    internal WebApplicationFactory<ProductionOriginBoundary> WithTestServices(Action<IServiceCollection> configure) =>
+        _host!.WithWebHostBuilder(builder => builder.ConfigureTestServices(configure));
+
     internal HttpClient CreateClient() => _host!.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
     internal IReadOnlyList<RouteEndpoint> Endpoints => EndpointsOf(Services);
