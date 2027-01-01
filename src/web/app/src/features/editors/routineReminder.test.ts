@@ -8,6 +8,13 @@ describe("routine reminders", () => {
     expect(validReminder({ minutesBefore: 0 }, "17:00")).toBe(false);
   });
 
+  it("compares API times at their original precision", () => {
+    expect(validReminder({ at: "16:00:00" }, "17:00")).toBe(true);
+    expect(validReminder({ at: "17:00:00" }, "17:00:30")).toBe(true);
+    expect(validReminder({ at: "17:00:00" }, "17:00")).toBe(false);
+    expect(validReminder({ at: "17:00" }, "17:00:00")).toBe(false);
+  });
+
   it("checks a same-day time against the edited start", () => {
     expect(validReminder({ at: "16:00" }, "17:00")).toBe(true);
     expect(validReminder({ at: "16:00" }, "16:00")).toBe(false);

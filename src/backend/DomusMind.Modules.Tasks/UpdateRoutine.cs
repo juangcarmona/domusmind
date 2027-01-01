@@ -132,6 +132,7 @@ internal static class UpdateRoutine
                     newAreaId,
                     targetMembers,
                     today);
+                routine.ValidateQuietHoursException(today);
 
                 await _eventLogWriter.WriteAsync([routine], cancellationToken);
                 routine.ClearDomainEvents();

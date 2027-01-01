@@ -3020,6 +3020,7 @@ RoutineListResponse.routines?: RoutineListItem[]
 RoutineReminder.at?: string(time)
 RoutineReminder.atItsOwnTime: boolean
 RoutineReminder.minutesBefore?: integer(int32)
+RoutineReminder.ownTimeDate?: string(date)
 RoutineReminder.previousDay: boolean
 SavePersonalAgentDraft.acknowledgedChildDisclosure: boolean
 SavePersonalAgentDraft.agentType?: string

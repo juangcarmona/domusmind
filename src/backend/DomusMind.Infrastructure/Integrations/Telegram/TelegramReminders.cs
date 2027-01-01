@@ -36,10 +36,20 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
         await NotifyParticipantsAsync(pairing, zone!, settings, ct);
         await QueueAsync(pairing, zone!, ct);
         await CloseInterruptedAsync(pairing.Id, ct);
-        var pending = await db.Set<TelegramReminderRecord>().AsNoTracking()
+        var pending = db.Set<TelegramReminderRecord>().AsNoTracking()
             .Where(x => x.PairingId == pairing.Id && x.State == "Pending" && (x.NextAttemptAtUtc == null || x.NextAttemptAtUtc <= UtcNow))
-            .OrderBy(x => x.QueuedAtUtc).ThenBy(x => x.PlanStartsAt).Select(x => x.Id).Take(20).ToListAsync(ct);
-        foreach (var id in pending) await SendAsync(id, zone!, settings, ct);
+            .OrderBy(x => x.QueuedAtUtc).ThenBy(x => x.PlanStartsAt).Select(x => x.Id);
+        var batch = await pending.Take(20).ToListAsync(ct);
+        var postponed = 0;
+        foreach (var id in batch)
+            if (await SendAsync(id, zone!, settings, ct)) postponed++;
+
+        // Fill the freed slots once, without retrying any other row in this sweep.
+        if (postponed > 0 && batch.Count == 20)
+        {
+            var next = await pending.Where(id => !batch.Contains(id)).Take(postponed).ToListAsync(ct);
+            foreach (var id in next) await SendAsync(id, zone!, settings, ct);
+        }
     }
 
     // A group notice is tied to the confirmed offer, not to the start time of the Plan.
@@ -101,7 +111,7 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
             var until = Local(now, zone);
             due.AddRange(await reminders.GetDueAsync(pairing.FamilyId, after, until, ct));
             var occurrences = await routines.GetDueAsync(pairing.FamilyId, after, until, ct);
-            due.AddRange(occurrences.Where(item => !zone.IsInvalidTime(item.SentAt)).Select(AsReminder));
+            due.AddRange(occurrences.Select(AsReminder));
         }
         // While the group may not receive them, the mark stays, so that they are sent late if their activities have not started by then.
         if (due.Count > 0 && await GrantAsync(pairing, ct) is null) return;
@@ -135,12 +145,18 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
         new(occurrence.RoutineId, RoutineOffset, occurrence.AtItsOwnTime, occurrence.Name, occurrence.StartsAt,
             occurrence.HasTime, occurrence.SentAt, [.. occurrence.TargetMemberIds]);
 
-    private async Task SendAsync(Guid id, TimeZoneInfo zone, HouseholdSettings settings, CancellationToken ct)
+    /// <summary>Returns true only when a postponed routine freed its slot.</summary>
+    private async Task<bool> SendAsync(Guid id, TimeZoneInfo zone, HouseholdSettings settings, CancellationToken ct)
     {
         var row = await db.Set<TelegramReminderRecord>().AsNoTracking().SingleAsync(x => x.Id == id, ct);
         var pairing = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == row.PairingId && x.State == "Verified", ct);
-        if (pairing is null) return;
+        if (pairing is null) return false;
         using var pacing = await pacer.EnterAsync(pairing.BotId, pairing.ChatId, ct);
+
+        // Fresh evidence of who is in the group, right before the claim.
+        if (await GrantAsync(pairing, ct) is not { } grant || !grant.Scope.Allows("Agenda")) return false;
+        var stream = await db.Set<TelegramStreamRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.BotId == pairing.BotId, ct);
+        if (stream is null || !streams.Owns(stream, process.Id, pairing.EvidenceEpoch) || !stream.IsContinuous) return false;
 
         // Re-read the current projection after pacing, including skips, pauses and edits.
         var routine = row.MinutesBefore == RoutineOffset;
@@ -149,7 +165,13 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
                 ? AsReminder(occurrence) : null
             : await reminders.FindAsync(row.FamilyId, row.PlanId, row.MinutesBefore, ct);
         var now = Local(UtcNow, zone);
-        if (routine && reminder?.SentAt > now) return;
+        // The next scan at the new due time reopens the same unsent key.
+        // Leave the pending batch free for other reminders in the meantime.
+        if (routine && reminder?.SentAt > now)
+        {
+            await CloseAsync(id, "Pending", "Skipped", "routine_postponed", ct);
+            return true;
+        }
         string? stop = null;
         if (reminder is null || (!routine && reminder.StartsAt != row.PlanStartsAt))
             stop = routine ? "routine_changed" : "plan_changed";
@@ -157,21 +179,19 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
             stop = routine ? "routine_started" : "plan_started";
         else if (row.RetryCount > 0 && UtcNow > row.QueuedAtUtc + RetryWindow)
             stop = "retry_window_passed";
-        if (stop is not null) { await CloseAsync(id, "Pending", "Skipped", stop, ct); return; }
-        if (!reminder!.AtItsOwnTime && settings.QuietHours.Contains(TimeOnly.FromDateTime(now))) return;
+        if (stop is not null) { await CloseAsync(id, "Pending", "Skipped", stop, ct); return false; }
+        if (!reminder!.AtItsOwnTime && settings.QuietHours.Contains(TimeOnly.FromDateTime(now))) return false;
 
-        // Fresh evidence of who is in the group, right before the claim.
-        if (await GrantAsync(pairing, ct) is not { } grant || !grant.Scope.Allows("Agenda")) return;
-        var stream = await db.Set<TelegramStreamRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.BotId == pairing.BotId, ct);
-        if (stream is null || !streams.Owns(stream, process.Id, pairing.EvidenceEpoch) || !stream.IsContinuous) return;
         var claimed = await db.Set<TelegramReminderRecord>().Where(x => x.Id == id && x.State == "Pending" && x.RetryCount == row.RetryCount)
             .ExecuteUpdateAsync(set => set.SetProperty(x => x.State, "Sending").SetProperty(x => x.ClaimedAtUtc, UtcNow), ct);
-        if (claimed == 0) return;
+        if (claimed == 0) return false;
 
         var names = (await household.GetMembersAsync(row.FamilyId, ct) ?? []).Where(person => reminder.ParticipantIds.Contains(person.Id))
             .Select(person => person.DisplayName).Order(StringComparer.CurrentCulture).ToArray();
-        var text = TelegramReminderText.Write(reminder, names, now, late: now > reminder.SentAt + OnTime, settings.PrimaryLanguageCode);
+        var late = now > reminder.SentAt + OnTime || (routine && zone.IsInvalidTime(reminder.SentAt));
+        var text = TelegramReminderText.Write(reminder, names, now, late, settings.PrimaryLanguageCode);
         await RecordAsync(row, await messages.SendPlainAsync(pairing.ChatId, text, null, ct), ct);
+        return false;
     }
 
     private async Task RecordAsync(TelegramReminderRecord row, TelegramSendResult outcome, CancellationToken ct)

@@ -130,6 +130,7 @@ export interface RoutineReminder {
   at?: string | null;
   previousDay?: boolean;
   atItsOwnTime?: boolean;
+  ownTimeDate?: string | null;
 }
 
 export interface RoutineReminderTime {

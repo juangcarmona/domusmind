@@ -146,6 +146,7 @@ internal static class CreateRoutine
                     targetMembers,
                     now,
                     today, actor.Id);
+                routine.ValidateQuietHoursException(today);
 
                 _dbContext.Set<Routine>().Add(routine);
 

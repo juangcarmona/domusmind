@@ -1,5 +1,6 @@
 export default {
   reminder: {
+    ownTimeDate: "Nur für die Routine an diesem Datum",
     enable: "Mich erinnern",
     channel: "Die Erinnerung geht nur an die Familiengruppe auf Telegram.",
     before: "Vor Beginn",

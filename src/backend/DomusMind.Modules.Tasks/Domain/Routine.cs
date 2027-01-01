@@ -227,6 +227,13 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         return periods.FirstOrDefault(period => period.OccursOn(date));
     }
 
+    internal void ValidateQuietHoursException(DateOnly today)
+    {
+        if (Schedule.Reminder is not { AtItsOwnTime: true } reminder) return;
+        if (reminder.OwnTimeDate is not { } date || date < today || OccurrenceOn(date) is null)
+            throw new InvalidOperationException("Choose one scheduled day for the quiet hours exception.");
+    }
+
     public RoutineStatus StatusOn(DateOnly today) => ActiveFrom <= today ? RoutineStatus.Active : RoutineStatus.Paused;
 
     private DateOnly? ActiveFrom => Status == RoutineStatus.Active ? ShownFrom : PausedUntil;
