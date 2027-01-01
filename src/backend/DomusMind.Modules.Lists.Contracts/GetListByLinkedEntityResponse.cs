@@ -8,4 +8,7 @@ public sealed record GetListByLinkedEntityResponse(
     string Name,
     string Kind,
     int ItemCount,
-    int UncheckedCount);
+    int UncheckedCount,
+    IReadOnlyList<LinkedListSummary>? AdditionalLists = null);
+
+public sealed record LinkedListSummary(Guid ListId, string Name, string Kind, int ItemCount, int UncheckedCount);

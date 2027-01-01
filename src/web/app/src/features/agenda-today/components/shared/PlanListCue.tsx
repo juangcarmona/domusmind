@@ -9,12 +9,12 @@ import { useAppSelector } from "../../../../store/hooks";
 export function PlanListCue({ planId }: { planId: string }) {
   const { t } = useTranslation("agenda");
   const navigate = useNavigate();
-  const list = useAppSelector((state) =>
-    state.lists.lists.find((candidate) => candidate.linkedEntityType === "CalendarEvent" && candidate.linkedEntityId === planId));
-  if (!list) return null;
+  const lists = useAppSelector((state) => state.lists.lists);
+  const linked = lists.filter((candidate) => candidate.linkedEntityType === "CalendarEvent" && candidate.linkedEntityId === planId);
 
-  return (
+  return linked.map((list) => (
     <button
+      key={list.id}
       type="button"
       className="wg-item-list-cue"
       aria-label={t("item.openLinkedList", { name: list.name, count: list.uncheckedCount })}
@@ -26,5 +26,5 @@ export function PlanListCue({ planId }: { planId: string }) {
     >
       {list.name} · {list.uncheckedCount}
     </button>
-  );
+  ));
 }

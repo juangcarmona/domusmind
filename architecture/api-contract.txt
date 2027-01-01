@@ -2213,6 +2213,7 @@ GetExternalCalendarEntryResponse.time?: string
 GetExternalCalendarEntryResponse.title?: string
 GetFamilyListsResponse.lists?: ListSummary[]
 GetFamilyRecipesResponse.recipes?: FamilyRecipeItem[]
+GetListByLinkedEntityResponse.additionalLists?: LinkedListSummary[]
 GetListByLinkedEntityResponse.itemCount: integer(int32)
 GetListByLinkedEntityResponse.kind?: string
 GetListByLinkedEntityResponse.listId: string(uuid)
@@ -2427,6 +2428,11 @@ LinkListResponse.linkedEntityType?: string
 LinkListResponse.listId: string(uuid)
 LinkMemberAccountRequest.temporaryPassword?: string
 LinkMemberAccountRequest.username?: string
+LinkedListSummary.itemCount: integer(int32)
+LinkedListSummary.kind?: string
+LinkedListSummary.listId: string(uuid)
+LinkedListSummary.name?: string
+LinkedListSummary.uncheckedCount: integer(int32)
 ListItemDetail.checked: boolean
 ListItemDetail.createdByMemberId?: string(uuid)
 ListItemDetail.dueDate?: string(date)

@@ -19,6 +19,7 @@ export function EventChecklistSection({ eventId, familyId }: EventChecklistSecti
 
   const [linked, setLinked] = useState<GetSharedListByLinkedEntityResponse | null>(null);
   const [loadingLinked, setLoadingLinked] = useState(true);
+  const [lookupFailed, setLookupFailed] = useState(false);
   const [creating, setCreating] = useState(false);
   const [unlinking, setUnlinking] = useState(false);
   const [showAttach, setShowAttach] = useState(false);
@@ -28,14 +29,14 @@ export function EventChecklistSection({ eventId, familyId }: EventChecklistSecti
 
   const loadLinked = useCallback(async () => {
     setLoadingLinked(true);
+    setLookupFailed(false);
+    setError(null);
     try {
       const result = await listsApi.getSharedListByLinkedEntity("CalendarEvent", eventId);
       setLinked(result);
     } catch (err) {
-      // 404 = no list linked — this is a normal empty state, not an error.
-      // Treat any failure as "no list linked" so the UI stays calm.
-      void err;
       setLinked(null);
+      setLookupFailed((err as { status?: number }).status !== 404);
     } finally {
       setLoadingLinked(false);
     }
@@ -66,14 +67,13 @@ export function EventChecklistSection({ eventId, familyId }: EventChecklistSecti
     else if (e.key === "Escape") { e.preventDefault(); setShowNameInput(false); setNewListName(""); }
   }
 
-  async function handleUnlink() {
-    if (!linked) return;
+  async function handleUnlink(listId: string) {
     setUnlinking(true);
     setError(null);
-    const result = await dispatch(unlinkSharedList(linked.listId));
+    const result = await dispatch(unlinkSharedList(listId));
     setUnlinking(false);
     if (unlinkSharedList.fulfilled.match(result)) {
-      setLinked(null);
+      await loadLinked();
     } else {
       setError((result.payload as string) ?? t("checklistError"));
     }
@@ -85,31 +85,32 @@ export function EventChecklistSection({ eventId, familyId }: EventChecklistSecti
   }
 
   if (loadingLinked) return null;
+  if (lookupFailed) return <p role="alert" className="error-msg">{t("checklistError")}</p>;
 
   return (
     <div className="form-group">
       <label>{t("checklistSection")}</label>
 
-      {linked ? (
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-          <span>{linked.name}</span>
+      {linked ? [linked, ...(linked.additionalLists ?? [])].map((list) => (
+        <div key={list.listId} style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+          <span>{list.name}</span>
           <button
             type="button"
             className="btn btn-ghost"
-            onClick={() => navigate(`/lists/${linked.listId}`)}
+            onClick={() => navigate(`/lists/${list.listId}`)}
           >
             {t("openChecklist")}
           </button>
           <button
             type="button"
             className="btn btn-ghost"
-            onClick={handleUnlink}
+            onClick={() => handleUnlink(list.listId)}
             disabled={unlinking}
           >
             {unlinking ? "…" : t("unlinkChecklist")}
           </button>
         </div>
-      ) : showAttach ? (
+      )) : showAttach ? (
         <AttachChecklistSelector
           eventId={eventId}
           onAttached={handleAttached}

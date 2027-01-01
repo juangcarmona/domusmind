@@ -33,6 +33,17 @@ public sealed class PrivateLists(ComposedApp app)
         var result = await other.GetFromJsonAsync<GetListByLinkedEntityResponse>(lookup);
         result!.ListId.Should().Be(shared);
         result.Name.Should().Be("Picnic");
+        async Task CheckBothAsync(HttpClient client)
+        {
+            var response = await client.GetAsync(lookup);
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            var body = await response.Content.ReadAsStringAsync();
+            body.Should().Contain("Surprise").And.Contain("Picnic");
+        }
+
+        await CheckBothAsync(lists.Client);
+        await SucceedsAsync(lists.Client.PatchAsJsonAsync($"/api/shared-lists/{hidden}", new { isPrivate = false }));
+        await CheckBothAsync(other);
     }
 
     [Fact]
@@ -117,6 +128,29 @@ public sealed class PrivateLists(ComposedApp app)
         other!.MealPlan!.ShoppingListId.Should().BeNull();
         other.MealPlan.ShoppingListVersion.Should().Be(0);
         (await meals.OpenPlanAsync(plan)).ShoppingListId.Should().Be(list);
+    }
+
+    [Fact]
+    public async Task Becoming_a_child_keeps_earlier_private_lists_closed_to_managers()
+    {
+        var lists = await CreateAsync(app);
+        var member = lists.Home.Adult;
+        async Task<Guid> CreatePrivateAsync(string name)
+        {
+            var created = await member.Client.PostAsJsonAsync("/api/shared-lists",
+                new { familyId = lists.Home.Id, name, isPrivate = true });
+            created.EnsureSuccessStatusCode();
+            return (await created.Content.ReadFromJsonAsync<CreateListResponse>())!.ListId;
+        }
+
+        var earlier = await CreatePrivateAsync("Surprise");
+        await SucceedsAsync(lists.Client.PutAsJsonAsync($"/api/families/{lists.Home.Id}/members/{member.MemberId}",
+            new { name = "Mira", role = "Child", isManager = false }));
+        var later = await CreatePrivateAsync("Picnic");
+        await IsRefusedAsync(lists.Client.GetAsync($"/api/shared-lists/{earlier}"), HttpStatusCode.NotFound);
+        await SucceedsAsync(lists.Client.GetAsync($"/api/shared-lists/{later}"));
+        (await lists.ActiveListsAsync()).Should().ContainSingle().Which.Id.Should().Be(later);
+        await SucceedsAsync(member.Client.GetAsync($"/api/shared-lists/{earlier}"));
     }
 
     [Fact]

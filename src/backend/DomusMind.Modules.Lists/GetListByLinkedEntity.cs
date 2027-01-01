@@ -69,16 +69,16 @@ internal static class GetListByLinkedEntity
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
 
             var visible = await _household.VisibleListsAsync(linked, family, query.RequestedByUserId, cancellationToken);
-            var list = await visible.Include(l => l.Items).SingleOrDefaultAsync(cancellationToken);
-            if (list is null)
+            var matches = await visible.OrderBy(l => l.CreatedAtUtc).ThenBy(l => l.Id)
+                .Select(l => new LinkedListSummary(l.Id.Value, l.Name.Value, l.Kind.Value,
+                    l.Items.Count, l.Items.Count(item => !item.Checked)))
+                .ToListAsync(cancellationToken);
+            if (matches.Count == 0)
                 throw new ListException(ListErrorCode.ListNotFound, "No shared list is linked to this entity.");
 
-            return new GetListByLinkedEntityResponse(
-                list.Id.Value,
-                list.Name.Value,
-                list.Kind.Value,
-                list.Items.Count,
-                list.UncheckedCount);
+            var first = matches[0];
+            return new GetListByLinkedEntityResponse(first.ListId, first.Name, first.Kind,
+                first.ItemCount, first.UncheckedCount, matches.Skip(1).ToArray());
         }
     }
 }
