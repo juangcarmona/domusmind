@@ -13,7 +13,7 @@ uses-terms:
   - "TERM-REMINDER"
   - "TERM-AREA"
 provenance:
-  source: "openspec/specs/calendar/spec.md (Purpose, Event Scheduling); docs/_legacy/04_contexts/calendar.md (Event, Schedule Semantics, Ubiquitous Language Notes); src/backend/DomusMind.Domain/Calendar/CalendarEvent.cs; src/backend/DomusMind.Domain/Calendar/ValueObjects/EventTime.cs; interview: product owner decision Q-0044 (E-0158); interview: product owner decision Q-0045 (E-0158)"
+  source: "openspec/specs/calendar/spec.md (Purpose, Event Scheduling); docs/_legacy/04_contexts/calendar.md (Event, Schedule Semantics, Ubiquitous Language Notes); src/backend/DomusMind.Domain/Calendar/CalendarEvent.cs; src/backend/DomusMind.Domain/Calendar/ValueObjects/EventTime.cs; interview: product owner decision Q-0045 (E-0158)"
   confidence: "high"
   recovered-from: "documentation"
 ---
@@ -26,12 +26,12 @@ A plan belongs to exactly one household, has a title and a start, an optional en
 
 A plan can also be all-day (a date without a time of day) or span several days; both are part of the product (decided: Q-0045; observed: EventTime.cs). A plan carries an optional description and a colour (observed: CalendarEvent.cs).
 
-Recurrence rules (e.g. "football practice every Tuesday") are described in the legacy schedule model but have no current behaviour; recurring-plan management is planned for V2 (decided: Q-0044) (observed: legacy calendar.md, Schedule Semantics; calendar spec, Note 1; inferred: absent from the domain code).
+A Plan happens once, even when it spans several days.
 
 ## Distinguish From
 
 - **Task**: operational work that someone does; a plan is a time commitment. Preparing a backpack for a school trip is a task, the trip is a plan (observed: legacy calendar.md, Tasks Context).
-- **Routine**: a recurring piece of operational work owned by Tasks; recurring fixed-time activities remain plans (observed: legacy calendar.md, Tasks Context).
+- **Routine** (TERM-ROUTINE) covers activities that repeat.
 - **External calendar entry**: an imported, read-only occurrence from a provider calendar; it is never a plan (observed: calendar spec, Purpose).
 
 ## Usage

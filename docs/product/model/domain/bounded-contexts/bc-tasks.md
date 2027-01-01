@@ -15,11 +15,11 @@ Tasks is the household's structured execution layer. It answers what explicit wo
 
 It covers:
 - tasks: concrete, assignable, lifecycle-driven units of household work, created explicitly (observed: openspec/specs/tasks/spec.md, Purpose);
-- routines: recurring definitions of operational household work, projected into read surfaces on matching dates rather than turned into tasks (observed: openspec/specs/tasks/spec.md, Purpose; docs/_legacy/04_contexts/tasks.md, Routine Projection Model);
+- routines: repeating activities shown as projected occurrences (BR-TASKS-ROUTINES-PROJECTED); docs/_legacy/04_contexts/tasks.md, Routine Projection Model);
 - task assignment to a person of the household, task completion, cancellation and rescheduling (observed: openspec/specs/tasks/spec.md, Requirements);
 - categorising tasks and routines by household area (observed: docs/_legacy/04_contexts/tasks.md, Boundaries With Other Contexts, Responsibility Context; src/backend/DomusMind.Domain/Tasks, area reference on tasks and routines).
 
-Tasks represents execution, not planning or attendance scheduling (observed: docs/_legacy/04_contexts/tasks.md, Design Notes).
+Tasks owns household work and repeating activities.
 
 ## Language
 
@@ -30,7 +30,7 @@ Terms to avoid unless explicitly modelled: todo, reminder, checklist item, activ
 ## Boundaries
 
 - A list item that carries a due date is not a Task; a Task is not a list item with more fields. Lightweight execution belongs to Lists (observed: openspec/specs/tasks/spec.md, Purpose; docs/_legacy/04_contexts/tasks.md, Tasks Is Not the Only Execution Model).
-- A recurring Plan is not a Routine. Fixed-time attendance commitments (school, football practice, a doctor appointment) belong to Calendar; the work around them belongs here only when someone creates it explicitly (observed: openspec/specs/tasks/spec.md, Purpose; docs/_legacy/04_contexts/tasks.md, Routine and Calendar Context).
+- Calendar owns Plans. A task for a Plan exists only when someone creates it explicitly.
 - Tasks does not own who belongs to the household, nor who owns an area; it only references them (observed: docs/_legacy/04_contexts/tasks.md, Boundaries With Other Contexts).
 - The Agenda is not part of Tasks. Tasks and Routines appear there, but the Agenda never creates or modifies them (observed: openspec/specs/tasks/spec.md, Agenda Projection).
 

@@ -21,14 +21,14 @@ uses-terms:
 
 ## Rationale
 
-The owner said that planning only for yourself makes no sense in a family: "entre nosotros podemos ayudarnos a crear planes".
+Family members can help each other arrange appointments.
 
 ## Examples
 
-- Juan writes "Gema tiene reunión el jueves a las 10". He confirms, the Plan is Gema's and the group says so.
-- Vera tries to cancel the dentist appointment that her mother created. She cannot.
-- Vera creates a Plan without saying who takes part. She cannot, because it would be for the whole household.
+- Leo writes “Mira has a meeting on Thursday at 10:00”. He confirms, the Plan is Mira’s and the group is told.
+- Nina tries to cancel the dentist appointment that her mother created. She cannot.
+- Nina creates a Plan without saying who takes part. She cannot, because it would be for the whole household.
 
 ## Exceptions
 
-An adult may give a standing permission to create a repeated Plan without confirming each one (BR-STANDING-PERMISSION). Everyone it affects is still told.
+None.

@@ -25,7 +25,7 @@ provenance:
 
 ## Requirement
 
-The product MUST show each task that has a due date in the Agenda on its due date, unless it was cancelled, and each active routine on every date matching its recurrence. Showing them MUST NOT create or modify tasks or routines (observed: openspec/specs/tasks/spec.md, Requirement Agenda Projection).
+The product MUST show each task that has a due date in the Agenda on its due date, unless it was cancelled, and each routine occurrence under BR-TASKS-ROUTINES-PROJECTED. Showing them MUST NOT create or modify tasks or routines (observed: openspec/specs/tasks/spec.md, Requirement Agenda Projection).
 
 ## Rationale
 

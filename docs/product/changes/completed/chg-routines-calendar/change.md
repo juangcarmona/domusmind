@@ -2,7 +2,7 @@
 id: CHG-ROUTINES-CALENDAR
 type: product-change
 title: Schedule repeating activities as routines
-status: approved
+status: applied
 base-revision: '1fff156676706b00546346b32446ed6e48c9ca05'
 operations:
   add: []

@@ -36,7 +36,7 @@ Tasks or routines exist in the household.
 ## Main Flow
 
 1. The person views the Agenda for a date.
-2. The product shows each task due on that date and each active routine whose recurrence matches that date, as a projected occurrence.
+2. The product shows each task due on that date and the routine occurrences for that date under BR-TASKS-ROUTINES-PROJECTED.
 
 ## Alternative Flows
 

@@ -26,7 +26,7 @@ A task belongs to exactly one household (observed: docs/_legacy/04_contexts/task
 
 - List item (TERM-LIST-ITEM): a list item carrying a due date is not a Task; a Task carries structured execution semantics a list item does not require (observed: openspec/specs/tasks/spec.md, Purpose; docs/_legacy/04_contexts/tasks.md, Tasks Is Not the Only Execution Model).
 - Routine (TERM-ROUTINE): a routine is a recurring definition; it never produces tasks. A manually created task may look like a routine entry in the Agenda, but it comes from a direct user action (observed: docs/_legacy/04_contexts/tasks.md, Routine Projection Model).
-- Plan (TERM-PLAN): a fixed-time attendance commitment owned by Calendar; "pack sports bag before practice" is a task, "football practice every Tuesday" is a plan (observed: docs/_legacy/04_contexts/tasks.md, Routine).
+- Plan (TERM-PLAN): a fixed-time attendance commitment owned by Calendar; "pack sports bag before practice" is a task, "a single tournament on Saturday" is a plan (observed: docs/_legacy/04_contexts/tasks.md, Routine).
 
 ## Usage
 

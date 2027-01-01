@@ -38,7 +38,7 @@ Everything a household sees (product surfaces and public copy) uses natural hous
 
 Task stays Task and Routine stays Routine by design. Preferred words include household, people, plans, routines, tasks, lists, areas, today, this week, what matters, what needs attention and who owns what. Household-facing text avoids architecture words such as operational state, bounded context, domain model, coordination infrastructure, execution layer, accountability model, aggregate and projection (observed: docs/_legacy/00_product/strategy.md, Language Rules).
 
-"Chore" is not used as a separate concept; "Routine" is used only for recurring household work, and a list item is never called a task (observed: docs/_legacy/03_domain/ubiquitous-language.md, Consistency Rules).
+"Chore" is not used as a separate concept; “Routine” names a repeating activity, and a list item is never called a task (observed: docs/_legacy/03_domain/ubiquitous-language.md, Consistency Rules).
 
 ## Rationale
 

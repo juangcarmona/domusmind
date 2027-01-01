@@ -19,7 +19,7 @@ provenance:
 
 ## Definition
 
-An entry that represents an active routine on one date matching its recurrence. It is computed when a view is built and is never stored: no background job, no persisted occurrence records, and it shows the routine as it was defined on that date (BR-TASKS-ROUTINE-HISTORY) (observed: docs/_legacy/04_contexts/tasks.md, Routine Projection Model; openspec/specs/tasks/spec.md, Routine Creation, Agenda Projection).
+One scheduled instance of a routine, shown on its effective date under BR-TASKS-ROUTINES-PROJECTED. The view computes it from the routine and its history (BR-TASKS-ROUTINE-HISTORY).
 
 ## Distinguish From
 

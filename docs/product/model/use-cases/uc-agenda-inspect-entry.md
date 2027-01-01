@@ -37,7 +37,7 @@ The person taps or clicks an entry in Day or Week (observed: agenda.md, Click Se
 ## Main Flow
 
 1. DomusMind marks the entry selected and opens its detail beside the canvas (desktop) or in a bottom sheet (mobile).
-2. The detail shows the entry type or source, its time range if timed, and type-specific facts: for a plan its participants and recurrence or reminders; for a task its status and due date; for a routine its recurrence and scope (observed: agenda.md).
+2. The detail shows the entry type or source, its time range if timed, and type-specific facts: for a plan its participants and reminders; for a task its status and due date; for a routine its recurrence and scope.
 3. A native entry opens ready to be edited by whoever may change it; when it is saved, the Agenda shows the change.
 
 ## Alternative Flows
