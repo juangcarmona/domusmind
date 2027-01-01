@@ -8,7 +8,6 @@ import {
   linkMemberAccount,
   updateMemberProfile,
   updateMember,
-  completeOnboarding,
   updateHouseholdSettings,
 } from "./householdThunks";
 
@@ -64,6 +63,7 @@ const householdSlice = createSlice({
     builder
       .addCase(bootstrapHousehold.pending, (state) => {
         state.bootstrapStatus = "loading";
+        state.error = null;
       })
       .addCase(bootstrapHousehold.fulfilled, (state, action) => {
         if (action.payload) {
@@ -74,8 +74,9 @@ const householdSlice = createSlice({
           state.bootstrapStatus = "needsOnboarding";
         }
       })
-      .addCase(bootstrapHousehold.rejected, (state) => {
-        state.bootstrapStatus = "needsOnboarding";
+      .addCase(bootstrapHousehold.rejected, (state, action) => {
+        state.bootstrapStatus = "error";
+        state.error = action.error.message ?? "Failed to load household";
       })
       .addCase(createFamily.fulfilled, (state, action) => {
         state.family = action.payload;
@@ -91,30 +92,6 @@ const householdSlice = createSlice({
       })
       .addCase(addMember.fulfilled, (_state, _action) => {
         // Re-fetch to get full server-computed fields; fetchMembers dispatched by the thunk.
-      })
-      .addCase(completeOnboarding.fulfilled, (state, action) => {
-        state.members = action.payload.members.map((m) => ({
-          memberId: m.memberId,
-          familyId: action.payload.familyId,
-          name: m.name,
-          preferredName: null,
-          role: m.role,
-          isManager: m.isManager,
-          birthDate: m.birthDate,
-          joinedAtUtc: m.joinedAtUtc,
-          authUserId: null,
-          accessStatus: "NoAccess" as const,
-          linkedEmail: null,
-          isCurrentUser: false,
-          hasAccount: false,
-          canGrantAccess: false,
-          canEdit: false,
-          avatarInitial: m.name?.[0]?.toUpperCase() ?? "?",
-          avatarIconId: null,
-          avatarColorId: null,
-        }));
-        state.bootstrapStatus = "ready";
-        state.error = null;
       })
       .addCase(updateMember.fulfilled, (state, action) => {
         const idx = state.members.findIndex((m) => m.memberId === action.payload.memberId);
