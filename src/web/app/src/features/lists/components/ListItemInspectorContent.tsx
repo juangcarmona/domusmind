@@ -36,7 +36,7 @@ interface ListItemInspectorContentProps {
   hasTemporalDraft: boolean;
   itemHasTemporal: boolean;
   onClose: () => void;
-  onRemove: () => void;
+  onRemove?: () => void;
   onToggle: () => void;
   onImportanceToggle: () => void;
   onNameChange: (v: string) => void;
@@ -357,7 +357,8 @@ export function ListItemInspectorContent({
           <IconChevronDown />
         </button>
         {updatedOn && <span className="li-inspector__bottom-meta">{updatedOn}</span>}
-        {!readOnly && (
+        {!readOnly && !onRemove && <span>{t("removeOwnItemsOnly")}</span>}
+        {!readOnly && onRemove && (
           <button
             type="button"
             className="li-inspector__bottom-delete"

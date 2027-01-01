@@ -1,4 +1,5 @@
 export default {
+  "removeOwnItemsOnly": "You can remove only items you added.",
   renameItem: "Rename item",
   checkedSection: "Done",
   linkedBadge: "Linked",

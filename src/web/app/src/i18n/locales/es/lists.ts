@@ -1,4 +1,5 @@
 export default {
+  "removeOwnItemsOnly": "Solo puedes quitar los artículos que añadiste tú.",
   "title": "Listas",
   "emptyHeadline": "Todavía no hay listas compartidas",
   "emptyHint": "Crea una lista compartida para hacer el seguimiento de compras, tareas o cualquier cosa que necesite tu hogar.",

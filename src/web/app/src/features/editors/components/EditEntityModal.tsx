@@ -110,6 +110,7 @@ export function EditEntityModal({ type, id, onClose, onEntitySaved }: EditEntity
             mode="edit"
             familyId={familyId}
             taskId={task.entryId}
+            createdByMemberId={task.createdByMemberId}
             initialTitle={task.title}
             initialDueDate={task.effectiveDate}
             initialDueTime={task.effectiveTime}

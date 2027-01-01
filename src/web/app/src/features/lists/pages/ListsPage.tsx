@@ -1,3 +1,4 @@
+import { useRemovalPermission } from "../../../hooks/useRemovalPermission";
 // Lists surface — canonical split-view surface for household lists.
 // /lists         — enters surface, auto-selects first list
 // /lists/:listId — deep-link entry, pre-selects the specified list
@@ -528,6 +529,8 @@ export function ListsPage() {
   const checked = sorted.filter((i) => i.checked);
   const activeListSummary = lists.find((l) => l.id === activeListId) ?? null;
   const openDetail = detail?.listId === activeListId ? detail : null;
+  const canRemove = useRemovalPermission();
+  const canRemoveList = openDetail && canRemove(openDetail.createdByMemberId);
   const isArchived = Boolean(openDetail?.isArchived);
   const selectedInStore = selectedItem
     ? detail?.items.find((i) => i.itemId === selectedItem.item.itemId) ?? selectedItem.item
@@ -596,7 +599,7 @@ export function ListsPage() {
       hasTemporalDraft={hasTemporalDraft}
       itemHasTemporal={itemHasTemporal}
       onClose={() => setSelectedItem(null)}
-      onRemove={handleInspectorRemove}
+      onRemove={canRemove(selectedInStore.createdByMemberId) ? handleInspectorRemove : undefined}
       onToggle={() => handleItemToggle(selectedInStore)}
       onImportanceToggle={handleImportanceToggle}
       onNameChange={setINameDraft}
@@ -632,7 +635,7 @@ export function ListsPage() {
       onLinkedEventClick={openLinkedSource}
       onUnlinkPlan={() => { void handleUnlinkPlan(); }}
       onClose={() => setActiveListId(null)}
-      onDeleteList={() => { void handleDelete(); }}
+      onDeleteList={canRemoveList ? handleDelete : undefined}
     />
   );
 
@@ -890,15 +893,17 @@ export function ListsPage() {
             {t("updatedOn", { date: selectedUpdatedDate })}
           </span>
         )}
-        <button
-          type="button"
-          className="li-inspector__bottom-delete"
-          onClick={handleInspectorRemove}
-          aria-label={t("removeItem")}
-          title={t("removeItem")}
-        >
-          <IconTrash />
-        </button>
+        {canRemove(selectedInStore.createdByMemberId) && (
+          <button
+            type="button"
+            className="li-inspector__bottom-delete"
+            onClick={handleInspectorRemove}
+            aria-label={t("removeItem")}
+            title={t("removeItem")}
+          >
+            <IconTrash />
+          </button>
+        )}
       </div>
 
     </div>
@@ -994,16 +999,18 @@ export function ListsPage() {
             <span className="li-inspector__bottom-meta">
               {unchecked.length} {unchecked.length === 1 ? t("itemSingular") : t("itemPlural")} {t("remaining")}
             </span>
-            <button
-              type="button"
-              className="li-inspector__bottom-delete"
-              onClick={handleDelete}
-              aria-label={t("deleteList")}
-              title={t("deleteList")}
-              disabled={deleting}
-            >
-              <IconTrash />
-            </button>
+            {canRemoveList && (
+              <button
+                type="button"
+                className="li-inspector__bottom-delete"
+                onClick={handleDelete}
+                aria-label={t("deleteList")}
+                title={t("deleteList")}
+                disabled={deleting}
+              >
+                <IconTrash />
+              </button>
+            )}
           </div>
         </>
       ) : (
@@ -1031,8 +1038,8 @@ export function ListsPage() {
     <ListOptionsMenu
       deleting={deleting}
       onRename={isArchived ? undefined : startRename}
-      onArchive={isArchived ? undefined : handleArchive}
-      onDelete={() => { void handleDelete(); }}
+      onArchive={isArchived || !canRemoveList ? undefined : handleArchive}
+      onDelete={canRemoveList ? handleDelete : undefined}
     />
   );
 

@@ -4,6 +4,7 @@ export interface ParticipantProjection {
 }
 
 export interface EnrichedTimelineEntry {
+  createdByMemberId?: string | null;
   entryId: string;
   entryType: "CalendarEvent" | "Task" | "Routine";
   title: string;
@@ -125,6 +126,7 @@ export interface RescheduleEventRequest {
 }
 
 export interface RoutineListItem {
+  createdByMemberId?: string | null;
   routineId: string;
   familyId: string;
   name: string;

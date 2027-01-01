@@ -1,3 +1,4 @@
+import { useRemovalPermission } from "../../../hooks/useRemovalPermission";
 import { useState, useEffect, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { domusmindApi } from "../../../api/domusmindApi";
@@ -11,6 +12,7 @@ interface TaskCrudFormProps {
   mode: "create" | "edit";
   familyId: string;
   taskId?: string;
+  createdByMemberId?: string | null;
   initialTitle?: string;
   initialDueDate?: string | null;
   initialDueTime?: string | null;
@@ -28,6 +30,7 @@ export function TaskCrudForm({
   mode,
   familyId,
   taskId,
+  createdByMemberId,
   initialTitle,
   initialDueDate,
   initialDueTime,
@@ -44,6 +47,7 @@ export function TaskCrudForm({
   const { t: tCommon } = useTranslation("common");
   const { t: tAreas } = useTranslation("areas");
 
+  const canRemove = useRemovalPermission();
   const areas = useAppSelector((s) => s.areas.items);
   const household = useAppSelector((s) => s.household.members);
   // A pet belongs to the household, but nobody expects it to do a task.
@@ -265,14 +269,16 @@ export function TaskCrudForm({
             <button type="button" className="btn btn-sm" disabled={submitting} onClick={() => void closeTask(domusmindApi.completeTask)}>
               ✓ {tTasks("markDoneTitle")}
             </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              disabled={submitting}
-              onClick={() => { if (window.confirm(tTasks("cancelTaskConfirm", { title: initialTitle }))) void closeTask(domusmindApi.cancelTask); }}
-            >
-              {tTasks("cancelTask")}
-            </button>
+            {canRemove(createdByMemberId) && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={submitting}
+                onClick={() => { if (window.confirm(tTasks("cancelTaskConfirm", { title: initialTitle }))) void closeTask(domusmindApi.cancelTask); }}
+              >
+                {tTasks("cancelTask")}
+              </button>
+            )}
           </div>
         )}
         {error && <p className="error-msg">{error}</p>}

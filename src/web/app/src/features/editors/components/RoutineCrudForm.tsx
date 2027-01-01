@@ -1,3 +1,4 @@
+import { useRemovalPermission } from "../../../hooks/useRemovalPermission";
 import { useState, useEffect, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { createRoutine, deleteRoutine, pauseRoutine, resumeRoutine, updateRoutine } from "../../../store/routinesSlice";
@@ -50,6 +51,7 @@ export function RoutineCrudForm({
   const { t: tCommon } = useTranslation("common");
   const { t: tAreas } = useTranslation("areas");
 
+  const canRemove = useRemovalPermission();
   const areas = useAppSelector((s) => s.areas.items);
   const areasStatus = useAppSelector((s) => s.areas.status);
   const familyFirstDayOfWeek = useAppSelector((s) => s.household.family?.firstDayOfWeek ?? null);
@@ -437,7 +439,7 @@ export function RoutineCrudForm({
         )}
         {error && <p className="error-msg">{error}</p>}
         <div className="modal-footer">
-          {mode === "edit" && (
+          {mode === "edit" && canRemove(initialRoutine?.createdByMemberId) && (
             <button type="button" className="btn btn-ghost" onClick={() => void handleDelete()} disabled={submitting}>
               {tRoutines("delete")}
             </button>

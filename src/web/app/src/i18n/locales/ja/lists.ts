@@ -1,4 +1,5 @@
 export default {
+  "removeOwnItemsOnly": "削除できるのは、自分で追加した項目だけです。",
   "title": "リスト",
   "emptyHeadline": "共有リストはまだありません",
   "emptyHint": "買い物リストやTo-Doなど、家族で管理したいものを共有リストで追跡しましょう。",

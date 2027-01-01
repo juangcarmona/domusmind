@@ -1,3 +1,4 @@
+import { useRemovalPermission } from "../../../hooks/useRemovalPermission";
 // Areas surface — ownership-first dense list with contextual inspector.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -199,6 +200,7 @@ function AreaInspectorContent({
   onArchiveArea: () => void;
   onRestoreArea: () => void;
 }) {
+  const canRemove = useRemovalPermission();
   const { t } = useTranslation("areas");
   const nameRef = useRef<HTMLInputElement>(null);
 
@@ -437,9 +439,11 @@ function AreaInspectorContent({
             + {t("createPlan")}
           </button>
         </div>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onArchiveArea}>
-          {t("archiveAction")}
-        </button>
+        {canRemove(area.createdByMemberId) && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onArchiveArea}>
+            {t("archiveAction")}
+          </button>
+        )}
       </div>
     </div>
   );

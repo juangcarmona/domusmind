@@ -1,4 +1,5 @@
 export default {
+  "removeOwnItemsOnly": "你只能移除自己添加的条目。",
   "title": "清单",
   "emptyHeadline": "还没有共享清单",
   "emptyHint": "创建共享清单来跟踪购物、待办事项或家庭需要的任何内容。",

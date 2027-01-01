@@ -1,4 +1,5 @@
 export interface HouseholdAreaItem {
+  createdByMemberId?: string | null;
   areaId: string;
   name: string;
   color: string;
