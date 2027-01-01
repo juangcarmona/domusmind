@@ -57,9 +57,9 @@ public sealed class TelegramConversationMemoryPostgreSqlTests
 
         await reopened.Set<TelegramPairingRecord>().Where(x => x.Id == pairingId)
             .ExecuteUpdateAsync(set => set.SetProperty(x => x.State, "Revoked"));
-        Assert.Empty(await reopened.Set<TelegramConversationTurn>().Where(x => x.PairingId == pairingId).ToListAsync());
-        Assert.Empty(await reopened.Set<TelegramRecentMessage>().Where(x => x.PairingId == pairingId).ToListAsync());
-        Assert.Equal(otherPairingId, (await reopened.Set<TelegramConversationTurn>().SingleAsync()).PairingId);
+        Assert.Equal(2, await reopened.Set<TelegramConversationTurn>().CountAsync(x => x.PairingId == pairingId));
+        Assert.Equal(1, await reopened.Set<TelegramRecentMessage>().CountAsync(x => x.PairingId == pairingId));
+        Assert.Equal(1, await reopened.Set<TelegramConversationTurn>().CountAsync(x => x.PairingId == otherPairingId));
 
         TelegramConversationTurn Turn(Guid pairing, Guid binding, string text) => new()
         {

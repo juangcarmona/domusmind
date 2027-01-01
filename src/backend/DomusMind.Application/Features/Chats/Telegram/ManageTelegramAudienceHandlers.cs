@@ -18,7 +18,23 @@ public sealed class AttestTelegramAudienceHandler(IDomusMindDbContext db, Telegr
             ?? throw new TelegramOperationException("not_paired");
         pairing.ManagerUserId = command.UserId;
         var result = await policy.EvaluateAsync(pairing, command.BindingIds, ct);
-        pairing.AttestedBindingIdsJson = JsonSerializer.Serialize(command.BindingIds.Distinct().Order().ToArray());
+        var roster = command.BindingIds.Distinct().Order().ToArray();
+        if (result.Reason is null)
+        {
+            var previous = JsonSerializer.Deserialize<Guid[]>(pairing.AttestedBindingIdsJson) ?? [];
+            var bindings = await db.Set<TelegramIdentityBindingRecord>()
+                .Where(x => x.PairingId == pairing.Id && x.RevokedAtUtc == null).ToListAsync(ct);
+            foreach (var binding in bindings)
+            {
+                if (!roster.Contains(binding.Id))
+                    binding.HistoryStartGeneration = null;
+                else if (!previous.Contains(binding.Id) || pairing.EvidenceEpoch != result.Epoch)
+                    binding.HistoryStartGeneration = pairing.Generation + 1;
+                else
+                    binding.HistoryStartGeneration ??= pairing.State == "Verified" ? pairing.Generation : pairing.Generation + 1;
+            }
+        }
+        pairing.AttestedBindingIdsJson = JsonSerializer.Serialize(roster);
         pairing.AttestedAtUtc = clock.GetUtcNow().UtcDateTime;
         pairing.EvidenceEpoch = result.Epoch;
         pairing.State = result.Reason is null ? "Verified" : "Paused";

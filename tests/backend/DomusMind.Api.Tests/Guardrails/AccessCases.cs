@@ -37,7 +37,7 @@ internal sealed class AccessCases(Household home, Household neighbours)
         // BR-CHAT-MEMBER-ACCESS
         new("GET /api/families/{familyId:guid}/telegram/history", "a member outside the group", async () =>
             Unrefused(await home.Adult.Client.GetAsync($"/api/families/{home.Id}/telegram/history"))),
-        new("DELETE /api/families/{familyId:guid}/telegram/history/{pairingId:guid}/{generation:long}", "a child", async () =>
+        new("DELETE /api/families/{familyId:guid}/telegram/history/{pairingId:guid}/{revision:long}", "a child", async () =>
             Unrefused(await home.Child.Client.DeleteAsync($"/api/families/{home.Id}/telegram/history/{Guid.NewGuid()}/1"))),
         // BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
         .. ImportedEntryReads("another adult", home.Adult, home.Manager),

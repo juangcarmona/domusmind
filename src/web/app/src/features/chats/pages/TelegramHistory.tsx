@@ -4,7 +4,7 @@ import { request, requestEmpty, type ApiError } from "../../../api/request";
 
 interface History {
   pairingId: string;
-  generation: number;
+  revision: number;
   canDelete: boolean;
   managersCanRead: boolean;
   exchanges: { sentAtUtc: string; request: string; answer: string | null }[];
@@ -30,7 +30,7 @@ export function TelegramHistory({ familyId }: { familyId: string }) {
     if (!history || !window.confirm(t("telegramHistory.confirm"))) return;
     setStatus("deleting");
     try {
-      await requestEmpty(`${path}/${history.pairingId}/${history.generation}`, { method: "DELETE" });
+      await requestEmpty(`${path}/${history.pairingId}/${history.revision}`, { method: "DELETE" });
       setStatus("deleted");
     } catch {
       setStatus("deleteFailed");

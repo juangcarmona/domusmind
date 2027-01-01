@@ -252,7 +252,8 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         {
             var current = item.Tool switch
             {
-                TelegramToolNames.ReadRecentMessages => true, // AccessAsync already checks the original audience and generation.
+                // Deletion removes the originating request even when the audience and grant remain valid.
+                TelegramToolNames.ReadRecentMessages => memory is null || await memory.HasRequestAsync(row, ct),
                 "assignment-preview" when assignments is not null && item.Data.Deserialize<AgendaAssignmentReview>(Wire) is { } review =>
                     await assignments.IsCurrentAsync(row, access, review.Version, ct),
                 "home-action" when homeActions is not null && item.Data.GetString() is { } code =>

@@ -42,6 +42,7 @@ public sealed class TelegramIdentityBindingRecord
     public long BotId { get; set; }
     public long TelegramUserId { get; set; }
     public long Revision { get; set; } = 1;
+    public long? HistoryStartGeneration { get; set; }
     public DateTime ProvedAtUtc { get; set; }
     public DateTime? RevokedAtUtc { get; set; }
 }
