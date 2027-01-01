@@ -23,6 +23,13 @@ internal sealed partial class WorkQueue
         };
     }
 
+    internal Task<string?> CurrentShoppingAsync(Guid household, Guid owner, Guid conversation, CancellationToken ct) =>
+        ConversationItems(household, owner, conversation, false)
+            .Where(item => item.Status == WorkStatus.Completed && item.Outcome != null
+                && EF.Functions.JsonContains(item.Outcome, """{"shopping":{"applied":true}}"""))
+            .OrderByDescending(item => item.UpdatedAt).ThenByDescending(item => item.Id)
+            .Select(item => item.Outcome).FirstOrDefaultAsync(ct);
+
     internal Task<bool> HasConversationAsync(Guid household, Guid owner, Guid conversation, CancellationToken ct, bool? disclosedChild = null) =>
         ConversationItems(household, owner, conversation, disclosedChild).AnyAsync(ct);
 

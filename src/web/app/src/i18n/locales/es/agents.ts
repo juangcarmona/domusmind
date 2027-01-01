@@ -1,4 +1,19 @@
 export default {
+  shopping: {
+    added: "Añadido a la lista de la compra",
+    confirm: "¿Añado estos productos?",
+    undone: "Deshecho. He quitado estos productos.",
+    changed: "No he deshecho nada. Un producto cambió o se eliminó.",
+    missing: "¿Qué lista de la compra compartida quieres usar?",
+    ambiguous: "Hay varias listas posibles. Indica el nombre exacto.",
+    invalid: "Indica hasta cinco productos distintos, con cantidades y notas breves.",
+    expired: "La propuesta ha caducado. Vuelve a pedirlo.",
+    unavailable: "No se puede aplicar el cambio. Vuelve a pedirlo.",
+    open: "Abrir lista",
+    undo: "Deshacer",
+    accept: "Añadir productos",
+    failed: "Revisa la lista antes de volver a intentarlo.",
+  },
   homeReferences: {
     title: "Referencias recordadas",
     scope: "Solo para ti",

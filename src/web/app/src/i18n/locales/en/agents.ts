@@ -1,4 +1,19 @@
 export default {
+  shopping: {
+    added: "Added to the shopping list",
+    confirm: "Add these products?",
+    undone: "Undone. These products were removed.",
+    changed: "Nothing was undone. A product changed or was removed.",
+    missing: "Which shared shopping list do you mean?",
+    ambiguous: "Several lists match. Please specify the exact list.",
+    invalid: "Please give up to five distinct products with short quantities and notes.",
+    expired: "The offer expired. Please ask again.",
+    unavailable: "The change is unavailable. Please ask again.",
+    open: "Open list",
+    undo: "Undo",
+    accept: "Add products",
+    failed: "Check the list before trying again.",
+  },
   "homeReferences": {
     "title": "Remembered references",
     "scope": "Only for you",

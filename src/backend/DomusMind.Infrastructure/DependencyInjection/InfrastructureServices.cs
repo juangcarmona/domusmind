@@ -40,6 +40,7 @@ public static class InfrastructureServices
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddScoped<IEventLogWriter, EventLogWriter>();
+        services.AddScoped<DomusMind.Modules.Lists.Contracts.IShoppingWriteSession, ShoppingWriteSession>();
         services.AddScoped<IAssetReader, AssetReader>();
         services.AddScoped<IAssetReferenceReader, AssetReferenceReader>();
         services.AddOptions<McpConfirmedWriteOptions>()

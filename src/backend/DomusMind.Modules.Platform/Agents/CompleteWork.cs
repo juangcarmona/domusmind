@@ -26,7 +26,7 @@ internal static class CompleteWork
     public static void MapEndpoint(IEndpointRouteBuilder routes) =>
         routes.MapAgentRoutes().MapWorkItemRoutes().MapPost("/complete", async (
                 Guid id, HttpContext http, CompleteWorkRequest body, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
-                (await dispatcher.Dispatch(new Command(http.AgentPrincipal(), body.Answer, body.SkillReview, body.SkillRollback), cancellationToken))
+                (await dispatcher.Dispatch(new Command(http.AgentPrincipal(), body.Answer, body.SkillReview, body.SkillRollback, body.Shopping), cancellationToken))
                     .ToHttp(_ => Results.Ok()))
             .NeedsNoTool("Ends the claimed item with its result.")
             .Produces(StatusCodes.Status200OK)
@@ -36,7 +36,7 @@ internal static class CompleteWork
             .Produces(StatusCodes.Status409Conflict);
 
     internal sealed record Command(AgentPrincipal Principal, string Answer, SkillReviewEvidence? SkillReview = null,
-        SkillRollbackPoint? SkillRollback = null) : ICommand<CallResult<bool>>;
+        SkillRollbackPoint? SkillRollback = null, ShoppingAddition? Shopping = null) : ICommand<CallResult<bool>>;
 
     internal sealed class Validator : IValidator<Command>
     {
@@ -58,12 +58,16 @@ internal static class CompleteWork
     internal sealed class Handler(
         WorkQueue queue, IModelAnswers modelAnswers, PlatformDbContext db, TimeProvider clock, IOptions<WorkQueueOptions> options,
         TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null, OperatorNodeAdmission? operatorNodes = null,
-        IOperatorNodeExecutionAccess? executions = null) : ICommandHandler<Command, CallResult<bool>>
+        IOperatorNodeExecutionAccess? executions = null, ChatShopping? shopping = null) : ICommandHandler<Command, CallResult<bool>>
     {
         public async Task<CallResult<bool>> Handle(Command command, CancellationToken cancellationToken)
         {
             var itemId = command.Principal.ItemId;
             var generation = command.Principal.Generation;
+            if (command.Shopping is not null && (shopping is null || !command.Principal.MayUse(ToolNames.AddShopping)
+                || command.Principal.Kind != AgentRequestPayload.Kind || command.Principal.RootId != itemId
+                || command.SkillReview is not null || command.SkillRollback is not null))
+                return CallResult<bool>.Failed(CallStatus.Forbidden);
             if (command.SkillReview is { } review)
                 return await CompleteWithSkillReviewAsync(command, review, cancellationToken);
             if (command.SkillRollback is not null || command.Answer == SkillWorkOutcomes.RollbackPreview && command.Principal.Kind == SkillWorkKinds.Decision)
@@ -94,6 +98,8 @@ internal static class CompleteWork
             var outcome = AgentRequestPayload.Outcome(
                 answer, origin?.Endpoint, origin is null ? null : origin.IsStub ? AnsweredByKinds.Stub : AnsweredByKinds.Real);
             var id = new WorkItemId(itemId);
+            if (command.Shopping is { } addition)
+                return await shopping!.CompleteAsync(command.Principal, addition, outcome, cancellationToken);
             if (command.Principal.Kind == PersonalAgentWork.Kind)
             {
                 var personal = personalAgents is null ? LeaseResult.Stale

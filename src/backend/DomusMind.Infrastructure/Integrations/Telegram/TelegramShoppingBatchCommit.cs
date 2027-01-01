@@ -31,14 +31,9 @@ internal sealed partial class TelegramShoppingActions
         }
         else
         {
-            var ids = new List<Guid>(batch.Products.Length);
-            foreach (var product in batch.Products)
-            {
-                var added = await listWriter.AddItemAsync(proposal.ListId, product.Name, product.Quantity, product.Note,
-                    current.Binding.PersonId, current.Binding.UserId, execution.FamilyId, ct);
-                ids.Add(added.ItemId);
-            }
-            proposal.ShoppingItemIds = ids.ToArray();
+            proposal.ShoppingItemIds = await ShoppingChanges.AddAsync(listWriter, execution.FamilyId, proposal.ListId,
+                current.Binding.PersonId, current.Binding.UserId,
+                batch.Products.Select(product => new ShoppingProduct(product.Name, product.Quantity, product.Note)), ct);
         }
         proposal.ShoppingResult = ResultOf(batch.Change);
         proposal.AddedItemId = proposal.ShoppingItemIds[0];

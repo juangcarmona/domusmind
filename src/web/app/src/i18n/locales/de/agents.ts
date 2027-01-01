@@ -1,4 +1,19 @@
 export default {
+  shopping: {
+    added: "Zur Einkaufsliste hinzugefügt",
+    confirm: "Diese Produkte hinzufügen?",
+    undone: "Rückgängig gemacht. Diese Produkte wurden entfernt.",
+    changed: "Nichts wurde rückgängig gemacht. Ein Produkt wurde geändert oder entfernt.",
+    missing: "Welche gemeinsame Einkaufsliste möchtest du verwenden?",
+    ambiguous: "Mehrere Listen passen. Gib den genauen Namen an.",
+    invalid: "Nenne bis zu fünf verschiedene Produkte mit kurzen Mengenangaben und Notizen.",
+    expired: "Das Angebot ist abgelaufen. Frag erneut.",
+    unavailable: "Die Änderung ist nicht verfügbar. Frag erneut.",
+    open: "Liste öffnen",
+    undo: "Rückgängig",
+    accept: "Produkte hinzufügen",
+    failed: "Prüfe die Liste, bevor du es erneut versuchst.",
+  },
   "homeReferences": {
     "title": "Erinnerte Referenzen",
     "scope": "Nur für dich",

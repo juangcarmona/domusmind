@@ -2,6 +2,7 @@ using System.Text.Json;
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 
@@ -41,11 +42,8 @@ public sealed partial class TelegramConversationTools
     {
         if (input is null || !TelegramFamilyIntentParser.BoundedText(input.List, 160)) return null;
         if (input is { Operation: "create", Items: null, Purchased: null }) return new TelegramFamilyIntent.CreateShoppingList(input.List!);
-        if (input.Items is not { Count: >= 1 and <= 5 } items || items.Any(item => item is null
-            || !TelegramFamilyIntentParser.BoundedText(item.Name, 160)
-            || item.Quantity is not null && !TelegramFamilyIntentParser.BoundedText(item.Quantity, 100)
-            || item.Note is not null && !TelegramFamilyIntentParser.BoundedText(item.Note, 500))
-            || items.Select(item => item.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != items.Count) return null;
+        if (input.Items is not { } items || !ShoppingChanges.ValidProducts(
+            items.Select(item => item is null ? null! : new ShoppingProduct(item.Name, item.Quantity, item.Note)).ToArray())) return null;
         return input.Operation switch
         {
             "add" when input.Purchased is null => new TelegramFamilyIntent.AddShoppingProducts(input.List,

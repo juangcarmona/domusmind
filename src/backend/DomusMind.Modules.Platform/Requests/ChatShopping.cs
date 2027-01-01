@@ -1,0 +1,190 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using DomusMind.Agents.Contracts;
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Notifications;
+using DomusMind.Application.Abstractions.Security;
+using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Lists.Contracts;
+using DomusMind.Modules.Platform.Agents;
+using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Platform.Persistence;
+using DomusMind.Modules.Platform.Queue;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+
+namespace DomusMind.Modules.Platform.Requests;
+
+internal sealed record ShoppingView(Guid? ListId, string Status, string? Detail, bool CanUndo, bool CanConfirm);
+
+/// <summary>One private turn owns the receipt. Only the core writes it, in the same transaction as the list.</summary>
+internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimeProvider clock, ICurrentUser user,
+    IUserFamilyAccessReader households, IHouseholdReader members, IShoppingLists? lists = null,
+    IListWriter? writer = null, IShoppingWriteSession? writes = null, IListChangePublisher? changes = null)
+    : ICommandHandler<ChatShopping.Decision, CallResult<AgentRequestResponse>>
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    internal sealed record Decision(Guid Id, bool Confirm) : ICommand<CallResult<AgentRequestResponse>>;
+    internal sealed record Receipt(ShoppingView View, string Name, bool Applied = false, Guid[]? Ids = null,
+        DateTime[]? Versions = null, ShoppingAddition? Pending = null, DateTimeOffset? Expires = null);
+
+    internal static Receipt? ReceiptOf(string? outcome) =>
+        outcome is null ? null : JsonNode.Parse(outcome)?["shopping"]?.Deserialize<Receipt>(Json);
+
+    internal static void MapEndpoints(IEndpointRouteBuilder routes)
+    {
+        var group = routes.MapGroup("/api/agent-requests/{id:guid}/shopping").RequireAuthorization().WithTags("Agent requests");
+        group.MapPost("/undo", async (Guid id, ICommandDispatcher dispatcher, CancellationToken ct) =>
+            (await dispatcher.Dispatch(new Decision(id, false), ct)).ToHttp(Results.Ok));
+        group.MapPost("/confirm", async (Guid id, ICommandDispatcher dispatcher, CancellationToken ct) =>
+            (await dispatcher.Dispatch(new Decision(id, true), ct)).ToHttp(Results.Ok));
+    }
+
+    private async Task<WorkItem?> LockAsync(Guid id, Guid owner, CancellationToken ct)
+    {
+        if (lists is null || writer is null || writes is null || changes is null ||
+            await households.GetFamilyIdForUserAsync(owner, ct) is not { } family) return null;
+        await queue.LockFamilyAdmissionAsync(family, ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM platform.work_items WHERE id = {id} FOR UPDATE", ct);
+        var item = await queue.GetAsync(new WorkItemId(id), ct);
+        if (item is not { Kind: AgentRequestPayload.Kind, Depth: 0, CancelledAt: null } ||
+            item.Requester != owner || !AgentRequestPayload.IsAdultConversation(item.Payload) ||
+            AgentRequestPayload.FamilyIdOf(item.Payload) != family) return null;
+        await writes.JoinAsync(Session(), family, owner, ct);
+        return await households.GetFamilyIdForUserAsync(owner, ct) == family &&
+            await members.FindMemberByAccountAsync(family, owner, ct) is { Role: "Adult" } ? item : null;
+    }
+
+    private ListsSession Session() => new(db.Database.GetDbConnection(), db.Database.CurrentTransaction!.GetDbTransaction());
+
+    internal async Task<CallResult<bool>> CompleteAsync(AgentPrincipal agent, ShoppingAddition addition, string outcome, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var item = await LockAsync(agent.ItemId, agent.MemberId, ct);
+        if (item is null || item.LeaseGeneration != agent.Generation) return CallResult<bool>.Failed(CallStatus.Conflict);
+        if (item.Status == WorkStatus.Completed) return CallResult<bool>.Ok(true);
+        var family = AgentRequestPayload.FamilyIdOf(item.Payload)!.Value;
+        if (item.Status != WorkStatus.Claimed || item.LeaseExpiresAt <= clock.GetUtcNow() ||
+            !await queue.IsFamilyAgentAdmittedAsync(family, item.Agent, ct)) return CallResult<bool>.Failed(CallStatus.Conflict);
+        var receipt = await PrepareAsync(item, family, agent.MemberId, addition, ct);
+        if (item.LeaseExpiresAt <= clock.GetUtcNow() ||
+            await queue.CompleteAsync(item.Id, agent.Generation, Result(outcome, receipt), ct) != LeaseResult.Applied)
+            return CallResult<bool>.Failed(CallStatus.Conflict);
+        await tx.CommitAsync(ct);
+        if (receipt.Applied) changes!.Publish(receipt.View.ListId!.Value);
+        return CallResult<bool>.Ok(true);
+    }
+
+    private async Task<Receipt> PrepareAsync(WorkItem item, Guid family, Guid owner, ShoppingAddition addition, CancellationToken ct)
+    {
+        if (addition.Items is null || !ShoppingChanges.ValidProducts(
+            addition.Items.Select(item => item is null ? null! : new ShoppingProduct(item.Name, item.Quantity, item.Note)).ToArray()) ||
+            addition.List is { } name && !ShoppingChanges.BoundedText(name, 160))
+            return Failure("invalid");
+
+        var text = AgentRequestPayload.TextOf(item.Payload);
+        bool Stated(string? value) => value is null || text.Contains(value.Trim(), StringComparison.OrdinalIgnoreCase);
+        var review = addition.FromEarlierQuestions || !Stated(addition.List)
+            || addition.Items.Any(product => !Stated(product.Name) || !Stated(product.Quantity) || !Stated(product.Note));
+        if (review)
+        {
+            var earlier = await queue.ReadEarlierQuestionsAsync(family, owner,
+                AgentRequestPayload.ConversationIdOf(item.Payload)!.Value, item.Id, ct);
+            bool Known(string? value) => Stated(value) || earlier.Any(question =>
+                question.Contains(value!.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (!Known(addition.List) || addition.Items.Any(product =>
+                !Known(product.Name) || !Known(product.Quantity) || !Known(product.Note)))
+                return Failure("invalid");
+        }
+        Guid? current = null;
+        if (addition.List is null)
+        {
+            var conversation = AgentRequestPayload.ConversationIdOf(item.Payload)!.Value;
+            current = ReceiptOf(await queue.CurrentShoppingAsync(family, owner, conversation, ct))?.View.ListId;
+        }
+        var candidates = await lists!.FindAsync(new(family, CaseInsensitiveName: addition.List, ListId: current, Take: 2), Session(), ct);
+        if (candidates.Count != 1) return Failure(candidates.Count == 0 ? "missing" : "ambiguous");
+        var target = candidates[0];
+        var preview = new Receipt(new(target.Id, "confirm", null, false, true), target.Name, Pending: addition,
+            Expires: clock.GetUtcNow().AddMinutes(10));
+        return review ? preview : await ApplyAsync(family, owner, preview, ct);
+    }
+
+    private async Task<Receipt> ApplyAsync(Guid family, Guid owner, Receipt receipt, CancellationToken ct)
+    {
+        var id = receipt.View.ListId!.Value;
+        await lists!.LockAsync(Session(), id, null, ct);
+        var list = await lists.GetAsync(family, id, Session(), ct);
+        if (list is null || list.Name != receipt.Name) return Failure("missing");
+        var member = await members.FindMemberByAccountAsync(family, owner, ct);
+        if (member is not { Role: "Adult" }) return Failure("unavailable");
+        var products = receipt.Pending!.Items.Select(x => new ShoppingProduct(x.Name, x.Quantity, x.Note));
+        var ids = await ShoppingChanges.AddAsync(writer!, family, id, member.Id, owner, products, ct);
+        var saved = await lists.GetAsync(family, id, Session(), ct);
+        var items = saved!.Items.Where(x => ids.Contains(x.Id)).OrderBy(x => x.Order).ToArray();
+        if (items.Length != ids.Length) throw new InvalidOperationException("Incomplete shopping batch.");
+        return new(new(id, "added", null, true, false), list.Name, true,
+            [.. items.Select(x => x.Id)], [.. items.Select(x => x.ChangedAtUtc)], receipt.Pending);
+    }
+
+    public async Task<CallResult<AgentRequestResponse>> Handle(Decision command, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var item = user.UserId is { } owner ? await LockAsync(command.Id, owner, ct) : null;
+        if (item is not { Status: WorkStatus.Completed } || ReceiptOf(item.Outcome) is not { } receipt)
+            return CallResult<AgentRequestResponse>.Failed(CallStatus.NotFound);
+        var family = AgentRequestPayload.FamilyIdOf(item.Payload)!.Value;
+        if (command.Confirm && receipt.View.CanConfirm)
+        {
+            receipt = receipt.Expires <= clock.GetUtcNow() ? Failure("expired")
+                : !await queue.IsFamilyAgentAdmittedAsync(family, item.Agent, ct) ? Failure("unavailable")
+                : await ApplyAsync(family, user.UserId!.Value, receipt, ct);
+        }
+        else if (!command.Confirm && receipt.View.CanUndo)
+            receipt = await UndoAsync(family, user.UserId!.Value, receipt, ct);
+        else
+            return CallResult<AgentRequestResponse>.Ok(GetAgentRequest.ToResponse(item, []));
+
+        item.Outcome = Result(item.Outcome!, receipt);
+        await queue.SaveShoppingDecisionAsync(item.Id, item.Outcome, ct);
+        await tx.CommitAsync(ct);
+        if (receipt.View.Status is "added" or "undone") changes!.Publish(receipt.View.ListId!.Value);
+        return CallResult<AgentRequestResponse>.Ok(GetAgentRequest.ToResponse(item, []));
+    }
+
+    private async Task<Receipt> UndoAsync(Guid family, Guid owner, Receipt receipt, CancellationToken ct)
+    {
+        var id = receipt.View.ListId!.Value;
+        var ids = receipt.Ids!;
+        await lists!.LockAsync(Session(), id, ids, ct);
+        var list = await lists.GetAsync(family, id, Session(), ct);
+        if (list is null) return receipt with { View = new(null, "missing", null, false, false) };
+        var items = list.Items.Where(x => ids.Contains(x.Id)).ToArray();
+        var changed = ShoppingChanges.Changed(items, ids, receipt.Versions!);
+        string? detail = null;
+        if (changed is not null)
+        {
+            var person = changed.ChangedByMemberId is { } member ? await members.FindMemberAsync(family, member, ct) : null;
+            detail = person is null ? changed.Name : $"{person.DisplayName} · {changed.Name}";
+        }
+        var untouched = changed is null && items.Length == ids.Length;
+        if (untouched) await ShoppingChanges.RemoveAddedAsync(writer!, id, items, owner, ct);
+        return receipt with { View = new(id, untouched ? "undone" : "changed", detail, false, false) };
+    }
+
+    private static Receipt Failure(string status) => new(new(null, status, null, false, false), "");
+
+    private static string Result(string outcome, Receipt receipt)
+    {
+        var result = JsonNode.Parse(outcome)!.AsObject();
+        result["shopping"] = JsonSerializer.SerializeToNode(receipt, Json);
+        result["answer"] = receipt.Pending is { } batch
+            ? receipt.Name + "\n" + string.Join("\n", batch.Items.Select(x =>
+                string.Join(" · ", new[] { x.Name, x.Quantity, x.Note }.Where(value => value is not null))))
+            : receipt.View.Status;
+        return result.ToJsonString();
+    }
+}

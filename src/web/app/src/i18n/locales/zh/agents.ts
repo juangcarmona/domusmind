@@ -1,4 +1,19 @@
 export default {
+  shopping: {
+    added: "已添加到购物清单",
+    confirm: "添加这些商品吗？",
+    undone: "已撤销，已移除这些商品。",
+    changed: "未撤销。商品已被修改或移除。",
+    missing: "你想使用哪份共享购物清单？",
+    ambiguous: "有多份清单符合条件，请提供准确的名称。",
+    invalid: "请列出最多五种不同的商品，并简要说明数量和备注。",
+    expired: "提议已过期，请重新提出请求。",
+    unavailable: "无法更改，请重新提出请求。",
+    open: "打开清单",
+    undo: "撤销",
+    accept: "添加商品",
+    failed: "重试前请检查清单。",
+  },
   "homeReferences": {
     "title": "记住的参考文献",
     "scope": "只为你",

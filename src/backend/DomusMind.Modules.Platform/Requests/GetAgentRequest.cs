@@ -66,9 +66,10 @@ internal static class GetAgentRequest
         }
 
         var status = item.CancelledAt is null ? item.Status : AgentRequestStatuses.Cancelled;
-        return new AgentRequestResponse(item.Id.Value, status, item.OutcomeCode, answer, answeredBy, contributions, item.Agent, item.DocumentDerived);
+        return new AgentRequestResponse(item.Id.Value, status, item.OutcomeCode, answer, answeredBy, contributions, item.Agent,
+            item.DocumentDerived, ChatShopping.ReceiptOf(item.Outcome)?.View);
     }
 }
 
 /// <summary>What a member sees of a request: its state, the outcome code of a failure, and the answer with who gave it.</summary>
-internal sealed record AgentRequestResponse(Guid Id, string Status, string? OutcomeCode, string? Answer, AnsweredBy? AnsweredBy, IReadOnlyList<AgentContribution> Contributions, string Agent, bool DocumentsConsulted);
+internal sealed record AgentRequestResponse(Guid Id, string Status, string? OutcomeCode, string? Answer, AnsweredBy? AnsweredBy, IReadOnlyList<AgentContribution> Contributions, string Agent, bool DocumentsConsulted, ShoppingView? Shopping = null);

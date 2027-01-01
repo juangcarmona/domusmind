@@ -28,5 +28,5 @@ internal sealed class AgentDocumentEvidence(IEnumerable<IAgentDocumentAccess> re
     }
 
     internal static AgentRequestResponse Withhold(AgentRequestResponse response) =>
-        response with { Status = "failed", OutcomeCode = "document_changed", Answer = null, AnsweredBy = null };
+        response with { Status = "failed", OutcomeCode = "document_changed", Answer = null, AnsweredBy = null, Shopping = null };
 }
