@@ -1381,6 +1381,12 @@ PUT /api/routines/{id} body application/json: UpdateRoutineRequest
 PUT /api/routines/{id} -> 200: UpdateRoutineResponse
 DELETE /api/routines/{id} path id: string(uuid)
 DELETE /api/routines/{id} -> 200: DeleteRoutineResponse
+PUT /api/routines/{id}/occurrences/{date}/skip path date: string(date)
+PUT /api/routines/{id}/occurrences/{date}/skip path id: string(uuid)
+PUT /api/routines/{id}/occurrences/{date}/skip -> 200: SkipRoutineDayResponse
+DELETE /api/routines/{id}/occurrences/{date}/skip path date: string(date)
+DELETE /api/routines/{id}/occurrences/{date}/skip path id: string(uuid)
+DELETE /api/routines/{id}/occurrences/{date}/skip -> 200: SkipRoutineDayResponse
 POST /api/routines/{id}/pause path id: string(uuid)
 POST /api/routines/{id}/pause body application/json: PauseRoutineRequest
 POST /api/routines/{id}/pause -> 200: PauseRoutineResponse
@@ -1917,6 +1923,7 @@ CreateRoutineRequest.areaId?: string(uuid)
 CreateRoutineRequest.color?: string
 CreateRoutineRequest.daysOfMonth?: integer(int32)[]
 CreateRoutineRequest.daysOfWeek?: DayOfWeek[]
+CreateRoutineRequest.endDate?: string(date)
 CreateRoutineRequest.endTime?: string(time)
 CreateRoutineRequest.familyId: string(uuid)
 CreateRoutineRequest.frequency?: string
@@ -1931,6 +1938,7 @@ CreateRoutineResponse.color?: string
 CreateRoutineResponse.createdAtUtc: string(date-time)
 CreateRoutineResponse.daysOfMonth?: integer(int32)[]
 CreateRoutineResponse.daysOfWeek?: DayOfWeek[]
+CreateRoutineResponse.endDate?: string(date)
 CreateRoutineResponse.endTime?: string(time)
 CreateRoutineResponse.familyId: string(uuid)
 CreateRoutineResponse.frequency?: string
@@ -2971,15 +2979,18 @@ RoutineListItem.color?: string
 RoutineListItem.createdAtUtc: string(date-time)
 RoutineListItem.daysOfMonth?: integer(int32)[]
 RoutineListItem.daysOfWeek?: DayOfWeek[]
+RoutineListItem.endDate?: string(date)
 RoutineListItem.endTime?: string(time)
 RoutineListItem.familyId: string(uuid)
 RoutineListItem.frequency?: string
+RoutineListItem.householdToday?: string(date)
 RoutineListItem.lastDayOfMonth: boolean
 RoutineListItem.monthOfYear?: integer(int32)
 RoutineListItem.name?: string
 RoutineListItem.pausedUntil?: string(date)
 RoutineListItem.routineId: string(uuid)
 RoutineListItem.scope?: string
+RoutineListItem.skippedDays?: string(date)[]
 RoutineListItem.status?: string
 RoutineListItem.targetMemberIds?: string(uuid)[]
 RoutineListItem.time?: string(time)
@@ -3126,6 +3137,7 @@ SkillVersionReviewResponse.skill?: string
 SkillVersionReviewResponse.summary?: string
 SkillVersionReviewResponse.verifierVersion?: string
 SkillVersionReviewResponse.versionId: string(uuid)
+SkipRoutineDayResponse.skipped: boolean
 StartedOccurrence.occurrenceId: string(uuid)
 SuggestEventParticipantsResponse.eventId: string(uuid)
 SuggestEventParticipantsResponse.suggestions?: ParticipantSuggestion[]
@@ -3361,6 +3373,7 @@ UpdateRoutineRequest.areaId?: string(uuid)
 UpdateRoutineRequest.color?: string
 UpdateRoutineRequest.daysOfMonth?: integer(int32)[]
 UpdateRoutineRequest.daysOfWeek?: DayOfWeek[]
+UpdateRoutineRequest.endDate?: string(date)
 UpdateRoutineRequest.endTime?: string(time)
 UpdateRoutineRequest.frequency?: string
 UpdateRoutineRequest.lastDayOfMonth: boolean
@@ -3373,6 +3386,7 @@ UpdateRoutineResponse.areaId?: string(uuid)
 UpdateRoutineResponse.color?: string
 UpdateRoutineResponse.daysOfMonth?: integer(int32)[]
 UpdateRoutineResponse.daysOfWeek?: DayOfWeek[]
+UpdateRoutineResponse.endDate?: string(date)
 UpdateRoutineResponse.endTime?: string(time)
 UpdateRoutineResponse.frequency?: string
 UpdateRoutineResponse.lastDayOfMonth: boolean

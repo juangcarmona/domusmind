@@ -288,6 +288,8 @@ GET /api/routines | unreviewed | #574
 POST /api/routines | unreviewed | #574
 DELETE /api/routines/{id:guid} | unreviewed | #574
 PUT /api/routines/{id:guid} | unreviewed | #574
+DELETE /api/routines/{id:guid}/occurrences/{date}/skip | member | BR-TASKS-ROUTINES-PROJECTED
+PUT /api/routines/{id:guid}/occurrences/{date}/skip | member | BR-TASKS-ROUTINES-PROJECTED
 POST /api/routines/{id:guid}/pause | unreviewed | #574
 POST /api/routines/{id:guid}/resume | unreviewed | #574
 GET /api/session/csrf | public | #574, open today; review pending

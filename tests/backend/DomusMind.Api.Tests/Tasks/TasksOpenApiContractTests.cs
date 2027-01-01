@@ -36,6 +36,8 @@ public sealed class TasksOpenApiContractTests(AgentApiDatabase database) : IClas
             ("/api/routines", OperationType.Post),
             ("/api/routines/{id}", OperationType.Put),
             ("/api/routines/{id}", OperationType.Delete),
+            ("/api/routines/{id}/occurrences/{date}/skip", OperationType.Put),
+            ("/api/routines/{id}/occurrences/{date}/skip", OperationType.Delete),
             ("/api/routines/{id}/pause", OperationType.Post),
             ("/api/routines/{id}/resume", OperationType.Post),
         });

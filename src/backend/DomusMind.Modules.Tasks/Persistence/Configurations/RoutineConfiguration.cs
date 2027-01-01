@@ -154,9 +154,9 @@ internal sealed class RoutineConfiguration : IEntityTypeConfiguration<Routine>
             .HasConversion(items => JsonSerializer.Serialize(items, (JsonSerializerOptions?)null),
                 json => JsonSerializer.Deserialize<RoutineException[]>(json, (JsonSerializerOptions?)null)!,
                 new ValueComparer<IReadOnlyList<RoutineException>>(
-                    (current, snapshot) => ReferenceEquals(current, snapshot),
-                    items => items.Count,
-                    items => items))
+                    (current, snapshot) => current!.SequenceEqual(snapshot!),
+                    items => items.Aggregate(0, (hash, item) => HashCode.Combine(hash, item)),
+                    items => items.ToArray()))
             .HasColumnName("occurrence_exceptions")
             .HasColumnType("jsonb")
             .IsConcurrencyToken()

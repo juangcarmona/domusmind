@@ -216,7 +216,7 @@ public sealed class McpReadOnlyProofTests
         AssertSchemaObjectProperties(routinesSchema, routinesSchema, "routines");
         AssertSchemaRequired(routinesSchema, routinesSchema, "routines");
         var routineSchema = SchemaProperty(routinesSchema, routinesSchema, "routines").GetProperty("items");
-        AssertSchemaRequired(routinesSchema, routineSchema, "routineId", "name", "scope", "frequency", "daysOfWeek", "daysOfMonth", "lastDayOfMonth", "monthOfYear", "time", "endTime", "targetMemberIds", "status", "areaId");
+        AssertSchemaRequired(routinesSchema, routineSchema, "routineId", "name", "scope", "frequency", "daysOfWeek", "daysOfMonth", "lastDayOfMonth", "monthOfYear", "time", "endTime", "targetMemberIds", "status", "areaId", "endDate", "skippedDays");
         AssertSchemaFormat(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "routineId"), "uuid");
         AssertSchemaType(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "name"), "string");
         AssertSchemaType(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "scope"), "string");
@@ -229,6 +229,11 @@ public sealed class McpReadOnlyProofTests
         AssertSchemaAllowsNull(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "time"));
         AssertSchemaAllowsNull(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "endTime"));
         AssertSchemaAllowsNull(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "areaId"));
+        AssertSchemaAllowsNull(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "endDate"));
+        AssertSchemaFormat(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "endDate"), "date");
+        var skippedDays = SchemaProperty(routinesSchema, routineSchema, "skippedDays");
+        AssertSchemaAllowsNull(routinesSchema, skippedDays);
+        AssertSchemaFormat(routinesSchema, skippedDays.GetProperty("items"), "date");
         AssertSchemaType(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "status"), "string");
         AssertSchemaType(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "targetMemberIds"), "array");
         AssertSchemaType(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "targetMemberIds").GetProperty("items"), "string");
