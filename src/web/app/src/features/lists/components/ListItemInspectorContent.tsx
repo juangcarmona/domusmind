@@ -252,9 +252,9 @@ export function ListItemInspectorContent({
 
           <div className="li-inspector__scope-row">
             <span className="li-inspector__scope-label">{t("scopeLabel")}</span>
-            <span className="li-inspector__scope-value">{t("scopeHousehold")}</span>
+            <span className="li-inspector__scope-value">{t(detail?.isPrivate ? "scopePrivate" : "scopeHousehold")}</span>
           </div>
-          <p className="li-inspector__scope-hint">{t("householdScoped")}</p>
+          {detail && !detail.isPrivate && <p className="li-inspector__scope-hint">{t("householdScoped")}</p>}
 
           <div className="li-inspector__scope-row">
             <label className="li-inspector__scope-label" htmlFor="item-area-select">{t("itemAreaLabel")}</label>

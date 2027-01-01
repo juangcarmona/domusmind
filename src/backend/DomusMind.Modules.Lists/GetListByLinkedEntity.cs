@@ -56,23 +56,22 @@ internal static class GetListByLinkedEntity
             Query query,
             CancellationToken cancellationToken)
         {
-            var list = await _dbContext.Set<SharedList>()
-                .AsNoTracking()
-                .Include(l => l.Items)
-                .SingleOrDefaultAsync(
-                    l => l.LinkedEntityType == query.EntityType && l.LinkedEntityId == query.EntityId,
-                    cancellationToken);
-
-            if (list is null)
+            var linked = _dbContext.SharedLists.AsNoTracking()
+                .Where(l => l.LinkedEntityType == query.EntityType && l.LinkedEntityId == query.EntityId);
+            var family = await linked.Select(l => l.FamilyId).Distinct().SingleOrDefaultAsync(cancellationToken);
+            if (family == default)
                 throw new ListException(ListErrorCode.ListNotFound, "No shared list is linked to this entity.");
 
             var canAccess = await _authorizationService.CanAccessFamilyAsync(
-                query.RequestedByUserId, list.FamilyId.Value, cancellationToken);
+                query.RequestedByUserId, family.Value, cancellationToken);
 
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
 
-            await _household.RequireReadAsync(list, query.RequestedByUserId, cancellationToken);
+            var visible = await _household.VisibleListsAsync(linked, family, query.RequestedByUserId, cancellationToken);
+            var list = await visible.Include(l => l.Items).SingleOrDefaultAsync(cancellationToken);
+            if (list is null)
+                throw new ListException(ListErrorCode.ListNotFound, "No shared list is linked to this entity.");
 
             return new GetListByLinkedEntityResponse(
                 list.Id.Value,
