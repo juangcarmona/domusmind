@@ -140,9 +140,14 @@ internal static class ClaimWork
             var earlierQuestions = await queue.ReadEarlierQuestionsAsync(household, owner, conversation, lease.Id, ct);
             if (contextFilters is not null)
                 earlierQuestions = earlierQuestions.Where(question => !contextFilters.Any(filter => filter.ExcludeEarlierQuestion(question))).ToArray();
-            if (canPlan && members is not null && clock is not null &&
-                await FamilyPlanPlanning.HouseholdDateAsync(members, household, clock.GetUtcNow().UtcDateTime, ct) is { } today)
-                return JsonSerializer.Serialize(new { text = AgentRequestPayload.TextOf(lease.PayloadJson), earlierQuestions, today });
+            if (canPlan && members is not null && clock is not null)
+            {
+                var today = await FamilyPlanPlanning.HouseholdDateAsync(members, household, clock.GetUtcNow().UtcDateTime, ct);
+                var pending = await queue.PendingPlanAsync(household, owner, conversation, null, ct);
+                var offer = ChatPlans.ReceiptOf(pending?.Outcome);
+                var pendingPlan = offer?.Expires > clock.GetUtcNow() ? new { reference = pending!.Id.Value, offer.Answer } : null;
+                return JsonSerializer.Serialize(new { text = AgentRequestPayload.TextOf(lease.PayloadJson), earlierQuestions, today, pendingPlan });
+            }
             if (earlierQuestions.Length == 0) return AgentRequestPayload.InputFor(lease.PayloadJson);
             return JsonSerializer.Serialize(new { text = AgentRequestPayload.TextOf(lease.PayloadJson), earlierQuestions });
         }

@@ -2,6 +2,8 @@ using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
@@ -11,7 +13,7 @@ internal sealed class ChatPlanNotices(DomusMindDbContext db, TimeProvider clock)
     private IQueryable<TelegramPairingRecord> Groups(Guid family) =>
         db.Set<TelegramPairingRecord>().AsNoTracking().Where(pairing => pairing.FamilyId == family && pairing.State == "Verified");
 
-    public async Task<Guid?> GroupAsync(Guid family, CancellationToken ct)
+    public async Task<PlanAudience?> GroupAsync(Guid family, CancellationToken ct)
     {
         var groups = await Groups(family).Take(2).ToListAsync(ct);
         if (groups.Count != 1) return null;
@@ -19,19 +21,29 @@ internal sealed class ChatPlanNotices(DomusMindDbContext db, TimeProvider clock)
         var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking()
             .Where(grant => grant.PairingId == group.Id && grant.PairingGeneration == group.Generation && grant.RevokedAtUtc == null)
             .ToListAsync(ct);
-        return grants.Any(grant => TelegramReadScope.Parse(grant)?.Allows("Agenda") == true) ? group.Id : null;
+        var grant = grants.OrderByDescending(row => row.CreatedAtUtc).ThenByDescending(row => row.Id)
+            .FirstOrDefault(row => TelegramReadScope.Parse(row)?.Allows("Agenda") == true);
+        return grant is null ? null : Audience(group, grant);
     }
 
-    public async Task QueueAsync(Guid family, Guid group, Guid plan, CancellationToken ct)
+    internal static PlanAudience Audience(TelegramPairingRecord group, TelegramReadGrantRecord grant) =>
+        new(group.Id, group.Generation, group.Revision, group.BotId, group.ChatId, group.EvidenceEpoch,
+            group.FamilyActionConsentRevision, group.AttestedBindingIdsJson, grant.Id, grant.Revision);
+
+    // Notice-only rows have no callback code. Bind the delivery to the audience that was confirmed.
+    internal static string Digest(Guid plan, PlanAudience audience) =>
+        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { plan, audience })));
+
+    public async Task QueueAsync(Guid family, PlanAudience group, Guid plan, CancellationToken ct)
     {
-        var pairing = await Groups(family).SingleAsync(row => row.Id == group, ct);
+        // Keep the accepted destination even if a concurrent re-pairing happens during Calendar's write.
         // A closed notice-only row has no Telegram requester, callback, or encrypted proposal.
         db.Set<TelegramShoppingProposal>().Add(new()
         {
-            Id = plan, OriginExecutionId = plan, DecisionExecutionId = plan, CodeDigest = plan.ToString("N"),
-            FamilyId = family, PairingId = pairing.Id, PairingGeneration = pairing.Generation,
-            BotId = pairing.BotId, ChatId = pairing.ChatId, StreamEpoch = pairing.EvidenceEpoch,
-            CreatedPlanId = plan, PlanNoticeRevision = pairing.FamilyActionConsentRevision,
+            Id = plan, OriginExecutionId = plan, DecisionExecutionId = plan, CodeDigest = Digest(plan, group),
+            FamilyId = family, PairingId = group.Id, PairingGeneration = group.Generation,
+            BotId = group.BotId, ChatId = group.ChatId, StreamEpoch = group.Epoch,
+            CreatedPlanId = plan, PlanNoticeRevision = group.ConsentRevision,
             ExpiresAtUtc = clock.GetUtcNow().UtcDateTime,
         });
         await db.SaveChangesAsync(ct);

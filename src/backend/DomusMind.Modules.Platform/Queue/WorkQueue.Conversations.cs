@@ -33,6 +33,19 @@ internal sealed partial class WorkQueue
         };
     }
 
+    internal Task<WorkItem?> PendingPlanAsync(Guid household, Guid owner, Guid conversation, Guid? reference, CancellationToken ct)
+    {
+        var pending = ConversationItems(household, owner, conversation, null)
+            .Where(item => item.Status == WorkStatus.Completed && item.CancelledAt == null && item.Outcome != null
+                && EF.Functions.JsonContains(item.Outcome, """{"plan":{"view":{"canConfirm":true}}}"""));
+        if (reference is { } id)
+        {
+            var key = new WorkItemId(id);
+            return pending.SingleOrDefaultAsync(item => item.Id == key, ct);
+        }
+        return pending.OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id).FirstOrDefaultAsync(ct);
+    }
+
     internal Task<string?> CurrentShoppingAsync(Guid household, Guid owner, Guid conversation, CancellationToken ct) =>
         ConversationItems(household, owner, conversation, false)
             .Where(item => item.Status == WorkStatus.Completed && item.Outcome != null

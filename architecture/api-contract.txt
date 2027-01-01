@@ -37,6 +37,10 @@ POST /api/agent-requests/{id}/cancel -> 204:
 POST /api/agent-requests/{id}/cancel -> 401:
 POST /api/agent-requests/{id}/cancel -> 404:
 POST /api/agent-requests/{id}/cancel -> 409:
+POST /api/agent-requests/{id}/plan/cancel path id: string(uuid)
+POST /api/agent-requests/{id}/plan/cancel -> 200: AgentRequestResponse
+POST /api/agent-requests/{id}/plan/cancel -> 401:
+POST /api/agent-requests/{id}/plan/cancel -> 404:
 POST /api/agent-requests/{id}/plan/confirm path id: string(uuid)
 POST /api/agent-requests/{id}/plan/confirm -> 200: AgentRequestResponse
 POST /api/agent-requests/{id}/plan/confirm -> 401:
@@ -1812,6 +1816,7 @@ ChatMessageModel.createdAtUtc: string(date-time)
 ChatMessageModel.text?: string
 ChatPlanOffer.date: string(date)
 ChatPlanOffer.participants?: string[]
+ChatPlanOffer.replacesPendingPlan?: string(uuid)
 ChatPlanOffer.time?: string(time)
 ChatPlanOffer.title?: string
 ChatThreadModel.chatThreadId: string(uuid)

@@ -45,16 +45,15 @@ internal sealed class ChatActions(PlatformDbContext db, WorkQueue queue, TimePro
     internal static void MapEndpoints(IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("/api/agent-requests/{id:guid}/shopping").RequireAuthorization().WithTags("Agent requests");
-        routes.MapPost("/api/agent-requests/{id:guid}/plan/confirm", async (Guid id, ICommandDispatcher dispatcher, CancellationToken ct) =>
-                (await dispatcher.Dispatch(new Decision(id, true, Plan: true), ct)).ToHttp(Results.Ok))
-            .RequireAuthorization().WithTags("Agent requests").Produces<AgentRequestResponse>()
-            .Produces(StatusCodes.Status401Unauthorized).Produces(StatusCodes.Status404NotFound);
-        MapDecision("/undo", false);
-        MapDecision("/confirm", true);
+        var plans = routes.MapGroup("/api/agent-requests/{id:guid}/plan").RequireAuthorization().WithTags("Agent requests");
+        MapDecision(plans, "/confirm", true, plan: true);
+        MapDecision(plans, "/cancel", false, plan: true);
+        MapDecision(group, "/undo", false);
+        MapDecision(group, "/confirm", true);
 
-        void MapDecision(string path, bool confirm) =>
+        void MapDecision(RouteGroupBuilder group, string path, bool confirm, bool plan = false) =>
             group.MapPost(path, async (Guid id, ICommandDispatcher dispatcher, CancellationToken ct) =>
-                (await dispatcher.Dispatch(new Decision(id, confirm), ct)).ToHttp(Results.Ok))
+                (await dispatcher.Dispatch(new Decision(id, confirm, plan), ct)).ToHttp(Results.Ok))
                 .Produces<AgentRequestResponse>()
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status404NotFound);
@@ -169,6 +168,7 @@ internal sealed class ChatActions(PlatformDbContext db, WorkQueue queue, TimePro
             if (offer.View.CanConfirm)
             {
                 var decision = offer.Expires <= clock.GetUtcNow() ? offer.Close("expired")
+                    : !command.Confirm ? offer.Close("cancelled")
                     : !await queue.IsFamilyAgentAdmittedAsync(family, item.Agent, ct) ? offer.Close("unavailable")
                     : await plans!.ConfirmAsync(family, owner, offer, ct);
                 item.Outcome = ChatPlans.Result(item.Outcome!, decision);
