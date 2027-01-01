@@ -43,6 +43,107 @@ public sealed class TelegramReminderPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task Resuming_in_the_second_hour_cannot_notify_after_the_first_start()
+    {
+        await using var f = await AutumnAsync();
+        var date = new DateOnly(2026, 10, 25);
+        await RoutineAsync(f, "Walk", new(2, 45), new(At: new(2, 30), AtItsOwnTime: true, OwnTimeDate: date), date);
+        await AtUtcAsync(f, "2026-10-25T00:20Z");
+        await AtUtcAsync(f, "2026-10-25T01:35Z");
+        Assert.Empty(f.Messages.Sent);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_missed_exception_waits_for_the_end_of_quiet_hours()
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Reading", new(10, 0), new(At: new(6, 0), AtItsOwnTime: true, OwnTimeDate: Friday));
+        await AtAsync(f, "2026-12-18T05:55");
+        await AtAsync(f, "2026-12-18T07:00");
+        Assert.Empty(f.Messages.Sent);
+        await AtAsync(f, "2026-12-18T08:00");
+        Assert.Contains("llega tarde", Assert.Single(f.Messages.Sent).Text);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_two_minute_window_allows_the_previous_evening_reminder()
+    {
+        await using var f = await StartAsync();
+        await QuietAsync(f, new(22, 0), new(21, 58));
+        await RoutineAsync(f, "Reading", null, new(At: new(7, 0)));
+        await AtAsync(f, "2026-12-17T21:55");
+        Assert.Empty(f.Messages.Sent);
+        await AtAsync(f, "2026-12-17T21:58");
+        Assert.Equal("Recordatorio: mañana, Reading\nManager", Assert.Single(f.Messages.Sent).Text);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_confirmed_annual_reminder_survives_a_401_day_lead_and_an_edit()
+    {
+        await using var f = await StartAsync();
+        var date = Friday.AddDays(401);
+        await using (var db = f.OpenTasks())
+        {
+            var schedule = RoutineSchedule.Yearly(date.Month, [date.Day], new(17, 0)).WithReminder(new(577440));
+            db.Routines.Add(Routine.Create(RoutineId.New(), FamilyId.From(f.FamilyId), RoutineName.Create("Festival"),
+                RoutineScope.Household, HexColor.From("#AABBCC"), schedule, null, [], f.Clock.Now.UtcDateTime, Friday.AddDays(-2)));
+            await db.SaveChangesAsync();
+        }
+        await AtAsync(f, "2026-12-18T17:00");
+        Assert.Single(f.Messages.Sent);
+        await using (var db = f.OpenTasks())
+        {
+            var item = await db.Routines.SingleAsync();
+            item.Update(item.Name, item.Scope, item.Color, item.Schedule.WithReminder(new(60)), null, [], Friday);
+            await db.SaveChangesAsync();
+        }
+        await AtAsync(f, $"{date:yyyy-MM-dd}T15:00");
+        await AtAsync(f, $"{date:yyyy-MM-dd}T16:00");
+        Assert.Single(f.Messages.Sent);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_change_of_quiet_hours_during_the_group_check_blocks_delivery()
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Walk", new(8, 30), new(At: new(21, 0), PreviousDay: true));
+        await AtAsync(f, "2026-12-17T20:59");
+        var checks = 0;
+        f.Bot.DuringCount = async () =>
+        {
+            if (++checks == 2) await QuietAsync(f, new(21, 0), new(8, 0));
+        };
+        await AtAsync(f, "2026-12-17T21:00");
+        Assert.True(checks >= 2);
+        Assert.Empty(f.Messages.Sent);
+        await AtAsync(f, "2026-12-18T08:00");
+        Assert.Contains("llega tarde", Assert.Single(f.Messages.Sent).Text);
+    }
+
+    private static async Task QuietAsync(TelegramDatabaseFixture f, TimeOnly start, TimeOnly end)
+    {
+        await using var scope = f.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<FamilyDbContext>();
+        (await db.Families.SingleAsync(x => x.Id == FamilyId.From(f.FamilyId))).SetQuietHours(start, end);
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task<TelegramDatabaseFixture> AutumnAsync()
+    {
+        var f = await TelegramDatabaseFixture.CreateAsync();
+        f.Clock.Now = new DateTimeOffset(2026, 10, 24, 10, 0, 0, TimeSpan.Zero);
+        await TelegramAnswerHarness.CreateAsync(f);
+        await AtUtcAsync(f, "2026-10-24T10:00Z");
+        return f;
+    }
+
+    private static async Task AtUtcAsync(TelegramDatabaseFixture f, string instant)
+    {
+        await TickAsync(f, DateTimeOffset.Parse(instant, System.Globalization.CultureInfo.InvariantCulture));
+        await RunAsync(f);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task A_quiet_hours_exception_cannot_repeat_on_the_next_day()
     {
         await using var f = await StartAsync();
@@ -186,16 +287,13 @@ public sealed class TelegramReminderPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task The_repeated_hour_after_the_clocks_change_does_not_repeat_a_reminder()
     {
-        await using var f = await TelegramDatabaseFixture.CreateAsync();
-        f.Clock.Now = new DateTimeOffset(2026, 10, 24, 10, 0, 0, TimeSpan.Zero);
-        await TelegramAnswerHarness.CreateAsync(f);
-        await AtAsync(f, "2026-10-24T12:00");
+        await using var f = await AutumnAsync();
         await RoutineAsync(f, "Walk", new(10, 0), new(At: new(2, 30), AtItsOwnTime: true, OwnTimeDate: new(2026, 10, 25)), new(2026, 10, 25));
         // Madrid 02:30 occurs first at 00:30 UTC, then again at 01:30 UTC.
-        await AtAsync(f, "2026-10-25T01:30");
+        await AtUtcAsync(f, "2026-10-25T00:30Z");
         Assert.Single(f.Messages.Sent);
-        await AtAsync(f, "2026-10-25T01:59");
-        await AtAsync(f, "2026-10-25T02:30");
+        await AtUtcAsync(f, "2026-10-25T00:59Z");
+        await AtUtcAsync(f, "2026-10-25T01:30Z");
         Assert.Single(f.Messages.Sent);
     }
 
@@ -506,9 +604,12 @@ public sealed class TelegramReminderPostgreSqlTests
         await RunAsync(f);
     }
 
-    private static async Task TickAsync(TelegramDatabaseFixture f, string madrid)
+    private static Task TickAsync(TelegramDatabaseFixture f, string madrid) =>
+        TickAsync(f, DateTimeOffset.Parse(madrid + ":00+01:00", System.Globalization.CultureInfo.InvariantCulture));
+
+    private static async Task TickAsync(TelegramDatabaseFixture f, DateTimeOffset instant)
     {
-        f.Clock.Now = DateTimeOffset.Parse(madrid + ":00+01:00", System.Globalization.CultureInfo.InvariantCulture);
+        f.Clock.Now = instant;
         await using var db = f.Open();
         await db.Set<TelegramStreamRecord>().ExecuteUpdateAsync(set => set.SetProperty(x => x.LeaseExpiresAtUtc, f.Clock.Now.UtcDateTime.AddSeconds(60))
             .SetProperty(x => x.LastPollAtUtc, f.Clock.Now.UtcDateTime));

@@ -9,6 +9,7 @@ import { useDateFormatter } from "../../../hooks/useDateFormatter";
 import { parseDaysOfMonth } from "../routineMonthDays";
 import { validReminder } from "../routineReminder";
 import { RoutineReminderFields } from "./RoutineReminderFields";
+import { useRoutineReminderPreview } from "../useRoutineReminderPreview";
 import { RoutineMonthDays, type MonthDays } from "./RoutineMonthDays";
 import { MemberAvatar } from "../../settings/components/avatar/MemberAvatar";
 import { DAY_ORDER } from "../../agenda-today/utils/dateUtils";
@@ -90,6 +91,8 @@ export function RoutineCrudForm({
   const [routineMonthOfYear, setRoutineMonthOfYear] = useState(initialRoutine?.monthOfYear ? String(initialRoutine.monthOfYear) : "");
   const [routineTime, setRoutineTime] = useState(initialRoutine?.time ?? "");
   const [reminder, setReminder] = useState(initialRoutine?.reminder ?? null);
+  const timing = useRoutineReminderPreview(familyId, routineTime, reminder);
+  const waitingForPreview = !!reminder && validReminder(reminder, routineTime) && !timing.preview;
   const [endDate, setEndDate] = useState(initialRoutine?.endDate ?? "");
   const [routineEndTime, setRoutineEndTime] = useState(initialRoutine?.endTime ?? "");
   const [routineTargetMemberIds, setRoutineTargetMemberIds] = useState<string[]>(initialRoutine?.targetMemberIds ?? []);
@@ -107,7 +110,7 @@ export function RoutineCrudForm({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!routineName.trim()) return;
+    if (!routineName.trim() || waitingForPreview) return;
 
     if (reminder && !validReminder(reminder, routineTime)) {
       setError(tRoutines("reminder.invalid"));
@@ -402,7 +405,7 @@ export function RoutineCrudForm({
             </div>
           )}
         </div>
-        <RoutineReminderFields familyId={familyId} start={routineTime} value={reminder} onChange={setReminder} />
+        <RoutineReminderFields timing={timing} start={routineTime} value={reminder} onChange={setReminder} />
         <div className="form-group">
           <label htmlFor="routine-form-end-date">{tRoutines("endDateLabel")}</label>
           <input
@@ -463,7 +466,7 @@ export function RoutineCrudForm({
           <button type="button" className="btn btn-ghost" onClick={onCancel}>
             {tCommon("cancel")}
           </button>
-          <button type="submit" className="btn" disabled={submitting}>
+          <button type="submit" className="btn" disabled={submitting || waitingForPreview}>
             {submitting ? tCommon("saving") : tCommon("save")}
           </button>
         </div>

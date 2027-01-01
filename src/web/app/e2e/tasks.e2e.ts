@@ -77,6 +77,36 @@ test("a completed task stays on its day with less emphasis and is not edited", a
   await expect(page.locator("#task-form-title")).toHaveValue(open);
 });
 
+test("a routine cannot be saved while its quiet hours preview is pending", async ({ page }) => {
+  await openHousehold(page);
+  await openDay(page);
+  await page.getByRole("button", { name: "Add entry" }).first().click();
+  await page.locator(".planning-choice-card").filter({ hasText: "Routine" }).click();
+  await page.locator("#routine-form-name").fill(unique("Reading"));
+  await page.locator("#routine-form-frequency").selectOption("Daily");
+  await page.locator("#routine-form-time").fill("10:00");
+  await page.getByRole("checkbox", { name: "Remind me" }).check();
+
+  let release!: () => void;
+  const waiting = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/routines/reminder-time?*", async route => {
+    await waiting;
+    await route.fulfill({ json: { inQuietHours: true, fallsAt: "07:00", sentAt: "08:00", daysBefore: 0, canChooseOwnTime: true } });
+  });
+  const requested = page.waitForRequest("**/api/routines/reminder-time?*");
+  await page.getByLabel("Reminder time").fill("07:00");
+  await requested;
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  try {
+    await expect(save).toBeDisabled({ timeout: 1000 });
+  } finally {
+    release();
+  }
+  await expect(page.getByText(/08:00.*On the day/)).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /07:00/ })).toBeVisible();
+  await expect(save).toBeEnabled();
+});
+
 test("a routine on day 31 asks whether to use the last day of the month", async ({ page }) => {
   const home = await openHousehold(page);
   const routine = async (name: string) => (await home.send<{ routines: { name: string; daysOfMonth: number[]; lastDayOfMonth: boolean }[] }>(

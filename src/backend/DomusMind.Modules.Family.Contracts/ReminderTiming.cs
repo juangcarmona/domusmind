@@ -12,8 +12,14 @@ public static class ReminderTiming
     public static DateTime FallsAt(DateOnly date, TimeOnly? time, int minutesBefore) =>
         date.ToDateTime(time ?? TimeOnly.MinValue).AddMinutes(-minutesBefore);
 
-    public static DateTime BeforeQuietHoursOn(DateOnly date, QuietHours quiet) =>
-        date.ToDateTime(quiet.Start) - BeforeQuietHours;
+    public static DateTime BeforeQuietHoursOn(DateOnly date, QuietHours quiet)
+    {
+        var start = date.ToDateTime(quiet.Start);
+        var end = date.ToDateTime(quiet.End);
+        if (end > start) end = end.AddDays(-1);
+        // A short waking window starts later than the usual five-minute margin.
+        return start - BeforeQuietHours < end ? end : start - BeforeQuietHours;
+    }
 
     public static DateTime SentAt(DateTime? activityStarts, DateTime fallsAt, QuietHours quiet, bool atItsOwnTime)
     {
