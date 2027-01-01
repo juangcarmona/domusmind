@@ -8,9 +8,10 @@ interface Props {
   value: RoutineReminder | null;
   onChange: (value: RoutineReminder | null) => void;
   timing: ReturnType<typeof useRoutineReminderPreview>;
+  approval?: ReturnType<typeof useRoutineReminderPreview>;
 }
 
-export function RoutineReminderFields({ start, value, onChange, timing }: Props) {
+export function RoutineReminderFields({ start, value, onChange, timing, approval = timing }: Props) {
   const { t } = useTranslation("routines");
   const { t: plan } = useTranslation("plans");
   const valid = value && validReminder(value, start);
@@ -44,16 +45,16 @@ export function RoutineReminderFields({ start, value, onChange, timing }: Props)
               value={value.at ?? ""} onChange={e => onChange({ at: e.target.value, previousDay: value.previousDay })} />
           )}
           {!valid && (lead || value.at) && <p className="error-msg">{t("reminder.invalid")}</p>}
-          {failed && <p className="error-msg">{t("reminder.unavailable")}</p>}
-          {valid && preview?.inQuietHours && (
+          {(failed || approval.failed) && <p className="error-msg">{t("reminder.unavailable")}</p>}
+          {valid && preview?.inQuietHours && <RoutineQuietHours preview={preview} />}
+          {valid && approval.preview?.inQuietHours && (
             <>
-              <RoutineQuietHours preview={preview} />
-              {preview.canChooseOwnTime ? (
+              {approval.preview.canChooseOwnTime ? (
                 <>
                   <label>
                     <input type="checkbox" checked={!!value.atItsOwnTime}
                       onChange={e => onChange({ ...value, atItsOwnTime: e.target.checked, ownTimeDate: null })} />
-                    {plan("reminders.ownTime", { time: preview.fallsAt })}
+                    {plan("reminders.ownTime", { time: approval.preview.fallsAt })}
                   </label>
                   {value.atItsOwnTime && (
                     <label>{t("reminder.ownTimeDate")}

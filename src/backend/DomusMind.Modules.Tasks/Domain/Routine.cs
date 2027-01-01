@@ -137,8 +137,13 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         AreaId = newAreaId;
 
         ReplaceTargetMembers(members);
-        foreach (var date in Exceptions.Select(item => item.ReplacementDate).OfType<DateOnly>().Distinct())
-            if (date >= ShownFrom) _ = OccurrencesOn(date).ToArray();
+        // An indefinite pause hides the projection, but the new definition must
+        // still be valid for the moved days that can return on resume.
+        foreach (var move in Exceptions)
+        {
+            if (move.ReplacementDate >= ShownFrom && Schedule.OccursOn(move.OriginalDate))
+                Schedule.AtTime(move.ReplacementTime, move.ReplacementEndTime);
+        }
 
         RaiseDomainEvent(new RoutineUpdated(
             Guid.NewGuid(),
@@ -244,6 +249,15 @@ internal sealed class Routine : AggregateRoot<RoutineId>
                 destination = null;
         }
 
+        if (Schedule.Reminder is { } reminder && reminder.OverridesQuietHoursOn(original))
+        {
+            var previousStart = existing?.ReplacementTime ?? Schedule.Time;
+            var newStart = destination is null ? Schedule.Time : time ?? Schedule.Time;
+            if ((existing?.ReplacementDate ?? original) != (destination ?? original) ||
+                (reminder.MinutesBefore is not null && previousStart != newStart))
+                Schedule = Schedule.WithReminder(reminder with { AtItsOwnTime = false, OwnTimeDate = null });
+        }
+
         Exceptions = [.. Exceptions.Where(item => item != existing)];
         if (destination is not null)
             Exceptions = [.. Exceptions, new RoutineException(original, destination, time, endTime)];
@@ -268,10 +282,9 @@ internal sealed class Routine : AggregateRoot<RoutineId>
 
         foreach (var move in Exceptions.Where(item => item.ReplacementDate == date))
         {
-            // An earlier replacement belongs to the definition in force on that day,
-            // even if the original day is still ahead when the series changes.
-            if (move.OriginalDate <= date && ScheduledOn(move.OriginalDate) is null) continue;
-            if (move.OriginalDate > date && !period.Schedule.OccursOn(move.OriginalDate)) continue;
+            // The effective day determines which period applies, including pauses.
+            // The original day identifies the slot in that period's recurrence.
+            if (!period.Schedule.OccursOn(move.OriginalDate)) continue;
             yield return (move.OriginalDate, period with
             {
                 Schedule = period.Schedule.AtTime(move.ReplacementTime, move.ReplacementEndTime)

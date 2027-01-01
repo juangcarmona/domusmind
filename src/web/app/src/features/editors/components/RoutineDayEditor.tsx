@@ -27,7 +27,8 @@ export function RoutineDayEditor({ routine, original, entry, onSaved, onClose }:
   const reminder = routine.reminder;
   const invalid = reminder && !validReminder(reminder, time);
   const { preview, failed: previewFailed } = useRoutineReminderPreview(routine.familyId, time, reminder ?? null);
-  const ownTime = reminder?.atItsOwnTime && reminder.ownTimeDate === original;
+  const ownTime = reminder?.atItsOwnTime && reminder.ownTimeDate === original &&
+    date === entry.date && (reminder.minutesBefore == null || time === entry.time);
   const changed = date !== entry.date || time !== (entry.time ?? "") || endTime !== (entry.endTime ?? "");
 
   async function save(undo: boolean) {

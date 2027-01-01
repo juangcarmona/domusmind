@@ -107,6 +107,15 @@ internal sealed class TaskReader(TasksDbContext db, IHouseholdReader household) 
         return due;
     }
 
+    public async Task<IReadOnlySet<(Guid RoutineId, DateOnly Original)>> FutureMovesAsync(Guid familyId, DateOnly today, CancellationToken ct)
+    {
+        var family = FamilyId.From(familyId);
+        var rows = await db.Routines.AsNoTracking().Where(r => r.FamilyId == family)
+            .Select(r => new { r.Id, r.Exceptions }).ToListAsync(ct);
+        return rows.SelectMany(r => r.Exceptions.Where(move => move.ReplacementDate >= today)
+            .Select(move => (r.Id.Value, move.OriginalDate))).ToHashSet();
+    }
+
     public async Task<RoutineReminderOccurrence?> FindAsync(Guid familyId, Guid routineId, DateOnly date, CancellationToken ct)
     {
         var family = FamilyId.From(familyId);

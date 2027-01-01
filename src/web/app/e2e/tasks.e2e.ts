@@ -77,6 +77,61 @@ test("a completed task stays on its day with less emphasis and is not edited", a
   await expect(page.locator("#task-form-title")).toHaveValue(open);
 });
 
+test("both simultaneous routine blocks can be selected in a personal day", async ({ page }) => {
+  const home = await openHousehold(page);
+  const name = unique("Dance");
+  const { routineId } = await home.send<{ routineId: string }>("POST", "/api/routines", {
+    name, familyId: home.familyId, scope: "Members", color: "#A9BCF5", frequency: "Daily",
+    daysOfWeek: [], daysOfMonth: [], targetMemberIds: [home.memberId], time: "17:00", endTime: "18:00",
+  });
+  await home.send("PUT", `/api/routines/${routineId}/occurrences/${today()}/move`, { date: today(1), time: "17:00" });
+  await page.goto(`/agenda/members/${home.memberId}?date=${today(1)}`);
+  const blocks = page.locator(".ht-duration-block").filter({ hasText: name });
+  await expect(blocks).toHaveCount(2);
+  for (const block of await blocks.all()) {
+    await block.click({ trial: true, timeout: 2000 });
+  }
+});
+
+test("renaming a routine keeps the quiet hours exception on a moved day", async ({ page }) => {
+  const home = await openHousehold(page);
+  const name = unique("Reading");
+  const request = {
+    name, scope: "Household", color: "#A9BCF5", frequency: "Daily",
+    daysOfWeek: [], daysOfMonth: [], targetMemberIds: [], time: "10:00", reminder: { minutesBefore: 60 },
+  };
+  const { routineId } = await home.send<{ routineId: string }>("POST", "/api/routines", { ...request, familyId: home.familyId });
+  await home.send("PUT", `/api/routines/${routineId}/occurrences/${today(1)}/move`, { date: today(1), time: "08:00" });
+  const reminder = { minutesBefore: 60, atItsOwnTime: true, ownTimeDate: today(1) };
+  await home.send("PUT", `/api/routines/${routineId}`, { ...request, reminder });
+  await openDay(page);
+  await entry(page, name).click();
+  await page.locator("#routine-form-name").fill(unique("Reading aloud"));
+  const saved = page.waitForResponse(response => response.url().endsWith(`/api/routines/${routineId}`) &&
+    response.request().method() === "PUT");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  expect((await saved).ok()).toBe(true);
+  const result = await home.send<{ routines: { routineId: string; reminder: unknown }[] }>(
+    "GET", `/api/routines?familyId=${home.familyId}`);
+  expect(result.routines.find(r => r.routineId === routineId)?.reminder).toMatchObject(reminder);
+});
+
+test("moving an approved reminder to another hour shows the quiet hours warning", async ({ page }) => {
+  const home = await openHousehold(page);
+  const name = unique("Lesson");
+  await home.send("POST", "/api/routines", {
+    name, familyId: home.familyId, scope: "Household", color: "#A9BCF5", frequency: "Daily",
+    daysOfWeek: [], daysOfMonth: [], targetMemberIds: [], time: "08:00",
+    reminder: { minutesBefore: 60, atItsOwnTime: true, ownTimeDate: today() },
+  });
+  await openDay(page);
+  await entry(page, name).click();
+  await page.getByText(/Change only/).click();
+  const day = page.locator("details").filter({ hasText: "Save this occurrence" });
+  await day.locator('input[type="time"]').fill("06:00");
+  await expect(day.getByText(/05:00.*21:55/)).toBeVisible({ timeout: 2500 });
+});
+
 test("a person moves one occurrence onto another and undoes only that change", async ({ page }) => {
   const home = await openHousehold(page);
   const name = unique("Dance");

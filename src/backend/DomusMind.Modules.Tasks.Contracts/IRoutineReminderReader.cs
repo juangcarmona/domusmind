@@ -6,5 +6,6 @@ public sealed record RoutineReminderOccurrence(Guid RoutineId, string Name, Date
 public interface IRoutineReminderReader
 {
     Task<IReadOnlyList<RoutineReminderOccurrence>> GetDueAsync(Guid familyId, DateTime after, DateTime until, CancellationToken ct);
+    Task<IReadOnlySet<(Guid RoutineId, DateOnly Original)>> FutureMovesAsync(Guid familyId, DateOnly today, CancellationToken ct);
     Task<RoutineReminderOccurrence?> FindAsync(Guid familyId, Guid routineId, DateOnly date, CancellationToken ct);
 }

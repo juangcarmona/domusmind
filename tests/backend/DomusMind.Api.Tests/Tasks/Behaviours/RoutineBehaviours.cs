@@ -17,6 +17,69 @@ public sealed class RoutineBehaviours(ComposedApp app)
     private static readonly DateOnly Friday = Monday.AddDays(4);
 
     [Fact]
+    public async Task A_child_moving_a_class_cannot_transfer_an_adults_quiet_hours_permission()
+    {
+        var tasks = await CreateAsync(app);
+        var day = Today.AddDays(1);
+        var request = Weekly(tasks.Home.Id, day.DayOfWeek) with
+        {
+            Time = new(8, 0), Reminder = new(60, AtItsOwnTime: true, OwnTimeDate: day)
+        };
+        var id = (await ReadAsync<CreateRoutineResponse>(tasks.SendRoutineAsync(request))).RoutineId;
+        await SucceedsAsync(tasks.Home.Child.Client.PutAsJsonAsync($"/api/routines/{id}/occurrences/{day:yyyy-MM-dd}/move",
+            new { date = day, time = "06:00" }));
+        (await tasks.RoutinesAsync()).Single().Reminder!.AtItsOwnTime.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_paused_routine_rejects_a_reminder_after_a_moved_start()
+    {
+        var tasks = await CreateAsync(app);
+        var day = Today.AddDays(2);
+        var request = Weekly(tasks.Home.Id) with { Frequency = "Daily", Time = new(17, 0), Reminder = new(At: new(14, 0)) };
+        var id = (await ReadAsync<CreateRoutineResponse>(tasks.SendRoutineAsync(request))).RoutineId;
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync($"/api/routines/{id}/occurrences/{day:yyyy-MM-dd}/move",
+            new { date = day, time = "15:00" }));
+        await SucceedsAsync(tasks.PauseAsync(id));
+        var edit = new UpdateRoutineRequest("Dance", "Household", "#112233", "Daily",
+            [], [], null, new(17, 0), null, [], null, Reminder: new(At: new(16, 0)));
+        await IsRefusedAsync(tasks.UpdateRoutineAsync(id, edit), HttpStatusCode.BadRequest);
+        await SucceedsAsync(tasks.ResumeAsync(id));
+        (await tasks.RoutineEntryAsync(id, day)).Time.Should().Be("15:00");
+    }
+
+    [Fact]
+    public async Task A_pause_ending_before_the_new_day_keeps_the_moved_class()
+    {
+        var tasks = await CreateAsync(app);
+        var day = Today.AddDays(2);
+        var id = await tasks.CreateRoutineAsync(day.DayOfWeek);
+        var destination = day.AddDays(2);
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync($"/api/routines/{id}/occurrences/{day:yyyy-MM-dd}/move",
+            new { date = destination, time = "18:00" }));
+        await SucceedsAsync(tasks.PauseAsync(id, day.AddDays(1)));
+        (await tasks.AgendaDaysAsync(id, Today)).Should().Equal(destination);
+    }
+
+    [Fact]
+    public async Task A_new_regular_class_and_an_advanced_class_have_distinct_origins()
+    {
+        var tasks = await CreateAsync(app);
+        var later = Today.AddDays(2);
+        var request = Weekly(tasks.Home.Id, later.DayOfWeek) with { Time = new(17, 0) };
+        var id = (await ReadAsync<CreateRoutineResponse>(tasks.SendRoutineAsync(request))).RoutineId;
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync($"/api/routines/{id}/occurrences/{later:yyyy-MM-dd}/move",
+            new { date = Today, time = "17:00" }));
+        await SucceedsAsync(tasks.UpdateRoutineAsync(id, new UpdateRoutineRequest("Dance", "Household", "#112233", "Weekly",
+            [Today.DayOfWeek, later.DayOfWeek], [], null, new(17, 0), null, [], null)));
+        var week = await tasks.Client.GetFromJsonAsync<DomusMind.Contracts.Family.WeeklyGridResponse>(
+            $"/api/families/{tasks.Home.Id}/weekly-grid?weekStart={Today:yyyy-MM-dd}");
+        var entries = week!.SharedCells.Single(c => c.Date == Today.ToString("yyyy-MM-dd")).Routines;
+        entries.Select(r => r.OriginalDate).Should().BeEquivalentTo(new DateOnly?[] { Today, later });
+        (await tasks.AgendaDaysAsync(id, Today)).Should().Equal(Today);
+    }
+
+    [Fact]
     public async Task A_move_into_a_later_pause_is_hidden()
     {
         var tasks = await CreateAsync(app);
