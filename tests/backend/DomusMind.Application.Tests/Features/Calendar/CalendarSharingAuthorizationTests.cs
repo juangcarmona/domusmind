@@ -223,7 +223,9 @@ public sealed class CalendarSharingAuthorizationTests
             Task.FromResult<HouseholdMember?>(familyId == family && userId == user
                 ? new(member, "Member", "Member", user, "Adult", isManager) : null);
         public Task<IReadOnlyList<HouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken ct) => throw new NotSupportedException();
-        public Task<HouseholdMember?> FindMemberAsync(Guid familyId, Guid memberId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<HouseholdMember?> FindMemberAsync(Guid familyId, Guid memberId, CancellationToken ct) =>
+            Task.FromResult<HouseholdMember?>(familyId == family && memberId == agendaMember
+                ? new(memberId, "Agenda member", "Agenda member", null, "Adult", false) : null);
         public Task<HouseholdMember?> FindMemberAsync(Guid memberId, CancellationToken ct) => throw new NotSupportedException();
         public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken ct) => throw new NotSupportedException();
         public Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken ct) =>
