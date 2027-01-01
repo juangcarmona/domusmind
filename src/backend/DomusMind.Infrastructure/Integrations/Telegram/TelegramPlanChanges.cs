@@ -8,8 +8,18 @@ using static DomusMind.Application.Features.Chats.Telegram.TelegramFamilyIntent;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
+internal sealed record ChangePlan(string Title, DateOnly? OriginalDate, TimeOnly? OriginalTime,
+    DateOnly? Date, TimeOnly? Time, bool SameTime) : TelegramFamilyIntent("agenda.change");
+
 internal sealed partial class TelegramShoppingActions
 {
+    private static string? PlanReply(string text) => text.Trim().ToLowerInvariant() switch
+    {
+        "sí" or "si" or "yes" => "accept",
+        "no" => "cancel",
+        _ => null,
+    };
+
     private async Task<TelegramProducedAnswer?> ChoosePlanAsync(TelegramExecutionRecord execution,
         AuthorizedTelegramShopping proof, TelegramShoppingProposal snapshot, ProposalBody body, string choice, CancellationToken ct)
     {
