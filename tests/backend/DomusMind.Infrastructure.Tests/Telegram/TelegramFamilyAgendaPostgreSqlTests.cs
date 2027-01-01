@@ -43,6 +43,8 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
     [InlineData("rejected")]
     [InlineData("unchanged")]
     [InlineData("legacy")]
+    [InlineData("zone")]
+    [InlineData("german")]
     public async Task A_private_plan_notifies_the_group_once_after_quiet_hours_without_group_action_consent(string change)
     {
         var notices = new PlanNoticeInbox();
@@ -59,7 +61,10 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         var plan = Event("Practice", EventTime.Moment(h.Day, new(17, 0)), f);
         db.CalendarEvents.Add(plan);
         await db.SaveCalendarAsync();
-        var queue = new ChatPlanNotices(db, f.Clock);
+        await using var noticeScope = f.Services.CreateAsyncScope();
+        var queue = new ChatPlanNotices(db, f.Clock,
+            noticeScope.ServiceProvider.GetRequiredService<DomusMind.Modules.Family.Contracts.IHouseholdReader>(),
+            noticeScope.ServiceProvider.GetRequiredService<TelegramReadAuthority>());
         var group = await queue.GroupAsync(f.FamilyId, default);
         Assert.NotNull(group);
         await queue.QueueAsync(f.FamilyId, group, plan.Id.Value, default);
@@ -84,6 +89,13 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
                 JsonSerializer.SerializeToUtf8Bytes(new { plan = plan.Id.Value, audience = group })));
             await db.Set<TelegramShoppingProposal>().ExecuteUpdateAsync(set => set.SetProperty(row => row.CodeDigest, digest));
         }
+        if (change is "zone" or "german")
+        {
+            var family = await db.Families.SingleAsync();
+            family.UpdateSettings(family.Name, change == "german" ? "de" : "es", family.FirstDayOfWeek,
+                family.DateFormatPreference, f.Clock.Now.UtcDateTime, change == "zone" ? "Europe/Berlin" : "Europe/Madrid");
+            await db.SaveFamiliesAsync();
+        }
         if (change == "policy") await SetConsent(f, true);
         if (change == "rejected") f.Messages.Result = new("Rejected", "rate_limited", Retryable: true, RetryAfterSeconds: 60);
         await using var scope = f.Services.CreateAsyncScope();
@@ -96,7 +108,24 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             .SetProperty(x => x.LastPollAtUtc, f.Clock.Now.UtcDateTime));
         await worker.RunAsync(group.Id, default);
         await worker.RunAsync(group.Id, default);
+        if (change == "zone")
+        {
+            Assert.Empty(f.Messages.Sent);
+            var skipped = await db.Set<TelegramReminderRecord>().AsNoTracking().SingleAsync(row => row.PlanId == plan.Id.Value);
+            Assert.Equal("Skipped", skipped.State);
+            Assert.Equal("authorization_revoked", skipped.Reason);
+            Assert.Single(notices.Received);
+            return;
+        }
         Assert.Contains("Practice", Assert.Single(f.Messages.Sent).Text);
+        if (change == "german")
+        {
+            var text = Assert.Single(notices.Received).Text;
+            Assert.Contains("Telegram", text);
+            Assert.Contains("bestätigt", text);
+            Assert.DoesNotContain("Confirmed", text);
+            Assert.DoesNotContain("telegram_accepted", text);
+        }
         if (change == "rejected")
         {
             var receipt = await db.Set<TelegramReminderRecord>().AsNoTracking().SingleAsync(row => row.PlanId == plan.Id.Value);
@@ -104,7 +133,10 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             Assert.Equal("rate_limited", receipt.Reason);
             var notice = Assert.Single(notices.Received);
             Assert.Equal((await db.Set<TelegramPairingRecord>().SingleAsync()).ManagerUserId, notice.RecipientUserId);
-            Assert.Contains("rate_limited", notice.Text);
+            Assert.Contains("Telegram", notice.Text);
+            Assert.Contains("límite", notice.Text);
+            Assert.DoesNotContain("rate_limited", notice.Text);
+            Assert.DoesNotContain("Failed", notice.Text);
             Assert.DoesNotContain("Practice", notice.Text);
         }
     }
@@ -125,7 +157,10 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         var plan = Event("Practice", EventTime.Moment(h.Day, new(hour, 30)), f);
         db.CalendarEvents.Add(plan);
         await db.SaveCalendarAsync();
-        var queue = new ChatPlanNotices(db, f.Clock);
+        await using var noticeScope = f.Services.CreateAsyncScope();
+        var queue = new ChatPlanNotices(db, f.Clock,
+            noticeScope.ServiceProvider.GetRequiredService<DomusMind.Modules.Family.Contracts.IHouseholdReader>(),
+            noticeScope.ServiceProvider.GetRequiredService<TelegramReadAuthority>());
         var group = (await queue.GroupAsync(f.FamilyId, default))!;
         await queue.QueueAsync(f.FamilyId, group, plan.Id.Value, default);
         await using var scope = f.Services.CreateAsyncScope();

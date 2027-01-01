@@ -1,8 +1,11 @@
 using System.Globalization;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Tasks.Contracts;
 
 namespace DomusMind.Application.Abstractions.Calendar;
+
+public sealed record PlanOverlap(Guid Id, string Title, DateTime Start, DateTime End, IReadOnlyList<Guid> ParticipantIds);
 
 public static class FamilyPlanPlanning
 {
@@ -38,13 +41,44 @@ public static class FamilyPlanPlanning
         return (people.ToArray(), null, null);
     }
 
-    public static async Task<CalendarPlanRecord[]> OverlapsAsync(ICalendarPlanReader plans, Guid familyId, HouseholdMember[] people,
+    public static async Task<PlanOverlap[]> OverlapsAsync(ICalendarPlanReader plans, ITaskReader tasks,
+        ICalendarExternalEntryReader calendars, IHouseholdReader household, Guid familyId, HouseholdMember[] people,
         DateOnly date, TimeOnly time, CancellationToken ct)
     {
-        var overlaps = new List<CalendarPlanRecord>();
-        foreach (var person in people)
-            overlaps.AddRange(await plans.GetContainingPlansAsync(familyId, person.Id, date, time, ct));
-        return overlaps.DistinctBy(plan => plan.Id).ToArray();
+        var overlaps = new List<PlanOverlap>();
+        var ids = people.Select(person => person.Id).ToArray();
+        foreach (var id in ids)
+        {
+            foreach (var plan in await plans.GetContainingPlansAsync(familyId, id, date, time, ct))
+                overlaps.Add(new(plan.Id, plan.Title, plan.Date.ToDateTime(plan.Time!.Value),
+                    plan.EndDate!.Value.ToDateTime(plan.EndTime!.Value), plan.ParticipantIds));
+        }
+
+        foreach (var routine in await tasks.ListRoutineOccurrencesAsync(familyId, date, date, ct))
+        {
+            if (routine.Time is not { } start || routine.EndTime is not { } end || time < start || time >= end) continue;
+            if (routine.Scope == "Household" || routine.Scope == "Members" && routine.TargetMemberIds.Any(ids.Contains))
+                overlaps.Add(new(routine.RoutineId, routine.Name, date.ToDateTime(start), date.ToDateTime(end),
+                    routine.Scope == "Household" ? [] : routine.TargetMemberIds.ToArray()));
+        }
+
+        var settings = await household.GetSettingsAsync(familyId, ct);
+        if (TimeZoneInfo.TryFindSystemTimeZoneById(settings?.TimeZoneId ?? "", out var zone))
+        {
+            var from = DateOnly.FromDayNumber(Math.Max(0, date.DayNumber - 1));
+            var to = DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber, date.DayNumber + 2));
+            var instant = date.ToDateTime(time);
+            // The group and the private offer both use shared calendars, with busy time only.
+            foreach (var entry in await calendars.GetEntriesAsync(ids, from, to, ct))
+            {
+                if (entry.IsAllDay || entry.EndsAtUtc is not { } until || !ids.Contains(entry.MemberId)) continue;
+                var start = TimeZoneInfo.ConvertTimeFromUtc(entry.StartsAtUtc, zone);
+                var end = TimeZoneInfo.ConvertTimeFromUtc(until, zone);
+                if (start <= instant && instant < end)
+                    overlaps.Add(new(entry.Id, ExternalCalendarEntryRecord.BusyTitle, start, end, [entry.MemberId]));
+            }
+        }
+        return overlaps.DistinctBy(overlap => overlap.Id).ToArray();
     }
 
     public static Task<ScheduleEventResponse> ScheduleAsync(ICalendarWriter writer, Guid familyId, Guid owner,

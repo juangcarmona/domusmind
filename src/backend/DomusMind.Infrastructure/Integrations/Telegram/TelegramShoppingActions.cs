@@ -11,6 +11,7 @@ using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Lists.Contracts;
+using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -21,7 +22,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
     TelegramStreamStore streams, TelegramProcessIdentity process, ITelegramTransientBodies bodies,
     ICommandDispatcher commands, IShoppingLists shopping, IListWriter listWriter, ICalendarWriter calendarWriter,
     ICalendarPlanReader calendarPlans, IHouseholdReader household, ITelegramPublicLinks links, TimeProvider clock, IHouseholdProposalAdmission proposals,
-    TelegramReadAuthority? readAuthority = null,
+    ITaskReader tasks, ICalendarExternalEntryReader calendars, TelegramReadAuthority? readAuthority = null,
     IListChangePublisher? openLists = null) : ITelegramShoppingActions
 {
     private const string Producer = "DomusMind · Compra";
