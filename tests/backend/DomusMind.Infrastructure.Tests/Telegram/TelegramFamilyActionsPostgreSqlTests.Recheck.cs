@@ -268,6 +268,42 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public Task Recheck_All_day_busy_time_is_shown_before_the_move() => CheckAllDayConflictAsync(addedAfterQuestion: false);
+
+    [TelegramPostgreSqlFact]
+    public Task Recheck_All_day_busy_time_added_after_the_question_requires_a_new_decision() => CheckAllDayConflictAsync(addedAfterQuestion: true);
+
+    private static async Task CheckAllDayConflictAsync(bool addedAfterQuestion)
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await CreateAgendaScenarioAsync(model);
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        await EnableAgendaActionsAsync(f);
+        await using var db = f.Open();
+        var day = h.Day.AddDays(1);
+        db.CalendarEvents.Add(Event("Dentista", EventTime.Moment(h.Day, new(17, 0)), f));
+        await db.SaveCalendarAsync();
+        Task ShareDayAsync() => TelegramGroupAssistantPostgreSqlTests.ConnectAsync(f, f.ManagerPersonId, day, ("Private event", "normal", null));
+        if (!addedAfterQuestion) await ShareDayAsync();
+
+        model.UseTool(f, TelegramToolNames.OfferPlan, new { title = "Dentista", operation = "move", date = day, sameTime = true });
+        var question = await Reply(h, "@fixture_bot mueve el dentista a mañana a la misma hora", 990);
+        if (addedAfterQuestion)
+        {
+            await ShareDayAsync();
+            Assert.Contains("cambió", await ButtonReply(h, 991, "Sí"));
+            Assert.Equal(h.Day, (await db.CalendarEvents.AsNoTracking().SingleAsync()).Time.Date);
+            return;
+        }
+
+        Assert.Contains("Ocupado", question);
+        Assert.DoesNotContain("Private event", question);
+        await ButtonReply(h, 991, "Sí");
+        Assert.Equal(day, (await db.CalendarEvents.AsNoTracking().SingleAsync()).Time.Date);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task Recheck_Shared_calendar_conflicts_are_busy_and_rechecked()
     {
         var model = new TelegramFixtureConversation();

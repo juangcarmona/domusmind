@@ -77,9 +77,12 @@ public static class FamilyPlanPlanning
         // The group and the private offer both use shared calendars, with busy time only.
         foreach (var entry in await calendars.GetEntriesAsync(ids, from, to, ct))
         {
-            if (entry.IsAllDay || entry.EndsAtUtc is not { } until || !ids.Contains(entry.MemberId)) continue;
-            var start = TimeZoneInfo.ConvertTimeFromUtc(entry.StartsAtUtc, zone);
-            var end = TimeZoneInfo.ConvertTimeFromUtc(until, zone);
+            if (!ids.Contains(entry.MemberId) || !entry.IsAllDay && entry.EndsAtUtc is null) continue;
+            var times = ExternalEntryTimes.For(entry.StartsAtUtc, entry.EndsAtUtc, entry.IsAllDay, zone.Id);
+            var start = times.Date.ToDateTime(times.Time ?? TimeOnly.MinValue);
+            var end = times.EndTime is { } time
+                ? times.EndDate!.Value.ToDateTime(time)
+                : times.LastDay.ToDateTime(TimeOnly.MaxValue);
             if (instant < end && (finish is { } limit ? start < limit : start <= instant))
                 overlaps.Add(new(entry.Id, ExternalCalendarEntryRecord.BusyTitle, start, end, [entry.MemberId]));
         }
