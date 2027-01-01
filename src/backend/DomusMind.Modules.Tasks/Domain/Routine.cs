@@ -252,18 +252,19 @@ internal sealed class Routine : AggregateRoot<RoutineId>
                 destination = null;
         }
 
-        if (Schedule.Reminder is { } reminder && reminder.OverridesQuietHoursOn(original))
-        {
-            var previousStart = existing?.ReplacementTime ?? Schedule.Time;
-            var newStart = destination is null ? Schedule.Time : time ?? Schedule.Time;
-            if ((existing?.ReplacementDate ?? original) != (destination ?? original) ||
-                (reminder.MinutesBefore is not null && previousStart != newStart))
-                Schedule = Schedule.WithReminder(reminder with { AtItsOwnTime = false, OwnTimeDate = null });
-        }
+        var previousStart = existing?.ReplacementTime ?? Schedule.Time;
+        var newStart = destination is null ? Schedule.Time : time ?? Schedule.Time;
+        var sameReminderTime = (existing?.ReplacementDate ?? original) == (destination ?? original) &&
+            (Schedule.Reminder?.MinutesBefore is null || previousStart == newStart);
+        if (!sameReminderTime && Schedule.Reminder is { } reminder && reminder.OverridesQuietHoursOn(original))
+            Schedule = Schedule.WithReminder(reminder with { AtItsOwnTime = false, OwnTimeDate = null });
 
         Exceptions = [.. Exceptions.Where(item => item != existing)];
         if (destination is not null)
-            Exceptions = [.. Exceptions, RoutineException.Move(original, destination.Value, time, endTime)];
+        {
+            var move = RoutineException.Move(original, destination.Value, time, endTime);
+            Exceptions = [.. Exceptions, move with { AtItsOwnTime = sameReminderTime && existing?.AtItsOwnTime == true }];
+        }
         RaiseDomainEvent(new RoutineDayMoved(Guid.NewGuid(), Id.Value, original, destination, time, endTime, DateTime.UtcNow));
     }
 

@@ -29,8 +29,9 @@ export function RoutineDayEditor({ routine, original, entry, onSaved, onClose }:
   const reminder = routine.reminder;
   const invalid = reminder && !validReminder(reminder, time);
   const { preview, failed: previewFailed } = useRoutineReminderPreview(routine.familyId, time, reminder ?? null);
-  const ownTime = reminder?.atItsOwnTime && reminder.ownTimeDate === original &&
-    date === entry.date && (reminder.minutesBefore == null || time === entry.time);
+  const approved = routine.quietHoursExceptionDates?.includes(original) ||
+    (reminder?.atItsOwnTime && reminder.ownTimeDate === original);
+  const ownTime = approved && date === entry.date && (reminder?.minutesBefore == null || time === entry.time);
   const changed = date !== entry.date || time !== (entry.time ?? "") || endTime !== (entry.endTime ?? "");
 
   const canApprove = !!preview?.inQuietHours && preview.canChooseOwnTime && !ownTime;
@@ -72,8 +73,9 @@ export function RoutineDayEditor({ routine, original, entry, onSaved, onClose }:
         )}
         {invalid && <p role="alert">{t("reminder.invalid")}</p>}
         {previewFailed && <p role="alert">{t("reminder.unavailable")}</p>}
+        {preview?.inQuietHours && ownTime && <p>{plan("reminders.sent", { sentAt: preview.fallsAt })}</p>}
         {preview?.inQuietHours && !ownTime && <RoutineQuietHours preview={preview} />}
-        {preview?.inQuietHours && !preview.canChooseOwnTime && <p>{plan("reminders.askAdult")}</p>}
+        {preview?.inQuietHours && !ownTime && !preview.canChooseOwnTime && <p>{plan("reminders.askAdult")}</p>}
         {canApprove && (
           <label>
             <input type="checkbox" checked={approval} onChange={event => setApproval(event.target.checked)} />

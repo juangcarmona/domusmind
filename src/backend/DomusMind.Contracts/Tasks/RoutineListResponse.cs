@@ -23,7 +23,8 @@ public sealed record RoutineListItem(
     IReadOnlyCollection<DateOnly>? SkippedDays = null,
     Guid? CreatedByMemberId = null,
     RoutineReminder? Reminder = null,
-    TimeOnly? QuietHoursExceptionStart = null);
+    TimeOnly? QuietHoursExceptionStart = null,
+    IReadOnlyCollection<DateOnly>? QuietHoursExceptionDates = null);
     
 public sealed record RoutineListResponse(
     IReadOnlyCollection<RoutineListItem> Routines);

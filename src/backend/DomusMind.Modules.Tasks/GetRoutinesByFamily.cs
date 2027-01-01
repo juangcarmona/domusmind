@@ -108,7 +108,9 @@ internal static class GetRoutinesByFamily
                         : r.Schedule.Reminder,
                     r.Schedule.Reminder?.OwnTimeDate is { } ownDate && r.EffectiveDate(ownDate) >= today
                         ? r.Exceptions.FirstOrDefault(item => item.OriginalDate == ownDate)?.ReplacementTime
-                        : null))
+                        : null,
+                    r.Exceptions.Where(item => item.AtItsOwnTime && item.ReplacementDate >= today)
+                        .Select(item => item.OriginalDate).Order().ToArray()))
                 .ToList();
 
             return new RoutineListResponse(items);

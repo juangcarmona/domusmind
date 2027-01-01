@@ -51,10 +51,17 @@ public sealed class TelegramReminderPostgreSqlTests
         {
             var routine = await db.Routines.SingleAsync();
             var thursday = Friday.AddDays(-1);
-            routine.Move(thursday, thursday, thursday, new(8, 0));
+            routine.Move(thursday, thursday, thursday, new(8, 0), new(11, 0));
             routine.ApproveQuietHours(thursday);
             routine.Move(Friday, thursday, Friday, new(8, 0));
             routine.ApproveQuietHours(Friday);
+            await db.SaveChangesAsync();
+        }
+        await using (var db = f.OpenTasks())
+        {
+            var routine = await db.Routines.SingleAsync();
+            var thursday = Friday.AddDays(-1);
+            routine.Move(thursday, thursday, thursday, new(8, 0), new(11, 30));
             await db.SaveChangesAsync();
         }
         await AtAsync(f, "2026-12-16T21:55");
