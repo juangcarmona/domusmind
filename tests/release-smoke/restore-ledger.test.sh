@@ -70,10 +70,15 @@ append() {
 }
 
 compose up -d --wait
-sql postgres <<'SQL'
+create_roles() {
+  sql postgres <<'SQL'
 CREATE ROLE domusmind_core;
 CREATE ROLE domusmind_agents;
 CREATE ROLE domusmind_removals;
+SQL
+}
+create_roles
+sql postgres <<'SQL'
 CREATE DATABASE domusmind OWNER domusmind_core;
 CREATE DATABASE agents OWNER domusmind_agents;
 CREATE DATABASE removals OWNER domusmind_removals;
@@ -92,6 +97,7 @@ CREATE TABLE removals.records (
 SQL
 append before
 backup init
+
 backup run
 append after
 restore
@@ -153,3 +159,64 @@ sql postgres -q -c 'DROP DATABASE removals'
 restore
 expect_records before,later
 echo "Passed: newer, equal, older, divergent, unreadable and missing live ledgers."
+
+# ADR-0030: an overlay passed only to up must never yield a partial core snapshot.
+export DOMUSMIND_FAMILY_FILES_DIR="$work/files"
+mkdir -m 700 "$work/files" "$work/copies"
+touch "$work/files/.domusmind-family-files"
+echo "FAMILY_BACKUP_DIR=$work/copies" >> "$DOMUSMIND_BACKUP_ENV"
+overlay="$root/deploy/docker-compose.family-files.yml"
+compose -f compose.yml -f "$overlay" up -d --wait domusmind
+if backup run; then
+  echo "Backup accepted a running overlay missing from the backup configuration" >&2
+  exit 1
+fi
+export COMPOSE_FILE="compose.yml:$overlay"
+mkdir "$work/files/common"
+echo original > "$work/files/common/note.txt"
+echo location > "$work/files/.domusmind-family-files-path.json"
+compose exec -T domusmind sh -c 'echo key > /keys/key; echo private > /documents/state'
+for db in domusmind agents; do
+  sql "$db" -c "CREATE TABLE fixture (value text); INSERT INTO fixture VALUES ('$db')"
+done
+rm "$work/files/.domusmind-family-files"
+if backup run; then
+  echo "Backup accepted a missing mount marker" >&2
+  exit 1
+fi
+touch "$work/files/.domusmind-family-files"
+backup run
+[[ -n "$(compose ps --status running -q domusmind)" ]]
+archive="$(find "$work/copies" -name '*.tar' -print -quit)"
+tar -xOf "$archive" ./common/note.txt | grep -qx original
+mv "$work/files" "$work/old-files"
+mkdir -m 700 "$work/files"
+touch "$work/files/.domusmind-family-files"
+mv "$archive" "$work/saved"
+if restore; then
+  echo "Restore accepted a missing family archive" >&2
+  exit 1
+fi
+mv "$work/saved" "$archive"
+printf corrupt >> "$archive"
+if restore; then
+  echo "Restore accepted a damaged family archive" >&2
+  exit 1
+fi
+truncate -s -7 "$archive"
+[[ -n "$(compose ps --status running -q domusmind)" ]]
+append removed
+backup ledger
+compose down --volumes
+compose up -d --wait postgres
+create_roles
+restore
+expect_records before,later,removed
+for db in domusmind agents; do
+  sql "$db" -qAtc 'SELECT value FROM fixture' | grep -qx "$db"
+done
+compose exec -T domusmind cat /keys/key | grep -qx key
+compose exec -T domusmind cat /documents/state | grep -qx private
+cmp "$work/old-files/common/note.txt" "$work/files/common/note.txt"
+cmp "$work/old-files/.domusmind-family-files-path.json" "$work/files/.domusmind-family-files-path.json"
+echo "Passed: family files, private state, keys, both databases and the newer ledger."
