@@ -17,4 +17,5 @@ public sealed record CreateRoutineResponse(
     Guid? AreaId,
     DateTime CreatedAtUtc,
     bool LastDayOfMonth = false,
-    DateOnly? EndDate = null);
+    DateOnly? EndDate = null,
+    RoutineReminder? Reminder = null);

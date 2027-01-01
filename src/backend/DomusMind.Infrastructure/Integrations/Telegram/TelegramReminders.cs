@@ -5,15 +5,19 @@ using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
-/// <summary>Publishes the reminders of Plans in the family group (BR-REMINDER-DELIVERY). Calendar says when each one is due.</summary>
+/// <summary>Publishes Plan and routine reminders in the family group (BR-REMINDER-DELIVERY).</summary>
 public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader reminders, IHouseholdReader household, TelegramReadAuthority authority,
     TelegramStreamStore streams, TelegramProcessIdentity process, TelegramSendPacer pacer, ITelegramMessages messages,
-    ITelegramPairingInvalidator invalidator, TimeProvider clock, ICalendarPlanReader plans)
+    ITelegramPairingInvalidator invalidator, TimeProvider clock, ICalendarPlanReader plans, IRoutineReminderReader routines)
 {
+    // Plan offsets are strictly positive. A routine has one reminder per local date,
+    // even if its start or reminder time changes after a successful send.
+    private const int RoutineOffset = 0;
     private const int MostRetries = 3;
     private static readonly TimeSpan RetryWindow = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan OnTime = TimeSpan.FromMinutes(5);
@@ -90,19 +94,35 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
     {
         var now = UtcNow;
         var scan = await db.Set<TelegramReminderScanRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.FamilyId == pairing.FamilyId, ct);
-        var due = scan is null ? [] : await reminders.GetDueAsync(pairing.FamilyId, Local(scan.ScannedUntilUtc, zone), Local(now, zone), ct);
-        // While the group may not receive them, the mark stays, so that they are sent late if their Plans have not started by then.
+        var due = new List<PlanReminderOccurrence>();
+        if (scan is not null)
+        {
+            var after = Local(scan.ScannedUntilUtc, zone);
+            var until = Local(now, zone);
+            due.AddRange(await reminders.GetDueAsync(pairing.FamilyId, after, until, ct));
+            var occurrences = await routines.GetDueAsync(pairing.FamilyId, after, until, ct);
+            due.AddRange(occurrences.Where(item => !zone.IsInvalidTime(item.SentAt)).Select(AsReminder));
+        }
+        // While the group may not receive them, the mark stays, so that they are sent late if their activities have not started by then.
         if (due.Count > 0 && await GrantAsync(pairing, ct) is null) return;
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var stream = await streams.LockAsync(pairing.BotId, ct);
         if (stream is null || !streams.Owns(stream, process.Id, pairing.EvidenceEpoch) || !stream.IsContinuous) return;
         foreach (var reminder in due)
+        {
+            var key = reminder.MinutesBefore == RoutineOffset ? reminder.StartsAt.Date : reminder.StartsAt;
             await db.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO telegram_reminders (id, family_id, pairing_id, plan_id, minutes_before, plan_starts_at, queued_at_utc, state, retry_count)
-                VALUES ({Guid.NewGuid()}, {pairing.FamilyId}, {pairing.Id}, {reminder.PlanId}, {reminder.MinutesBefore}, CAST({reminder.StartsAt.ToString("s", CultureInfo.InvariantCulture)} AS timestamp), {now}, 'Pending', 0)
-                ON CONFLICT (plan_id, minutes_before, plan_starts_at) DO NOTHING
+                VALUES ({Guid.NewGuid()}, {pairing.FamilyId}, {pairing.Id}, {reminder.PlanId}, {reminder.MinutesBefore}, CAST({key.ToString("s", CultureInfo.InvariantCulture)} AS timestamp), {now}, 'Pending', 0)
+                ON CONFLICT (plan_id, minutes_before, plan_starts_at) DO UPDATE
+                SET state = 'Pending', queued_at_utc = EXCLUDED.queued_at_utc, retry_count = 0,
+                    next_attempt_at_utc = NULL, claimed_at_utc = NULL, reason = NULL
+                WHERE telegram_reminders.minutes_before = {RoutineOffset}
+                  AND telegram_reminders.state IN ('Pending', 'Skipped')
+                  AND telegram_reminders.queued_at_utc <= {scan!.ScannedUntilUtc}
                 """, ct);
+        }
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO telegram_reminder_scans (family_id, scanned_until_utc) VALUES ({pairing.FamilyId}, {now})
             ON CONFLICT (family_id) DO UPDATE SET scanned_until_utc = GREATEST(telegram_reminder_scans.scanned_until_utc, EXCLUDED.scanned_until_utc)
@@ -111,6 +131,10 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
         await tx.CommitAsync(ct);
     }
 
+    private static PlanReminderOccurrence AsReminder(RoutineReminderOccurrence occurrence) =>
+        new(occurrence.RoutineId, RoutineOffset, occurrence.AtItsOwnTime, occurrence.Name, occurrence.StartsAt,
+            occurrence.HasTime, occurrence.SentAt, [.. occurrence.TargetMemberIds]);
+
     private async Task SendAsync(Guid id, TimeZoneInfo zone, HouseholdSettings settings, CancellationToken ct)
     {
         var row = await db.Set<TelegramReminderRecord>().AsNoTracking().SingleAsync(x => x.Id == id, ct);
@@ -118,12 +142,21 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
         if (pairing is null) return;
         using var pacing = await pacer.EnterAsync(pairing.BotId, pairing.ChatId, ct);
 
-        // The Plan may have moved or been cancelled since, and a moved one is queued again at its new time.
-        var reminder = await reminders.FindAsync(row.FamilyId, row.PlanId, row.MinutesBefore, ct);
+        // Re-read the current projection after pacing, including skips, pauses and edits.
+        var routine = row.MinutesBefore == RoutineOffset;
+        var reminder = routine
+            ? await routines.FindAsync(row.FamilyId, row.PlanId, DateOnly.FromDateTime(row.PlanStartsAt), ct) is { } occurrence
+                ? AsReminder(occurrence) : null
+            : await reminders.FindAsync(row.FamilyId, row.PlanId, row.MinutesBefore, ct);
         var now = Local(UtcNow, zone);
-        var stop = reminder is null || reminder.StartsAt != row.PlanStartsAt ? "plan_changed"
-            : reminder.StartsAt <= now ? "plan_started"
-            : row.RetryCount > 0 && UtcNow > row.QueuedAtUtc + RetryWindow ? "retry_window_passed" : null;
+        if (routine && reminder?.SentAt > now) return;
+        string? stop = null;
+        if (reminder is null || (!routine && reminder.StartsAt != row.PlanStartsAt))
+            stop = routine ? "routine_changed" : "plan_changed";
+        else if (routine && !reminder.HasTime ? reminder.StartsAt.Date < now.Date : reminder.StartsAt <= now)
+            stop = routine ? "routine_started" : "plan_started";
+        else if (row.RetryCount > 0 && UtcNow > row.QueuedAtUtc + RetryWindow)
+            stop = "retry_window_passed";
         if (stop is not null) { await CloseAsync(id, "Pending", "Skipped", stop, ct); return; }
         if (!reminder!.AtItsOwnTime && settings.QuietHours.Contains(TimeOnly.FromDateTime(now))) return;
 

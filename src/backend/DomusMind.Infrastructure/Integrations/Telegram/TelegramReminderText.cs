@@ -8,22 +8,35 @@ internal static class TelegramReminderText
 {
     internal static string Write(PlanReminderOccurrence reminder, IReadOnlyList<string> people, DateTime now, bool late, string? language)
     {
-        var spanish = language is null || language.Split('-', '_')[0].Equals("es", StringComparison.OrdinalIgnoreCase);
-        var culture = CultureInfo.GetCultureInfo(spanish ? "es-ES" : "en-GB");
+        var code = language?.Split('-', '_')[0].ToLowerInvariant() ?? "es";
+        var words = code switch
+        {
+            "es" => new Words("Recordatorio", "hoy", "mañana", "es-ES", "'el' dddd d 'de' MMMM", "a las", "y", "Este recordatorio llega tarde."),
+            "de" => new Words("Erinnerung", "heute", "morgen", "de-DE", "'am' dddd, d. MMMM", "um", "und", "Diese Erinnerung kommt verspätet."),
+            "fr" => new Words("Rappel", "aujourd’hui", "demain", "fr-FR", "'le' dddd d MMMM", "à", "et", "Ce rappel arrive en retard."),
+            "it" => new Words("Promemoria", "oggi", "domani", "it-IT", "dddd d MMMM", "alle", "e", "Questo promemoria arriva in ritardo."),
+            "ja" => new Words("リマインダー", "今日", "明日", "ja-JP", "M月d日", "", "と", "この通知は遅れて届いています。"),
+            "zh" => new Words("提醒", "今天", "明天", "zh-CN", "M月d日", "", "和", "此提醒已延迟。"),
+            _ => new Words("Reminder", "today", "tomorrow", "en-GB", "'on' dddd d MMMM", "at", "and", "This reminder is late."),
+        };
+        var culture = CultureInfo.GetCultureInfo(words.Culture);
         var day = (reminder.StartsAt.Date - now.Date).Days switch
         {
-            0 => spanish ? "hoy" : "today",
-            1 => spanish ? "mañana" : "tomorrow",
-            _ => reminder.StartsAt.ToString(spanish ? "'el' dddd d 'de' MMMM" : "'on' dddd d MMMM", culture),
+            0 => words.Today,
+            1 => words.Tomorrow,
+            _ => reminder.StartsAt.ToString(words.DateFormat, culture),
         };
-        var at = !reminder.HasTime ? "" : spanish
-            ? $" a la{(reminder.StartsAt.Hour == 1 ? "" : "s")} {reminder.StartsAt.ToString("H:mm", culture)}"
-            : $" at {reminder.StartsAt.ToString("HH:mm", culture)}";
+        var prefix = code == "es" && reminder.StartsAt.Hour == 1 ? "a la" : words.At;
+        var time = reminder.StartsAt.ToString(code == "es" ? "H:mm" : "HH:mm", culture);
+        var at = !reminder.HasTime ? "" : prefix == "" ? $" {time}" : $" {prefix} {time}";
         var title = reminder.Title.ReplaceLineEndings(" ").Trim();
-        var who = people.Count == 0 ? "" : $"\n{Join(people, spanish ? "y" : "and")}";
-        var note = !late ? "" : spanish ? "\n(Este recordatorio llega tarde.)" : "\n(This reminder is late.)";
-        return $"{(spanish ? "Recordatorio" : "Reminder")}: {day}{at}, {title}{who}{note}";
+        var who = people.Count == 0 ? "" : $"\n{Join(people, words.And)}";
+        var note = late ? $"\n({words.Late})" : "";
+        return $"{words.Label}: {day}{at}, {title}{who}{note}";
     }
+
+    private sealed record Words(string Label, string Today, string Tomorrow, string Culture, string DateFormat,
+        string At, string And, string Late);
 
     private static string Join(IReadOnlyList<string> people, string and) =>
         people.Count == 1 ? people[0] : $"{string.Join(", ", people.Take(people.Count - 1))} {and} {people[^1]}";

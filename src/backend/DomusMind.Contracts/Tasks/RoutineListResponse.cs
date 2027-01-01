@@ -21,7 +21,8 @@ public sealed record RoutineListItem(
     DateOnly? EndDate = null,
     DateOnly? HouseholdToday = null,
     IReadOnlyCollection<DateOnly>? SkippedDays = null,
-    Guid? CreatedByMemberId = null);
+    Guid? CreatedByMemberId = null,
+    RoutineReminder? Reminder = null);
     
 public sealed record RoutineListResponse(
     IReadOnlyCollection<RoutineListItem> Routines);

@@ -1,6 +1,9 @@
-# Plan reminder coverage. Routine reminders remain pending in architecture section 11.
 citations:
   - id: BR-QUIET-HOURS
     digest: sha256:eb5d84d830041a7da342a6f844ebc79ff358da9d6aefcb1358a37f9e5c914a07
   - id: BR-TELEGRAM-DELIVERY
     digest: sha256:feeb3dfe68814badca8f6c90e6ef74a3c48e8b941f20b49d7ab4f2bfb62d143c
+  - id: BR-REMINDER-DELIVERY
+    digest: sha256:b79f1957932f5cca5c2ca6911e02b3c8710d354336a04657c982c09f64b391b5
+  - id: BR-TASKS-ROUTINES-PROJECTED
+    digest: sha256:28c67ef0b53d618a833567e07bcaed2be74af9838157e1d0499efe70157bcf7b

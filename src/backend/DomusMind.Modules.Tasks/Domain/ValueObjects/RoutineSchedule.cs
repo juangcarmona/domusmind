@@ -1,3 +1,4 @@
+using DomusMind.Contracts.Tasks;
 using DomusMind.Domain.Abstractions;
 using DomusMind.Domain.Tasks.Enums;
 
@@ -15,8 +16,24 @@ public sealed class RoutineSchedule : ValueObject
     public TimeOnly? EndTime { get; }
     public DateOnly? EndDate { get; }
 
+    public RoutineReminder? Reminder { get; }
+
+    internal RoutineSchedule WithReminder(RoutineReminder? reminder)
+    {
+        if (reminder is not null)
+        {
+            var lead = reminder.MinutesBefore > 0 && Time.HasValue && !reminder.At.HasValue && !reminder.PreviousDay;
+            var fixedTime = reminder.MinutesBefore is null && reminder.At is { } at &&
+                (reminder.PreviousDay || Time is null || at < Time);
+            if (!lead && !fixedTime)
+                throw new InvalidOperationException("Choose another reminder time before the routine starts.");
+        }
+
+        return new(Frequency, DaysOfWeek, DaysOfMonth, MonthOfYear, Time, EndTime, LastDayOfMonth, EndDate, reminder);
+    }
+
     internal RoutineSchedule WithEndDate(DateOnly? endDate) =>
-        new(Frequency, DaysOfWeek, DaysOfMonth, MonthOfYear, Time, EndTime, LastDayOfMonth, endDate);
+        new(Frequency, DaysOfWeek, DaysOfMonth, MonthOfYear, Time, EndTime, LastDayOfMonth, endDate, Reminder);
 
     private RoutineSchedule(
         RoutineFrequency frequency,
@@ -26,8 +43,10 @@ public sealed class RoutineSchedule : ValueObject
         TimeOnly? time,
         TimeOnly? endTime,
         bool lastDayOfMonth = false,
-        DateOnly? endDate = null)
+        DateOnly? endDate = null,
+        RoutineReminder? reminder = null)
     {
+        Reminder = reminder;
         EndDate = endDate;
         LastDayOfMonth = lastDayOfMonth;
         Frequency = frequency;
@@ -122,6 +141,7 @@ public sealed class RoutineSchedule : ValueObject
         yield return Time;
         yield return EndTime;
         yield return EndDate;
+        yield return Reminder;
     }
 
 #pragma warning disable CS8618

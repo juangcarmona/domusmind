@@ -261,6 +261,10 @@ namespace DomusMind.Modules.Tasks.Persistence.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("schedule_month_of_year");
 
+                            b1.Property<string>("Reminder")
+                                .HasColumnType("jsonb")
+                                .HasColumnName("schedule_reminder");
+
                             b1.Property<TimeOnly?>("Time")
                                 .HasColumnType("time without time zone")
                                 .HasColumnName("schedule_time");

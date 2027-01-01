@@ -28,7 +28,7 @@ internal static class UpdateRoutine
             if (!currentUser.IsAuthenticated || currentUser.UserId is null) return Results.Unauthorized();
             try
             {
-                var result = await commands.Dispatch(new UpdateRoutineCommand(id, request.Name, request.Scope, request.Color, request.Frequency, request.DaysOfWeek, request.DaysOfMonth, request.MonthOfYear, request.Time, request.EndTime, request.TargetMemberIds, request.AreaId, currentUser.UserId.Value, request.LastDayOfMonth, request.EndDate), ct);
+                var result = await commands.Dispatch(new UpdateRoutineCommand(id, request.Name, request.Scope, request.Color, request.Frequency, request.DaysOfWeek, request.DaysOfMonth, request.MonthOfYear, request.Time, request.EndTime, request.TargetMemberIds, request.AreaId, currentUser.UserId.Value, request.LastDayOfMonth, request.EndDate, request.Reminder), ct);
                 return Results.Ok(result);
             }
             catch (TasksException ex)
@@ -53,7 +53,8 @@ internal static class UpdateRoutine
         Guid? AreaId,
         Guid RequestedByUserId = default,
         bool LastDayOfMonth = false,
-        DateOnly? EndDate = null)
+        DateOnly? EndDate = null,
+        RoutineReminder? Reminder = null)
         : ICommand<UpdateRoutineResponse>;
 
     internal sealed class UpdateRoutineCommandHandler
@@ -103,6 +104,10 @@ internal static class UpdateRoutine
             await _areas.RequireActiveAsync(routine.FamilyId, command.AreaId, cancellationToken);
 
             await _household.RequireMembersAsync(routine.FamilyId, command.TargetMemberIds ?? [], cancellationToken);
+            if (command.Reminder?.AtItsOwnTime == true &&
+                (await _household.FindMemberByAccountAsync(routine.FamilyId.Value, command.RequestedByUserId, cancellationToken))?.Role != "Adult")
+                throw new TasksException(TasksErrorCode.AccessDenied, "Only an adult can send a reminder in quiet hours. Choose another time.");
+
             var today = await _household.TodayAsync(routine.FamilyId, cancellationToken);
 
             try
@@ -110,7 +115,7 @@ internal static class UpdateRoutine
                 var newName = RoutineName.Create(command.Name);
                 var newScope = ParseScope(command.Scope);
                 var newColor = HexColor.From(command.Color);
-                var newSchedule = BuildSchedule(command).WithEndDate(command.EndDate);
+                var newSchedule = BuildSchedule(command).WithEndDate(command.EndDate).WithReminder(command.Reminder);
                 var targetMembers = (command.TargetMemberIds ?? Array.Empty<Guid>())
                     .Distinct()
                     .Select(MemberId.From)
@@ -146,7 +151,8 @@ internal static class UpdateRoutine
                     routine.Status.ToString(),
                     routine.AreaId?.Value,
                     routine.Schedule.LastDayOfMonth,
-                    routine.Schedule.EndDate);
+                    routine.Schedule.EndDate,
+                    routine.Schedule.Reminder);
             }
             catch (ArgumentException ex)
             {

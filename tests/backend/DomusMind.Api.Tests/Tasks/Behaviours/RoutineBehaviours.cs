@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using DomusMind.Api.Tests.Guardrails;
 using DomusMind.Contracts.Tasks;
 using FluentAssertions;
@@ -13,6 +15,51 @@ public sealed class RoutineBehaviours(ComposedApp app)
     private static readonly DateOnly Monday = Household.Day.AddDays(-2);
     private static readonly DateOnly Tuesday = Monday.AddDays(1);
     private static readonly DateOnly Friday = Monday.AddDays(4);
+
+    [Fact]
+    public async Task The_quiet_hours_preview_shows_the_previous_evening_and_only_an_adult_can_override_it()
+    {
+        var tasks = await CreateAsync(app);
+        var url = $"/api/routines/reminder-time?familyId={tasks.Home.Id}&at=07:00&previousDay=false";
+        var preview = await tasks.Client.GetFromJsonAsync<JsonElement>(url);
+        preview.GetProperty("inQuietHours").GetBoolean().Should().BeTrue();
+        preview.GetProperty("sentAt").GetString().Should().Be("21:55");
+        preview.GetProperty("daysBefore").GetInt32().Should().Be(1);
+        preview.GetProperty("canChooseOwnTime").GetBoolean().Should().BeTrue();
+        var child = await tasks.Home.Child.Client.GetFromJsonAsync<JsonElement>(url);
+        child.GetProperty("canChooseOwnTime").GetBoolean().Should().BeFalse();
+        var request = Weekly(tasks.Home.Id, DayOfWeek.Thursday) with { Reminder = new(At: new(7, 0), AtItsOwnTime: true) };
+        await IsRefusedAsync(tasks.Home.Child.Client.PostAsJsonAsync("/api/routines", request), HttpStatusCode.Forbidden);
+        await SucceedsAsync(tasks.SendRoutineAsync(request));
+    }
+
+    [Fact]
+    public async Task A_routine_reminder_can_be_set_changed_and_cleared()
+    {
+        var tasks = await CreateAsync(app);
+        var request = Weekly(tasks.Home.Id, DayOfWeek.Thursday) with { Time = new(17, 0), Reminder = new(60) };
+        var created = await ReadAsync<CreateRoutineResponse>(tasks.SendRoutineAsync(request));
+        (await tasks.RoutinesAsync()).Single().Reminder.Should().Be(request.Reminder);
+
+        var change = new UpdateRoutineRequest("Climbing", "Household", "#112233", "Daily",
+            [], [], null, new(17, 0), null, [], null, Reminder: new(At: new(18, 0), PreviousDay: true));
+        await SucceedsAsync(tasks.UpdateRoutineAsync(created.RoutineId, change));
+        (await tasks.RoutinesAsync()).Single().Reminder.Should().Be(change.Reminder);
+        await IsRefusedAsync(tasks.UpdateRoutineAsync(created.RoutineId, change with { Time = null, Reminder = new(60) }), HttpStatusCode.BadRequest);
+        await IsRefusedAsync(tasks.UpdateRoutineAsync(created.RoutineId, change with { Reminder = new(At: new(17, 0)) }), HttpStatusCode.BadRequest);
+        await SucceedsAsync(tasks.UpdateRoutineAsync(created.RoutineId, change with { Reminder = null }));
+        (await tasks.RoutinesAsync()).Single().Reminder.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_reminder_after_the_start_requires_another_time()
+    {
+        var tasks = await CreateAsync(app);
+        var request = Weekly(tasks.Home.Id, DayOfWeek.Thursday) with { Time = new(15, 0), Reminder = new(At: new(16, 0)) };
+        var response = await tasks.SendRoutineAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("Choose another reminder time");
+    }
 
     [Theory]
     [InlineData(false)]

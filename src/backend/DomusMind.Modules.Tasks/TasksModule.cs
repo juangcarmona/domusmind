@@ -30,7 +30,9 @@ public static class TasksModule
         services.AddScoped<ICommandHandler<DeleteRoutine.DeleteRoutineCommand, DeleteRoutineResponse>, DeleteRoutine.DeleteRoutineCommandHandler>();
         services.AddScoped<IQueryHandler<GetRoutinesByFamily.GetRoutinesByFamilyQuery, RoutineListResponse>, GetRoutinesByFamily.GetRoutinesByFamilyQueryHandler>();
         services.AddScoped<IDomainEventHandler<ResponsibilityDomainArchived>, ClearArchivedAreaReferences>();
+        services.AddScoped<IQueryHandler<GetRoutineReminderTime.Query, GetRoutineReminderTime.Preview>, GetRoutineReminderTime.Handler>();
         services.AddScoped<ITaskReader, TaskReader>();
+        services.AddScoped<IRoutineReminderReader, TaskReader>();
         services.AddScoped<IRoutineQueries, RoutineQueries>();
         return services;
     }
@@ -53,6 +55,7 @@ public static class TasksModule
         ReassignTask.MapEndpoint(routes);
         UnassignTask.MapEndpoint(routes);
         GetRoutinesByFamily.MapEndpoint(routes);
+        GetRoutineReminderTime.MapEndpoint(routes);
         CreateRoutine.MapEndpoint(routes);
         UpdateRoutine.MapEndpoint(routes);
         SkipRoutineDay.MapEndpoint(routes);
