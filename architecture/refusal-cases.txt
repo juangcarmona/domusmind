@@ -44,6 +44,8 @@ GET /api/home/classification-offers/{id:guid}: another household
 PATCH /api/families/{familyId:guid}/members/{memberId:guid}/profile: a child
 PATCH /api/families/{familyId:guid}/members/{memberId:guid}/profile: an adult who is no manager
 PATCH /api/families/{familyId:guid}/members/{memberId:guid}/profile: another household
+POST /api/agent-requests/{id:guid}/shopping/confirm: another adult
+POST /api/agent-requests/{id:guid}/shopping/undo: another adult
 POST /api/agents/assignments/preview: another adult
 POST /api/events/{id:guid}/cancel: a child, on a parent's Plan
 POST /api/events/{id:guid}/cancel: another household

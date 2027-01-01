@@ -37,6 +37,14 @@ POST /api/agent-requests/{id}/cancel -> 204:
 POST /api/agent-requests/{id}/cancel -> 401:
 POST /api/agent-requests/{id}/cancel -> 404:
 POST /api/agent-requests/{id}/cancel -> 409:
+POST /api/agent-requests/{id}/shopping/confirm path id: string(uuid)
+POST /api/agent-requests/{id}/shopping/confirm -> 200: AgentRequestResponse
+POST /api/agent-requests/{id}/shopping/confirm -> 401:
+POST /api/agent-requests/{id}/shopping/confirm -> 404:
+POST /api/agent-requests/{id}/shopping/undo path id: string(uuid)
+POST /api/agent-requests/{id}/shopping/undo -> 200: AgentRequestResponse
+POST /api/agent-requests/{id}/shopping/undo -> 401:
+POST /api/agent-requests/{id}/shopping/undo -> 404:
 GET /api/agent/agenda/read query day?: string
 GET /api/agent/agenda/read -> 200: AgendaReadToolResponse
 POST /api/agent/handoffs body application/json: SealHandoffRequest
@@ -1585,6 +1593,7 @@ AgentRequestResponse.contributions?: AgentContribution[]
 AgentRequestResponse.documentsConsulted: boolean
 AgentRequestResponse.id: string(uuid)
 AgentRequestResponse.outcomeCode?: string
+AgentRequestResponse.shopping: ShoppingView
 AgentRequestResponse.status?: string
 AgentTokenRequest.clientId?: string
 AgentTokenRequest.clientSecret?: string
@@ -1730,6 +1739,7 @@ CompleteOnboardingRequest.additionalMembers?: AdditionalMemberRequest[]
 CompleteOnboardingRequest.selfBirthDate?: string(date)
 CompleteOnboardingRequest.selfName?: string
 CompleteWorkRequest.answer?: string
+CompleteWorkRequest.shopping: ShoppingAddition
 CompleteWorkRequest.skillReview: SkillReviewEvidence
 CompleteWorkRequest.skillRollback: SkillRollbackPoint
 ConfigureExternalCalendarConnectionRequest.forwardHorizonDays: integer(int32)
@@ -2973,12 +2983,20 @@ SetTelegramAssistanceRequest.disclosureRevision?: string
 SetTelegramAssistanceRequest.pairingGeneration: integer(int64)
 SetTelegramAssistanceRequest.pairingId: string(uuid)
 SetupStatusResponse.isInitialized: boolean
+ShoppingAddition.fromEarlierQuestions: boolean
+ShoppingAddition.items?: TelegramShoppingItem[]
+ShoppingAddition.list?: string
 ShoppingPendingToolItem.list?: string
 ShoppingPendingToolItem.name?: string
 ShoppingPendingToolItem.quantity?: string
 ShoppingReadToolResponse.lists?: string[]
 ShoppingReadToolResponse.pending?: ShoppingPendingToolItem[]
 ShoppingReadToolResponse.truncated: boolean
+ShoppingView.canConfirm: boolean
+ShoppingView.canUndo: boolean
+ShoppingView.detail?: string
+ShoppingView.listId?: string(uuid)
+ShoppingView.status?: string
 SkillAutoActivationPermission.allowed: boolean
 SkillDecisionBody.decision?: string
 SkillDecisionBody.digest?: string
@@ -3119,6 +3137,9 @@ TelegramShoppingActionSettings.available: boolean
 TelegramShoppingActionSettings.disclosureRevision?: integer(int32)
 TelegramShoppingActionSettings.enabled: boolean
 TelegramShoppingActionSettings.revision: integer(int64)
+TelegramShoppingItem.name?: string
+TelegramShoppingItem.note?: string
+TelegramShoppingItem.quantity?: string
 TelegramToolCall.arguments: any
 TelegramToolCall.name?: string
 TelegramToolResponse.output?: string

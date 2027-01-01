@@ -56,6 +56,9 @@ internal sealed class AccessCases(Household home, Household neighbours)
         // BR-CALENDAR-SUBSCRIPTION-ACCESS
         RevokesSubscription("another adult", home.Manager),
         RevokesSubscription("another household", neighbours.Manager),
+        // BR-FAMILY-ACTION-CONFIRMATION
+        ShoppingDecision("confirm"),
+        ShoppingDecision("undo"),
         // BR-RECURRING-AGENT-ASSIGNMENT
         new("POST /api/agents/assignments/preview", "another adult", async () =>
             Unrefused(await home.Adult.Client.PostAsJsonAsync("/api/agents/assignments/preview",
@@ -81,6 +84,16 @@ internal sealed class AccessCases(Household home, Household neighbours)
                 new AddEventParticipantRequest(neighbours.Adult.MemberId)), invalidInput: true);
         }),
     ];
+
+    private AccessCase ShoppingDecision(string action) =>
+        new($"POST /api/agent-requests/{{id:guid}}/shopping/{action}", "another adult", async () =>
+        {
+            using var request = await home.Adult.Client.PostAsJsonAsync("/api/agent-requests", new { text = "Add milk" });
+            request.EnsureSuccessStatusCode();
+            var id = (await request.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
+            using var response = await home.Manager.Client.PostAsync($"/api/agent-requests/{id}/shopping/{action}", null);
+            return Unrefused(response);
+        });
 
     private AccessCase RevokesSubscription(string caller, Person actor) => new("DELETE /api/calendar/subscriptions/{subscriptionId:guid}", caller, async () =>
         Unrefused(await actor.Client.DeleteAsync($"/api/calendar/subscriptions/{await SubscriptionAsync()}")));
