@@ -183,7 +183,7 @@ export default {
   "connectedCalendars": {
     "connectGoogle": "Google カレンダーを接続",
     "connectGoogleDescription": "Google アカウントを接続して、選択したカレンダーをインポートします。",
-    "googleSharingExplanation": "カレンダーは家族と共有するまで、個人の予定表にのみ表示されます。",
+    "googleSharingExplanation": "新しいカレンダーは初期設定で家族と共有されます。各カレンダーを個人の予定表だけに表示することもできます。",
     "authorizeWithGoogle": "Google で認証",
     "shareWithHousehold": "家族の予定表にも表示",
     "tabTitle": "Connected Calendars",

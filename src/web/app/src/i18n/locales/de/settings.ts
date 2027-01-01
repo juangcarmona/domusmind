@@ -183,7 +183,7 @@ export default {
   "connectedCalendars": {
     "connectGoogle": "Google Kalender verbinden",
     "connectGoogleDescription": "Google-Konto verbinden, um ausgewählte Kalender zu importieren.",
-    "googleSharingExplanation": "Kalender erscheinen nur in Ihrer persönlichen Agenda, bis Sie sie mit dem Haushalt teilen.",
+    "googleSharingExplanation": "Neue Kalender werden standardmäßig mit Ihrem Haushalt geteilt. Sie können jeden Kalender auf Ihre persönliche Agenda beschränken.",
     "authorizeWithGoogle": "Mit Google autorisieren",
     "shareWithHousehold": "Auch in der Haushaltsagenda anzeigen",
     "tabTitle": "Connected Calendars",

@@ -439,7 +439,7 @@ export default {
   "connectedCalendars": {
     "connectGoogle": "Connect Google Calendar",
     "connectGoogleDescription": "Connect a Google account to import selected calendars.",
-    "googleSharingExplanation": "Calendars appear only in your personal Agenda unless you share them with the household.",
+    "googleSharingExplanation": "New calendars are shared with your household by default. You can restrict each calendar to your personal Agenda.",
     "authorizeWithGoogle": "Authorize with Google",
     "shareWithHousehold": "Also show in the household Agenda",
     "householdStatus": "Household connection status",

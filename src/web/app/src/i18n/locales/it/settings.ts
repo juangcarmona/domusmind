@@ -183,7 +183,7 @@ export default {
   "connectedCalendars": {
     "connectGoogle": "Collega Google Calendar",
     "connectGoogleDescription": "Collega un account Google per importare i calendari selezionati.",
-    "googleSharingExplanation": "I calendari restano nella tua Agenda personale finché non li condividi con la famiglia.",
+    "googleSharingExplanation": "I nuovi calendari sono condivisi con la famiglia per impostazione predefinita. Puoi limitare ogni calendario alla tua Agenda personale.",
     "authorizeWithGoogle": "Autorizza con Google",
     "shareWithHousehold": "Mostra anche nell’Agenda di famiglia",
     "tabTitle": "Connected Calendars",

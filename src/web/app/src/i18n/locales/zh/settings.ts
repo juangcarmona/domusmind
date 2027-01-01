@@ -183,7 +183,7 @@ export default {
   "connectedCalendars": {
     "connectGoogle": "连接 Google 日历",
     "connectGoogleDescription": "连接 Google 帐户以导入所选日历。",
-    "googleSharingExplanation": "与家庭共享前，日历只会显示在你的个人日程中。",
+    "googleSharingExplanation": "新日历默认与家庭共享。你可以将每个日历限制为仅在个人日程中显示。",
     "authorizeWithGoogle": "通过 Google 授权",
     "shareWithHousehold": "同时显示在家庭日程中",
     "tabTitle": "Connected Calendars",
