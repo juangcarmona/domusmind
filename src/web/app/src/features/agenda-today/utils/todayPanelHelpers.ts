@@ -108,12 +108,13 @@ export function buildMemberEntries(
   return sortEntries(normalizeCellItems(withHouseholdEntries(selectedCell, sharedCellForDate)));
 }
 
-/** Adds to the day of a person what concerns everyone: the Plans for nobody in particular and the list items. */
+/** Adds to the day of a person what concerns everyone: the Plans for nobody in particular, household routines and list items. */
 export function withHouseholdEntries(cell: WeeklyGridCell, sharedCell?: WeeklyGridCell | null): WeeklyGridCell {
   if (!sharedCell) return cell;
   return {
     ...cell,
     events: [...(cell.events ?? []), ...(sharedCell.events ?? [])],
+    routines: [...(cell.routines ?? []), ...(sharedCell.routines ?? [])],
     listItems: [...(cell.listItems ?? []), ...(sharedCell.listItems ?? [])],
   };
 }

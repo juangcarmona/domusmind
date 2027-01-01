@@ -97,7 +97,9 @@ internal sealed class TasksHousehold(Household home, ComposedApp app)
     {
         using var scope = app.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<TasksDbContext>().Database.ExecuteSqlAsync($"""
-            UPDATE tasks.routines SET schedule_end_date = schedule_end_date - {days}, shown_from = shown_from - {days}, paused_until = paused_until - {days},
+            UPDATE tasks.routines SET schedule_reminder = CASE WHEN schedule_reminder->>'OwnTimeDate' IS NOT NULL
+                THEN schedule_reminder || jsonb_build_object('OwnTimeDate', (schedule_reminder->>'OwnTimeDate')::date - {days})
+                ELSE schedule_reminder END, schedule_end_date = schedule_end_date - {days}, shown_from = shown_from - {days}, paused_until = paused_until - {days},
                 occurrence_exceptions = (
                     SELECT coalesce(jsonb_agg(item || jsonb_build_object(
                         'OriginalDate', (item->>'OriginalDate')::date - {days},

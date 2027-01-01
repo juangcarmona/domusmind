@@ -2581,6 +2581,7 @@ MemoryView.version: integer(int32)
 ModelInUse.isLocal: boolean
 ModelInUse.model?: string
 ModelInUse.name?: string
+MoveRoutineDaySlot.atItsOwnTime: boolean
 MoveRoutineDaySlot.date: string(date)
 MoveRoutineDaySlot.endTime?: string(time)
 MoveRoutineDaySlot.time?: string(time)

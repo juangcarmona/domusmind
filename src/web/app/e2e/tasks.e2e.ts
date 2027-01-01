@@ -77,20 +77,88 @@ test("a completed task stays on its day with less emphasis and is not edited", a
   await expect(page.locator("#task-form-title")).toHaveValue(open);
 });
 
-test("both simultaneous routine blocks can be selected in a personal day", async ({ page }) => {
+test("both household occurrences appear in the personal day, week and month", async ({ page }) => {
   const home = await openHousehold(page);
   const name = unique("Dance");
   const { routineId } = await home.send<{ routineId: string }>("POST", "/api/routines", {
-    name, familyId: home.familyId, scope: "Members", color: "#A9BCF5", frequency: "Daily",
-    daysOfWeek: [], daysOfMonth: [], targetMemberIds: [home.memberId], time: "17:00", endTime: "18:00",
+    name, familyId: home.familyId, scope: "Household", color: "#A9BCF5", frequency: "Daily",
+    daysOfWeek: [], daysOfMonth: [], targetMemberIds: [], time: "17:00",
   });
-  await home.send("PUT", `/api/routines/${routineId}/occurrences/${today()}/move`, { date: today(1), time: "17:00" });
-  await page.goto(`/agenda/members/${home.memberId}?date=${today(1)}`);
-  const blocks = page.locator(".ht-duration-block").filter({ hasText: name });
-  await expect(blocks).toHaveCount(2);
-  for (const block of await blocks.all()) {
-    await block.click({ trial: true, timeout: 2000 });
+  await home.send("PUT", `/api/routines/${routineId}/occurrences/${today()}/move`, { date: today(1), time: "18:00" });
+  for (const mode of ["day", "week", "month"]) {
+    await page.goto(`/agenda/members/${home.memberId}?date=${today(1)}&mode=${mode}`);
+    await expect(page.locator(".wg-item").filter({ hasText: name })).toHaveCount(2, { timeout: 4000 });
   }
+});
+
+for (const [time, endTime] of [["17:00", "18:00"], ["16:00", "19:00"]]) {
+  test(`both overlapping routine blocks can be selected in a personal day at ${time}`, async ({ page }) => {
+    const home = await openHousehold(page);
+    const name = unique("Dance");
+    const { memberId } = await home.send<{ memberId: string }>("POST", `/api/families/${home.familyId}/members`, {
+      name: unique("Mira"), role: "Adult",
+    });
+    const { routineId } = await home.send<{ routineId: string }>("POST", "/api/routines", {
+      name, familyId: home.familyId, scope: "Members", color: "#A9BCF5", frequency: "Daily",
+      daysOfWeek: [], daysOfMonth: [], targetMemberIds: [memberId], time: "17:00", endTime: "18:00",
+    });
+    await home.send("PUT", `/api/routines/${routineId}/occurrences/${today()}/move`, { date: today(1), time, endTime });
+    const url = `/agenda/members/${memberId}?date=${today(1)}`;
+    const blocks = page.locator(".ht-duration-block").filter({ hasText: name });
+    const selected = [];
+    for (const index of [0, 1]) {
+      await page.goto(url);
+      await expect(blocks).toHaveCount(2);
+      await blocks.nth(index).click({ timeout: 2500 });
+      await page.getByText(/Change only/).click();
+      selected.push(await page.getByRole("button", { name: "Undo change" }).count());
+    }
+    expect(selected.sort()).toEqual([0, 1]);
+  });
+}
+
+test("a future replacement remains editable after its original date", async ({ page }) => {
+  const home = await openHousehold(page);
+  const name = unique("Dance");
+  const { routineId } = await home.send<{ routineId: string }>("POST", "/api/routines", {
+    name, familyId: home.familyId, scope: "Household", color: "#A9BCF5", frequency: "Daily",
+    daysOfWeek: [], daysOfMonth: [], targetMemberIds: [], time: "17:00",
+  });
+  await home.send("PUT", `/api/routines/${routineId}/occurrences/${today()}/move`, { date: today(2), time: "18:00" });
+  await page.route("**/api/routines?familyId=*", async route => {
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const routine of body.routines) routine.householdToday = today(1);
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto(`/agenda?date=${today(2)}`);
+  await page.locator(".wg-item").filter({ hasText: name }).filter({ hasText: "18:00" }).click();
+  await expect(page.getByText(/Change only/)).toBeVisible({ timeout: 2500 });
+  await page.getByText(/Change only/).click();
+  await expect(page.getByRole("button", { name: "Save this occurrence" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo change" })).toHaveCount(0);
+});
+
+test("an adult approves quiet hours for just the moved day", async ({ page }) => {
+  const home = await openHousehold(page);
+  const name = unique("Lesson");
+  const { routineId } = await home.send<{ routineId: string }>("POST", "/api/routines", {
+    name, familyId: home.familyId, scope: "Household", color: "#A9BCF5", frequency: "Daily",
+    daysOfWeek: [], daysOfMonth: [], targetMemberIds: [], time: "10:00", reminder: { minutesBefore: 60 },
+  });
+  await openDay(page);
+  await entry(page, name).click();
+  await page.getByText(/Change only/).click();
+  const day = page.locator("details").filter({ hasText: "Save this occurrence" });
+  await day.locator('input[type="time"]').fill("08:00");
+  await day.getByRole("checkbox", { name: /07:00/ }).check({ timeout: 2500 });
+  await day.getByRole("button", { name: "Save this occurrence" }).click();
+  await expect(entry(page, name)).toContainText("08:00");
+  const result = await home.send<{ routines: { routineId: string; reminder: unknown }[] }>(
+    "GET", `/api/routines?familyId=${home.familyId}`);
+  expect(result.routines.find(r => r.routineId === routineId)?.reminder).toMatchObject({
+    minutesBefore: 60, atItsOwnTime: true, ownTimeDate: today(),
+  });
 });
 
 test("renaming a routine keeps the quiet hours exception on a moved day", async ({ page }) => {

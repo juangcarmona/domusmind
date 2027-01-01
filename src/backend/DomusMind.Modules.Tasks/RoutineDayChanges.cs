@@ -12,7 +12,7 @@ internal sealed class RoutineDayChanges(TasksDbContext db, IEventLogWriter event
     IHouseholdReader household)
 {
     internal async Task ChangeAsync(Guid routineId, Guid userId, Action<Routine, DateOnly> change,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, DateOnly? approveQuietHoursFor = null)
     {
         var id = RoutineId.From(routineId);
         var routine = await db.Set<Routine>().SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
@@ -21,10 +21,19 @@ internal sealed class RoutineDayChanges(TasksDbContext db, IEventLogWriter event
         if (!await authorization.CanAccessFamilyAsync(userId, routine.FamilyId.Value, cancellationToken))
             throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
+        if (approveQuietHoursFor is not null &&
+            (await household.FindMemberByAccountAsync(routine.FamilyId.Value, userId, cancellationToken))?.Role != "Adult")
+            throw new TasksException(TasksErrorCode.AccessDenied, "Only an adult can send a reminder in quiet hours. Choose another time.");
+
         var today = await household.TodayAsync(routine.FamilyId, cancellationToken);
         try
         {
             change(routine, today);
+            if (approveQuietHoursFor is { } original)
+            {
+                routine.ApproveQuietHours(original);
+                await RoutineReminderTiming.ValidateExceptionAsync(routine, today, household, cancellationToken);
+            }
         }
         catch (InvalidOperationException ex)
         {

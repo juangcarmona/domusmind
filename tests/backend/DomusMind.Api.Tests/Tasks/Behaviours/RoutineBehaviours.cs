@@ -1,3 +1,6 @@
+using DomusMind.Modules.Tasks.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -15,6 +18,85 @@ public sealed class RoutineBehaviours(ComposedApp app)
     private static readonly DateOnly Monday = Household.Day.AddDays(-2);
     private static readonly DateOnly Tuesday = Monday.AddDays(1);
     private static readonly DateOnly Friday = Monday.AddDays(4);
+
+    [Fact]
+    public async Task Only_an_adult_can_approve_the_moved_reminder_at_its_own_time()
+    {
+        var tasks = await CreateAsync(app);
+        var day = Today.AddDays(1);
+        var request = Weekly(tasks.Home.Id, day.DayOfWeek) with { Time = new(10, 0), Reminder = new(60) };
+        var id = (await ReadAsync<CreateRoutineResponse>(tasks.SendRoutineAsync(request))).RoutineId;
+        var path = $"/api/routines/{id}/occurrences/{day:yyyy-MM-dd}/move";
+        var move = new { date = day, time = "08:00", atItsOwnTime = true };
+        await IsRefusedAsync(tasks.Home.Child.Client.PutAsJsonAsync(path, move), HttpStatusCode.Forbidden);
+        await IsRefusedAsync(tasks.Client.PutAsJsonAsync(path, move with { time = "11:00" }), HttpStatusCode.BadRequest);
+        (await tasks.RoutineEntryAsync(id, day)).Time.Should().Be("10:00");
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync(path, move));
+        (await tasks.RoutinesAsync()).Single().Reminder.Should().Be(new RoutineReminder(60, AtItsOwnTime: true, OwnTimeDate: day));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_skip_saved_without_an_end_time_key_allows_further_writes(bool undo)
+    {
+        var tasks = await CreateAsync(app);
+        var day = Today.AddDays(1);
+        var id = await tasks.CreateRoutineAsync(day.DayOfWeek);
+        var skip = $"/api/routines/{id}/occurrences/{day:yyyy-MM-dd}/skip";
+        await SucceedsAsync(tasks.Client.PutAsync(skip, null));
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<TasksDbContext>();
+        await db.Database.ExecuteSqlAsync($"""
+            UPDATE tasks.routines SET occurrence_exceptions = jsonb_build_array((occurrence_exceptions->0) - 'ReplacementEndTime')
+            WHERE id = {id}
+            """);
+        if (undo)
+            await SucceedsAsync(tasks.Client.DeleteAsync(skip));
+        else
+            await SucceedsAsync(tasks.Client.PutAsJsonAsync($"/api/routines/{id}/occurrences/{day.AddDays(7):yyyy-MM-dd}/move",
+                new { date = day.AddDays(8), time = "18:00" }));
+        (await tasks.RoutinesAsync()).Single().SkippedDays.Should().Equal(undo ? [] : new[] { day });
+    }
+
+    [Fact]
+    public async Task A_future_replacement_can_change_after_the_original_day_has_passed()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await DailyAsync(tasks);
+        var original = Today.AddDays(1);
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync($"/api/routines/{id}/occurrences/{original:yyyy-MM-dd}/move",
+            new { date = original.AddDays(2), time = "17:00" }));
+        await tasks.DaysPassAsync(id, 2);
+        original = original.AddDays(-2);
+        var path = $"/api/routines/{id}/occurrences/{original:yyyy-MM-dd}/move";
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync(path, new { date = Today.AddDays(1), time = "18:00" }));
+        var week = await tasks.Client.GetFromJsonAsync<DomusMind.Contracts.Family.WeeklyGridResponse>(
+            $"/api/families/{tasks.Home.Id}/weekly-grid?weekStart={Today:yyyy-MM-dd}");
+        week!.SharedCells.SelectMany(c => c.Routines).Single(r => r.OriginalDate == original).Time.Should().Be("18:00");
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync(path, new { date = Today.AddDays(2), time = "19:00" }));
+        await IsRefusedAsync(tasks.Client.DeleteAsync(path), HttpStatusCode.BadRequest);
+        (await tasks.AgendaDaysAsync(id, original)).Should().NotContain(original);
+    }
+
+    [Fact]
+    public async Task An_approved_reminder_remains_visible_and_editable_until_the_replacement_day()
+    {
+        var tasks = await CreateAsync(app);
+        var original = Today.AddDays(1);
+        var request = Weekly(tasks.Home.Id) with { Frequency = "Daily", Time = new(8, 0), Reminder = new(At: new(7, 0)) };
+        var id = (await ReadAsync<CreateRoutineResponse>(tasks.SendRoutineAsync(request))).RoutineId;
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync($"/api/routines/{id}/occurrences/{original:yyyy-MM-dd}/move",
+            new { date = original.AddDays(2), time = "08:00" }));
+        var edit = new UpdateRoutineRequest("Dance", "Household", "#112233", "Daily",
+            [], [], null, new(8, 0), null, [], null, Reminder: new(At: new(7, 0), AtItsOwnTime: true, OwnTimeDate: original));
+        await SucceedsAsync(tasks.UpdateRoutineAsync(id, edit));
+        await tasks.DaysPassAsync(id, 2);
+        var reminder = edit.Reminder! with { OwnTimeDate = original.AddDays(-2) };
+        (await tasks.RoutinesAsync()).Single().Reminder.Should().Be(reminder);
+        await SucceedsAsync(tasks.UpdateRoutineAsync(id, edit with { Name = "Dance class", Reminder = reminder }));
+        (await tasks.RoutinesAsync()).Single().Reminder.Should().Be(reminder);
+    }
 
     [Fact]
     public async Task A_child_moving_a_class_cannot_transfer_an_adults_quiet_hours_permission()
