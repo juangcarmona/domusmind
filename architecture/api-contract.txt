@@ -1907,6 +1907,7 @@ CreateLinkedListForEventRequest.familyId: string(uuid)
 CreateLinkedListForEventRequest.name?: string
 CreateListRequest.areaId?: string(uuid)
 CreateListRequest.familyId: string(uuid)
+CreateListRequest.isPrivate: boolean
 CreateListRequest.kind?: string
 CreateListRequest.linkedPlanId?: string(uuid)
 CreateListRequest.name?: string
@@ -1914,6 +1915,7 @@ CreateListResponse.areaId?: string(uuid)
 CreateListResponse.createdAtUtc: string(date-time)
 CreateListResponse.createdByMemberId?: string(uuid)
 CreateListResponse.familyId: string(uuid)
+CreateListResponse.isPrivate: boolean
 CreateListResponse.kind?: string
 CreateListResponse.linkedPlanId?: string(uuid)
 CreateListResponse.listId: string(uuid)
@@ -2220,6 +2222,7 @@ GetListDetailResponse.areaId?: string(uuid)
 GetListDetailResponse.color?: string
 GetListDetailResponse.createdByMemberId?: string(uuid)
 GetListDetailResponse.isArchived: boolean
+GetListDetailResponse.isPrivate: boolean
 GetListDetailResponse.items?: ListItemDetail[]
 GetListDetailResponse.kind?: string
 GetListDetailResponse.linkedEntityId?: string(uuid)
@@ -2469,6 +2472,7 @@ ListRecipesRecipeNodeModel.state?: string
 ListSummary.areaId?: string(uuid)
 ListSummary.createdByMemberId?: string(uuid)
 ListSummary.id: string(uuid)
+ListSummary.isPrivate: boolean
 ListSummary.itemCount: integer(int32)
 ListSummary.kind?: string
 ListSummary.linkedEntityId?: string(uuid)
@@ -3376,6 +3380,7 @@ UpdateListRequest.clearArea: boolean
 UpdateListRequest.clearColor: boolean
 UpdateListRequest.clearLinkedPlan: boolean
 UpdateListRequest.color?: string
+UpdateListRequest.isPrivate?: boolean
 UpdateListRequest.kind?: string
 UpdateListRequest.linkedPlanId?: string(uuid)
 UpdateListRequest.name?: string
