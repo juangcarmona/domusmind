@@ -123,6 +123,7 @@ internal sealed partial class TelegramShoppingActions
         var people = new List<HouseholdMember>();
         foreach (var name in agenda.Participants)
         {
+            if (string.IsNullOrWhiteSpace(name)) continue;
             var matches = members.Where(m => string.Equals(m.DisplayName, name.Trim(), StringComparison.OrdinalIgnoreCase)
                 || string.Equals(m.Name, name.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
             if (matches.Length != 1)
@@ -130,6 +131,7 @@ internal sealed partial class TelegramShoppingActions
                     : $"Hay varias personas llamadas «{name}». ¿A quién te refieres?") with { ForceReply = true });
             if (!people.Contains(matches[0])) people.Add(matches[0]);
         }
+        if (people.Count == 0) return ([requester], null);
         if (requester.Role != "Adult" && (people.Count != 1 || people[0].Id != requester.Id))
             return ([], FamilyReply("Solo puedes crear planes para ti. Una persona adulta puede hacerlo para los demás."));
         return (people.ToArray(), null);

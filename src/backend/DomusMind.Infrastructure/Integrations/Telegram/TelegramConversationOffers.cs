@@ -14,7 +14,7 @@ public sealed partial class TelegramConversationTools
 
     private static TelegramToolResult? PlanOffer(TelegramPlanOffer? input) =>
         input is { Date: var date } && date != default && TelegramFamilyIntentParser.BoundedText(input.Title, 800)
-            && (input.Participants is null || input.Participants.All(name => TelegramFamilyIntentParser.BoundedText(name, 160)))
+            && (input.Participants is null || input.Participants.All(name => string.IsNullOrWhiteSpace(name) || TelegramFamilyIntentParser.BoundedText(name, 160)))
             ? Reply("A Plan may be offered for confirmation.", TelegramToolNames.OfferPlan, input) : null;
 
     private static TelegramToolResult? ShoppingOffer(TelegramShoppingOffer? input) =>
