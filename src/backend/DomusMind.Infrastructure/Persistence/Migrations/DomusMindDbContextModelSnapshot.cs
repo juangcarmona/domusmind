@@ -17,7 +17,7 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1226,6 +1226,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uuid")
                         .HasColumnName("person_id");
+
+                    b.Property<long?>("PlanNoticeRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("plan_notice_revision");
 
                     b.PrimitiveCollection<Guid[]>("ShoppingItemIds")
                         .HasColumnType("uuid[]")

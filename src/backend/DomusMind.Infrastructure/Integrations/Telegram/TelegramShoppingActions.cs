@@ -177,7 +177,10 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
             }
             if (proposed.Agenda is { } agenda && proposal.IsFamilyAction)
             {
-                answer = await CreateAgendaAsync(execution, current, proposal, agenda, proposed.ShownOverlaps ?? [], ct);
+                answer = await CreateAgendaAsync(execution, current, proposal, agenda, proposed.ParticipantIds,
+                    proposed.ShownOverlaps ?? [], ct);
+                if (proposal.CreatedPlanId is not null && proposed.ParticipantIds?.Any(id => id != current.Binding.PersonId) == true)
+                    proposal.PlanNoticeRevision = deliveryAuthority.GrantRevision;
             }
             else if (proposal.IsFamilyAction && proposed.Batch is { })
             {
@@ -299,5 +302,5 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
     private sealed record ProposalBody(string? Item = null, string? ListName = null,
         TelegramFamilyIntent.CreateSelfAgendaEvent? Agenda = null,
         bool ApprovesPolicy = false, int? DisclosureRevision = null, ShoppingBatch? Batch = null, ShoppingChoice? Choice = null, Guid? ConversationGrantId = null,
-        Guid[]? ShownOverlaps = null);
+        Guid[]? ShownOverlaps = null, Guid[]? ParticipantIds = null);
 }

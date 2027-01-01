@@ -1,8 +1,10 @@
 using DomusMind.Infrastructure.Integrations.Telegram;
+using DomusMind.Agents.Contracts;
 using System.Text.Json;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
+using DomusMind.Domain.Family.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static DomusMind.Infrastructure.Tests.Telegram.TelegramShoppingPostgreSqlTests;
@@ -11,6 +13,144 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 
 public sealed partial class TelegramFamilyActionsPostgreSqlTests
 {
+    [TelegramPostgreSqlFact]
+    public async Task A_changed_participant_cannot_be_substituted_after_the_offer()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await CreateAgendaScenarioAsync(model);
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        await EnableAgendaActionsAsync(f);
+        model.UseTool(f, TelegramToolNames.OfferPlan, new
+        {
+            title = "Dentist", date = h.Day, time = new TimeOnly(17, 0), participants = new[] { "Participant" }
+        });
+        Assert.Contains("Participant", await Reply(h, "@fixture_bot Dentist for Participant", 150));
+        await using var db = f.Open();
+        var family = await db.Families.Include(x => x.Members).SingleAsync();
+        var original = family.Members.Single(x => x.DisplayName == "Participant");
+        family.UpdateMember(original.Id, MemberName.Create("Lee"), MemberRole.Adult, false, null, f.Clock.Now.UtcDateTime);
+        family.AddMember(MemberId.New(), MemberName.Create("Participant"), MemberRole.Adult, f.Clock.Now.UtcDateTime);
+        await db.SaveFamiliesAsync();
+
+        Assert.Contains("No puedo confirmar", await ButtonReply(h, 151, "Añadir Dentist"));
+        Assert.Empty(await db.CalendarEvents.ToListAsync());
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_child_cannot_offer_a_plan_for_someone_else()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await CreateAgendaScenarioAsync(model);
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        await EnableAgendaActionsAsync(f);
+        await using var db = f.Open();
+        var family = await db.Families.Include(x => x.Members).SingleAsync();
+        var child = family.Members.Single(x => x.DisplayName == "Participant");
+        family.UpdateMember(child.Id, child.Name, MemberRole.Child, false, null, f.Clock.Now.UtcDateTime);
+        await db.SaveFamiliesAsync();
+        model.UseTool(f, TelegramToolNames.OfferPlan, new
+        {
+            title = "Dentist", date = h.Day, time = new TimeOnly(17, 0), participants = new[] { "Manager" }
+        });
+        var id = await Accept(h, TelegramIngressPrivacyTests.Update("@fixture_bot Dentist for Manager",
+            new[] { new { type = "mention", offset = 0, length = 12 } },
+            updateId: 155, sent: f.Clock.Now.UtcDateTime, sender: TelegramDatabaseFixture.HumanId + 1), 155);
+        Assert.True(await h.Produce(id));
+        await h.Deliver(id);
+        Assert.Contains("Solo puedes", f.Messages.Sent.Last().Text);
+        Assert.Empty(f.Messages.Keyboards);
+        Assert.Empty(await db.CalendarEvents.ToListAsync());
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task An_adult_can_confirm_two_people_and_see_their_overlap_once()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await CreateAgendaScenarioAsync(model);
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        await EnableAgendaActionsAsync(f, approve: false);
+        await using var db = f.Open();
+        var family = await db.Families.Include(x => x.Members).SingleAsync();
+        var child = family.AddMember(MemberId.New(), MemberName.Create("Mira"), MemberRole.Child, f.Clock.Now.UtcDateTime);
+        var adult = family.Members.Single(m => m.DisplayName == "Participant");
+        var meeting = Event("Meeting", EventTime.Range(h.Day, new(16, 0), h.Day, new(17, 30)), f);
+        meeting.RemoveParticipant(MemberId.From(f.ManagerPersonId));
+        meeting.AddParticipant(adult.Id);
+        db.CalendarEvents.Add(meeting);
+        await db.SaveFamiliesAsync();
+        await db.SaveCalendarAsync();
+        model.UseTool(f, TelegramToolNames.OfferPlan, new
+        {
+            title = "Dentist", date = h.Day, time = new TimeOnly(17, 0), participants = new[] { "Participant", "Mira" }
+        });
+
+        var request = await h.Mention("@fixture_bot Participant takes Mira to the dentist at 17:00", 160);
+        Assert.True(await h.Produce(request), (await db.Set<TelegramExecutionRecord>().AsNoTracking().SingleAsync(x => x.Id == request)).Reason);
+        await h.Deliver(request);
+        var question = f.Messages.Sent.Last().Text;
+        Assert.Contains("Participant", question);
+        Assert.Contains("Mira", question);
+        Assert.Contains("Meeting", question);
+        Assert.Contains("17:30", question);
+        Assert.Contains("Avisaré al grupo", question);
+        Assert.Single(await db.CalendarEvents.ToListAsync());
+        var tap = Press(f, 161, "Activar y añadir");
+        var action = await Accept(h, tap, 161);
+        Assert.True(await h.Produce(action));
+        await h.Deliver(action);
+        await h.Process([tap]);
+        Assert.Contains("Plan creado", f.Messages.Sent.Last().Text);
+        var count = f.Messages.Sent.Count;
+        await using var scope = f.Services.CreateAsyncScope();
+        var notices = scope.ServiceProvider.GetRequiredService<TelegramReminders>();
+        var pairing = await db.Set<TelegramPairingRecord>().SingleAsync();
+        await notices.RunAsync(pairing.Id, default);
+        Assert.Equal(count, f.Messages.Sent.Count);
+        f.Clock.Now = f.Clock.Now.AddHours(4);
+        await db.Set<TelegramStreamRecord>().ExecuteUpdateAsync(set => set
+            .SetProperty(x => x.LeaseExpiresAtUtc, f.Clock.Now.UtcDateTime.AddSeconds(60))
+            .SetProperty(x => x.LastPollAtUtc, f.Clock.Now.UtcDateTime));
+        await notices.RunAsync(pairing.Id, default);
+        await notices.RunAsync(pairing.Id, default);
+        Assert.Equal(count + 1, f.Messages.Sent.Count);
+        var receipt = f.Messages.Sent.Last().Text;
+        Assert.Contains("Mira", receipt);
+        Assert.Contains("Participant", receipt);
+        var plan = await db.CalendarEvents.AsNoTracking().SingleAsync(p => p.Id != meeting.Id);
+        Assert.Equal(2, plan.ParticipantIds.Count);
+        Assert.Contains(child.Id, plan.ParticipantIds);
+        Assert.Contains(adult.Id, plan.ParticipantIds);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Unknown_and_ambiguous_names_need_clarification_before_any_offer()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await CreateAgendaScenarioAsync(model);
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        await EnableAgendaActionsAsync(f, approve: false);
+        await using var db = f.Open();
+        var family = await db.Families.Include(x => x.Members).SingleAsync();
+        family.AddMember(MemberId.New(), MemberName.Create("Participant"), MemberRole.Adult, f.Clock.Now.UtcDateTime);
+        await db.SaveFamiliesAsync();
+        foreach (var name in new[] { "Lina", "Participant" })
+        {
+            model.UseTool(f, TelegramToolNames.OfferPlan, new
+            {
+                title = "Dentist", date = h.Day, time = new TimeOnly(17, 0), participants = new[] { name }
+            });
+            var question = await Reply(h, "@fixture_bot Dentist for " + name, 165 + model.Calls);
+            Assert.Contains(name, question);
+            Assert.Contains("?", question);
+        }
+        Assert.Empty(f.Messages.Keyboards);
+        Assert.Empty(await db.Set<TelegramShoppingProposal>().ToListAsync());
+    }
+
     [TelegramPostgreSqlFact]
     public async Task The_typed_tools_propose_a_point_plan_and_named_list_with_lost_commit_recovery()
     {

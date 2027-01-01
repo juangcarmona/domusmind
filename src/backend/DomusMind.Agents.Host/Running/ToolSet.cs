@@ -267,9 +267,9 @@ internal static partial class ToolSet
                         "Propose repeating the approved group Agenda. Use the user's exact saved instruction as prompt, an explicit IANA time zone (use the group's provided time zone when the user asks for local time), and exact 24-hour HH:mm times with days numbered Sunday 0 to Saturday 6. Ask when a detail is ambiguous. Requires the requester's confirmation."));
                     break;
                 case TelegramToolNames.OfferPlan:
-                    tools.Add(AIFunctionFactory.Create((string title, string date, string time, CancellationToken ct, string? replacesPendingPlan = null) =>
-                        Telegram(name, new { title, date, time, replacesPendingPlan }, ct), name,
-                        "Offer one Plan with a yyyy-MM-dd date and 24-hour HH:mm time. Never guess a time. If the time is absent from the request and its relevant context, call ask_clarification instead. When the current request corrects a pending Plan, pass its PendingPlanReference as replacesPendingPlan. Omit for a new Plan. Requires confirmation."));
+                    tools.Add(AIFunctionFactory.Create((string title, string date, string time, CancellationToken ct, string? replacesPendingPlan = null, string[]? participants = null) =>
+                        Telegram(name, new { title, date, time, replacesPendingPlan, participants }, ct), name,
+                        "Offer one Plan with a yyyy-MM-dd date and 24-hour HH:mm time. Pass all named participants as separate names, including the requester only if involved. Omit participants for the requester alone. Never guess a time. Ask morning or afternoon when ambiguous. If the time is absent from the request and its relevant context, call ask_clarification instead. When the current request corrects a pending Plan, pass its PendingPlanReference as replacesPendingPlan. Omit for a new Plan. Requires confirmation."));
                     break;
                 case TelegramToolNames.OfferShopping:
                     tools.Add(AIFunctionFactory.Create((string operation, string list, TelegramShoppingItem[]? items, bool? purchased, CancellationToken ct) =>

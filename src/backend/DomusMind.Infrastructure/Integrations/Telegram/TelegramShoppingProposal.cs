@@ -21,6 +21,7 @@ internal sealed class TelegramShoppingProposal
     public Guid PersonId { get; set; }
     public Guid ListId { get; set; }
     public bool IsFamilyAction { get; set; }
+    public long? PlanNoticeRevision { get; set; }
     public Guid? CreatedPlanId { get; set; }
     public string CodeDigest { get; set; } = "";
     public byte[]? Ciphertext { get; set; }
@@ -68,6 +69,7 @@ internal sealed class TelegramShoppingProposalConfiguration : IEntityTypeConfigu
         builder.Property(x => x.PersonId).HasColumnName("person_id");
         builder.Property(x => x.ListId).HasColumnName("list_id");
         builder.Property(x => x.IsFamilyAction).HasColumnName("is_family_action");
+        builder.Property(x => x.PlanNoticeRevision).HasColumnName("plan_notice_revision");
         builder.Property(x => x.CreatedPlanId).HasColumnName("created_plan_id");
         builder.Property(x => x.CodeDigest).HasColumnName("code_digest").HasMaxLength(64).IsRequired();
         builder.Property(x => x.Ciphertext).HasColumnName("ciphertext");

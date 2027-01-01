@@ -90,4 +90,4 @@ public interface ITelegramShoppingActions
 }
 public sealed record TelegramShoppingEvidence(Guid ListId, string? DisplayName, DateTime? OfferExpiresAtUtc = null,
     bool RequiresListsRead = false, IReadOnlyList<Guid>? ItemIds = null, bool Purchased = false);
-public sealed record TelegramAgendaActionEvidence(Guid PlanId, DateOnly Date, TimeOnly Time, string Title);
+public sealed record TelegramAgendaActionEvidence(Guid PlanId, DateOnly Date, TimeOnly Time, string Title, Guid[]? ParticipantIds = null);
