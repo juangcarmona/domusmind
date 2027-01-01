@@ -63,7 +63,11 @@ public sealed class PrivateLists(ComposedApp app)
         await IsRefusedAsync(other.GetAsync($"{path}/events"), HttpStatusCode.NotFound);
         await IsRefusedAsync(other.GetAsync($"/api/shared-lists/by-entity/CalendarEvent/{plan}"), HttpStatusCode.NotFound);
         (await other.GetStringAsync(browse)).Should().NotContain("Gifts");
-        await IsRefusedAsync(other.PatchAsJsonAsync(path, new { isPrivate = false }), HttpStatusCode.NotFound);
+        var hidden = await other.PatchAsJsonAsync(path, new { isPrivate = false });
+        var missing = await other.PatchAsJsonAsync($"/api/shared-lists/{Guid.NewGuid()}", new { isPrivate = false });
+        hidden.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        missing.StatusCode.Should().Be(hidden.StatusCode);
+        (await hidden.Content.ReadAsStringAsync()).Should().Be(await missing.Content.ReadAsStringAsync());
         await IsRefusedAsync(other.PatchAsJsonAsync($"{path}/name", new { name = "Other" }), HttpStatusCode.NotFound);
         await IsRefusedAsync(other.DeleteAsync($"{path}/link"), HttpStatusCode.NotFound);
         await IsRefusedAsync(other.PatchAsJsonAsync($"{path}/link", new { linkedEntityType = "CalendarEvent", linkedEntityId = plan }), HttpStatusCode.NotFound);
