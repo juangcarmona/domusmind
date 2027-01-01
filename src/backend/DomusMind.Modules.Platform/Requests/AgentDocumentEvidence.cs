@@ -1,14 +1,22 @@
 using System.Text.Json;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
 
 namespace DomusMind.Modules.Platform.Requests;
 
 /// <summary>Rechecks document evidence before displaying or reusing an agent's answer.</summary>
-internal sealed class AgentDocumentEvidence(IEnumerable<IAgentDocumentAccess> readers)
+internal sealed class AgentDocumentEvidence(IEnumerable<IAgentDocumentAccess> readers, IListPresenceReader? lists = null)
 {
     internal async Task<bool> IsCurrentAsync(WorkItem root, Guid account, CancellationToken ct)
     {
+        var receipt = ChatShopping.ReceiptOf(root.Outcome)?.View.ListId;
+        if (root.ListEvidence.Length > 0 || receipt.HasValue)
+        {
+            if (lists is null || AgentRequestPayload.FamilyIdOf(root.Payload) is not { } family) return false;
+            var ids = receipt is { } id ? root.ListEvidence.Append(id).Distinct().ToArray() : root.ListEvidence;
+            if (!await lists.CanReadAllAsync(family, ids, account, ct)) return false;
+        }
         if (!root.DocumentDerived) return true;
         AgentDocumentVersion[]? evidence;
         try
@@ -28,5 +36,5 @@ internal sealed class AgentDocumentEvidence(IEnumerable<IAgentDocumentAccess> re
     }
 
     internal static AgentRequestResponse Withhold(AgentRequestResponse response) =>
-        response with { Status = "failed", OutcomeCode = "document_changed", Answer = null, AnsweredBy = null, Shopping = null };
+        response with { Status = "failed", OutcomeCode = response.DocumentsConsulted ? "document_changed" : "list_changed", Answer = null, AnsweredBy = null, Shopping = null };
 }

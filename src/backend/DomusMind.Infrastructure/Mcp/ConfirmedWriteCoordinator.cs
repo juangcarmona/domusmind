@@ -132,6 +132,9 @@ public sealed class ConfirmedWriteCoordinator : IMcpConfirmedWriteCoordinator, I
         if (validation is not null)
             return validation;
 
+        if (!await _lists.CanWriteAsync(request.HouseholdId, request.ListId, request.UserId, cancellationToken))
+            return Error("AUTHORIZATION_DENIED", "The target list is unavailable.");
+
         var now = UtcNow();
         await PurgeExpiredAsync(cancellationToken);
         var hash = ComputePayloadHash(request);
@@ -278,6 +281,8 @@ public sealed class ConfirmedWriteCoordinator : IMcpConfirmedWriteCoordinator, I
             !await _familyAuthorization.CanAccessFamilyAsync(userId, approval.FamilyId, cancellationToken))
             return null;
 
+        if (!await _lists.CanWriteAsync(approval.FamilyId, approval.ListId, userId, cancellationToken))
+            return null;
         return ToView(approval);
     }
 
@@ -313,7 +318,7 @@ public sealed class ConfirmedWriteCoordinator : IMcpConfirmedWriteCoordinator, I
              !string.Equals(context.ClientId, approval.ClientId, StringComparison.Ordinal) ||
              context.HouseholdId != approval.FamilyId))
             return Error("AUTHORIZATION_DENIED", "The approval grant is no longer valid.");
-        if (!await _lists.ExistsInFamilyAsync(approval.FamilyId, approval.ListId, cancellationToken))
+        if (!await _lists.CanWriteAsync(approval.FamilyId, approval.ListId, userId, cancellationToken))
             return Error("AUTHORIZATION_DENIED", "The target list is outside the granted household.");
 
         var now = UtcNow();

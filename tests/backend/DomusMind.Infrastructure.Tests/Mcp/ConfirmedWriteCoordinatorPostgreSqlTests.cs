@@ -276,7 +276,7 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
             TimeProvider.System,
             Options.Create(new McpConfirmedWriteOptions()),
             NullLogger<ConfirmedWriteCoordinator>.Instance,
-            new ListPresenceReader(db.ListsContext));
+            new ListPresenceReader(db.ListsContext, new DomusMind.Modules.Family.HouseholdReader(db.FamilyContext)));
     }
 
     private sealed class FailingDispatcher(ICommandDispatcher inner) : ICommandDispatcher

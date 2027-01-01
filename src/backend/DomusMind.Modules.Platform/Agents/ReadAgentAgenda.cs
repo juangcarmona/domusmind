@@ -2,6 +2,7 @@ using System.Globalization;
 using DomusMind.Modules.Platform.Persistence;
 using Microsoft.EntityFrameworkCore;
 using DomusMind.Agents.Contracts;
+using DomusMind.Modules.Platform.Queue;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Temporal;
@@ -23,7 +24,8 @@ internal static class ReadAgentAgenda
 
     internal sealed class Handler(IUserFamilyAccessReader households, IHouseholdReader members,
         ICalendarPlanReader plans, ITaskReader tasks, ISharedTemporalListReader lists,
-        IMealPlanAgendaReader meals, ICalendarExternalEntryReader calendars, TimeProvider clock, PlatformDbContext db) : IQueryHandler<Query, AgendaReadToolResponse?>
+        IMealPlanAgendaReader meals, ICalendarExternalEntryReader calendars, TimeProvider clock, PlatformDbContext db,
+        WorkQueue queue, ITemporalListReader personalLists) : IQueryHandler<Query, AgendaReadToolResponse?>
     {
         public async Task<AgendaReadToolResponse?> Handle(Query query, CancellationToken ct)
         {
@@ -56,9 +58,14 @@ internal static class ReadAgentAgenda
                         routine.Scope == "Members" ? people : []));
             }
 
-            var temporalItems = await lists.ReadSharedAsync(family, ct);
-            foreach (var item in temporalItems.Where(item => !item.Checked &&
-                (item.DueDate == day || OnDay(item.Reminder, day) || RepeatExpansion.FiresOn(item.Repeat, item.RepeatStartsOn, day))))
+            var temporalItems = query.Mine
+                ? await personalLists.ReadAsync(family, ct, requester.Id)
+                : await lists.ReadSharedAsync(family, ct);
+            var dueItems = temporalItems.Where(item => !item.Checked &&
+                (item.DueDate == day || OnDay(item.Reminder, day) || RepeatExpansion.FiresOn(item.Repeat, item.RepeatStartsOn, day))).ToArray();
+            if (!await queue.TrackListsAsync(query.Agent.ItemId, query.Agent.Generation, dueItems.Select(i => i.ListId).Distinct().ToArray(), ct))
+                return null;
+            foreach (var item in dueItems)
                 entries.Add(new AgendaEntryToolItem("list", item.Title, OnDay(item.Reminder, day) ? TimeOnly.FromDateTime(item.Reminder!.Value.UtcDateTime) : null,
                     null, Assigned(item.TargetMemberId)));
 

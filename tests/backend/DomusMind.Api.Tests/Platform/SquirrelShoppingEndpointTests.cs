@@ -180,6 +180,27 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
     }
 
     [Fact]
+    public async Task A_pending_answer_cannot_reveal_a_list_made_private_after_the_tool_read()
+    {
+        await using var host = await StartAsync();
+        await using var scope = host.Services.CreateAsyncScope();
+        var lists = scope.ServiceProvider.GetRequiredService<ListsDbContext>();
+        var list = Shopping(AgentApiHost.Household, "Picnic", "Apricots");
+        lists.Add(list);
+        await lists.SaveChangesAsync();
+
+        var claim = await ClaimAsync(host, "squirrel");
+        (await (await ReadAsync(host, claim)).Content.ReadAsStringAsync()).Should().Contain("Apricots");
+        list.SetPrivacy(true, false);
+        await lists.SaveChangesAsync();
+        var complete = $"/api/agent/work/{claim.Item.Id}/complete";
+        await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, complete, claim.WorkToken, new { answer = "Picnic: Apricots" }));
+        var answer = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, $"/api/agent-requests/{claim.Item.Id}", AgentApiHost.Alice));
+        answer.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await answer.Content.ReadAsStringAsync()).Should().NotContain("Picnic").And.NotContain("Apricots");
+    }
+
+    [Fact]
     public async Task Only_a_current_squirrel_claim_can_read_and_cannot_supply_a_household()
     {
         await using var host = await StartAsync();

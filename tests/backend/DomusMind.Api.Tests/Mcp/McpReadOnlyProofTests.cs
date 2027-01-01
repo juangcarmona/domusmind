@@ -264,6 +264,20 @@ public sealed class McpReadOnlyProofTests
         Assert.NotEqual(true, detail.IsError);
         Assert.Equal("Synthetic item", detail.StructuredContent!.Value.GetProperty("list").GetProperty("items")[0].GetProperty("name").GetString());
 
+        var privateList = SharedList.Create(ListId.New(), FamilyId.From(host.FamilyAId), ListName.Create("Surprise"),
+            ListKind.Create("shopping"), null, null, null, DateTime.UtcNow, Guid.NewGuid());
+        privateList.SetPrivacy(true, false);
+        host.Dispatcher.Lists.SharedLists.Add(privateList);
+        await host.Dispatcher.Lists.SaveChangesAsync();
+        var hidden = await client.CallToolAsync("lists_get", new Dictionary<string, object?>
+        {
+            ["listId"] = privateList.Id.Value.ToString(),
+        });
+        Assert.True(hidden.IsError);
+        Assert.Equal("NOT_FOUND", hidden.StructuredContent!.Value.GetProperty("code").GetString());
+        var visible = await client.CallToolAsync("lists_get", new Dictionary<string, object?>());
+        Assert.DoesNotContain("Surprise", visible.StructuredContent!.Value.GetRawText(), StringComparison.Ordinal);
+
         var malformedList = await client.CallToolAsync("lists_get", new Dictionary<string, object?>
         {
             ["listId"] = "not-a-uuid",
@@ -1128,12 +1142,12 @@ public sealed class McpReadOnlyProofTests
         public ListsDbContext Lists => lists;
 
         public Task<GetFamilyListsResponse> GetFamilyListsAsync(Guid familyId, Guid requestedByUserId,
-            CancellationToken cancellationToken) => new GetFamilyLists.Handler(lists, authorization)
+            CancellationToken cancellationToken) => new GetFamilyLists.Handler(lists, authorization, new HouseholdReader(database))
                 .Handle(new GetFamilyLists.Query(familyId, requestedByUserId), cancellationToken);
 
         public Task<GetListDetailResponse> GetListDetailAsync(Guid listId, Guid requestedByUserId,
             Guid? expectedFamilyId, CancellationToken cancellationToken) =>
-            new GetListDetail.Handler(lists, authorization, new NoMealPlanWeeks(), new NoPlans())
+            new GetListDetail.Handler(lists, authorization, new NoMealPlanWeeks(), new NoPlans(), new HouseholdReader(database))
                 .Handle(new GetListDetail.Query(listId, requestedByUserId, expectedFamilyId), cancellationToken);
 
         public Task<FamilyTimelineResponse> GetFamilyTimelineAsync(Guid familyId, DateOnly? from, DateOnly? to,

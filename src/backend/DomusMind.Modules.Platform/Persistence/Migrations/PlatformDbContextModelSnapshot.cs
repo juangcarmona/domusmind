@@ -558,6 +558,13 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("lease_generation");
 
+                    b.PrimitiveCollection<Guid[]>("ListEvidence")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("list_evidence")
+                        .HasDefaultValueSql("ARRAY[]::uuid[]");
+
                     b.Property<int>("MaxAttempts")
                         .HasColumnType("integer")
                         .HasColumnName("max_attempts");

@@ -1,3 +1,7 @@
+using DomusMind.Domain.Lists;
+using DomusMind.Domain.Lists.ValueObjects;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Persistence;
 using System.Net;
 using System.Net.Http.Json;
 using DomusMind.Agents.Contracts;
@@ -23,6 +27,34 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
 {
     private static readonly DateOnly Day = new(2027, 1, 18);
     private const string Path = "/api/agent/agenda/read";
+
+    [Fact]
+    public async Task Personal_agenda_reads_only_the_requesters_private_items()
+    {
+        await using var host = await StartAsync("UTC");
+        await ListsModule.MigrateListsAsync(host.Services, default);
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ListsDbContext>();
+        var members = scope.ServiceProvider.GetRequiredService<IHouseholdReader>();
+        var family = AgentApiHost.Household;
+        foreach (var account in new[] { AgentApiHost.Alice, AgentApiHost.Brian })
+        {
+            var owner = await members.FindMemberByAccountAsync(family, account, default);
+            var now = DateTime.UtcNow;
+            var list = SharedList.Create(ListId.New(), FamilyId.From(family), ListName.Create("Personal"),
+                ListKind.Create("general"), null, null, null, now, owner!.Id);
+            list.SetPrivacy(true, false);
+            var item = list.AddItem(ListItemId.New(), ListItemName.Create(owner.DisplayName + " surprise"), null, null, now);
+            list.SetItemTemporal(item.Id, Day, null, null, now);
+            db.SharedLists.Add(list);
+        }
+        await db.SaveChangesAsync();
+        var claim = await ClaimAsync(host, "elephant");
+        var shared = await ReadAsync(host, claim, "2027-01-18");
+        (await shared.Content.ReadAsStringAsync()).Should().NotContain("surprise");
+        var personal = await host.Client.SendAsync(host.WithBearer(HttpMethod.Get, Path + "?day=2027-01-18&mine=true", claim.WorkToken));
+        (await personal.Content.ReadAsStringAsync()).Should().Contain("Alice surprise").And.NotContain("Brian surprise");
+    }
 
     [Theory]
     [InlineData("owl")]
