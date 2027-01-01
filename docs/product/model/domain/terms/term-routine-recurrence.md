@@ -21,8 +21,8 @@ The rule describing on which dates a routine occurs: a frequency (Daily, Weekly,
 
 ## Distinguish From
 
-- The repeat of a Plan or a list item: shared temporal vocabulary does not imply a shared concept; a routine recurrence governs operational work, not attendance (observed: docs/_legacy/04_contexts/tasks.md, Invariants, Routine Integrity).
+- A list item’s repeat rule belongs to Lists and places the item in the Agenda.
 
 ## Usage
 
-Evaluated against a date range when building the Agenda; each matching date yields a projected occurrence (observed: docs/_legacy/04_contexts/tasks.md, Routine Projection Model).
+Evaluated against a date range when building the Agenda; BR-TASKS-ROUTINES-PROJECTED determines which occurrences appear.

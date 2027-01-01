@@ -22,7 +22,7 @@ A lightweight recurrence on a list item that is itself sufficient to place the i
 
 ## Distinguish From
 
-- **Plan recurrence**: the item repeat rule is a projection hint owned by Lists; it is not the recurrence rule of a plan and does not schedule anything in the Calendar sense (observed: docs/_legacy/04_contexts/shared-lists-item-model.md, Key ownership boundary).
+- **Plan** (TERM-PLAN) schedules a commitment in Calendar. A repeat rule only projects the list item into the Agenda.
 
 ## Usage
 

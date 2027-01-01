@@ -45,4 +45,4 @@ The routine is paused.
 
 ## Postconditions
 
-The routine appears again in the Agenda on matching dates; occurrences from the paused period are not added retroactively.
+The routine appears again in the Agenda under BR-TASKS-ROUTINES-PROJECTED; occurrences from the paused period are not added retroactively.

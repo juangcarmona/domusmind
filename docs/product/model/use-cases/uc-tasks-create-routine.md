@@ -24,11 +24,11 @@ provenance:
 
 ## Goal
 
-Define recurring household work once so it shows up where it matters on the right days (observed: openspec/specs/tasks/spec.md, Routine Creation).
+Define a repeating activity once so it shows up where it matters on the right days (observed: openspec/specs/tasks/spec.md, Routine Creation).
 
 ## Trigger
 
-A person identifies work that repeats, such as weekly trash or daily pet feeding.
+A person wants to schedule a repeating activity.
 
 ## Preconditions
 
@@ -38,7 +38,8 @@ The household exists and the person belongs to it.
 
 1. The person gives the routine a name, a scope (the household or specific people), a colour, and a recurrence (frequency and days).
 2. Optionally, the person sets a time of day, an end time after it and an Area (decided: Q-0058; observed: openspec/specs/tasks/spec.md, Routine Creation; src/backend/DomusMind.Domain/Tasks/Routine.cs).
-3. The product creates the routine as active.
+3. The person can also set an end date and choose a reminder as in UC-TASKS-UPDATE-ROUTINE.
+4. The product creates the routine as active.
 
 ## Alternative Flows
 
@@ -51,4 +52,4 @@ The household exists and the person belongs to it.
 
 ## Postconditions
 
-An active routine exists and appears in the Agenda on matching dates; no tasks are created (observed: openspec/specs/tasks/spec.md, scenario Household creates a weekly routine).
+The active routine appears in the Agenda under BR-TASKS-ROUTINES-PROJECTED.

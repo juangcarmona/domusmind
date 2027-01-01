@@ -27,4 +27,4 @@ A definite rate-limit rejection can retry the same result within the window. A c
 
 ## Exceptions
 
-A Plan reminder may be sent once later than 30 minutes, if its Plan has not started (BR-REMINDER-DELIVERY). It says that it is late, unless it only waited for quiet hours to end. A message that an adult asked for inside quiet hours is sent then (BR-QUIET-HOURS). Neither is sent again after an uncertain result. Existing provider-routing fallback for the original production attempt remains separately governed; transport retries never restart that attempt.
+A Plan or routine reminder may be sent once later than 30 minutes, if the activity has not started (BR-REMINDER-DELIVERY). It says that it is late, unless it only waited for quiet hours to end. A message that an adult asked for inside quiet hours is sent then (BR-QUIET-HOURS). Neither is sent again after an uncertain result. Existing provider-routing fallback for the original production attempt remains separately governed; transport retries never restart that attempt.
