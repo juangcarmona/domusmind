@@ -14,11 +14,11 @@ provenance:
 
 ## Rule
 
-In V1 list items are household-scoped, so in Household scope projected list items appear in the shared household row or lane, never in a person's row; in a Month cell they add to the day's count; in Member scope they appear in the non-timed section, ordered by importance then due date (observed: agenda.md).
+Shared-list items appear in the shared household row or lane in Household scope, never in a person's row; in a Month cell they add to the day's count. In Member scope eligible items appear in the non-timed section, ordered by importance then due date. Private-list eligibility and scope follow BR-LISTS-PRIVATE-LIST before placement or counting.
 
 ## Rationale
 
-List items have no per-person scoping in V1 (observed: agenda.md).
+Shared items remain household memory. A private list is a visibility choice, not a work assignment.
 
 ## Examples
 

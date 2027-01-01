@@ -4,6 +4,7 @@ type: functional-requirement
 title: "Show a compact list cue on plans linked to a list"
 status: active
 derived-from:
+  - BR-LISTS-PRIVATE-LIST
   - UC-LISTS-SEE-ITEMS-IN-AGENDA
   - UC-AGENDA-VIEW-HOUSEHOLD-AGENDA
   - UC-AGENDA-VIEW-MEMBER-AGENDA
@@ -23,7 +24,7 @@ provenance:
 
 ## Requirement
 
-When a plan shown in the Agenda has an active linked list, the product MUST show a compact cue with the list name and its unchecked count that navigates to the list in Lists, and MUST NOT expand the list's items inline as plan content or convert them to tasks (observed: openspec/specs/web-app/spec.md, Agenda Plan-List Reference Cue, "SHALL surface"; docs/_legacy/00_product/surfaces/lists.md). The legacy agenda surface phrased the cue as optional ("MAY"); the web-app spec makes it mandatory and prevails (observed: agenda.md vs web-app spec). The cue MUST NOT appear while the list is archived.
+When a plan shown in the Agenda has an active linked list that the viewer may read under BR-LISTS-PRIVATE-LIST, the product MUST show a compact cue with the list name and its unchecked count that navigates to the list in Lists, and MUST NOT expand the list's items inline as plan content or convert them to tasks (observed: openspec/specs/web-app/spec.md, Agenda Plan-List Reference Cue, "SHALL surface"; docs/_legacy/00_product/surfaces/lists.md). The legacy agenda surface phrased the cue as optional ("MAY"); the web-app spec makes it mandatory and prevails (observed: agenda.md vs web-app spec). The cue MUST NOT appear while the list is archived.
 
 ## Rationale
 
