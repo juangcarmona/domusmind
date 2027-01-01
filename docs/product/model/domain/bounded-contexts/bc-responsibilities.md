@@ -13,7 +13,7 @@ provenance:
 
 Makes the household's accountability structure explicit: which Areas of household life exist, who owns each one, who supports each one, and where ownership is missing (observed: openspec/specs/areas/spec.md, Purpose; docs/_legacy/04_contexts/responsibilities.md, Purpose and Design Notes). It is the source of truth for who is accountable for what inside the household (observed: docs/_legacy/04_contexts/responsibilities.md, Responsibilities).
 
-Any Household Member may create, rename, archive, restore and change the ownership of Areas (decided: Q-0014).
+Area management follows BR-AREAS-ANY-MEMBER-MANAGES and BR-CHILD-LIMITS.
 
 It models accountability, not execution: owning an Area does not mean doing every task, plan or routine related to it (observed: openspec/specs/areas/spec.md, Purpose; docs/_legacy/04_contexts/responsibilities.md, Design Notes).
 

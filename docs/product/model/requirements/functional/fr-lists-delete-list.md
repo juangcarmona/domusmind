@@ -4,9 +4,11 @@ type: functional-requirement
 title: Deleting a List permanently removes its items
 status: active
 derived-from:
+  - BR-CHILD-LIMITS
   - UC-LISTS-DELETE-LIST
   - BR-LISTS-DELETE-PERMANENT
 verification:
+  - scenario: A child tries to delete an empty list a sibling created. The list remains.
   - scenario-ref: SB-LISTS-DELETE
 uses-terms:
   - TERM-LIST

@@ -19,7 +19,9 @@ provenance:
 
 ## Rule
 
-Any Household Member MAY create, rename, archive and restore Areas and change their ownership (Owner and Support); these actions are not reserved to the Household Manager.
+Any Household Member MAY create, rename and restore Areas and change their ownership (Owner and Support). Archiving follows BR-CHILD-LIMITS.
+
+These actions are available to members who meet their conditions, including members without the Household Manager designation.
 
 ## Rationale
 

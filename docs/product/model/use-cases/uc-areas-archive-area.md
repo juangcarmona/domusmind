@@ -7,6 +7,7 @@ primary-actor: ACT-HOUSEHOLD-MEMBER
 supporting-actors: []
 bounded-context: BC-RESPONSIBILITIES
 governed-by:
+  - BR-CHILD-LIMITS
   - BR-AREAS-ANY-MEMBER-MANAGES
   - BR-TASKS-ARCHIVED-AREA-CLEARED
   - BR-AREAS-ARCHIVED-LEAVES-WORK
@@ -29,7 +30,7 @@ A person archives an Area (observed: docs/_legacy/00_product/surfaces/areas.md, 
 
 ## Preconditions
 
-The Area exists. Any Household Member may do this (decided: Q-0014).
+The Area exists. The member may archive it under BR-CHILD-LIMITS.
 
 ## Main Flow
 
@@ -43,6 +44,7 @@ None.
 
 ## Failure Conditions
 
+- The member lacks permission under BR-CHILD-LIMITS. Nothing changes.
 - The Area is already archived: the archive is refused.
 
 ## Postconditions

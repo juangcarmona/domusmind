@@ -4,9 +4,11 @@ type: functional-requirement
 title: Archived Areas remain available in the archived view
 status: active
 derived-from:
+  - BR-CHILD-LIMITS
   - UC-AREAS-ARCHIVE-AREA
   - BR-AREAS-ARCHIVED-LEAVES-WORK
 verification:
+  - scenario: A child tries to archive an entry they did not create. It stays active.
   - scenario-ref: SB-AREAS-ARCHIVE-AREA
   - scenario-ref: SB-AREAS-ARCHIVED-LEAVES-WORK
   - scenario-ref: SB-AREAS-FOREIGN-AREA-REJECTED

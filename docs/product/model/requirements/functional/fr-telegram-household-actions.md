@@ -4,10 +4,12 @@ type: functional-requirement
 title: "Complete supported household changes in the family group"
 status: draft
 derived-from:
+  - BR-CHILD-LIMITS
   - UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION
   - BR-FAMILY-ACTION-CONFIRMATION
   - BR-INTERPRETATION-HAS-NO-AUTHORITY
 verification:
+  - scenario: A child asks to remove milk that a sibling added. The milk stays on the list.
   - scenario-ref: SB-FAMILY-SHOPPING-IMMEDIATE
   - scenario-ref: SB-FAMILY-SHOPPING-UNDO
   - scenario-ref: SB-FAMILY-SHOPPING-UNDO-CHANGED
@@ -32,7 +34,7 @@ uses-terms:
 
 ## Requirement
 
-A linked member MUST be able to create a named shared shopping list, add one or more products with the quantities they state, remove products, mark or unmark them as bought, and create, change or cancel Plans and their reminders, entirely in any of the household's Telegram conversations. An adult MUST be able to do so for any member and a child only for themselves (BR-CALENDAR-WHO-PLANS-FOR-WHOM). A child with a linked account MUST be able to ask for the same changes they can make in the web app, and no others. Clarification, confirmation, Undo and result MUST stay in that conversation. The result MUST link to the changed list or Agenda day.
+A linked member MUST be able to create a named shared shopping list, add one or more products with the quantities they state, remove products, mark or unmark them as bought, and create, change or cancel Plans and their reminders, entirely in any of the household's Telegram conversations. Shopping follows BR-CHILD-LIMITS. For Plans and their reminders, an adult may act for any member and a child only for themselves (BR-CALENDAR-WHO-PLANS-FOR-WHOM). A child with a linked account MUST be able to ask for the same changes they can make in the web app, and no others. Clarification, confirmation, Undo and result MUST stay in that conversation. The result MUST link to the changed list or Agenda day.
 
 The product MUST follow BR-FAMILY-ACTION-CONFIRMATION for every change: shopping changes at once with Undo, and anything about a Plan after one confirmation with one button. Marking a product bought MUST leave it bought, even if someone already marked it; it never switches it back. The product MUST say when a request is not supported and MUST NOT approximate it with another change.
 

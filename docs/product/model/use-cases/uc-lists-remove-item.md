@@ -7,6 +7,7 @@ primary-actor: ACT-HOUSEHOLD-MEMBER
 supporting-actors: []
 bounded-context: BC-LISTS
 governed-by:
+  - BR-CHILD-LIMITS
   - BR-LISTS-ARCHIVED-READ-ONLY
 uses-terms:
   - TERM-LIST-ITEM
@@ -40,6 +41,7 @@ None.
 
 ## Failure Conditions
 
+- The product refuses the request under BR-CHILD-LIMITS. Nothing changes.
 - The list is archived: the change is rejected; archived lists are read-only until restored (decided: Q-0031).
 
 ## Postconditions

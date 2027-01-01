@@ -7,6 +7,7 @@ primary-actor: ACT-HOUSEHOLD-MEMBER
 supporting-actors: []
 bounded-context: BC-LISTS
 governed-by:
+  - BR-CHILD-LIMITS
   - BR-LISTS-DELETE-PERMANENT
 uses-terms:
   - TERM-LIST
@@ -41,6 +42,7 @@ None.
 
 ## Failure Conditions
 
+- The product refuses the request under BR-CHILD-LIMITS. Nothing changes.
 - The list does not exist: the delete is rejected (observed: src/backend/DomusMind.Application/Features/Lists/DeleteList).
 
 ## Postconditions
