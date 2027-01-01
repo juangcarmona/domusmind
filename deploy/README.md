@@ -16,7 +16,7 @@ The core and the agents host are released together under the same tag. A fresh `
 - Docker Engine 24+ with the Compose plugin (`docker compose version`), on a host that restarts Docker at boot.
 - An external OIDC provider with MFA and an HTTPS reverse proxy you operate: DomusMind serves plain HTTP and refuses any other origin in Production. See [the identity runbook](README-identity.md).
 - Disk and memory for the local models when you keep Ollama (`llama3.2:3b` and `nomic-embed-text` are downloaded on first start), or an OpenAI-compatible endpoint you operate.
-- For backups: `restic` on this host and a reachable target (see [Backup and restore](#backup-and-restore)).
+- For backups: `restic`, Python 3 and `flock` on this host and a reachable target (see [Backup and restore](#backup-and-restore)).
 
 ## Install
 
@@ -48,7 +48,7 @@ On the Docker host, confirm the expected filesystem with `findmnt --mountpoint "
 
 Managed PDFs go under `common` with their existing household and revision IDs. Access still comes from the document record. Personal directories follow the household member's display name and stable member ID. Files placed directly in those directories or in `input` are outside the current document intake workflow.
 
-For a fresh deployment, point the candidate at a dedicated test directory on the filesystem first. The legacy volume backup commands refuse a full backup or restore in this mode. Qualify an off-host filesystem backup and database restore before switching production storage.
+For a fresh deployment, point the candidate at a dedicated test directory on the filesystem first. Follow [Backup and restore](#backup-and-restore) and qualify an off-host restore before switching production storage.
 
 In a single-household installation, managers can move the four family-files directories to an empty folder within the mounted root under **Settings → Household → Family storage**. A blank folder selects the mounted root itself. DomusMind resumes an interrupted move before reopening the files. To use a different disk or host mount, change the deployment configuration. Move the folders back to the mounted root before downgrading to a version that always reads from that root.
 
@@ -155,7 +155,7 @@ The installation owner supplies the trigger and production host access. The call
 
 ## Backup and restore
 
-The scripts in [`backup/`](backup/) back up to a [restic](https://restic.net) repository, which encrypts every file and keeps versioned snapshots. They hold no host name or path of any installation: the target is yours to provide.
+The scripts in [`backup/`](backup/) keep encrypted, versioned snapshots in a [restic](https://restic.net) repository. With the family files overlay, the same run also writes a separate plaintext archive as required by [ADR-0030](../docs/architecture/09-architecture-decisions/ADR-0030-store-family-files-on-a-configured-filesystem.md).
 
 Operator inputs, in `backup/backup.env` (copy `backup/backup.env.example`, mode 0600):
 
@@ -167,7 +167,7 @@ What is backed up, and how:
 
 | Snapshot tag | Contents |
 | --- | --- |
-| `core` | `pg_dump` custom-format dumps of `domusmind` and `agents`; the `documents` and `data_protection_keys` volumes as tar archives; a manifest with checksums |
+| `core` | `pg_dump` custom-format dumps of `domusmind` and `agents`; the `documents` and `data_protection_keys` volumes as tar archives; a manifest with checksums and, for the overlay, the family archive's SHA-256 |
 | `ledger` | The `pg_dump` of `removals`, the removal ledger, on its own |
 
 The ledger is its own snapshot because it must outlive a restore of the core: it is restored first, and a content removal recorded after an older backup stays removed.
@@ -179,15 +179,21 @@ backup/backup.sh ledger    # ledger only: cheap, run it every few minutes or on 
 backup/backup.sh verify    # restic check of the repository
 ```
 
-Schedule `run` daily and `ledger` far more often with the host's scheduler (a systemd timer or cron). The script dumps the volumes first, then the databases, then the ledger: every row refers to a file already in the copy, and the ledger is never older than the data it protects.
+Schedule `run` daily and `ledger` far more often with the host's scheduler (a systemd timer or cron). A full run stops the running core and agents host, copies files and volumes, dumps the databases and then the ledger, and restarts the services it stopped before uploading snapshots. Keep external writers paused throughout the copy. A ledger-only run needs no interruption.
+
+With the family files overlay, set `FAMILY_BACKUP_DIR` in `backup.env` to an existing private absolute directory on the mounted backup target, outside the family root. Verify both mounts before running the scripts. Use the same Compose project and `COMPOSE_FILE` as the installation, including the overlay. A full backup checks the installed container against that configuration and requires the private root and its marker.
+
+The archive covers the entire family root, including hidden relocation state and personal directories. Its name is `<sha256>.tar`, matching `family_sha256` in the core manifest. Keep every archive referenced by a retained core snapshot. Restic retention and `verify` cover the repository only. Manage the plaintext archives separately and allow space for a full archive on the target and in restore staging.
 
 ### Restore runbook
 
 Restore onto a host that has this directory, the same `.env` and a working Docker. On a replacement host run `docker compose up -d postgres` first only if you want to check the roles; `restore.sh` does it for you. The steps are fixed in this order:
 
+For family files, stop external writers and prepare an empty private root with only the mount marker, preserving any existing tree separately. Configure the overlay and mount the archive directory. Before changing the databases, the script checks the storage mode and verifies the selected archive against the core manifest.
+
 1. **The ledger.** Before stopping the application, the restore compares complete records from the running ledger and the selected separate snapshot. It keeps the running ledger if the histories are equal or the snapshot is missing recent records. It installs the snapshot on a fresh host or if it contains every live record and adds more. Divergent histories and comparison errors stop the restore. Use `--keep-ledger` to restore the core with a readable live ledger when no usable snapshot is available. To deliberately replace a newer live ledger with its older snapshot, use `--replace-newer-ledger`. The script reports the number of records that will be lost and requires you to type `replace-ledger`, even with `--yes`.
 2. **The DomusMind databases.** `domusmind` and `agents` are recreated and restored from the `core` snapshot.
-3. **The volumes.** `documents` and `data_protection_keys` are emptied and restored.
+3. **The files.** `documents` and `data_protection_keys` are emptied and restored. With the overlay, the verified archive is extracted into the marked family root before startup.
 4. **Start.** The core and the agents host start. The core reconciles every module against the ledger before it opens reads of removable content; until it has finished those reads answer that they are unavailable. Check `docker compose logs domusmind` and `docker compose ps`.
 
 ```bash
