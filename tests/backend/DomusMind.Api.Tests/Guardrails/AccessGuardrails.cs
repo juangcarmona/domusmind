@@ -242,7 +242,7 @@ public sealed partial class AccessGuardrails(ComposedApp app)
         {
             "familyId" or "householdId" when household is { } id => id.ToString(),
             "weekStart" => "2027-03-08",
-            _ when match.Groups["kind"].Value == "int" => "1",
+            _ when match.Groups["kind"].Value is "int" or "long" => "1",
             _ => Guid.NewGuid().ToString(),
         });
 
