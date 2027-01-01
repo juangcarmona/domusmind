@@ -1,4 +1,5 @@
 export interface SharedListSummary {
+  isPrivate?: boolean;
   createdByMemberId?: string | null;
   id: string;
   name: string;
@@ -34,6 +35,7 @@ export interface SharedListItemDetail {
 }
 
 export interface GetSharedListDetailResponse {
+  isPrivate?: boolean;
   createdByMemberId?: string | null;
   listId: string;
   name: string;
@@ -51,6 +53,7 @@ export interface GetSharedListDetailResponse {
 }
 
 export interface CreateSharedListRequest {
+  isPrivate?: boolean;
   familyId: string;
   name: string;
   kind: string;
@@ -59,6 +62,7 @@ export interface CreateSharedListRequest {
 }
 
 export interface CreateSharedListResponse {
+  isPrivate?: boolean;
   createdByMemberId?: string | null;
   listId: string;
   familyId: string;
@@ -188,6 +192,7 @@ export interface ReorderSharedListItemsRequest {
 }
 
 export interface UpdateSharedListRequest {
+  isPrivate?: boolean;
   name?: string | null;
   areaId?: string | null;
   clearArea?: boolean;

@@ -15,6 +15,7 @@ interface ListMetaInspectorContentProps {
   checkedCount: number;
   temporalCount: number;
   saving: boolean;
+  readOnly: boolean;
   deleting: boolean;
   error: string | null;
   onKindChange: (kind: SelectableListKind) => void;
@@ -34,6 +35,7 @@ export function ListMetaInspectorContent({
   checkedCount,
   temporalCount,
   saving,
+  readOnly,
   deleting,
   error,
   onKindChange,
@@ -62,7 +64,7 @@ export function ListMetaInspectorContent({
         </div>
       </div>
 
-      {!detail.isArchived && (
+      {!readOnly && (
         <>
           <div className="li-list-inspector__section">
             <ListKindField kind={detail.kind} saving={saving} onChange={onKindChange} />
@@ -101,13 +103,13 @@ export function ListMetaInspectorContent({
         <div className="li-list-inspector__section-label">{t("contextSection")}</div>
         <div className="li-inspector__scope-row">
           <span className="li-inspector__scope-label">{t("scopeLabel")}</span>
-          <span className="li-inspector__scope-value">{t("scopeHousehold")}</span>
+          <span className="li-inspector__scope-value">{t(detail.isPrivate ? "scopePrivate" : "scopeHousehold")}</span>
         </div>
         {detail.linkedEntityId && (
           <div className="li-inspector__scope-row">
             <span className="li-inspector__scope-label">{t("planLabel")}</span>
             {linkedSourceLabel && <ContextChip label={linkedSourceLabel} onClick={onLinkedEventClick} />}
-            {!detail.isArchived && (
+            {!readOnly && (
               <button type="button" className="btn btn-ghost btn-sm" onClick={onUnlinkPlan}>
                 {t("unlinkPlan")}
               </button>

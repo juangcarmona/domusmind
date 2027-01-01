@@ -102,11 +102,11 @@ export const refreshSharedListDetail = (listId: string) =>
 export const createSharedList = createAsyncThunk(
   "sharedLists/create",
   async (
-    { familyId, name, kind }: { familyId: string; name: string; kind: string },
+    { familyId, name, kind, isPrivate }: { familyId: string; name: string; kind: string; isPrivate?: boolean },
     { rejectWithValue },
   ) => {
     try {
-      return await listsApi.createSharedList({ familyId, name, kind });
+      return await listsApi.createSharedList({ familyId, name, kind, isPrivate });
     } catch (err: unknown) {
       return rejectWithValue(
         (err as { message?: string }).message ?? "Failed to create list",
@@ -241,6 +241,7 @@ export const updateSharedListMetadata = createAsyncThunk(
       kind,
       color,
       clearColor,
+      isPrivate,
     }: {
       listId: string;
       name?: string | null;
@@ -251,6 +252,7 @@ export const updateSharedListMetadata = createAsyncThunk(
       kind?: string | null;
       color?: string | null;
       clearColor?: boolean;
+      isPrivate?: boolean;
     },
     { rejectWithValue },
   ) => {
@@ -264,6 +266,7 @@ export const updateSharedListMetadata = createAsyncThunk(
         kind,
         color,
         clearColor,
+        isPrivate,
       });
     } catch (err: unknown) {
       return rejectWithValue(
@@ -451,8 +454,11 @@ const listsSlice = createSlice({
         state.detailStatus = "error";
         const error = action.payload as { message?: string; status?: number } | undefined;
         state.detailError = error?.message ?? "Failed to load list detail";
-        if (error?.status === 401 || error?.status === 403 || error?.status === 404)
+        if (error?.status === 401 || error?.status === 403 || error?.status === 404) {
           state.detail = null;
+          state.lists = state.lists.filter((list) => list.id !== action.meta.arg);
+          state.archivedLists = state.archivedLists.filter((list) => list.id !== action.meta.arg);
+        }
       });
 
     // createSharedList - add to index on success
@@ -465,6 +471,7 @@ const listsSlice = createSlice({
         state.lists.push({
           id: action.payload.listId,
           createdByMemberId: action.payload.createdByMemberId,
+          isPrivate: action.payload.isPrivate,
           name: action.payload.name,
           kind: action.payload.kind,
           areaId: action.payload.areaId,
@@ -544,12 +551,14 @@ const listsSlice = createSlice({
         state.detail.kind = action.payload.kind;
         state.detail.areaId = action.payload.areaId;
         state.detail.color = action.payload.color;
+        if (action.meta.arg.isPrivate !== undefined) state.detail.isPrivate = action.meta.arg.isPrivate;
       }
       const summary = state.lists.find((l) => l.id === action.payload.listId);
       if (summary) {
         summary.name = action.payload.name;
         summary.areaId = action.payload.areaId;
         summary.kind = action.payload.kind;
+        if (action.meta.arg.isPrivate !== undefined) summary.isPrivate = action.meta.arg.isPrivate;
       }
     });
 

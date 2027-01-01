@@ -14,6 +14,8 @@ export function CreateListModal({ onClose }: CreateListModalProps) {
   const dispatch = useAppDispatch();
   const familyId = useAppSelector((s) => s.household.family?.familyId);
 
+  const child = useAppSelector((s) => s.household.members.some((m) => m.isCurrentUser && m.role === "Child"));
+  const [isPrivate, setPrivate] = useState(false);
   const [name, setName] = useState("");
   const [kind, setKind] = useState<SelectableListKind>("General");
   const [submitting, setSubmitting] = useState(false);
@@ -24,7 +26,7 @@ export function CreateListModal({ onClose }: CreateListModalProps) {
     if (!name.trim() || !familyId) return;
     setSubmitting(true);
     setError(null);
-    const result = await dispatch(createSharedList({ familyId, name: name.trim(), kind }));
+    const result = await dispatch(createSharedList({ familyId, name: name.trim(), kind, isPrivate }));
     setSubmitting(false);
     if (createSharedList.fulfilled.match(result)) {
       onClose();
@@ -52,6 +54,12 @@ export function CreateListModal({ onClose }: CreateListModalProps) {
             />
           </div>
           <ListKindField kind={kind} saving={submitting} onChange={setKind} />
+          <label>
+            <input type="checkbox" checked={isPrivate} disabled={submitting}
+              onChange={(event) => setPrivate(event.target.checked)} />
+            {t("scopePrivate")}
+          </label>
+          {child && <p>{t("childPrivacy")}</p>}
           {error && <p className="error-msg">{error}</p>}
           <div className="modal-footer">
             <button type="button" className="btn btn-ghost" onClick={onClose}>
