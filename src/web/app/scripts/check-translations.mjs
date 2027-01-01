@@ -30,6 +30,10 @@ function flatten(value, prefix = '', result = {}) {
   }
   return result;
 }
+// Provider names are intentionally language-neutral.
+const identicalCalendarValues = new Set([
+  'gmail.title',
+]);
 const variables = text => JSON.stringify(text.match(/{{.*?}}/g)?.sort() ?? []);
 
 export function checkTranslations(root, languages, storage = {}) {
@@ -47,6 +51,9 @@ export function checkTranslations(root, languages, storage = {}) {
         const location = `${language}/${namespace.replace('.ts', '')}:${key}`;
         if (typeof text !== 'string' || !text.trim()) problems.push(location);
         else if (typeof reference === 'string' && variables(text) !== variables(reference)) problems.push(`${location}: interpolation mismatch`);
+        else if (language !== 'en' && namespace === 'settings.ts' &&
+          (key.startsWith('connectedCalendars.') || key.startsWith('gmail.')) &&
+          text === reference && !identicalCalendarValues.has(key)) problems.push(`${location}: identical to English`);
       }
     }
   }
