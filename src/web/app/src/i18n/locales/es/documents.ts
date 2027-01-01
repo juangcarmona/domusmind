@@ -97,7 +97,7 @@ export default {
   },
   index: {
     heading: "Índice de contenido",
-    description: "Al activar, DomusMind envía a Yaker solo el texto extraído de este PDF para las búsquedas autorizadas del hogar.",
+    description: "Al activar esta opción, DomusMind envía el texto extraído del PDF al índice de búsqueda para que puedan buscar en él quienes tengan acceso de lectura al documento.",
     enable: "Activar búsqueda de contenido",
     refresh: "Indexar la versión actual",
     check: "Comprobar la publicación",

@@ -40,11 +40,11 @@ export default {
     "summary": {
       "overdue": "{{count}} vencido",
       "untimed": "{{count}} no programado",
-      "timed": "{{count}} cronometrado",
+      "timed": "{{count}} programado",
       "done": "{{count}} hecho"
     },
     "timed": "Programado",
-    "drillIn": "Vista de jornada de puertas abiertas"
+    "drillIn": "Abrir vista del día"
   },
   "week": {
     "title": "Semana",

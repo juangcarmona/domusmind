@@ -109,7 +109,7 @@ export default {
   },
   "index": {
     "heading": "Inhaltsindex",
-    "description": "Wenn diese Option aktiviert ist, sendet DomusMind den aus dieser PDF-Datei extrahierten Text zur autorisierten Haushaltssuche an Yaker.",
+    "description": "Wenn diese Option aktiviert ist, sendet DomusMind den extrahierten PDF-Text an den Suchindex. Personen mit Leserechten können darin suchen.",
     "enable": "Inhaltssuche aktivieren",
     "refresh": "Indizieren Sie die aktuelle Version",
     "check": "Veröffentlichung prüfen",

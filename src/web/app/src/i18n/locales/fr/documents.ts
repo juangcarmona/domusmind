@@ -109,7 +109,7 @@ export default {
   },
   "index": {
     "heading": "Index du contenu",
-    "description": "Lorsqu'il est activé, DomusMind envoie le texte extrait de ce PDF à Yaker pour les recherches autorisées dans les foyers.",
+    "description": "Lorsque cette option est activée, DomusMind envoie le texte extrait du PDF à l’index de recherche pour les personnes autorisées à lire le document.",
     "enable": "Activer la recherche de contenu",
     "refresh": "Indexer la version actuelle",
     "check": "Vérifier la publication",
