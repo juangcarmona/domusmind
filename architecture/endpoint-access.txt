@@ -139,9 +139,9 @@ PUT /api/families/{familyId:guid}/homes/{homeId:guid}/entities/classification | 
 PUT /api/families/{familyId:guid}/homes/{homeId:guid}/entities/{entityId}/classification | unreviewed | #574
 PUT /api/families/{familyId:guid}/homes/{homeId:guid}/entities/{entityId}/restriction | unreviewed | #574
 POST /api/families/{familyId:guid}/homes/{homeId:guid}/open | unreviewed | #574
-DELETE /api/families/{familyId:guid}/leave | member | UC-FAMILY-LEAVE-HOUSEHOLD
-POST /api/families/{familyId:guid}/leave | member | UC-FAMILY-LEAVE-HOUSEHOLD
-PUT /api/families/{familyId:guid}/leave | member | UC-FAMILY-LEAVE-HOUSEHOLD
+DELETE /api/families/{familyId:guid}/leave | member | BR-FAMILY-MANAGERS-ADMINISTER
+POST /api/families/{familyId:guid}/leave | member | BR-FAMILY-MANAGERS-ADMINISTER
+PUT /api/families/{familyId:guid}/leave | member | BR-FAMILY-MANAGERS-ADMINISTER
 GET /api/families/{familyId:guid}/members | member | BR-FAMILY-MANAGERS-ADMINISTER
 GET /api/families/{familyId:guid}/models | member | BR-HOUSEHOLD-CONTENT-PROCESSING
 POST /api/families/{familyId:guid}/members | manager | BR-FAMILY-MANAGERS-ADMINISTER
