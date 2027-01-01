@@ -88,13 +88,14 @@ public sealed class ComposedApp : IAsyncLifetime
     }
 
     /// <summary>A new installation in Production, with its own databases, behind an OIDC provider that no test ever calls.</summary>
-    internal async Task<WebApplicationFactory<ProductionOriginBoundary>> StartProductionAsync()
+    internal async Task<WebApplicationFactory<ProductionOriginBoundary>> StartProductionAsync(Guid? operatorId = null)
     {
         var core = await CreateDatabaseAsync("core");
         var ledger = await CreateDatabaseAsync("ledger");
         return new PoolClearingApiFactory([core, ledger], builder =>
         {
             builder.UseEnvironment("Production");
+            if (operatorId.HasValue) builder.UseSetting("Platform:Operators:UserIds:0", operatorId.Value.ToString());
             foreach (var (key, value) in new Dictionary<string, string>
             {
                 ["ConnectionStrings:domusmind"] = core, ["ConnectionStrings:removals"] = ledger,
