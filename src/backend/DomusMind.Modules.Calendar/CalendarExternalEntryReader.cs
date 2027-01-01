@@ -21,7 +21,7 @@ internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalen
             .ToListAsync(cancellationToken);
 
         var selectedFeedIds = activeConnections
-            .SelectMany(c => c.Feeds.Where(f => f.IsSelected && (ExternalCalendarDisclosure.IsShared(c, f) || c.MemberId.Value == privateOwner)).Select(f => f.Id))
+            .SelectMany(c => c.Feeds.Where(f => Visible(c, f, privateOwner)).Select(f => f.Id))
             .ToHashSet();
         if (selectedFeedIds.Count == 0) return [];
 
@@ -61,15 +61,21 @@ internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalen
     }
 
     public async Task<IReadOnlyList<Guid>> GetMembersWithStoppedCalendarsAsync(IReadOnlyCollection<Guid> memberIds,
-        CancellationToken cancellationToken, bool includeGoogleCalendarEntries = true)
+        CancellationToken cancellationToken, bool includeGoogleCalendarEntries = true, Guid? privateOwner = null)
     {
         var members = memberIds.Select(MemberId.From).ToList();
         ExternalCalendarConnectionStatus[] stopped = [ExternalCalendarConnectionStatus.NeedsAttention, ExternalCalendarConnectionStatus.PartialFailure,
             ExternalCalendarConnectionStatus.Failed, ExternalCalendarConnectionStatus.AuthExpired];
-        return (await db.Set<ExternalCalendarConnection>().AsNoTracking()
-                .Where(connection => members.Contains(connection.MemberId) && stopped.Contains(connection.Status) &&
-                    (includeGoogleCalendarEntries || connection.Provider != ExternalCalendarProvider.Google))
-                .Select(connection => connection.MemberId).Distinct().ToListAsync(cancellationToken))
-            .Select(member => member.Value).ToArray();
+        var connections = await db.Set<ExternalCalendarConnection>().AsNoTracking()
+            .Include(connection => connection.Feeds)
+            .Where(connection => members.Contains(connection.MemberId) && stopped.Contains(connection.Status) &&
+                (includeGoogleCalendarEntries || connection.Provider != ExternalCalendarProvider.Google))
+            .ToListAsync(cancellationToken);
+        return connections
+            .Where(connection => connection.Feeds.Any(feed => Visible(connection, feed, privateOwner)))
+            .Select(connection => connection.MemberId.Value).Distinct().ToArray();
     }
+
+    private static bool Visible(ExternalCalendarConnection connection, ExternalCalendarFeed feed, Guid? privateOwner) =>
+        feed.IsSelected && (connection.MemberId.Value == privateOwner || ExternalCalendarDisclosure.IsShared(connection, feed));
 }

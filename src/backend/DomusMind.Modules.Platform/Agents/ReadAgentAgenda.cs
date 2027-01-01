@@ -74,12 +74,13 @@ internal static class ReadAgentAgenda
                 item => item.Id == new WorkItemId(query.Agent.RootId) && item.Routing == WorkRoutings.LocalOnly, ct);
 
             // Reuse Calendar's disclosure port, as Telegram does; provider privacy and feed selection stay there.
+            Guid? privateOwner = query.Mine ? requester.Id : null;
             var stopped = await calendars.GetMembersWithStoppedCalendarsAsync(roster.Keys.ToArray(), ct,
-                includeGoogleCalendarEntries: includeGoogle);
+                includeGoogleCalendarEntries: includeGoogle, privateOwner: privateOwner);
             var calendarRows = await calendars.GetEntriesAsync(roster.Keys.ToArray(),
                 DateOnly.FromDayNumber(Math.Max(0, day.DayNumber - 1)),
                 DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber, day.DayNumber + 2)), ct,
-                privateOwner: query.Mine ? requester.Id : null, includeGoogleCalendarEntries: includeGoogle);
+                privateOwner: privateOwner, includeGoogleCalendarEntries: includeGoogle);
             var zoneAvailable = TimeZoneInfo.TryFindSystemTimeZoneById(settings?.TimeZoneId ?? "", out var zone);
             foreach (var entry in calendarRows)
             {

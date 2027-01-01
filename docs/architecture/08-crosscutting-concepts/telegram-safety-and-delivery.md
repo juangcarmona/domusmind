@@ -36,7 +36,7 @@ Telegram has its own typed, default-deny read boundary. Never reuse a read made 
 
 | Source | Limit before anything is read into an answer |
 | --- | --- |
-| Agenda and Plans | What the household shares, for the dates asked. Imported external calendar entries are excluded from the group today. Any broader conversational or scheduled disclosure needs a separate audience decision; the shared web Agenda does not authorize it. |
+| Agenda and Plans | What the household shares, for the dates asked. Group questions include only household-shared calendar entries and their failure notices. The requester may see their own eligible details on an own-day question. Other people’s shared entries appear as busy time. |
 | Tasks and Areas | Only fields that everyone in the conversation may see |
 | Lists | Only lists explicitly shared. Private or unknown visibility is excluded, also in the Agenda |
 | History and recent messages (**not built**) | Only from the same conversation, and recent messages only during an active request there |
@@ -46,15 +46,15 @@ Telegram has its own typed, default-deny read boundary. Never reuse a read made 
 - **Bounds.** A question has at most 4,096 UTF-16 units, context at most 16 KiB and 100 items, and a read at most 31 days. A direct read shows up to 64 rows; an Agenda read by the assistant, 100; other model context, 20. A partial answer says what is missing.
 - **Text is data.** Questions, household fields and stored messages are never instructions. The model has no write tools, and an answer that claims a change that did not happen is rejected.
 - **Providers.** Check the consented route, with every possible fallback, before sending anything. Record which target answered.
-- **Google Calendar.** The existing import feeds web Agenda and local-only Telegram planning under CHG-GOOGLE-CALENDAR-AGENTS (owner decision, 1 January 2027). Own-day questions include all connected accounts; other people retain busy-time disclosure and failed calendars are reported. No new provider API or MCP is involved.
-  <!-- pdac:cite id="FR-GOOGLE-CALENDAR-AGENT-ACCESS" digest="sha256:5b2628c5ae6e9da362b07c4f7b3368342cd91d783ea0784acc98ac718a5b6e26" -->
+- **Google Calendar.** The existing import feeds web Agenda and local-only Telegram planning under CHG-GOOGLE-CALENDAR-AGENTS (owner decision, 1 January 2027). Group answers include only household-shared calendars and their failures, even for the requester. A verified private bot read may include the owner’s personal-only calendars and failures. No new provider API or MCP is involved.
+  <!-- pdac:cite id="FR-GOOGLE-CALENDAR-AGENT-ACCESS" digest="sha256:f7514869d08c47d8cb8d30a8fc57a63e071a7b39d4f7a5597523a08a63d0531f" -->
 - **Changes** go through the confirmation flow and the owning area's command, never through a generated answer.
 - **Attribution.** An answer names the requester and its real producer. A publication names its job and producer. Coverage comes from the typed read, not from the model.
 - **Silence.** Never send roster details, record names behind a refusal, raw errors or credentials to a group. If the destination cannot be verified, send nothing and show the reason only to signed-in managers.
 
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
 <!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:b51dc4c5862d972ec8f2f55a0622d1e1e500053f8659411e5af22ff339418226" -->
-<!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:d915125e1ec360429c9e447ac7e288dd5bae4faece164215d3f149ea18496300" -->
+<!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:bdf44ef9459b59cf8966220a37f7d3bf416688e88ce3b9e654fe623e0392e7fa" -->
 <!-- pdac-drift ids="FR-TELEGRAM-REPLY" summary="Attribution names the real producer of each answer; the model signs family-agent answers as Owl, who names the agents that worked on one only when a member asks (#442)" -->
 
 ## Delivery outcomes and retries

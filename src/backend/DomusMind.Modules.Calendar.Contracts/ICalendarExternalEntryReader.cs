@@ -10,5 +10,5 @@ public interface ICalendarExternalEntryReader
 
     /// <summary>The members with a connection that has stopped updating, so that an answer can say what it may lack.</summary>
     Task<IReadOnlyList<Guid>> GetMembersWithStoppedCalendarsAsync(IReadOnlyCollection<Guid> memberIds,
-        CancellationToken cancellationToken, bool includeGoogleCalendarEntries = true);
+        CancellationToken cancellationToken, bool includeGoogleCalendarEntries = true, Guid? privateOwner = null);
 }

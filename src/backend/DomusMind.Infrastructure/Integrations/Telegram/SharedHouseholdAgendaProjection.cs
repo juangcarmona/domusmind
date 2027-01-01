@@ -67,14 +67,17 @@ internal static class SharedHouseholdAgendaProjection
             members = members.Where(member => member.Id == requester?.Id).ToArray();
         }
 
+        // Verified group IDs are negative. Only a one-to-one destination can use the owner's private scope.
+        var privateOwner = details && access.Pairing.ChatId > 0 && access.Pairing.State == "Verified"
+            ? members.SingleOrDefault()?.Id : null;
         var names = members.ToDictionary(member => member.Id, member => member.DisplayName);
         // One more day on each side, because an instant can fall on another local day.
         var entries = await calendars.GetEntriesAsync(names.Keys, question.From.AddDays(-1), question.To.AddDays(2), ct,
-            privateOwner: details ? members.SingleOrDefault()?.Id : null);
+            privateOwner: privateOwner);
         rows.AddRange(entries.Select(entry => CalendarRow(entry, names[entry.MemberId], details, access.Scope.TimeZone))
             .Where(row => row.Date <= question.To && (row.EndDate ?? row.Date) >= question.From));
 
-        var stopped = await calendars.GetMembersWithStoppedCalendarsAsync(names.Keys, ct);
+        var stopped = await calendars.GetMembersWithStoppedCalendarsAsync(names.Keys, ct, privateOwner: privateOwner);
         return stopped.Select(id => names[id]).Order(StringComparer.Ordinal).ToArray();
     }
 
