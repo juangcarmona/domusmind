@@ -3,6 +3,10 @@ using System.Net.Http.Json;
 using DomusMind.Api.Tests.Guardrails;
 using DomusMind.Contracts.Family;
 using FluentAssertions;
+using DomusMind.Modules.Platform.Skills;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.DependencyInjection;
+using DomusMind.Application.Abstractions.Security;
 
 namespace DomusMind.Api.Tests.Family.Behaviours;
 
@@ -160,6 +164,96 @@ public sealed class AccessBehaviours(ComposedApp app)
         await IsAsync((await installation.SignInAsync(new("eva", "eva@example.test"))).AcceptAsync(pending), HttpStatusCode.NoContent);
     }
 
+    [Theory]
+    [InlineData("Adult")]
+    [InlineData("Child")]
+    [InlineData("Pet")]
+    public async Task A_manager_cannot_demote_another_manager(string role)
+    {
+        var (installation, ana, family) = await ProviderInstallation.WithHouseholdAsync(app);
+        await using var _ = installation;
+        var person = await ana.AddAsync(family, "Luis", manager: true);
+        var luis = await installation.SignInAsync(Luis);
+        await IsAsync(luis.AcceptAsync(await ana.InvitationAsync(family, person, Luis.Email)), HttpStatusCode.NoContent);
+
+        await IsAsync(ana.SendAsync(HttpMethod.Put, $"/api/families/{family}/members/{person}",
+            new UpdateMemberRequest("Luis", role, null, false)), HttpStatusCode.BadRequest);
+
+        var member = (await luis.PeopleAsync(family)).Single(entry => entry.IsCurrentUser);
+        (member.Role, member.IsManager).Should().Be(("Adult", true));
+    }
+
+    [Fact]
+    public async Task A_manager_cannot_withdraw_another_managers_invitation_or_access()
+    {
+        var (installation, ana, family) = await ProviderInstallation.WithHouseholdAsync(app);
+        await using var _ = installation;
+        var person = await ana.AddAsync(family, "Luis", manager: true);
+        var link = await ana.InvitationAsync(family, person, Luis.Email);
+
+        await IsAsync(ana.RevokeAsync(family, person), HttpStatusCode.Forbidden);
+        await IsAsync(ana.InviteAsync(family, person, "other@example.test"), HttpStatusCode.Conflict);
+        var luis = await installation.SignInAsync(Luis);
+        await IsAsync(luis.AcceptAsync(link), HttpStatusCode.NoContent);
+
+        installation.Service<IOptions<PlatformOperatorOptions>>().Value.UserIds.Add(await ana.AccountAsync());
+        await IsAsync(AccessAsync(ana, family, person, "disable"), HttpStatusCode.BadRequest);
+        await IsAsync(ana.RevokeAsync(family, person), HttpStatusCode.Forbidden);
+        await IsAsync(ana.SendAsync(HttpMethod.Post, $"/api/families/{family}/leave", new { memberId = person }), HttpStatusCode.BadRequest);
+        (await ana.PeopleAsync(family)).Count(entry => entry.IsManager && entry.AccessStatus == MemberAccessStatus.Active).Should().Be(2);
+        await IsAsync(ana.InviteAsync(family, person, "other@example.test"), HttpStatusCode.Conflict);
+        await IsAsync(luis.GetAsync("/api/families/mine"), HttpStatusCode.OK);
+        await IsAsync((await installation.SignInAsync(Luis)).GetAsync("/api/families/mine"), HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task An_invitation_cannot_take_over_a_managers_existing_local_account()
+    {
+        var (installation, ana, family) = await ProviderInstallation.WithHouseholdAsync(app);
+        await using var _ = installation;
+        var person = await ana.AddAsync(family, "Luis", manager: true);
+        await ana.InvitationAsync(family, person, Luis.Email);
+        var account = (await ana.PeopleAsync(family)).Single(entry => entry.MemberId == person).AuthUserId!.Value;
+        // Represent a local account that predates the switch to provider sign-in.
+        using var scope = installation.Service<IServiceScopeFactory>().CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<IAuthUserRepository>();
+        await users.UpdatePasswordHashAsync(account, "synthetic-password-hash", default);
+        await scope.ServiceProvider
+            .GetRequiredService<IExternalIdentityAccess>().RevokeAsync(account, default);
+
+        await IsAsync(ana.InviteAsync(family, person, "other@example.test"), HttpStatusCode.Conflict);
+        (await ana.PeopleAsync(family)).Single(entry => entry.MemberId == person).LinkedEmail.Should().Be(Luis.Email);
+    }
+
+    [Fact]
+    public async Task A_manager_cannot_reset_another_managers_local_password()
+    {
+        var home = await Household.CreateAsync(app);
+        await IsAsync(home.Manager.Client.PutAsJsonAsync($"/api/families/{home.Id}/members/{home.Adult.MemberId}",
+            new UpdateMemberRequest("Emil", "Adult", null, true)), HttpStatusCode.OK);
+        await IsAsync(home.Manager.Client.PostAsync($"/api/families/{home.Id}/members/{home.Adult.MemberId}/regenerate-password", null),
+            HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Two_simultaneous_resignations_leave_one_active_manager()
+    {
+        var (installation, ana, family) = await ProviderInstallation.WithHouseholdAsync(app);
+        await using var _ = installation;
+        var first = (await ana.PeopleAsync(family)).Single().MemberId;
+        var second = await ana.AddAsync(family, "Luis", manager: true);
+        var luis = await installation.SignInAsync(Luis);
+        await IsAsync(luis.AcceptAsync(await ana.InvitationAsync(family, second, Luis.Email)), HttpStatusCode.NoContent);
+
+        var results = await Task.WhenAll(
+            ana.SendAsync(HttpMethod.Put, $"/api/families/{family}/members/{first}", new UpdateMemberRequest("Ana", "Adult", null, false)),
+            luis.SendAsync(HttpMethod.Put, $"/api/families/{family}/members/{second}", new UpdateMemberRequest("Luis", "Adult", null, false)));
+
+        results.Select(response => response.StatusCode).Should().BeEquivalentTo(new[] { HttpStatusCode.OK, HttpStatusCode.BadRequest });
+        (await ana.PeopleAsync(family)).Where(entry => entry.IsManager).Should().ContainSingle()
+            .Which.AccessStatus.Should().Be(MemberAccessStatus.Active);
+    }
+
     [Fact]
     public async Task A_household_keeps_a_manager_who_can_enter()
     {
@@ -179,6 +273,7 @@ public sealed class AccessBehaviours(ComposedApp app)
 
         await IsAsync((await installation.SignInAsync(Luis)).AcceptAsync(link), HttpStatusCode.NoContent);
         await IsAsync(StepDown(), HttpStatusCode.OK);
+        (await StatusAsync(ana, family, self)).Should().Be(MemberAccessStatus.Active);
         (await ana.PeopleAsync(family)).Where(entry => entry.IsManager).Select(entry => entry.MemberId).Should().Equal(person);
     }
 

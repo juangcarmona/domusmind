@@ -47,17 +47,20 @@ internal static class DisableMemberAccess
         : ICommandHandler<DisableMemberAccessCommand, DisableMemberAccessResponse>
     {
         private readonly FamilyDbContext _dbContext;
+        private readonly IFamilyMutationLock _mutationLock;
         private readonly IFamilyAuthorizationService _authorizationService;
         private readonly IAuthUserRepository _authUserRepository;
         private readonly IRefreshTokenService _refreshTokens;
 
         public DisableMemberAccessCommandHandler(
             FamilyDbContext dbContext,
+            IFamilyMutationLock mutationLock,
             IFamilyAuthorizationService authorizationService,
             IAuthUserRepository authUserRepository,
             IRefreshTokenService refreshTokens)
         {
             _dbContext = dbContext;
+            _mutationLock = mutationLock;
             _authorizationService = authorizationService;
             _authUserRepository = authUserRepository;
             _refreshTokens = refreshTokens;
@@ -67,6 +70,7 @@ internal static class DisableMemberAccess
             DisableMemberAccessCommand command,
             CancellationToken cancellationToken)
         {
+            await using var mutation = await _mutationLock.BeginAsync(command.FamilyId, command.RequestedByUserId, cancellationToken);
             var canAccess = await _authorizationService.CanAccessFamilyAsync(
                 command.RequestedByUserId, command.FamilyId, cancellationToken);
 
@@ -93,6 +97,7 @@ internal static class DisableMemberAccess
             if (targetMember.Id == requestingMember.Id)
                 throw new FamilyException(FamilyErrorCode.InvalidInput, "A manager cannot disable their own access.");
 
+            MemberAccess.RequireCanWithdraw(targetMember, command.RequestedByUserId);
             if (!targetMember.AuthUserId.HasValue)
                 throw new FamilyException(FamilyErrorCode.InvalidInput, "This member does not have a linked account.");
 
@@ -105,6 +110,7 @@ internal static class DisableMemberAccess
 
             await _authUserRepository.SaveChangesAsync(cancellationToken);
 
+            await mutation.CommitAsync(cancellationToken);
             return new DisableMemberAccessResponse(command.MemberId);
         }
     }

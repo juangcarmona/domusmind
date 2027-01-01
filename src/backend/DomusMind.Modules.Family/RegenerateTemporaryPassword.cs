@@ -47,6 +47,7 @@ internal static class RegenerateTemporaryPassword
         : ICommandHandler<RegenerateTemporaryPasswordCommand, RegenerateTemporaryPasswordResponse>
     {
         private readonly FamilyDbContext _dbContext;
+        private readonly IFamilyMutationLock _mutationLock;
         private readonly IFamilyAuthorizationService _authorizationService;
         private readonly IAuthUserRepository _authUserRepository;
         private readonly IPasswordHasher _passwordHasher;
@@ -55,6 +56,7 @@ internal static class RegenerateTemporaryPassword
 
         public RegenerateTemporaryPasswordCommandHandler(
             FamilyDbContext dbContext,
+            IFamilyMutationLock mutationLock,
             IFamilyAuthorizationService authorizationService,
             IAuthUserRepository authUserRepository,
             IPasswordHasher passwordHasher,
@@ -62,6 +64,7 @@ internal static class RegenerateTemporaryPassword
             IRefreshTokenService refreshTokens)
         {
             _dbContext = dbContext;
+            _mutationLock = mutationLock;
             _authorizationService = authorizationService;
             _authUserRepository = authUserRepository;
             _passwordHasher = passwordHasher;
@@ -73,6 +76,7 @@ internal static class RegenerateTemporaryPassword
             RegenerateTemporaryPasswordCommand command,
             CancellationToken cancellationToken)
         {
+            await using var mutation = await _mutationLock.BeginAsync(command.FamilyId, command.RequestedByUserId, cancellationToken);
             var canAccess = await _authorizationService.CanAccessFamilyAsync(
                 command.RequestedByUserId, command.FamilyId, cancellationToken);
 
@@ -96,6 +100,7 @@ internal static class RegenerateTemporaryPassword
             if (targetMember is null)
                 throw new FamilyException(FamilyErrorCode.MemberNotFound, "Member was not found.");
 
+            MemberAccess.RequireCanWithdraw(targetMember, command.RequestedByUserId);
             if (!targetMember.AuthUserId.HasValue)
                 throw new FamilyException(FamilyErrorCode.InvalidInput, "This member does not have a linked account.");
 
@@ -112,6 +117,7 @@ internal static class RegenerateTemporaryPassword
 
             await _authUserRepository.SaveChangesAsync(cancellationToken);
 
+            await mutation.CommitAsync(cancellationToken);
             return new RegenerateTemporaryPasswordResponse(temporaryPassword, MustChangePassword: true);
         }
     }

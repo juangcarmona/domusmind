@@ -2,6 +2,7 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Domain.Family;
+using DomusMind.Contracts.Family;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Family.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -15,11 +16,12 @@ internal static class ManageAccessInvitation
         string? Email, bool Revoke = false) : ICommand<AccessInvitation?>;
 
     internal sealed class ManageAccessInvitationCommandHandler(FamilyDbContext db, IFamilyAuthorizationService authorization,
-        IAuthUserRepository users, IFamilyAccessGranter grants, IEventLogWriter events, IExternalIdentityAccess access)
+        IAuthUserRepository users, IFamilyAccessGranter grants, IEventLogWriter events, IExternalIdentityAccess access, IFamilyMutationLock mutationLock)
         : ICommandHandler<ManageAccessInvitationCommand, AccessInvitation?>
     {
         public async Task<AccessInvitation?> Handle(ManageAccessInvitationCommand command, CancellationToken cancellationToken)
         {
+            await using var mutation = await mutationLock.BeginAsync(command.FamilyId, command.RequestedByUserId, cancellationToken);
             if (!await authorization.CanAccessFamilyAsync(command.RequestedByUserId, command.FamilyId, cancellationToken))
                 throw new FamilyException(FamilyErrorCode.AccessDenied, "Access to this household is denied.");
             var family = await db.Set<FamilyAggregate>().Include(f => f.Members)
@@ -30,7 +32,9 @@ internal static class ManageAccessInvitation
                 ?? throw new FamilyException(FamilyErrorCode.MemberNotFound, "Member was not found.");
             if (command.Revoke)
             {
+                MemberAccess.RequireCanWithdraw(member, command.RequestedByUserId);
                 if (member.AuthUserId.HasValue) await access.RevokeAsync(member.AuthUserId.Value, cancellationToken);
+                await mutation.CommitAsync(cancellationToken);
                 return null;
             }
             PersonDetails.RequireCanHaveAccess(member);
@@ -49,7 +53,17 @@ internal static class ManageAccessInvitation
                 await events.WriteAsync([family], cancellationToken);
                 family.ClearDomainEvents();
             }
-            return await access.InviteAsync(userId.Value, email, cancellationToken);
+            else if (member.IsManager)
+            {
+                // A local account can already have access before its first provider binding.
+                var accounts = await users.GetStatusByIdsAsync([userId.Value], cancellationToken);
+                if (MemberAccess.StatusOf(accounts.GetValueOrDefault(userId.Value)) is
+                    MemberAccessStatus.Active or MemberAccessStatus.PasswordResetRequired)
+                    throw new InvalidOperationException("An invitation cannot replace a manager's existing access.");
+            }
+            var invitation = await access.InviteAsync(userId.Value, email, cancellationToken);
+            await mutation.CommitAsync(cancellationToken);
+            return invitation;
         }
     }
 }

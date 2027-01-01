@@ -159,6 +159,7 @@ export function ProfileSection() {
                 householdNote: editDetail?.householdNote ?? null,
               }}
               canChangeRole={me.isManager}
+              canResign={members.some(m => !m.isCurrentUser && m.isManager && m.accessStatus === "Active")}
               saving={saving}
               error={error}
               onSave={handleSave}

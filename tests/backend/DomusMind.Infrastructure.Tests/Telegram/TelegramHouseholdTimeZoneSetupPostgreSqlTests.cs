@@ -102,7 +102,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
 
     private static void RegisterZoneSetup(IServiceCollection services)
     {
-        services.AddScoped<IFamilyTimeZoneSetupLock, FamilyTimeZoneSetupLock>();
+        services.AddScoped<IFamilyMutationLock, FamilyMutationLock>();
         services.AddScoped<IEventLogWriter, EventLogWriter>();
     }
 }

@@ -54,7 +54,7 @@ public static class InfrastructureServices
         services.AddScoped<IMcpConfirmedWriteMaintenance>(sp =>
             (IMcpConfirmedWriteMaintenance)sp.GetRequiredService<IMcpConfirmedWriteCoordinator>());
         services.AddHostedService<McpConfirmedWriteCleanupService>();
-        services.AddScoped<IFamilyTimeZoneSetupLock, FamilyTimeZoneSetupLock>();
+        services.AddScoped<IFamilyMutationLock, FamilyMutationLock>();
         services.AddScoped<IAssetMutationLock, AssetMutationLock>();
         services.AddScoped<DomusMind.Modules.Operation.Contracts.IRepositoryEventTransactions,
             DomusMind.Infrastructure.Operation.RepositoryEventTransactions>();

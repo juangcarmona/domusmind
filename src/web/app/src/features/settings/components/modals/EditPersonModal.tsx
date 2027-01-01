@@ -10,6 +10,7 @@ interface EditPersonModalProps {
     role: string;
     birthDate?: string | null;
     isManager: boolean;
+    isCurrentUser: boolean;
     avatarIconId?: number | null;
     avatarColorId?: number | null;
     avatarInitial?: string;
@@ -20,13 +21,14 @@ interface EditPersonModalProps {
   };
   /** Only a manager changes the role of a person or makes somebody a manager. */
   canChangeRole: boolean;
+  canResign?: boolean;
   saving: boolean;
   error: string | null;
   onSave: (values: UnifiedPersonFormValues) => void;
   onClose: () => void;
 }
 
-export function EditPersonModal({ member, canChangeRole, saving, error, onSave, onClose }: EditPersonModalProps) {
+export function EditPersonModal({ member, canChangeRole, canResign, saving, error, onSave, onClose }: EditPersonModalProps) {
   const { t: uiText } = useUiTranslation("common");
   const { t } = useTranslation("settings");
   const tM = (key: string) => t(`household.members.${key}` as never);
@@ -42,6 +44,8 @@ export function EditPersonModal({ member, canChangeRole, saving, error, onSave, 
   const [avatarIconId, setAvatarIconId] = useState<number | null>(member.avatarIconId ?? null);
   const [avatarColorId, setAvatarColorId] = useState<number | null>(member.avatarColorId ?? null);
 
+  const protectedManager = member.isManager && (!member.isCurrentUser || !canResign);
+  const roles = member.isManager ? MEMBER_ROLES.filter(role => role !== "Pet") : MEMBER_ROLES;
   const avatarInitial = ((preferredName || name)?.[0] ?? "?").toUpperCase();
 
   function handleSubmit(e: FormEvent) {
@@ -111,23 +115,27 @@ export function EditPersonModal({ member, canChangeRole, saving, error, onSave, 
           {/* ── Role + birth date ── */}
           <div className="inline-form" style={{ marginBottom: "0.75rem" }}>
             <div className="form-group" style={{ flex: 1 }}>
-              <label htmlFor="ep-role">{tM("role")}</label>
-              <select
-                id="ep-role"
-                className="form-control"
-                value={role}
-                disabled={!canChangeRole}
-                onChange={(e) => {
-                  setRole(e.target.value);
-                  if (e.target.value !== "Adult") setIsManager(false);
-                }}
-              >
-                {MEMBER_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {t(`household.members.roles.${r}` as never)}
-                  </option>
-                ))}
-              </select>
+              {protectedManager ? (
+                <p>{tM(member.isCurrentUser ? "lastManager" : "managerProtected")}</p>
+              ) : <>
+                <label htmlFor="ep-role">{tM("role")}</label>
+                <select
+                  id="ep-role"
+                  className="form-control"
+                  value={role}
+                  disabled={!canChangeRole}
+                  onChange={(e) => {
+                    setRole(e.target.value);
+                    if (e.target.value !== "Adult") setIsManager(false);
+                  }}
+                >
+                  {roles.map((r) => (
+                    <option key={r} value={r}>
+                      {t(`household.members.roles.${r}` as never)}
+                    </option>
+                  ))}
+                </select>
+              </>}
             </div>
             <div className="form-group" style={{ flex: 1 }}>
               <label htmlFor="ep-birth">{tM("birthDate")}</label>
@@ -142,7 +150,7 @@ export function EditPersonModal({ member, canChangeRole, saving, error, onSave, 
           </div>
 
           {/* ── Manager flag (Adults only) ── */}
-          {role === "Adult" && (
+          {role === "Adult" && !protectedManager && (
             <div className="form-group">
               <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer" }}>
                 <input
@@ -151,7 +159,7 @@ export function EditPersonModal({ member, canChangeRole, saving, error, onSave, 
                   disabled={!canChangeRole}
                   onChange={(e) => setIsManager(e.target.checked)}
                 />
-                {tM("isManager")}
+                {tM(member.isManager ? "ownManagerRole" : "isManager")}
               </label>
             </div>
           )}

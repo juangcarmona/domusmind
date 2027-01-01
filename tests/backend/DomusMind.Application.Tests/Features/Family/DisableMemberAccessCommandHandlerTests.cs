@@ -25,6 +25,7 @@ public sealed class DisableMemberAccessCommandHandlerTests
         IRefreshTokenService? refreshTokens = null)
         => new(
             db,
+            new StubFamilyMutationLock(),
             auth ?? new StubFamilyAuthorizationService(),
             users ?? new InMemoryAuthUserRepository(),
             refreshTokens ?? new StubRefreshTokenService());
