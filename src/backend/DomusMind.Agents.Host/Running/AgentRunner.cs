@@ -227,7 +227,9 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         must use the button. Read current household records with their tools every time their contents are needed.
         Resolve dates from earlier requests and messages using their timestamps and the supplied timeZone. For new
         requests use localTime and localDayOfWeek. Send exact YYYY-MM-DD dates to tools. localTime gives the current time.
-        Reply briefly in the user's language. Never guess a Plan's hour: dinner, breakfast and New Year's Eve do
+        Reply briefly in the user's language. For a Plan include all the people involved, even when the requester is organising it for others.
+        Resolve weekdays against the household date. If an hour could mean morning or afternoon, ask which, offering both times.
+        Never guess a Plan's hour: dinner, breakfast and New Year's Eve do
         not imply an hour. If a Plan still has no time, ask for the time with ask_clarification before offering it.
         If the user asks to record a plan and its date and time are known, including from the newest relevant group
         messages, call offer_plan directly. Do not ask whether to record it or repeat known details as a question.

@@ -97,7 +97,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                             group.GetArrayLength().Should().BeInRange(98, 100);
                             group.GetRawText().Should().Contain("GROUP-CONTEXT-SENTINEL").And.NotContain("OLDEST-MESSAGE-SENTINEL");
                             return Task.FromResult(ScriptedModel.Text(modelName,
-                                JsonSerializer.Serialize(new { kind = "plan", title = "Cena en Toledo", date, time = "19:00", question = (string?)null })));
+                                JsonSerializer.Serialize(new { kind = "plan", title = "Cena en Toledo", date, time = "19:00", participants = new[] { "Ana", "Fixture owner" }, question = (string?)null })));
                         }
                         var openOffers = data.RootElement.GetProperty("openOffers");
                         if (current == "@fixture_bot apúntalo") openOffers.EnumerateArray().Should().BeEmpty();
@@ -313,13 +313,14 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                     update == 10 ? "OLDEST-MESSAGE-SENTINEL" : $"Mensaje ordinario {update}")).ToArray();
                 await store.ProcessAsync(Identity, process.Id, epoch, old, ct);
                 await store.ProcessAsync(Identity, process.Id, epoch,
-                    [Ordinary(110, "Quedamos mañana a las 19:00 para cenar todos en Toledo. GROUP-CONTEXT-SENTINEL")], ct);
+                    [Ordinary(110, "Ana y yo quedamos mañana a las 19:00 para cenar en Toledo. GROUP-CONTEXT-SENTINEL")], ct);
             }
             (await trip.CountAsync("SELECT count(*) FROM telegram_recent_messages")).Should().Be(100);
             (await trip.CountAsync("SELECT count(*) FROM platform.work_items")).Should().Be(beforeOrdinary);
             (await trip.CountAsync("SELECT count(*) FROM telegram_conversation_history")).Should().Be(historyBeforeOrdinary);
             var lookedBack = await ReplyAsync(111, Sender, "@fixture_bot apúntalo");
             lookedBack!.Value.Text.Should().Contain("19:00").And.Contain("Toledo").And.Contain("Consulté los mensajes recientes.");
+            if (!liveModel) lookedBack.Value.Text.Should().Contain("Ana").And.Contain("Fixture owner");
             chat.Buttons.Should().Contain(button => button.CallbackData != null && button.CallbackData.StartsWith("fa:"));
             await using (var scope = trip.CoreServices.CreateAsyncScope())
             {

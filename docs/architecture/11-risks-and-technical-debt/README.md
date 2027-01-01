@@ -74,7 +74,7 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 
 | Accepted | Running today | Delivered by |
 | --- | --- | --- |
-| Adults plan for anyone; a child only for themselves | The API and the web app follow the rule; the bot plans only for the member who asks | #459, #460 |
+| Adults plan for anyone; a child only for themselves | The API, web app and family group apply the rule when creating a Plan. Moving and cancelling Plans from the group remain pending | #460 |
 | The bot gives the complete day for any date or person, with personal calendars as their owner's entries or busy time | It does so in the family group; there are no other conversations yet | #458 |
 | An agent tells the day in its own words and looks ahead | One fixed list | #466 |
 | Reminders reach the family group; one quiet-hours setting for the household | The bot publishes reminders and the daily summary under the quiet hours of the household; the chat cannot set them | #462 |

@@ -1,0 +1,5 @@
+citations:
+  - id: BR-QUIET-HOURS
+    digest: sha256:01595f897d99182914dc80547eb7e0e82a3c0670cf93bbf7fb4034cbe70bbcb2
+  - id: BR-TELEGRAM-DELIVERY
+    digest: sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507

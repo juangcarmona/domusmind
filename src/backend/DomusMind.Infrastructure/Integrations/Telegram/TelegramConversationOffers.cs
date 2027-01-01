@@ -14,6 +14,7 @@ public sealed partial class TelegramConversationTools
 
     private static TelegramToolResult? PlanOffer(TelegramPlanOffer? input) =>
         input is { Date: var date } && date != default && TelegramFamilyIntentParser.BoundedText(input.Title, 800)
+            && (input.Participants is null || input.Participants.All(name => TelegramFamilyIntentParser.BoundedText(name, 160)))
             ? Reply("A Plan may be offered for confirmation.", TelegramToolNames.OfferPlan, input) : null;
 
     private static TelegramToolResult? ShoppingOffer(TelegramShoppingOffer? input) =>
@@ -80,7 +81,7 @@ public sealed partial class TelegramConversationTools
         var intent = chosen.Tool switch
         {
             TelegramToolNames.OfferPlan when access.Scope.Allows("Agenda") && chosen.Data.Deserialize<TelegramPlanOffer>(Wire) is { } plan
-                => new TelegramFamilyIntent.CreateSelfAgendaEvent(plan.Title, plan.Date, plan.Time),
+                => new TelegramFamilyIntent.CreateSelfAgendaEvent(plan.Title, plan.Date, plan.Time, plan.Participants),
             TelegramToolNames.OfferShopping when access.Scope.Allows("Lists") => ToShoppingIntent(chosen.Data.Deserialize<TelegramShoppingOffer>(Wire)),
             _ => null,
         };
@@ -102,7 +103,9 @@ public sealed partial class TelegramConversationTools
         var replaces = chosen.Tool == TelegramToolNames.OfferPlan
             ? chosen.Data.Deserialize<TelegramPlanOffer>(Wire)?.ReplacesPendingPlan : null;
         if (await shopping.OfferAgentAsync(forOffer, intent, row.GrantId, copy.ReplacedOfferUnavailable, showFirst, ct, replaces) is not { } offerAnswer) return null;
-        return new(offerAnswer with { IsFamilyPolicyOffer = policy }, forOffer.GrantRevision);
+        return offerAnswer.ForceReply
+            ? new(offerAnswer)
+            : new(offerAnswer with { IsFamilyPolicyOffer = policy }, forOffer.GrantRevision);
     }
 
     internal async Task<TelegramProducedAnswer?> ConfirmHomeAsync(TelegramExecutionRecord row, string decision, CancellationToken ct)
