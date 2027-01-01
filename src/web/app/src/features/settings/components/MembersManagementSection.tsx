@@ -114,7 +114,7 @@ export function MembersManagementSection() {
       } catch { /* ignore */ }
     } else {
       const payload = !updateMember.fulfilled.match(r1) ? r1.payload : r2.payload;
-      setProfileError((payload as string) ?? tM("updateError"));
+      setProfileError(payload === "pet_conversion_restricted" ? tM("petConversionRestricted") : (payload as string) ?? tM("updateError"));
     }
   }
 

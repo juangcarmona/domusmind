@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using DomusMind.Modules.Tasks.Contracts;
+using DomusMind.Modules.Responsibilities.Contracts;
 using FamilyAggregate = DomusMind.Domain.Family.Family;
 
 namespace DomusMind.Modules.Family;
@@ -48,17 +50,21 @@ internal static class UpdateMember
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
         private readonly IAuthUserRepository _accounts;
+        private readonly ITaskReader _tasks;
+        private readonly IResponsibilityAreaReader _areas;
 
         public UpdateMemberCommandHandler(
             FamilyDbContext dbContext,
             IEventLogWriter eventLogWriter,
             IFamilyAuthorizationService authorizationService,
-            IAuthUserRepository accounts)
+            IAuthUserRepository accounts, ITaskReader tasks, IResponsibilityAreaReader areas)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
             _accounts = accounts;
+            _tasks = tasks;
+            _areas = areas;
         }
 
         public async Task<UpdateMemberResponse> Handle(UpdateMemberCommand command, CancellationToken cancellationToken)
@@ -89,6 +95,15 @@ internal static class UpdateMember
             if (requestingMember is { IsManager: true } && !command.IsManager && requestingMember.Id.Value == command.MemberId
                 && !await AnotherManagerHasAccessAsync(family, requestingMember, cancellationToken))
                 throw new FamilyException(FamilyErrorCode.InvalidInput, "A household needs a manager. Make somebody else a manager with access first.");
+
+            // BR-FAMILY-PET-RESTRICTIONS: reject before changing any member details.
+            var target = family.Members.FirstOrDefault(m => m.Id.Value == command.MemberId);
+            if (role.Equals(MemberRole.Pet) && target is not null
+                && (target.AuthUserId.HasValue
+                    || (await _tasks.ListAsync(command.FamilyId, new TaskListFilter(AssigneeId: command.MemberId, Limit: 1), cancellationToken)).Count > 0
+                    || (await _areas.GetAssignmentsAsync(command.FamilyId, command.MemberId, cancellationToken)).Count > 0))
+                throw new FamilyException(FamilyErrorCode.PetConversionRestricted,
+                    "This person cannot become a pet while they have access, assigned tasks or areas. Remove these first.");
 
             var memberId = MemberId.From(command.MemberId);
             var now = DateTime.UtcNow;

@@ -92,6 +92,7 @@ export default {
       "managerBadge": "Admin",
       "youBadge": "Vous",
       "linkAccountError": "Impossible d'associer le compte.",
+      "petConversionRestricted": "Cette personne ne peut pas devenir un animal tant qu’elle a un accès, des tâches attribuées ou des domaines. Retirez-les d’abord.",
       "updateError": "Impossible de mettre à jour le membre.",
       "addMember": "Ajouter un membre",
       "addError": "Impossible d'ajouter le membre.",

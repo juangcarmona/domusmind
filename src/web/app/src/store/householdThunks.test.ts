@@ -1,10 +1,10 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { expect, it, vi } from "vitest";
 import { domusmindApi } from "../api/domusmindApi";
-import { updateHouseholdSettings } from "./householdThunks";
+import { updateHouseholdSettings, updateMember } from "./householdThunks";
 
 vi.mock("../api/domusmindApi", () => ({
-  domusmindApi: { updateFamilySettings: vi.fn() },
+  domusmindApi: { updateFamilySettings: vi.fn(), updateMember: vi.fn() },
 }));
 
 it("sends the manager's official timezone to the settings API", async () => {
@@ -29,4 +29,11 @@ it("sends the manager's official timezone to the settings API", async () => {
   );
   expect(updateHouseholdSettings.fulfilled.match(result)).toBe(true);
   expect(result.payload).toEqual(response);
+});
+
+it("preserves the pet restriction code for a translated message", async () => {
+  vi.mocked(domusmindApi.updateMember).mockRejectedValue({ code: "pet_conversion_restricted", message: "English fallback" });
+  const store = configureStore({ reducer: () => ({}) });
+  const result = await store.dispatch(updateMember({ familyId: "family", memberId: "member", name: "Pet", role: "Pet", isManager: false, birthDate: null }));
+  expect(result.payload).toBe("pet_conversion_restricted");
 });

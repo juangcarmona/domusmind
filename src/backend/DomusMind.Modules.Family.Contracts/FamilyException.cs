@@ -9,6 +9,7 @@ public enum FamilyErrorCode
     InvalidInput,
     FamilyAlreadyExists,
     TimeZoneAlreadyConfigured,
+    PetConversionRestricted,
 }
 
 public sealed class FamilyException : Exception

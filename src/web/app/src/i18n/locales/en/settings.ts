@@ -353,6 +353,7 @@ export default {
       "managerBadge": "Manager",
       "youBadge": "You",
       "linkAccountError": "Failed to link account.",
+      "petConversionRestricted": "This person cannot become a pet while they have access, assigned tasks or areas. Remove these first.",
       "updateError": "Failed to update member.",
       "addMember": "Add member",
       "addError": "Failed to add member.",

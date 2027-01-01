@@ -92,6 +92,7 @@ export default {
       "managerBadge": "管理员",
       "youBadge": "你",
       "linkAccountError": "关联账户失败。",
+      "petConversionRestricted": "此人仍有访问权限、分配的任务或负责的区域，不能改为宠物。请先移除这些关联。",
       "updateError": "更新成员失败。",
       "addMember": "添加成员",
       "addError": "添加成员失败。",
