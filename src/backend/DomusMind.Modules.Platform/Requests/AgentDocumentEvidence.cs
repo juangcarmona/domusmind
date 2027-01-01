@@ -5,15 +5,15 @@ using DomusMind.Modules.Platform.Persistence;
 
 namespace DomusMind.Modules.Platform.Requests;
 
-/// <summary>Rechecks document evidence before displaying or reusing an agent's answer.</summary>
+/// <summary>Rechecks source evidence before displaying or reusing an agent's answer.</summary>
 internal sealed class AgentDocumentEvidence(IEnumerable<IAgentDocumentAccess> readers, IListPresenceReader? lists = null)
 {
-    internal async Task<bool> IsCurrentAsync(WorkItem root, Guid account, CancellationToken ct)
+    internal async Task<bool> IsCurrentAsync(WorkItem root, Guid account, CancellationToken ct, Guid? householdId = null)
     {
         var receipt = ChatShopping.ReceiptOf(root.Outcome)?.View.ListId;
         if (root.ListEvidence.Length > 0 || receipt.HasValue)
         {
-            if (lists is null || AgentRequestPayload.FamilyIdOf(root.Payload) is not { } family) return false;
+            if (lists is null || (householdId ?? AgentRequestPayload.FamilyIdOf(root.Payload)) is not { } family) return false;
             var ids = receipt is { } id ? root.ListEvidence.Append(id).Distinct().ToArray() : root.ListEvidence;
             if (!await lists.CanReadAllAsync(family, ids, account, ct)) return false;
         }

@@ -1,3 +1,4 @@
+using DomusMind.Modules.Responsibilities;
 using DomusMind.Modules.Platform.Requests;
 using DomusMind.Modules.Family.Contracts;
 using System.Net;
@@ -185,19 +186,25 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
         await using var host = await StartAsync();
         await using var scope = host.Services.CreateAsyncScope();
         var lists = scope.ServiceProvider.GetRequiredService<ListsDbContext>();
-        var list = Shopping(AgentApiHost.Household, "Picnic", "Apricots");
+        var creator = await scope.ServiceProvider.GetRequiredService<IHouseholdReader>()
+            .FindMemberByAccountAsync(AgentApiHost.Household, AgentApiHost.Brian, default);
+        var list = Shopping(AgentApiHost.Household, "Picnic", "Apricots", creator: creator!.Id);
         lists.Add(list);
         await lists.SaveChangesAsync();
 
         var claim = await ClaimAsync(host, "squirrel");
         (await (await ReadAsync(host, claim)).Content.ReadAsStringAsync()).Should().Contain("Apricots");
-        list.SetPrivacy(true, false);
-        await lists.SaveChangesAsync();
+        var commands = scope.ServiceProvider.GetRequiredService<DomusMind.Application.Abstractions.Messaging.ICommandDispatcher>();
+        await commands.Dispatch(new UpdateList.Command(list.Id.Value, null, null, false, null, false, null, null,
+            false, AgentApiHost.Brian, IsPrivate: true), default);
         var complete = $"/api/agent/work/{claim.Item.Id}/complete";
-        await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, complete, claim.WorkToken, new { answer = "Picnic: Apricots" }));
+        var completed = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, complete, claim.WorkToken, new { answer = "Picnic: Apricots" }));
+        completed.StatusCode.Should().Be(HttpStatusCode.OK);
         var answer = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, $"/api/agent-requests/{claim.Item.Id}", AgentApiHost.Alice));
         answer.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await answer.Content.ReadAsStringAsync()).Should().NotContain("Picnic").And.NotContain("Apricots");
+        var result = await answer.Content.ReadFromJsonAsync<JsonElement>();
+        result.GetProperty("outcomeCode").GetString().Should().Be("list_changed");
+        result.GetRawText().Should().NotContain("Picnic").And.NotContain("Apricots");
     }
 
     [Fact]
@@ -254,6 +261,10 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
             services.AddFamilyPersistence(new ConfigurationBuilder()
                 .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = database.ConnectionString })
                 .Build());
+            services.AddResponsibilitiesHandlers();
+            services.AddResponsibilitiesPersistence(new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = database.ConnectionString })
+                .Build());
             services.AddListsHandlers().AddListsRealtime();
             services.AddDbContext<DomusMindDbContext>(options => options.UseNpgsql(database.ConnectionString));
             services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogWriter, DomusMind.Infrastructure.Events.EventLogWriter>();
@@ -271,10 +282,10 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
             await core.Database.ExecuteSqlRawAsync("TRUNCATE lists.shared_lists CASCADE");
         });
 
-    private static SharedList Shopping(Guid family, string listName, string product, string kind = "shopping")
+    private static SharedList Shopping(Guid family, string listName, string product, string kind = "shopping", Guid? creator = null)
     {
         var list = SharedList.Create(ListId.New(), FamilyId.From(family), ListName.Create(listName),
-            ListKind.Create(kind), null, null, null, DateTime.UtcNow);
+            ListKind.Create(kind), null, null, null, DateTime.UtcNow, creator);
         list.AddItem(ListItemId.New(), ListItemName.Create(product), "2", "Internal note", DateTime.UtcNow);
         return list;
     }

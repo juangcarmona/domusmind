@@ -30,7 +30,8 @@ internal static class PersonalAgentChats
     private sealed record Caller(Guid Household, Guid Account, HouseholdMember Member);
 
     private sealed class Handler(PlatformDbContext db, WorkQueue queue, ICurrentUser user, IUserFamilyAccessReader access,
-        IHouseholdReader members, PersonalAgentRetirement retirement, TimeProvider clock, IOptions<WorkQueueOptions> options)
+        IHouseholdReader members, PersonalAgentRetirement retirement, TimeProvider clock, IOptions<WorkQueueOptions> options,
+        AgentDocumentEvidence evidence)
         : IQueryHandler<ListOptions, CallResult<IReadOnlyList<PersonalAgentChatOption>>>,
           IQueryHandler<Read, CallResult<PersonalAgentChatView>>,
           ICommandHandler<Confirm, CallResult<bool>>,
@@ -91,8 +92,10 @@ internal static class PersonalAgentChats
                     payload.ExecutionAuthorizationId != definition.ExecutionAuthorizationId ||
                     payload.HouseholdExecutionId != authorization;
                 var status = item.CancelledAt is not null || (open && stale) ? WorkStatus.Cancelled : item.Status;
-                turns.Add(new PersonalAgentTurn(item.Id.Value, payload.Text, status,
-                    status == WorkStatus.Completed ? AgentRequestPayload.AnswerOf(item.Outcome) : null));
+                var answer = status == WorkStatus.Completed ? AgentRequestPayload.AnswerOf(item.Outcome) : null;
+                if (answer is not null && !await evidence.IsCurrentAsync(item, caller.Account, ct, payload.HouseholdId))
+                    answer = null;
+                turns.Add(new PersonalAgentTurn(item.Id.Value, payload.Text, status, answer));
             }
 
             // Finish with the current consent/audience and retirement fence, including late withdrawal during history reads.
