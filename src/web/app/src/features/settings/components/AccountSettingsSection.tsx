@@ -1,3 +1,4 @@
+import { LeaveHousehold } from "./LeaveHousehold";
 import { isBffMode } from "../../../auth/authMode";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -109,6 +110,7 @@ export function AccountSettingsSection() {
           </button>
         </form>
       </div>}
+      <LeaveHousehold />
     </section>
   );
 }
