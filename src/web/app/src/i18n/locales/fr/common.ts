@@ -1,4 +1,8 @@
 export default {
+  "householdLoadFailed": "Impossible de charger votre foyer",
+  "householdLoadRetryHelp": "Vérifiez votre connexion et réessayez.",
+  "retry": "Réessayer",
+
   "save": "Enregistrer",
   "saving": "Enregistrement…",
   "cancel": "Annuler",

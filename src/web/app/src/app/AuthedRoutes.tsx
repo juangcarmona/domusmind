@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import i18nSingleton from "../i18n";
@@ -32,6 +33,7 @@ import { AssetsPage } from "../features/assets/AssetsPage";
  */
 export function AuthedRoutes() {
   const dispatch = useAppDispatch();
+  const { t } = useTranslation("common");
   const location = useLocation();
   const bootstrapStatus = useAppSelector((s) => s.household.bootstrapStatus);
   const uiLanguage = useAppSelector((s) => s.ui.language);
@@ -67,8 +69,18 @@ export function AuthedRoutes() {
     );
   }
 
-  if (bootstrapStatus !== "ready") {
-    return <SplashScreen />;
+  if (bootstrapStatus === "error") {
+    return (
+      <main className="auth-wrap">
+        <div className="auth-card">
+          <h1>{t("householdLoadFailed")}</h1>
+          <p role="alert">{t("householdLoadRetryHelp")}</p>
+          <button type="button" className="btn auth-submit" onClick={() => dispatch(bootstrapHousehold())}>
+            {t("retry")}
+          </button>
+        </div>
+      </main>
+    );
   }
 
   return (

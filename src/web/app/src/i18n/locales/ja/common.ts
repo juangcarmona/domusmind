@@ -1,4 +1,7 @@
 export default {
+  "householdLoadFailed": "家庭を読み込めませんでした",
+  "householdLoadRetryHelp": "ネットワーク接続を確認して、もう一度お試しください。",
+  "retry": "再試行",
   "save": "保存",
   "saving": "保存中…",
   "cancel": "キャンセル",

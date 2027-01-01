@@ -1,4 +1,8 @@
 export default {
+  "householdLoadFailed": "No se pudo cargar tu hogar",
+  "householdLoadRetryHelp": "Comprueba tu conexión y vuelve a intentarlo.",
+  "retry": "Reintentar",
+
   "save": "Guardar",
   "saving": "Guardando…",
   "cancel": "Cancelar",
