@@ -42,35 +42,6 @@ public sealed class AccessController(IConfiguration configuration) : ControllerB
         catch (InvalidOperationException e) { return Conflict(new { error = e.Message }); }
     }
 
-    [HttpPut("api/platform/families/{familyId:guid}/members/{memberId:guid}/recovery")]
-    [Authorize(Policy = "PlatformOperator")]
-    [ProducesResponseType<InvitationResponse>(200)]
-    public async Task<IActionResult> RecoverManager(Guid familyId, Guid memberId, InvitationRequest request,
-        [FromServices] ICurrentUser user, [FromServices] IMemberAccessInvitations invitations, CancellationToken cancellationToken)
-    {
-        if (configuration["Authentication:Mode"] != "oidc-bff") return NotFound();
-        try
-        {
-            var invitation = await invitations.RecoverAsync(familyId, memberId, user.UserId!.Value, true, request.Email, cancellationToken);
-            Response.Headers.CacheControl = "no-store";
-            return Ok(new InvitationResponse(invitation.Email, invitation.ExpiresAtUtc, "/access#" + invitation.Token));
-        }
-        catch (FamilyException) { return Forbid(); }
-        catch (ArgumentException) { return BadRequest(); }
-        catch (InvalidOperationException) { return Conflict(); }
-    }
-
-    [HttpGet("api/access/recovery-notices")]
-    [ProducesResponseType<RecoveryMessage[]>(200)]
-    [Authorize]
-    public async Task<IActionResult> Notices([FromServices] ICurrentUser user, [FromServices] IExternalIdentityAccess access,
-        CancellationToken cancellationToken)
-    {
-        if (configuration["Authentication:Mode"] != "oidc-bff") return NotFound();
-        Response.Headers.CacheControl = "no-store";
-        return Ok(await access.NoticesAsync(user.UserId!.Value, cancellationToken));
-    }
-
     [HttpDelete("api/families/{familyId:guid}/members/{memberId:guid}/access-invitation")]
     [Authorize]
     public async Task<IActionResult> Revoke(Guid familyId, Guid memberId, [FromServices] ICurrentUser user,

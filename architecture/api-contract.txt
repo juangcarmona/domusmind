@@ -1191,10 +1191,8 @@ DELETE /api/personal/gmail/connections/{id} -> 403:
 DELETE /api/personal/gmail/connections/{id} -> 404:
 PUT /api/platform/families/{familyId}/members/{memberId}/recovery path familyId: string(uuid)
 PUT /api/platform/families/{familyId}/members/{memberId}/recovery path memberId: string(uuid)
-PUT /api/platform/families/{familyId}/members/{memberId}/recovery body application/json: AccessControllerInvitationRequest
-PUT /api/platform/families/{familyId}/members/{memberId}/recovery body text/json: AccessControllerInvitationRequest
-PUT /api/platform/families/{familyId}/members/{memberId}/recovery body application/*+json: AccessControllerInvitationRequest
-PUT /api/platform/families/{familyId}/members/{memberId}/recovery -> 200: AccessControllerInvitationResponse
+PUT /api/platform/families/{familyId}/members/{memberId}/recovery body application/json: ManageAccessInvitationManagerRecoveryRequest
+PUT /api/platform/families/{familyId}/members/{memberId}/recovery -> 200: ManageAccessInvitationManagerRecoveryResponse
 GET /api/platform/operator-notices -> 200: OperatorNoticeResponse[]
 GET /api/platform/operator-notices -> 401:
 GET /api/platform/operator-notices -> 403:
@@ -1632,9 +1630,6 @@ AcceptedAgentRequest.status?: string
 AccessControllerAcceptRequest.token?: string
 AccessControllerInvitationRequest.email?: string
 AccessControllerInvitationRequest.recovery: boolean
-AccessControllerInvitationResponse.email?: string
-AccessControllerInvitationResponse.expiresAtUtc: string(date-time)
-AccessControllerInvitationResponse.path?: string
 AcknowledgeHandoffRequest.version: integer(int32)
 AddEventParticipantRequest.memberId: string(uuid)
 AddEventParticipantResponse.calendarEventId: string(uuid)
@@ -2520,6 +2515,10 @@ LoginResponse.mustChangePassword: boolean
 LoginResponse.refreshToken?: string
 LoginResponse.userId: string(uuid)
 LogoutRequest.refreshToken?: string
+ManageAccessInvitationManagerRecoveryRequest.email?: string
+ManageAccessInvitationManagerRecoveryResponse.email?: string
+ManageAccessInvitationManagerRecoveryResponse.expiresAtUtc: string(date-time)
+ManageAccessInvitationManagerRecoveryResponse.path?: string
 MeResponse.displayName?: string
 MeResponse.email?: string
 MeResponse.isManager: boolean

@@ -5,13 +5,41 @@ using DomusMind.Domain.Family;
 using DomusMind.Contracts.Family;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Family.Persistence;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using FamilyAggregate = DomusMind.Domain.Family.Family;
 
 namespace DomusMind.Modules.Family;
 
 internal static class ManageAccessInvitation
 {
+    internal sealed record ManagerRecoveryRequest(string Email);
+    internal sealed record ManagerRecoveryResponse(string Email, DateTime ExpiresAtUtc, string Path);
+
+    internal static void MapEndpoint(IEndpointRouteBuilder routes)
+    {
+        routes.MapPut("/api/platform/families/{familyId:guid}/members/{memberId:guid}/recovery",
+            async (Guid familyId, Guid memberId, ManagerRecoveryRequest request, IConfiguration configuration,
+                HttpContext context, ICurrentUser user, ICommandDispatcher commands, CancellationToken ct) =>
+            {
+                if (configuration["Authentication:Mode"] != "oidc-bff") return Results.NotFound();
+                if (user.UserId is not { } id) return Results.Unauthorized();
+                try
+                {
+                    var invitation = await commands.Dispatch(new ManageAccessInvitationCommand(
+                        familyId, memberId, id, request.Email, Recovery: true, OperatorRecovery: true), ct);
+                    context.Response.Headers.CacheControl = "no-store";
+                    return Results.Ok(new ManagerRecoveryResponse(invitation!.Email, invitation.ExpiresAtUtc, "/access#" + invitation.Token));
+                }
+                catch (FamilyException) { return Results.Forbid(); }
+                catch (ArgumentException) { return Results.BadRequest(); }
+                catch (InvalidOperationException) { return Results.Conflict(); }
+            }).RequireAuthorization("PlatformOperator").WithTags("Families").Produces<ManagerRecoveryResponse>();
+    }
+
     internal sealed record ManageAccessInvitationCommand(Guid FamilyId, Guid MemberId, Guid RequestedByUserId,
         string? Email, bool Revoke = false, bool Recovery = false, bool OperatorRecovery = false) : ICommand<AccessInvitation?>;
 

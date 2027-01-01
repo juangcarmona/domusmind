@@ -31,6 +31,7 @@ public static class FamilyModule
         services.AddScoped<IQueryHandler<GetHouseholdTimeline.GetHouseholdTimelineQuery, HouseholdTimelineResponse>, GetHouseholdTimeline.GetHouseholdTimelineQueryHandler>();
         services.AddScoped<IQueryHandler<GetMemberActivity.GetMemberActivityQuery, MemberActivityResponse>, GetMemberActivity.GetMemberActivityQueryHandler>();
         services.AddScoped<IQueryHandler<GetMemberDetails.GetMemberDetailsQuery, MemberDetailResponse>, GetMemberDetails.GetMemberDetailsQueryHandler>();
+        services.AddScoped<IQueryHandler<GetRecoveryNotices.Query, IReadOnlyList<RecoveryMessage>>, GetRecoveryNotices.Handler>();
         services.AddScoped<IQueryHandler<GetMyFamily.GetMyFamilyQuery, FamilyResponse>, GetMyFamily.GetMyFamilyQueryHandler>();
         services.AddScoped<IQueryHandler<GetWeeklyGrid.GetWeeklyGridQuery, WeeklyGridResponse>, GetWeeklyGrid.GetWeeklyGridQueryHandler>();
         services.AddScoped<ICommandHandler<InviteMember.InviteMemberCommand, InviteMemberResponse>, InviteMember.InviteMemberCommandHandler>();
@@ -81,6 +82,8 @@ public static class FamilyModule
         GetWeeklyGrid.MapEndpoint(routes);
         InviteMember.MapEndpoint(routes);
         LinkMemberAccount.MapEndpoint(routes);
+        ManageAccessInvitation.MapEndpoint(routes);
+        GetRecoveryNotices.MapEndpoint(routes);
         ProvisionMemberAccess.MapEndpoint(routes);
         RegenerateTemporaryPassword.MapEndpoint(routes);
         UpdateFamilySettings.MapEndpoint(routes);
