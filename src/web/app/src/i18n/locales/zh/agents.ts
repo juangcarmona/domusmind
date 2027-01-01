@@ -20,6 +20,7 @@ export default {
     unavailable: "无法更改，请重新提出请求。",
   },
   telegramHistory: {
+    disconnected: "群组断开连接时间",
     loading: "正在加载 Telegram 历史记录…",
     unavailable: "没有可查看的 Telegram 历史记录。",
     failed: "无法加载 Telegram 历史记录。",

@@ -68,7 +68,8 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
                 {
                     Parts = answer.Parts.Select(part => $"{signature}\n{part}{disclosure}").ToArray(),
                     FormatText = true,
-                    RequiresHistory = requiresHistory,
+                    // An already applied batch is reported from the committed list and its Undo record.
+                    RequiresHistory = requiresHistory && answer is not { ShoppingEvidence.Count: > 0, OfferExpiresAtUtc: null },
                 };
                 if (assignments is not null && result.ToolEvidence?.SingleOrDefault(e => e.Tool == "assignment-preview") is { } assignment)
                     return await assignments.RenderAsync(row, assignment, ct) is { } preview

@@ -30,8 +30,8 @@ public sealed class AttestTelegramAudienceHandler(IDomusMindDbContext db, Telegr
                     binding.HistoryStartGeneration = null;
                 else if (!previous.Contains(binding.Id) || pairing.EvidenceEpoch != result.Epoch)
                     binding.HistoryStartGeneration = pairing.Generation + 1;
-                else
-                    binding.HistoryStartGeneration ??= pairing.State == "Verified" ? pairing.Generation : pairing.Generation + 1;
+                else if (pairing.State != "Verified")
+                    binding.HistoryStartGeneration ??= pairing.Generation + 1;
             }
         }
         pairing.AttestedBindingIdsJson = JsonSerializer.Serialize(roster);
@@ -56,10 +56,23 @@ public sealed class DisconnectTelegramGroupHandler(IDomusMindDbContext db, Teleg
             x => x.FamilyId == command.FamilyId && x.State != "Revoked", ct)
             ?? throw new TelegramOperationException("not_paired");
         var now = clock.GetUtcNow().UtcDateTime;
+        var verified = pairing.State == "Verified";
         pairing.State = "Revoked"; pairing.RevokedAtUtc = now; pairing.Reason = "disconnected";
         pairing.Generation++; pairing.Revision++;
-        foreach (var binding in await db.Set<TelegramIdentityBindingRecord>()
-                     .Where(x => x.PairingId == pairing.Id && x.RevokedAtUtc == null).ToListAsync(ct))
+        var bindings = await db.Set<TelegramIdentityBindingRecord>()
+            .Where(x => x.PairingId == pairing.Id && x.RevokedAtUtc == null).ToListAsync(ct);
+        if (verified)
+        {
+            var roster = JsonSerializer.Deserialize<Guid[]>(pairing.AttestedBindingIdsJson) ?? [];
+            var members = bindings.Where(x => roster.Contains(x.Id)).Select(x => x.PersonId).ToArray();
+            if (members.Length > 0 && members.Length == roster.Length)
+                db.Set<TelegramDisconnectedConversation>().Add(new()
+                {
+                    PairingId = pairing.Id, FamilyId = pairing.FamilyId, Revision = pairing.Revision,
+                    DisconnectedAtUtc = now, MemberIds = members,
+                });
+        }
+        foreach (var binding in bindings)
         { binding.RevokedAtUtc = now; binding.Revision++; }
         foreach (var grant in await db.Set<TelegramReadGrantRecord>()
                      .Where(x => x.PairingId == pairing.Id && x.RevokedAtUtc == null).ToListAsync(ct))

@@ -20,6 +20,7 @@ export default {
     unavailable: "Modifica non disponibile. Ripeti la richiesta.",
   },
   telegramHistory: {
+    disconnected: "Gruppo scollegato il",
     loading: "Caricamento della cronologia di Telegram…",
     unavailable: "Nessuna cronologia di Telegram disponibile.",
     failed: "Impossibile caricare la cronologia di Telegram.",

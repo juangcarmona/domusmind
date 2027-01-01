@@ -20,6 +20,7 @@ export default {
     unavailable: "Die Änderung ist nicht verfügbar. Frag erneut.",
   },
   telegramHistory: {
+    disconnected: "Gruppe getrennt am",
     loading: "Telegram-Verlauf wird geladen…",
     unavailable: "Kein Telegram-Verlauf verfügbar.",
     failed: "Der Telegram-Verlauf konnte nicht geladen werden.",

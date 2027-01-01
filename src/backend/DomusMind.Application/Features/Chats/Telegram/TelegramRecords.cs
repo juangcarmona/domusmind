@@ -32,6 +32,16 @@ public sealed class TelegramPairingRecord
     public DateTime? RevokedAtUtc { get; set; }
 }
 
+// Deletion authority survives integration cleanup without retaining Telegram identities or access grants.
+public sealed class TelegramDisconnectedConversation
+{
+    public Guid PairingId { get; set; }
+    public Guid FamilyId { get; set; }
+    public long Revision { get; set; }
+    public DateTime DisconnectedAtUtc { get; set; }
+    public Guid[] MemberIds { get; set; } = [];
+}
+
 public sealed class TelegramIdentityBindingRecord
 {
     public Guid Id { get; set; }
