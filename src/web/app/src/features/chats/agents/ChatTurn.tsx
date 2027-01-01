@@ -8,10 +8,11 @@ import { AgentActivity } from "./AgentActivity";
 import { ChatAnswer } from "./ChatAnswer";
 import type { ConversationTurn } from "./agentConversationsApi";
 
-export function ChatTurn({ turn, agentName, latest, cancel, cancelling }: {
+export function ChatTurn({ turn, agentName, latest, cancel, cancelling, readOnly }: {
   turn: ConversationTurn;
   agentName?: (id: string) => string;
   latest?: boolean;
+  readOnly?: boolean;
   cancel?: () => void;
   cancelling?: boolean;
 }) {
@@ -24,11 +25,13 @@ export function ChatTurn({ turn, agentName, latest, cancel, cancelling }: {
   const shopping = request.shopping;
   const plan = request.plan;
 
-  async function decide(action: "undo" | "confirm") {
+  async function decide(action: "undo" | "confirm" | "cancel") {
     setBusy(true);
     setFailed(false);
     try {
-      setDecision(await (plan ? agentRequestsApi.confirmPlan(request.id) : agentRequestsApi.decideShopping(request.id, action)));
+      if (action === "cancel") setDecision(await agentRequestsApi.cancelPlan(request.id));
+      else if (plan) setDecision(await agentRequestsApi.confirmPlan(request.id));
+      else setDecision(await agentRequestsApi.decideShopping(request.id, action));
     } catch {
       setFailed(true);
     } finally {
@@ -49,9 +52,14 @@ export function ChatTurn({ turn, agentName, latest, cancel, cancelling }: {
         {plan.canConfirm && <>
           {plan.notifyGroup && <p>{t("plan.notify")}</p>}
           {plan.groupUnavailable && <p>{t("plan.noGroup")}</p>}
-          <button className="chats-secondary" type="button" disabled={busy} onClick={() => void decide("confirm")}>
-            {t("plan.accept")}
-          </button>
+          {!readOnly && <>
+            <button className="chats-secondary" type="button" disabled={busy} onClick={() => void decide("confirm")}>
+              {t("plan.accept")}
+            </button>
+            <button className="chats-secondary" type="button" disabled={busy} onClick={() => void decide("cancel")}>
+              {t("plan.cancel")}
+            </button>
+          </>}
         </>}
         {plan.status === "created" && <Link to={`/agenda?date=${plan.date}`}>{t("plan.open")}</Link>}
         {failed && <p role="alert">{t("plan.failed")}</p>}
@@ -61,7 +69,7 @@ export function ChatTurn({ turn, agentName, latest, cancel, cancelling }: {
           <p style={{ whiteSpace: "pre-line" }}>{request.answer}</p>
           <Link to={`/lists/${shopping.listId}`}>{t("shopping.open")}</Link>
         </>}
-        {(shopping.canUndo || shopping.canConfirm) && <button className="chats-secondary" type="button" disabled={busy}
+        {!readOnly && (shopping.canUndo || shopping.canConfirm) && <button className="chats-secondary" type="button" disabled={busy}
           onClick={() => void decide(shopping.canUndo ? "undo" : "confirm")}>
           {t(shopping.canUndo ? "shopping.undo" : "shopping.accept")}
         </button>}
@@ -69,7 +77,7 @@ export function ChatTurn({ turn, agentName, latest, cancel, cancelling }: {
       </section> : <ChatAnswer text={request.answer} />}
       {request.answeredBy && <small className="chats-provider-disclosure">{request.answeredBy.endpoint}</small>}
     </article> : <p className="chat-turn-status" role={latest ? "status" : undefined}>{t(`status.${request.status}`)}</p>}
-    {request.status === "completed" && (request.agent === "gecko" || request.contributions.some(part => part.agent === "gecko" && part.status === "completed")) &&
+    {!readOnly && request.status === "completed" && (request.agent === "gecko" || request.contributions.some(part => part.agent === "gecko" && part.status === "completed")) &&
       <HomeClassificationReview requestId={request.id} />}
     <AgentActivity request={request} agentName={agentName} />
     {cancel && <div>

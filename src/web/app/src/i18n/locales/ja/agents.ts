@@ -1,5 +1,7 @@
 export default {
   plan: {
+    cancel: "辞退",
+    cancelled: "提案を辞退しました",
     confirm: "この予定を作成しますか？",
     created: "予定を作成しました。",
     accept: "予定を作成",

@@ -1,5 +1,7 @@
 export default {
   plan: {
+    cancel: "Rifiuta",
+    cancelled: "Proposta rifiutata",
     confirm: "Creare questo piano?",
     created: "Piano creato in Agenda.",
     accept: "Crea piano",
