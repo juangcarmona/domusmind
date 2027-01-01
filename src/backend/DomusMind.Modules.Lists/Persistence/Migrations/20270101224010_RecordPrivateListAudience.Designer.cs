@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace DomusMind.Modules.Lists.Persistence.Migrations
 {
     [DbContext(typeof(ListsDbContext))]
-    [Migration("20270101165632_RecordPrivateListAudience")]
+    [Migration("20270101224010_RecordPrivateListAudience")]
     partial class RecordPrivateListAudience
     {
         /// <inheritdoc />
@@ -21,7 +21,7 @@ namespace DomusMind.Modules.Lists.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("lists")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
