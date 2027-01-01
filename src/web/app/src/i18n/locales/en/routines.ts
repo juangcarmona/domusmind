@@ -1,4 +1,16 @@
 export default {
+  reminder: {
+    enable: "Remind me",
+    channel: "Reminders go only to the family group on Telegram.",
+    before: "Before the start",
+    same: "On the day",
+    previous: "The day before",
+    minutes: "Minutes before the start",
+    time: "Reminder time",
+    invalid: "Choose another reminder time before the routine starts.",
+    unavailable: "Could not check quiet hours.",
+    quiet: "{{time}} falls in quiet hours. The reminder will be sent at {{sent}} ({{day}}).",
+  },
   endDateLabel: "End date (optional, inclusive)",
   skipDay: "Skip only {{date}}",
   skippedDays: "Skipped routine days",

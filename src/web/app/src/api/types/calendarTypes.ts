@@ -125,6 +125,21 @@ export interface RescheduleEventRequest {
   color?: string;
 }
 
+export interface RoutineReminder {
+  minutesBefore?: number | null;
+  at?: string | null;
+  previousDay?: boolean;
+  atItsOwnTime?: boolean;
+}
+
+export interface RoutineReminderTime {
+  inQuietHours: boolean;
+  fallsAt: string;
+  sentAt: string;
+  daysBefore: number;
+  canChooseOwnTime: boolean;
+}
+
 export interface RoutineListItem {
   createdByMemberId?: string | null;
   routineId: string;
@@ -137,6 +152,7 @@ export interface RoutineListItem {
   daysOfMonth: number[];
   lastDayOfMonth?: boolean;
   endDate?: string | null;
+  reminder?: RoutineReminder | null;
   monthOfYear: number | null;
   time: string | null;
   endTime: string | null;
@@ -164,6 +180,7 @@ export interface CreateRoutineRequest {
   daysOfMonth: number[];
   lastDayOfMonth?: boolean;
   endDate?: string | null;
+  reminder?: RoutineReminder | null;
   monthOfYear?: number | null;
   time?: string | null;
   endTime?: string | null;
@@ -180,6 +197,7 @@ export interface UpdateRoutineRequest {
   daysOfMonth: number[];
   lastDayOfMonth?: boolean;
   endDate?: string | null;
+  reminder?: RoutineReminder | null;
   monthOfYear?: number | null;
   time?: string | null;
   endTime?: string | null;

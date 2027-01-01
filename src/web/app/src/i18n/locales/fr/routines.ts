@@ -1,4 +1,16 @@
 export default {
+  reminder: {
+    enable: "Me rappeler",
+    channel: "Le rappel est envoyé uniquement au groupe familial sur Telegram.",
+    before: "Avant le début",
+    same: "Le jour même",
+    previous: "La veille",
+    minutes: "Minutes avant le début",
+    time: "Heure du rappel",
+    invalid: "Choisissez une autre heure de rappel avant le début de la routine.",
+    unavailable: "Impossible de vérifier les heures de silence.",
+    quiet: "{{time}} tombe pendant les heures de silence. Le rappel sera envoyé à {{sent}} ({{day}}).",
+  },
   endDateLabel: "Date de fin (facultative, incluse)",
   skipDay: "Sauter uniquement le {{date}}",
   skippedDays: "Jours ignorés des routines",

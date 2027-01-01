@@ -1,4 +1,16 @@
 export default {
+  reminder: {
+    enable: "提醒我",
+    channel: "提醒仅发送到 Telegram 家庭群组。",
+    before: "开始前",
+    same: "当天",
+    previous: "前一天",
+    minutes: "提前多少分钟",
+    time: "提醒时间",
+    invalid: "请选择另一个早于例行活动开始的提醒时间。",
+    unavailable: "无法检查免打扰时段。",
+    quiet: "{{time}} 在免打扰时段内。提醒将在{{day}} {{sent}} 发送。",
+  },
   endDateLabel: "结束日期（可选，含当天）",
   skipDay: "仅跳过 {{date}}",
   skippedDays: "已跳过的例行活动日期",

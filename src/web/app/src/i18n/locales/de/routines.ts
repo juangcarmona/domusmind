@@ -1,4 +1,16 @@
 export default {
+  reminder: {
+    enable: "Mich erinnern",
+    channel: "Die Erinnerung geht nur an die Familiengruppe auf Telegram.",
+    before: "Vor Beginn",
+    same: "Am selben Tag",
+    previous: "Am Vortag",
+    minutes: "Minuten vor Beginn",
+    time: "Uhrzeit der Erinnerung",
+    invalid: "Wähle eine andere Uhrzeit vor Beginn der Routine.",
+    unavailable: "Die Ruhezeiten konnten nicht geprüft werden.",
+    quiet: "{{time}} liegt in der Ruhezeit. Die Erinnerung wird um {{sent}} gesendet ({{day}}).",
+  },
   endDateLabel: "Enddatum (optional, einschließlich dieses Tages)",
   skipDay: "Nur den {{date}} auslassen",
   skippedDays: "Ausgelassene Routinentage",
