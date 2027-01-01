@@ -20,6 +20,7 @@ verification:
   - scenario: "Mira moves one Thursday class to Friday at 18:00. Thursday is clear, Friday shows the class once and the group hears at 17:00 on Friday. The following Thursday stays at 17:00."
   - scenario: "Leo moves only this Saturday’s rehearsal from 10:00 to 11:00. Its fixed 09:00 reminder stays at 09:00."
   - scenario: "Mira moves a Thursday lesson to a Saturday that already has another lesson. Saturday shows both occurrences."
+  - scenario: "Mira moves a lesson to 15:00 while its reminder is fixed at 16:00. Saving asks her to choose another reminder time."
 uses-terms:
   - TERM-ROUTINE
   - TERM-ROUTINE-OCCURRENCE

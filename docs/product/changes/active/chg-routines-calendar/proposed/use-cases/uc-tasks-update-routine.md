@@ -49,6 +49,8 @@ The routine exists.
 
 ## Failure Conditions
 
+- If a reminder would arrive after the activity has started, saving asks the person to choose another reminder time.
+
 - The new recurrence is invalid, or people scope has no target people: the update is rejected (observed: same rules as creation; code enforces scope on update).
 
 ## Postconditions
