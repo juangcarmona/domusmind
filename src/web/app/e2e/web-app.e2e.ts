@@ -99,7 +99,7 @@ test("My account opens on the profile of the person, which they can edit, with t
   await page.getByRole("button", { name: "Open account menu" }).click();
   await page.getByRole("menuitem", { name: "My account" }).click();
 
-  await expect(page.getByRole("tab")).toHaveText(["Profile", "Calendars", "Access"]);
+  await expect(page.getByRole("tab")).toHaveText(["Profile", "Calendars", "Gmail", "Access"]);
   await expect(page.getByRole("tab", { name: "Profile" })).toHaveAttribute("aria-selected", "true");
   const panel = page.getByRole("tabpanel");
   await expect(panel).toContainText(me.name);
