@@ -34,7 +34,10 @@ internal sealed class DocumentWriteLock(DomusMindDbContext core, DocumentsDbCont
         }
     }
 
-    public async Task FenceActorAsync(Guid familyId, Guid userId, CancellationToken ct)
+    public Task FenceActorAsync(Guid familyId, Guid userId, CancellationToken ct) =>
+        FenceActorAsync(core, familyId, userId, ct);
+
+    internal static async Task FenceActorAsync(DomusMindDbContext core, Guid familyId, Guid userId, CancellationToken ct)
     {
         await core.Database.ExecuteSqlInterpolatedAsync(
             $"""SELECT "UserId" FROM auth_users WHERE "UserId" = {userId} FOR SHARE""", ct);

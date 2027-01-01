@@ -1,4 +1,6 @@
 using System.Net;
+using Microsoft.Extensions.Configuration;
+using System.Text.Json;
 using System.Net.Http.Json;
 using DomusMind.Agents.Contracts;
 using DomusMind.Api.Controllers;
@@ -7,6 +9,7 @@ using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Lists;
+using DomusMind.Modules.Family;
 using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
@@ -18,6 +21,129 @@ namespace DomusMind.Api.Tests.Platform;
 public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
 {
     private const string Path = "/api/agent/shopping/read";
+
+    [Fact]
+    public async Task A_private_request_adds_once_and_only_its_author_can_undo_the_batch()
+    {
+        await using var host = await StartAsync();
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var lists = scope.ServiceProvider.GetRequiredService<ListsDbContext>();
+            lists.Add(Shopping(AgentApiHost.Household, "Weekly shop", "Tea"));
+            await lists.SaveChangesAsync();
+        }
+        var claim = await ClaimAsync(host, "squirrel", "Add 2 litres of milk and bread to Weekly shop");
+        var path = $"/api/agent/work/{claim.Item.Id}/complete";
+        var body = new
+        {
+            answer = "Proposed",
+            shopping = new { list = "Weekly shop", items = new object[] { new { name = "milk", quantity = "2 litres" }, new { name = "bread" } } }
+        };
+        for (var attempt = 0; attempt < 2; attempt++)
+            (await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, path, claim.WorkToken, body))).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var request = $"/api/agent-requests/{claim.Item.Id}";
+        var answer = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, request, AgentApiHost.Alice));
+        var result = await answer.Content.ReadFromJsonAsync<JsonElement>();
+        result.GetProperty("answer").GetString().Should().Contain("milk").And.Contain("2 litres").And.Contain("bread");
+        result.GetProperty("shopping").GetProperty("canUndo").GetBoolean().Should().BeTrue();
+        await CheckItems("Tea", "milk", "bread");
+
+        async Task<HttpStatusCode> Undo(Guid member) =>
+            (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, request + "/shopping/undo", member))).StatusCode;
+
+        (await Undo(AgentApiHost.Brian)).Should().Be(HttpStatusCode.NotFound);
+        await CheckItems("Tea", "milk", "bread");
+        (await Undo(AgentApiHost.Alice)).Should().Be(HttpStatusCode.OK);
+        (await Undo(AgentApiHost.Alice)).Should().Be(HttpStatusCode.OK);
+        await CheckItems("Tea");
+
+        async Task CheckItems(params string[] expected)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var lists = scope.ServiceProvider.GetRequiredService<ListsDbContext>();
+            var list = await lists.Set<SharedList>().Include(row => row.Items).SingleAsync();
+            list.Items.Select(item => item.Name.Value).Should().BeEquivalentTo(expected);
+        }
+    }
+
+    [Fact]
+    public async Task A_changed_product_prevents_undo_of_the_entire_request()
+    {
+        await using var host = await StartAsync();
+        await using var scope = host.Services.CreateAsyncScope();
+        var lists = scope.ServiceProvider.GetRequiredService<ListsDbContext>();
+        var list = Shopping(AgentApiHost.Household, "Weekly shop", "Tea");
+        lists.Add(list);
+        await lists.SaveChangesAsync();
+
+        var claim = await ClaimAsync(host, "owl", "Add milk and bread");
+        var shopping = new { items = new[] { new { name = "milk" }, new { name = "bread" } } };
+        var body = new { answer = "Proposed", shopping };
+        var response = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+            $"/api/agent/work/{claim.Item.Id}/complete", claim.WorkToken, body));
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        lists.ChangeTracker.Clear();
+        var updated = await lists.Set<SharedList>().Include(row => row.Items).SingleAsync();
+        var bread = updated.Items.Single(item => item.Name.Value == "bread");
+        updated.ToggleItem(bread.Id, null, DateTime.UtcNow);
+        await lists.SaveChangesAsync();
+        var undo = await host.Client.SendAsync(host.AsMember(HttpMethod.Post,
+            $"/api/agent-requests/{claim.Item.Id}/shopping/undo", AgentApiHost.Alice));
+        var result = (await undo.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("shopping");
+        result.GetProperty("status").GetString().Should().Be("changed");
+        result.GetProperty("detail").GetString().Should().Contain("bread");
+        result.GetProperty("canUndo").GetBoolean().Should().BeFalse();
+        lists.ChangeTracker.Clear();
+        var after = await lists.Set<SharedList>().Include(row => row.Items).SingleAsync();
+        after.Items.Select(item => item.Name.Value).Should().BeEquivalentTo("Tea", "milk", "bread");
+        after.Items.Single(item => item.Name.Value == "bread").Checked.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task The_current_list_is_private_to_the_thread_and_earlier_details_need_confirmation()
+    {
+        await using var host = await StartAsync();
+        await using var scope = host.Services.CreateAsyncScope();
+        var lists = scope.ServiceProvider.GetRequiredService<ListsDbContext>();
+        lists.AddRange(Shopping(AgentApiHost.Household, "Weekly shop", "Tea"),
+            Shopping(AgentApiHost.Household, "Picnic", "Apples"));
+        await lists.SaveChangesAsync();
+
+        async Task<(Guid Thread, Guid Request, string Status)> Add(string text, string name, string? list = null, Guid? conversationId = null)
+        {
+            var sent = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests",
+                AgentApiHost.Alice, new { text, conversationId }));
+            var thread = (await sent.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("conversationId").GetGuid();
+            var claim = (await host.ClaimAsync())!;
+            var proposed = new { answer = "Proposed", shopping = new { list, items = new[] { new { name } } } };
+            var complete = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+                $"/api/agent/work/{claim.Item.Id}/complete", claim.WorkToken, proposed));
+            complete.StatusCode.Should().Be(HttpStatusCode.OK);
+            var reopened = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, $"/api/agent-conversations/{thread}", AgentApiHost.Alice));
+            var turns = (await reopened.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("turns");
+            var status = turns.EnumerateArray().Last().GetProperty("request").GetProperty("shopping").GetProperty("status").GetString();
+            return (thread, claim.Item.Id, status!);
+        }
+
+        var first = await Add("Add milk to Picnic", "milk", "Picnic");
+        first.Status.Should().Be("added");
+        (await Add("Add bread", "bread")).Status.Should().Be("ambiguous");
+        (await Add("Add rice", "rice", conversationId: first.Thread)).Status.Should().Be("added");
+        var review = await Add("Add that again", "rice", conversationId: first.Thread);
+        review.Status.Should().Be("confirm");
+        lists.ChangeTracker.Clear();
+        var picnic = await lists.Set<SharedList>().Include(row => row.Items).SingleAsync(row => row.Name == ListName.Create("Picnic"));
+        picnic.Items.Select(item => item.Name.Value).Should().BeEquivalentTo("Apples", "milk", "rice");
+        var path = $"/api/agent-requests/{review.Request}/shopping/confirm";
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, path, AgentApiHost.Brian))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, path, AgentApiHost.Alice))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, path, AgentApiHost.Alice))).StatusCode.Should().Be(HttpStatusCode.OK);
+        lists.ChangeTracker.Clear();
+        var confirmed = await lists.Set<SharedList>().Include(row => row.Items).SingleAsync(row => row.Id == picnic.Id);
+        confirmed.Items.Select(item => item.Name.Value).Should().BeEquivalentTo("Apples", "milk", "rice", "rice");
+    }
 
     [Fact]
     public async Task Squirrel_reads_only_pending_shared_shopping_of_the_live_requesters_household()
@@ -41,7 +167,7 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
 
         var squirrel = await ClaimAsync(host, "squirrel");
         squirrel.Item.Agent.Should().Be("squirrel");
-        squirrel.AllowedTools.Should().BeEquivalentTo(ToolNames.ReadShopping, ToolNames.RecallRememberedFacts);
+        squirrel.AllowedTools.Should().BeEquivalentTo(ToolNames.ReadShopping, ToolNames.AddShopping, ToolNames.RecallRememberedFacts);
         var response = await ReadAsync(host, squirrel);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Headers.CacheControl!.NoStore.Should().BeTrue();
@@ -70,14 +196,27 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
     }
 
     private Task<AgentApiHost> StartAsync() => AgentApiHost.StartAsync(database,
-        configureServices: services => services.AddControllers().AddApplicationPart(typeof(AgentShoppingController).Assembly),
+        configureServices: services =>
+        {
+            services.AddControllers().AddApplicationPart(typeof(AgentShoppingController).Assembly);
+            services.AddFamilyPersistence(new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = database.ConnectionString })
+                .Build());
+            services.AddListsHandlers().AddListsRealtime();
+            services.AddDbContext<DomusMindDbContext>(options => options.UseNpgsql(database.ConnectionString));
+            services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogWriter, DomusMind.Infrastructure.Events.EventLogWriter>();
+            services.AddScoped<DomusMind.Modules.Lists.Contracts.IShoppingWriteSession, ShoppingWriteSession>();
+            services.AddScoped<DomusMind.Application.Abstractions.Security.IFamilyAuthorizationService, HouseholdAccess>();
+        },
         configureApp: async app =>
         {
             app.MapControllers();
             await using var core = new DomusMindDbContext(
                 new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(database.ConnectionString).Options);
             await core.Database.MigrateAsync();
+            await FamilyModule.MigrateFamilyAsync(app.Services, CancellationToken.None);
             await ListsModule.MigrateListsAsync(app.Services, CancellationToken.None);
+            await core.Database.ExecuteSqlRawAsync("TRUNCATE lists.shared_lists CASCADE");
         });
 
     private static SharedList Shopping(Guid family, string listName, string product, string kind = "shopping")
@@ -88,9 +227,9 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
         return list;
     }
 
-    private static async Task<ClaimWorkResponse> ClaimAsync(AgentApiHost host, string agent)
+    private static async Task<ClaimWorkResponse> ClaimAsync(AgentApiHost host, string agent, string text = "Read shopping")
     {
-        var request = host.AsMember(HttpMethod.Post, "/api/agent-requests", AgentApiHost.Alice, new { text = "Read shopping", agent });
+        var request = host.AsMember(HttpMethod.Post, "/api/agent-requests", AgentApiHost.Alice, new { text, agent });
         (await host.Client.SendAsync(request)).StatusCode.Should().Be(HttpStatusCode.Accepted);
         return (await host.ClaimAsync())!;
     }

@@ -17,6 +17,35 @@ public sealed class OwlSpecialistRoundTripTests(AgentsDatabase database) : IClas
     private const string NoAccess = "I cannot check those parts from this chat.";
 
     [Fact]
+    public async Task Owl_submits_one_shopping_proposal_and_the_core_reports_the_saved_products()
+    {
+        var scripted = new ScriptedModel
+        {
+            ChatScript = (request, _) =>
+            {
+                var model = request.GetProperty("model").GetString()!;
+                var proposed = request.GetProperty("messages").EnumerateArray()
+                    .Any(message => message.GetProperty("role").GetString() == "tool");
+                return Task.FromResult(proposed ? ScriptedModel.Text(model, "Proposal sent.")
+                    : ScriptedModel.ToolCalls(model, [(ToolNames.AddShopping,
+                        """{"list":null,"items":[{"name":"bread","quantity":"2 loaves","note":null}],"fromEarlierQuestions":false}""")]));
+            }
+        };
+        await using var trip = await CoordinationTrip.StartAsync(database, scripted, new(), useRealGrants: true);
+        await SeedSharedSourcesAsync(trip);
+        var id = await trip.PostAsync("Add 2 loaves of bread to the shopping list");
+        await trip.StartHostAsync();
+
+        var answer = await trip.WaitForAsync(id, Terminal);
+        answer.GetProperty("answer").GetString().Should().Contain("bread").And.Contain("2 loaves");
+        answer.GetProperty("shopping").GetProperty("canUndo").GetBoolean().Should().BeTrue();
+        using var undo = await trip.Member.PostAsync($"/api/agent-requests/{id}/shopping/undo", null);
+        undo.EnsureSuccessStatusCode();
+        var result = await undo.Content.ReadFromJsonAsync<JsonElement>();
+        result.GetProperty("shopping").GetProperty("status").GetString().Should().Be("undone");
+    }
+
+    [Fact]
     public async Task Owl_combines_actual_agenda_and_shopping_reads_with_two_visible_contributions()
     {
         var script = new ModelScript();

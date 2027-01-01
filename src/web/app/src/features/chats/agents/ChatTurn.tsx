@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { agentRequestsApi } from "./agentRequestsApi";
 import { useTranslation } from "react-i18next";
 import { agentPortraits } from "../../agents/agentPortraits";
 import { HomeClassificationReview } from "../homes/HomeClassificationReview";
@@ -13,7 +16,24 @@ export function ChatTurn({ turn, agentName, latest, cancel, cancelling }: {
   cancelling?: boolean;
 }) {
   const { t } = useTranslation("agents");
-  const { request, text, createdAt } = turn;
+  const { text, createdAt } = turn;
+  const [decision, setDecision] = useState<ConversationTurn["request"]>();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const request = decision?.id === turn.request.id ? decision : turn.request;
+  const shopping = request.shopping;
+
+  async function decide(action: "undo" | "confirm") {
+    setBusy(true);
+    setFailed(false);
+    try {
+      setDecision(await agentRequestsApi.decideShopping(request.id, action));
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
   return <div className="chat-turn">
     <article className="chats-message chat-question"><p>{text}</p></article>
     {request.answer ? <article className="chats-message assistant">
@@ -22,7 +42,18 @@ export function ChatTurn({ turn, agentName, latest, cancel, cancelling }: {
         <strong>{agentName?.(request.agent) ?? t(`catalog.${request.agent}.name`, { defaultValue: request.agent })}</strong>
         <time dateTime={createdAt}>{new Date(createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
       </div>
-      <ChatAnswer text={request.answer} />
+      {shopping ? <section className="chat-answer">
+        <p role="status">{t(`shopping.${shopping.status}`)} {shopping.detail}</p>
+        {shopping.listId && <>
+          <p style={{ whiteSpace: "pre-line" }}>{request.answer}</p>
+          <Link to={`/lists/${shopping.listId}`}>{t("shopping.open")}</Link>
+        </>}
+        {(shopping.canUndo || shopping.canConfirm) && <button className="chats-secondary" type="button" disabled={busy}
+          onClick={() => void decide(shopping.canUndo ? "undo" : "confirm")}>
+          {t(shopping.canUndo ? "shopping.undo" : "shopping.accept")}
+        </button>}
+        {failed && <p role="alert">{t("shopping.failed")}</p>}
+      </section> : <ChatAnswer text={request.answer} />}
       {request.answeredBy && <small className="chats-provider-disclosure">{request.answeredBy.endpoint}</small>}
     </article> : <p className="chat-turn-status" role={latest ? "status" : undefined}>{t(`status.${request.status}`)}</p>}
     {request.status === "completed" && (request.agent === "gecko" || request.contributions.some(part => part.agent === "gecko" && part.status === "completed")) &&

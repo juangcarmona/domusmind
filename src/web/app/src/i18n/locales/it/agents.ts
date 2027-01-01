@@ -1,4 +1,19 @@
 export default {
+  shopping: {
+    added: "Aggiunti alla lista della spesa",
+    confirm: "Aggiungere questi prodotti?",
+    undone: "Operazione annullata. I prodotti sono stati rimossi.",
+    changed: "Nessuna modifica annullata. Un prodotto è stato modificato o rimosso.",
+    missing: "Quale lista della spesa condivisa vuoi usare?",
+    ambiguous: "Ci sono più liste possibili. Indica il nome esatto.",
+    invalid: "Indica fino a cinque prodotti diversi con quantità e note brevi.",
+    expired: "La proposta è scaduta. Ripeti la richiesta.",
+    unavailable: "Modifica non disponibile. Ripeti la richiesta.",
+    open: "Apri lista",
+    undo: "Annulla",
+    accept: "Aggiungi prodotti",
+    failed: "Controlla la lista prima di riprovare.",
+  },
   "homeReferences": {
     "title": "Riferimenti ricordati",
     "scope": "Solo per te",

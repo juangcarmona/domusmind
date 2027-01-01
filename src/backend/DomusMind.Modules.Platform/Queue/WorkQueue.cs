@@ -246,6 +246,13 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
     }
 
     /// <summary>Reads one item without tracking.</summary>
+    internal async Task SaveShoppingDecisionAsync(WorkItemId id, string outcome, CancellationToken ct)
+    {
+        await using var command = Command("UPDATE platform.work_items SET outcome = @outcome WHERE id = @id",
+            Json("outcome", outcome), P("id", id.Value));
+        await command.ExecuteNonQueryAsync(ct);
+    }
+
     public Task<WorkItem?> GetAsync(WorkItemId id, CancellationToken ct) =>
         db.WorkItems.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
 

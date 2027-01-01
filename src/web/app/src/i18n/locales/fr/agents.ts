@@ -1,4 +1,19 @@
 export default {
+  shopping: {
+    added: "Ajout à la liste de courses effectué",
+    confirm: "Ajouter ces produits ?",
+    undone: "Annulé. Ces produits ont été retirés.",
+    changed: "Rien n’a été annulé. Un produit a été modifié ou retiré.",
+    missing: "Quelle liste de courses partagée voulez-vous utiliser ?",
+    ambiguous: "Plusieurs listes correspondent. Indiquez le nom exact.",
+    invalid: "Indiquez jusqu’à cinq produits différents avec des quantités et des notes courtes.",
+    expired: "La proposition a expiré. Renouvelez votre demande.",
+    unavailable: "Modification indisponible. Renouvelez votre demande.",
+    open: "Ouvrir la liste",
+    undo: "Annuler",
+    accept: "Ajouter les produits",
+    failed: "Vérifiez la liste avant de réessayer.",
+  },
   "homeReferences": {
     "title": "Références mémorisées",
     "scope": "Seulement pour toi",

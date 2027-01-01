@@ -94,6 +94,8 @@ internal static class ClaimWork
 
             var allowedTools = grant is null || agent is null ? [] : RequestGrants.ToolsFor(agent,
                 AgentRequestPayload.IsSkillImprovement(lease.PayloadJson)).Where(grant.Tools.Contains).ToArray();
+            if (lease.Id.Value != lease.RootId)
+                allowedTools = allowedTools.Where(tool => tool != ToolNames.AddShopping).ToArray();
             if (lease.Kind == TelegramPlanningWork.Kind && telegram is not null)
                 allowedTools = await telegram.FactToolsAsync(lease.PayloadJson, lease.Agent, cancellationToken);
             var allowedDelegates = grant is not null && agent is not null && allowedTools.Contains(ToolNames.AskSpecialist)

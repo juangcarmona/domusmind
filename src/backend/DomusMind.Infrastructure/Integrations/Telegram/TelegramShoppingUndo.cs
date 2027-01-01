@@ -92,15 +92,15 @@ internal sealed partial class TelegramShoppingActions
         }
 
         var items = list.Items.Where(item => ids.Contains(item.Id)).OrderBy(item => item.Order).ToArray();
-        if (items.FirstOrDefault(item => item.ChangedAtUtc != change.UndoItemVersions![Array.IndexOf(ids, item.Id)]) is { } changed)
+        if (ShoppingChanges.Changed(items, ids, change.UndoItemVersions!) is { } changed)
             return NotUndone($"{await WhoAsync(change.FamilyId, changed, ct)} ha cambiado «{SingleLine(changed.Name)}» después");
         if (items.Length != ids.Length) return NotUndone($"algún producto ya no está en «{name}»");
 
-        foreach (var item in items)
-        {
-            if (change.ShoppingResult == ResultOf("add")) await listWriter.RemoveItemAsync(list.Id, item.Id, user, ct);
-            else await listWriter.SetItemCheckedAsync(list.Id, item.Id, change.ShoppingResult == ResultOf(Unmark), user, ct);
-        }
+        if (change.ShoppingResult == ResultOf("add"))
+            await ShoppingChanges.RemoveAddedAsync(listWriter, list.Id, items, user, ct);
+        else
+            foreach (var item in items)
+                await listWriter.SetItemCheckedAsync(list.Id, item.Id, change.ShoppingResult == ResultOf(Unmark), user, ct);
         return Undone(items.Select(item => new TelegramShoppingProduct(item.Name, item.Quantity)));
 
         TelegramProducedAnswer Undone(IEnumerable<TelegramShoppingProduct> products) => FamilyReply($"Deshecho. {undone} «{name}»:\n"

@@ -35,6 +35,7 @@ public static class ToolNames
     public const string SearchKnowledge = "search_knowledge";
     public const string RecallRememberedFacts = "recall_remembered_facts";
     public const string ReadAgenda = "read_agenda";
+    public const string AddShopping = "add_shopping";
     public const string ReadShopping = "read_shopping";
     public const string AskSpecialist = "ask_specialist";
     public const string ProposeSkillVersion = "propose_skill_version";
@@ -131,7 +132,9 @@ public sealed record AnsweredBy(string Endpoint, string Kind);
 
 /// <summary>The answer text. Who answered is not part of it: the core reads that from its own record of the model calls.</summary>
 public sealed record CompleteWorkRequest(
-    string Answer, SkillReviewEvidence? SkillReview = null, SkillRollbackPoint? SkillRollback = null);
+    string Answer, SkillReviewEvidence? SkillReview = null, SkillRollbackPoint? SkillRollback = null, ShoppingAddition? Shopping = null);
+
+public sealed record ShoppingAddition(string? List, TelegramShoppingItem[] Items, bool FromEarlierQuestions = false);
 
 /// <summary>Reports a failed run. <paramref name="Code"/> is one of <see cref="AgentOutcomeCodes"/>.</summary>
 public sealed record FailWorkRequest(string Code, bool Retryable);
