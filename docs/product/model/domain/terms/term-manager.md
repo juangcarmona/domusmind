@@ -16,7 +16,7 @@ provenance:
 
 ## Definition
 
-A designation on a person that grants authority over the household's administration: adding people and pets, removing them, changing household settings, editing other people's core details and anyone's role, inviting people, replacing or revoking pending invitation links, and disabling or re-enabling their application access.
+A designation on a person that grants authority over the household's administration under BR-FAMILY-MANAGERS-ADMINISTER.
 
 ## Distinguish From
 
@@ -25,4 +25,4 @@ A designation on a person that grants authority over the household's administrat
 
 ## Usage
 
-The Household Manager actor is a person holding this designation. The person who creates the household is its first manager, and the designation is set when adding or editing an adult (decided: Q-0022). Whether the designation can be granted or revoked on its own, outside adding or editing an adult, is not specified (observed: openspec family spec, NOTE N4). Whether a household must always keep a manager is also open (observed: NOTE N3).
+The Household Manager actor is a person holding this designation. The person who creates the household is its first manager, and the designation is set when adding or editing an adult (decided: Q-0022). Resignation follows UC-FAMILY-UPDATE-MEMBER-DETAILS and BR-FAMILY-KEEPS-A-MANAGER.

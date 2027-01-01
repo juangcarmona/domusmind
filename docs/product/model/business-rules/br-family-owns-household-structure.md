@@ -25,7 +25,7 @@ Keeps one consistent answer to "who belongs to this household" across plans, tas
 ## Examples
 
 - Assigning a task to a person does not change the person.
-- Removing a person (not built yet, #664) does not remove their tasks or plans automatically; those areas handle it themselves (observed: openspec family spec, Member Removal).
+- When a person leaves, their tasks and plans stay with their original references (UC-FAMILY-LEAVE-HOUSEHOLD).
 
 ## Exceptions
 

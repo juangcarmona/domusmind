@@ -6,7 +6,7 @@ status: active
 illustrates:
   - UC-FAMILY-UPDATE-MEMBER-DETAILS
 given:
-  - "A household exists with a person"
+  - "A household exists with a person who is not a manager"
   - "The requester is a manager"
 when: "The person's name, role or birth date is updated with valid values"
 then:

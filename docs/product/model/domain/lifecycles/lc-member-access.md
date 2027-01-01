@@ -58,7 +58,7 @@ transitions:
     from:
       - ACTIVE
     to: DISABLED
-    trigger: A manager disables another person's application access
+    trigger: A manager disables a non-manager's application access
     initiated-by:
       - ACT-HOUSEHOLD-MANAGER
     governed-by:
@@ -78,6 +78,33 @@ transitions:
       - BR-FAMILY-MANAGERS-ADMINISTER
     realized-by:
       - UC-FAMILY-ENABLE-MEMBER-ACCESS
+  - id: LEAVE
+    title: Leave voluntarily after confirmation
+    from:
+      - ACTIVE
+    to: DISABLED
+    trigger: The person completes the three departure confirmations
+    initiated-by:
+      - ACT-HOUSEHOLD-MEMBER
+    governed-by:
+      - BR-FAMILY-MANAGERS-ADMINISTER
+      - BR-FAMILY-KEEPS-A-MANAGER
+    realized-by:
+      - UC-FAMILY-LEAVE-HOUSEHOLD
+  - id: RECOVER
+    title: Accept a recovery invitation
+    from:
+      - ACTIVE
+      - DISABLED
+    to: ACTIVE
+    trigger: The person accepts a recovery invitation after provider recovery proved impossible
+    initiated-by:
+      - ACT-HOUSEHOLD-MEMBER
+    governed-by:
+      - BR-FAMILY-MANAGERS-ADMINISTER
+      - BR-OIDC-IDENTITY-BOUND-TO-ACCESS
+    realized-by:
+      - UC-FAMILY-RECOVER-ACCESS
 provenance:
   source: TERM-MEMBER-ACCESS; UC-FAMILY-PROVISION-MEMBER-ACCESS; UC-FAMILY-ACCEPT-ACCESS-INVITATION; UC-FAMILY-MANAGE-INVITATION; UC-FAMILY-DISABLE-MEMBER-ACCESS; UC-FAMILY-ENABLE-MEMBER-ACCESS; BR-OIDC-IDENTITY-BOUND-TO-ACCESS
   confidence: high
@@ -90,7 +117,7 @@ Show how a household person gains, loses and regains application access while re
 
 ## Invariants
 
-Managers administer invitations and application access. Pets cannot receive invitations. A manager cannot disable their own access. An invitation is single use and tied to one person and email. Accepting requires a matching provider-verified email and a provider identity not bound to another person.
+BR-FAMILY-MANAGERS-ADMINISTER governs invitations and application access. Pets cannot receive invitations. An invitation is single use and tied to one person and email. Accepting requires a matching provider-verified email and a provider identity not bound to another person.
 
 ## State Semantics
 
@@ -101,5 +128,7 @@ No access means there is no pending invitation or bound provider identity. Invit
 An invitation moves the person from No access to Invited. Acceptance binds the provider identity and makes access Active. Revocation invalidates the pending link and returns to No access. Disabling and enabling preserve the existing provider binding. Replacing a pending invitation invalidates the old link and supplies a new one while the person remains Invited; it is covered by a separate example without claiming a state change.
 
 ## Boundaries
+
+LEAVE follows UC-FAMILY-LEAVE-HOUSEHOLD after any required resignation. A recovery invitation concerns an existing DomusMind account and does not move it to the ordinary Invited state. Sending that invitation preserves the current access state and binding. RECOVER links the replacement provider identity to the same account and ends access through the old identity on acceptance. The ordinary INVITE transition starts with No access. Provider recovery keeps the existing identity binding and current household access state.
 
 Provider credentials remain with the provider. These states describe a household person's application access. Installation setup and first-administrator designation are separate under UC-INITIALIZE-INSTALLATION and UC-SIGN-IN-WITH-OIDC; setup itself creates no household. The lifecycle introduces no invitation expiry policy, new UI labels or delivery claim.

@@ -20,13 +20,14 @@ A household member designated as manager, which grants authority over the househ
 
 ## Responsibilities
 
-- Adds people and pets, and removes them (decided: Q-0024).
+- Adds people and pets and removes pets.
 - Changes the household settings (decided: Q-0025).
-- Updates other members' core details (name, role and birth date) and any member's role (observed: family spec, Update Member; decided: Q-0023).
+- Updates other members' core details (name, role and birth date) and permitted role changes (observed: family spec, Update Member; decided: Q-0023).
 - Invites people to use DomusMind with copyable single-use links, replaces or revokes pending links, and disables or re-enables their application access.
+- Handles account recovery under BR-FAMILY-MANAGERS-ADMINISTER.
 - Does everything a Household Member does.
 
 ## Boundaries
 
-- Cannot disable their own access (observed: family spec).
+- Cannot disable their own access (observed: family spec). BR-FAMILY-MANAGERS-ADMINISTER protects other managers.
 - Must be an adult. The person who creates the household is its first manager; further managers are designated when an adult is added or edited (decided: Q-0022).

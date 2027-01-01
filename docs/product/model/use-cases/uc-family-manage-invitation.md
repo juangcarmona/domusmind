@@ -36,7 +36,7 @@ None.
 
 ## Failure Conditions
 
-A non-manager cannot manage invitations. An accepted, replaced or revoked link cannot be used again.
+A non-manager cannot manage invitations. A manager cannot revoke another manager's invitation. An accepted, replaced or revoked link cannot be used again.
 
 ## Postconditions
 

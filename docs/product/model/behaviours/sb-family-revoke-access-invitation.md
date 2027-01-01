@@ -7,7 +7,7 @@ illustrates:
   - UC-FAMILY-MANAGE-INVITATION
   - BR-FAMILY-MANAGERS-ADMINISTER
 given:
-  - A household person has a pending invitation.
+  - A person who is not a manager has a pending invitation.
   - The requester is a household manager.
 when: The manager revokes the invitation.
 then:

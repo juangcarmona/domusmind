@@ -7,7 +7,9 @@ derived-from:
   - UC-FAMILY-UPDATE-MEMBER-DETAILS
   - BR-FAMILY-MANAGERS-ADMINISTER
   - BR-FAMILY-BIRTH-DATE-IN-PAST
+  - BR-FAMILY-KEEPS-A-MANAGER
 verification:
+  - scenario-ref: SB-FAMILY-MANAGER-ROLE-PROTECTED
   - scenario-ref: "SB-FAMILY-MANAGER-UPDATES-MEMBER"
   - scenario-ref: "SB-FAMILY-NON-MANAGER-UPDATE-REJECTED"
   - scenario-ref: "SB-FAMILY-FUTURE-BIRTH-DATE-REJECTED"
@@ -25,9 +27,9 @@ provenance:
 
 ## Requirement
 
-The product MUST let a manager update a person's full name, role and optional birth date, and MUST let a person who is not a manager update their own full name and birth date (decided: Q-0023). It MUST reject an update by a person who is not a manager to someone else's details or to their own role (observed: openspec/specs/family/spec.md, Member Core Details Update; decided: Q-0023), and MUST reject a birth date that is not in the past.
+The product MUST let a manager update permitted core details (full name, role and optional birth date), and MUST let a person who is not a manager update their own full name and birth date (decided: Q-0023). It MUST reject an update by a person who is not a manager to someone else's details or to their own role (observed: openspec/specs/family/spec.md, Member Core Details Update; decided: Q-0023), and MUST reject a birth date that is not in the past.
 
-The product MUST keep a manager with active access in every household (BR-FAMILY-KEEPS-A-MANAGER).
+The product MUST enforce BR-FAMILY-MANAGERS-ADMINISTER on every role and designation change, including combined edits. It MUST allow a manager to resign under BR-FAMILY-KEEPS-A-MANAGER.
 
 ## Rationale
 
