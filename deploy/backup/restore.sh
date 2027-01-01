@@ -52,12 +52,13 @@ fi
 # Keep prompts separate from commands that may consume standard input (for example Compose).
 exec {confirmation_input}<&0 </dev/null
 load_config
-require_volume_documents
 exec {restore_lock}<"$DEPLOY_DIR"
-flock -n "$restore_lock" || { log "A restore is already running for this installation."; exit 1; }
+flock -n "$restore_lock" || { log "Another backup or restore is running."; exit 1; }
+check_storage restore
 
 if [ "$assume_yes" != true ]; then
   echo "This replaces the DomusMind databases, the documents volume and the Data Protection keys volume."
+  if [ -n "$family_dir" ]; then echo "Family files will be restored into $family_dir."; fi
   read -r -u "$confirmation_input" -p "Type 'restore' to continue: " answer
   [ "$answer" = restore ] || { echo "Cancelled."; exit 1; }
 fi
@@ -134,6 +135,15 @@ fetch core "$snapshot_id" "$work/core"
 manifest="$(find "$work/core" -name 'manifest.txt' -print -quit)"
 [ -n "$manifest" ] || { log "The snapshot holds no core backup."; exit 1; }
 core_dir="$(dirname "$manifest")"
+family_hash="$(sed -n 's/^family_sha256=//p' "$manifest")"
+if [ -n "$family_dir" ]; then
+  [[ "$family_hash" =~ ^[0-9a-f]{64}$ ]] || { log "No valid family archive reference in this snapshot."; exit 1; }
+  cat "$FAMILY_BACKUP_DIR/$family_hash.tar" > "$work/family.tar"
+  (cd "$work" && printf '%s  family.tar\n' "$family_hash" | sha256sum --check)
+elif [ -n "$family_hash" ]; then
+  log "This snapshot requires the family files overlay."
+  exit 1
+fi
 if [ "$keep_ledger" = false ]; then
   fetch ledger "$ledger_snapshot_id" "$work/ledger"
   ledger_dump="$(find "$work/ledger" -name "$LEDGER_DATABASE.dump" -print -quit)"
@@ -174,6 +184,7 @@ fi
 
 log "Stopping the application programs"
 compose stop domusmind agents-host >/dev/null
+if [ -n "$family_dir" ]; then check_storage restore; fi
 
 # Detect a removal committed during preflight before writing any restored data.
 original_exists="$live_exists"
@@ -213,6 +224,12 @@ for key in "${VOLUMES[@]}"; do
   docker run --rm -v "$volume:/volume" -v "$core_dir:/in:ro" "$HELPER_IMAGE" \
     sh -c 'find /volume -mindepth 1 -delete && tar -C /volume -xpf "/in/$1.tar"' sh "$key"
 done
+
+if [ -n "$family_dir" ]; then
+  log "Restoring family files"
+  docker run --rm -i --mount "$family_mount" "$HELPER_IMAGE" \
+    sh -ec 'test -f /family/.domusmind-family-files && tar -C /family -xpf -' < "$work/family.tar"
+fi
 
 # 4. Start; the core reconciles against the ledger before it opens reads.
 log "Starting the application programs"
