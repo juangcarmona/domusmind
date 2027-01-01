@@ -45,7 +45,7 @@ internal static class GetAgentRequest
 
             var parts = await queue.ContributionsAsync(item.Id.Value, cancellationToken);
             var answer = ToResponse(item, [.. parts.Select(p => new AgentContribution(p.Agent, p.Part, p.Status))]);
-            if ((answer.Answer is not null || answer.Shopping is not null) && !await evidence.IsCurrentAsync(item, member, cancellationToken))
+            if ((answer.Answer is not null || answer.Shopping is not null) && !await evidence.CanDiscloseAsync(item, member, cancellationToken))
                 answer = AgentDocumentEvidence.Withhold(answer);
             return CallResult<AgentRequestResponse>.Ok(answer);
         }

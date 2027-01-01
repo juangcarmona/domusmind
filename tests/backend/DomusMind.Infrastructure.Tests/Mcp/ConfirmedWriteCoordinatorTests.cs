@@ -173,7 +173,7 @@ public sealed class ConfirmedWriteCoordinatorTests
     private sealed class AllowLists : IListPresenceReader
     {
         public Task<bool> CanWriteAsync(Guid familyId, Guid listId, Guid account, CancellationToken ct) => Task.FromResult(true);
-        public Task<bool> CanReadAllAsync(Guid familyId, Guid[] listIds, Guid account, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> CanReadAllAsync(Guid familyId, Guid[] listIds, Guid account, CancellationToken ct, bool allowDeleted = false) => throw new NotSupportedException();
     }
 
     private sealed class RecordingDispatcher : ICommandDispatcher

@@ -9,6 +9,16 @@ internal sealed partial class WorkQueue
 {
     internal const int ConversationPageSize = 100;
 
+    internal async Task<bool> MarkListAnswerReadAsync(WorkItem item, CancellationToken ct)
+    {
+        await ReadyAsync(ct);
+        await using var command = Command("""
+            UPDATE platform.work_items SET outcome = outcome || '{"listAnswerRead":true}'::jsonb
+            WHERE id = @id AND status = 'completed' AND cancelled_at IS NULL AND outcome - 'listAnswerRead' = @outcome
+            """, P("id", item.Id.Value), Json("outcome", item.Outcome!));
+        return await command.ExecuteNonQueryAsync(ct) == 1;
+    }
+
     private IQueryable<WorkItem> ConversationItems(Guid household, Guid owner, Guid conversation, bool? disclosedChild)
     {
         const string childAudience = """{"disclosedChildConversation":true}""";

@@ -180,6 +180,46 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
         result.Truncated.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Deleting_a_list_preserves_only_an_already_read_answer(bool readFirst)
+    {
+        await using var host = await StartAsync();
+        await using var scope = host.Services.CreateAsyncScope();
+        var lists = scope.ServiceProvider.GetRequiredService<ListsDbContext>();
+        var removed = Shopping(AgentApiHost.Household, "Picnic", "Apricots");
+        lists.AddRange(removed, Shopping(AgentApiHost.Household, "Breakfast", "Toast"));
+        await lists.SaveChangesAsync();
+
+        var sent = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests",
+            AgentApiHost.Alice, new { text = "Read shopping", agent = "squirrel" }));
+        var thread = (await sent.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("conversationId").GetGuid();
+        var claim = (await host.ClaimAsync())!;
+        var tool = await ReadAsync(host, claim);
+        (await tool.Content.ReadAsStringAsync()).Should().Contain("Apricots").And.Contain("Toast");
+        const string answer = "Picnic: Apricots. Breakfast: Toast.";
+        var completed = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+            $"/api/agent/work/{claim.Item.Id}/complete", claim.WorkToken, new { answer }));
+        completed.StatusCode.Should().Be(HttpStatusCode.OK);
+        if (readFirst)
+        {
+            var first = await host.Client.SendAsync(host.AsMember(HttpMethod.Get,
+                $"/api/agent-requests/{claim.Item.Id}", AgentApiHost.Alice));
+            (await first.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("answer").GetString().Should().Be(answer);
+        }
+
+        var commands = scope.ServiceProvider.GetRequiredService<DomusMind.Application.Abstractions.Messaging.ICommandDispatcher>();
+        await commands.Dispatch(new DeleteList.Command(removed.Id.Value, AgentApiHost.Brian), default);
+        var reopened = await host.Client.SendAsync(host.AsMember(HttpMethod.Get,
+            $"/api/agent-conversations/{thread}", AgentApiHost.Alice));
+        var request = (await reopened.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("turns")[0].GetProperty("request");
+        if (readFirst)
+            request.GetProperty("answer").GetString().Should().Be(answer);
+        else
+            request.GetProperty("outcomeCode").GetString().Should().Be("list_changed");
+    }
+
     [Fact]
     public async Task A_pending_answer_cannot_reveal_a_list_made_private_after_the_tool_read()
     {

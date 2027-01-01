@@ -19,10 +19,15 @@ internal sealed class ListPresenceReader(ListsDbContext db, IHouseholdReader hou
                 l.Visibility == ListVisibility.Private && l.CreatedByMemberId == viewer.Id), cancellationToken);
     }
 
-    public async Task<bool> CanReadAllAsync(Guid familyId, Guid[] listIds, Guid account, CancellationToken cancellationToken)
+    public async Task<bool> CanReadAllAsync(Guid familyId, Guid[] listIds, Guid account, CancellationToken cancellationToken, bool allowDeleted = false)
     {
         var visible = await household.VisibleListsAsync(db.SharedLists.AsNoTracking(), FamilyId.From(familyId), account, cancellationToken);
         var ids = listIds.Select(ListId.From).ToArray();
-        return await visible.CountAsync(l => ids.Contains(l.Id), cancellationToken) == ids.Length;
+        if (!allowDeleted)
+            return await visible.CountAsync(l => ids.Contains(l.Id), cancellationToken) == ids.Length;
+
+        // A deleted source may disappear from an already delivered answer. A still private source must remain hidden.
+        return !await db.SharedLists.AsNoTracking().AnyAsync(l => ids.Contains(l.Id)
+            && !visible.Any(allowed => allowed.Id == l.Id), cancellationToken);
     }
 }
