@@ -16,15 +16,17 @@ public sealed class RoutineBehaviours(ComposedApp app)
     private static readonly DateOnly Tuesday = Monday.AddDays(1);
     private static readonly DateOnly Friday = Monday.AddDays(4);
 
-    [Fact]
-    public async Task The_preview_uses_the_available_time_before_quiet_hours()
+    [Theory]
+    [InlineData("22:00", "21:58", "21:58")]
+    [InlineData("00:00", "08:00", "23:55")]
+    public async Task The_preview_uses_the_available_time_before_quiet_hours(string start, string end, string expected)
     {
         var tasks = await CreateAsync(app);
         await SucceedsAsync(tasks.Client.PutAsJsonAsync($"/api/families/{tasks.Home.Id}/settings",
             new DomusMind.Contracts.Family.UpdateFamilySettingsRequest("Synthetic household", "en", null, null,
-                QuietHoursStart: "22:00", QuietHoursEnd: "21:58")));
+                QuietHoursStart: start, QuietHoursEnd: end)));
         var preview = await tasks.Client.GetFromJsonAsync<JsonElement>($"/api/routines/reminder-time?familyId={tasks.Home.Id}&at=07:00");
-        preview.GetProperty("sentAt").GetString().Should().Be("21:58");
+        preview.GetProperty("sentAt").GetString().Should().Be(expected);
         preview.GetProperty("daysBefore").GetInt32().Should().Be(1);
     }
 

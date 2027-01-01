@@ -24,7 +24,11 @@ internal static class RoutineReminderTiming
         // For an untimed routine the reference is the activity, even when the
         // requested clock time is on the previous morning.
         if (start is null && sent != falls)
-            sent = ReminderTiming.BeforeQuietHoursOn(date.AddDays(-1), quiet);
+        {
+            // Midnight starts the activity day but the sending margin is on the evening before it.
+            var quietDate = quiet.Start == TimeOnly.MinValue ? date : date.AddDays(-1);
+            sent = ReminderTiming.BeforeQuietHoursOn(quietDate, quiet);
+        }
         return (falls, sent);
     }
 }
