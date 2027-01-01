@@ -171,6 +171,7 @@ export interface CreateLinkedSharedListForEventRequest {
 }
 
 export interface GetSharedListByLinkedEntityResponse {
+  additionalLists?: GetSharedListByLinkedEntityResponse[];
   listId: string;
   name: string;
   kind: string;
