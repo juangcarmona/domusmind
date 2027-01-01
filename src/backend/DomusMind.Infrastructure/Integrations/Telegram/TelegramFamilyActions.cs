@@ -23,7 +23,7 @@ internal sealed partial class TelegramShoppingActions
             && row.IsFamilyAction && row.DecisionExecutionId == null);
         if (!isReply) return await pending.AnyAsync(ct);
         var offer = await pending.SingleOrDefaultAsync(ct);
-        if (offer is null || ReadOffer(offer)?.Target is null) return false;
+        if (offer is null || ReadOffer(offer) is not { Target: not null, NeedsEnd: false }) return false;
         var settings = await household.GetSettingsAsync(offer.FamilyId, ct);
         return PlanText.In(settings?.PrimaryLanguageCode).Decision(choice) is not null;
     }
@@ -58,7 +58,12 @@ internal sealed partial class TelegramShoppingActions
         var current = await LockAndCheckAsync(execution, proof, ct);
         if (current is null) return null;
         if (body.Change is not null)
-            return await OfferPlanChangeAsync(tx, execution, current, body with { ConversationGrantId = conversationGrantId }, ct);
+        {
+            body = body with { ConversationGrantId = conversationGrantId };
+            if (replacesPendingPlan is { } reference)
+                return await CorrectPlanChangeAsync(tx, execution, current, body, reference, replacedOfferUnavailable, ct);
+            return await OfferPlanChangeAsync(tx, execution, current, body, ct);
+        }
         if (body.ListName is not null && !showFirst && !execution.IsFamilyPolicyRequest)
             return await ApplyAsync(tx, execution, current, body with { ConversationGrantId = conversationGrantId }, Guid.Empty, null, ct);
         TelegramShoppingProposal? previous = null;

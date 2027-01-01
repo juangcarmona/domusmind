@@ -67,6 +67,17 @@ internal sealed record PlanText(string Culture, string Yes, string No, string Ac
             "Linked members can create shopping lists, add, remove and check off products, and create, move or cancel Plans. Shopping changes are immediate and reversible. Plan changes require confirmation."),
     };
 
+    internal string Expired => Culture switch
+    {
+        "fr-FR" => "Cette proposition a expiré. Je n’ai rien changé. Vous pouvez la demander à nouveau.",
+        "de-DE" => "Dieser Vorschlag ist abgelaufen. Ich habe nichts geändert. Du kannst erneut danach fragen.",
+        "it-IT" => "La proposta è scaduta. Non ho modificato nulla. Puoi chiederlo di nuovo.",
+        "ja-JP" => "この提案は期限切れです。変更はありません。もう一度依頼してください。",
+        "zh-CN" => "此提议已过期，未作任何更改。你可以重新提出请求。",
+        "es-ES" => "Esta propuesta ha caducado y no he cambiado nada. Si aún la quieres, pídemela otra vez.",
+        _ => "This offer has expired. I made no changes. You can ask again.",
+    };
+
     internal string? Decision(string text)
     {
         var reply = text.Trim();

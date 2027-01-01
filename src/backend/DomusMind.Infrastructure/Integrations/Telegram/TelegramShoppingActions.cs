@@ -161,7 +161,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         if (origin is not null && proposal.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
         {
             await ConsumeOfferAsync(tx, execution, proposal, ct);
-            return FamilyReply("Esta propuesta ha caducado y no he cambiado nada. Si aún la quieres, pídemela otra vez.");
+            return FamilyReply(PlanText.In((await household.GetSettingsAsync(execution.FamilyId, ct))?.PrimaryLanguageCode).Expired);
         }
         if (proposal.DecisionExecutionId is not null) return proposal.IsFamilyAction
             ? FamilyReply("Ese código ya se usó. Revisa el resultado en DomusMind.") : Reply(AlreadyUsed);
@@ -181,7 +181,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         }
         else
         {
-            if (proposed is null || proposed.Choice is not null || proposed.Options is not null
+            if (proposed is null || proposed.NeedsEnd || proposed.Choice is not null || proposed.Options is not null
                 || proposed.ApprovesPolicy != execution.IsFamilyPolicyRequest) return Reply(InvalidProposal);
             if ((proposed.ConversationGrantId ?? proposed.Batch?.ConversationGrantId) is { } grantId)
             {
@@ -202,6 +202,14 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
                 }
                 if (JsonSerializer.Serialize(latest) != JsonSerializer.Serialize(target))
                     return await OfferPlanChangeAsync(tx, execution, current, proposed, ct, proposal, latest, changed: true);
+                if (proposed.Change.Date.HasValue)
+                {
+                    var members = await household.GetMembersAsync(execution.FamilyId, ct) ?? [];
+                    var words = PlanText.In((await household.GetSettingsAsync(execution.FamilyId, ct))?.PrimaryLanguageCode);
+                    var conflicts = await ConflictLinesAsync(latest, proposed.Change, members, words, ct);
+                    if (!conflicts.SequenceEqual(proposed.ConflictLines ?? []))
+                        return await OfferPlanChangeAsync(tx, execution, current, proposed, ct, proposal, latest, changed: true);
+                }
             }
             if (proposed.ApprovesPolicy)
             {
@@ -359,5 +367,5 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         TelegramFamilyIntent.CreateSelfAgendaEvent? Agenda = null,
         bool ApprovesPolicy = false, int? DisclosureRevision = null, ShoppingBatch? Batch = null, ShoppingChoice? Choice = null, Guid? ConversationGrantId = null,
         Guid[]? ShownOverlaps = null, Guid[]? ParticipantIds = null,
-        ChangePlan? Change = null, Guid[]? Options = null, CalendarPlanRecord? Target = null);
+        ChangePlan? Change = null, Guid[]? Options = null, CalendarPlanRecord? Target = null, string[]? ConflictLines = null, bool NeedsEnd = false);
 }

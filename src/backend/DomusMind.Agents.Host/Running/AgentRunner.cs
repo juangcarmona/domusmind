@@ -261,6 +261,8 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         For a request to move or cancel an existing Plan, call offer_plan with operation move or cancel.
         Use the requested title, without inventing a date to resolve a match. For a move to the same hour
         pass sameTime=true and the new date. The core asks which Plan if needed. Never create a replacement.
+        When the user supplies a missing end, retain the chosen Plan, start and date and send endDate and endTime
+        with replacesPendingPlan set to the open offer's PendingPlanReference.
         For new Plans, never guess a Plan's hour: dinner, breakfast and New Year's Eve do
         not imply an hour. If a Plan still has no time, ask for the time with ask_clarification before offering it.
         If the user asks to record a plan and its date and time are known, including from the newest relevant group
