@@ -57,7 +57,7 @@ internal sealed partial class TelegramShoppingActions
         catch (ListException ex) when (ex.Code == ListErrorCode.AccessDenied)
         {
             db.ChangeTracker.Clear();
-            return FamilyReply("No tienes permiso para hacer ese cambio.");
+            return await RemovalDeniedAsync(execution.FamilyId, ct);
         }
         catch (Exception error) when (error is DbException or IOException or TimeoutException)
         {

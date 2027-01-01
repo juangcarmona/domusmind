@@ -81,6 +81,21 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         };
     }
 
+    private async Task<TelegramProducedAnswer> RemovalDeniedAsync(Guid familyId, CancellationToken ct)
+    {
+        var language = (await household.GetSettingsAsync(familyId, ct))?.PrimaryLanguageCode;
+        return FamilyReply(language?.Split('-', '_')[0].ToLowerInvariant() switch
+        {
+            "de" => "Du darfst diese Änderung nicht vornehmen.",
+            "es" => "No tienes permiso para hacer ese cambio.",
+            "fr" => "Tu n’as pas le droit de faire ce changement.",
+            "it" => "Non hai il permesso di fare questa modifica.",
+            "ja" => "この変更を行う権限がありません。",
+            "zh" => "你没有权限进行这项更改。",
+            _ => "You don’t have permission to make that change."
+        });
+    }
+
     private async Task<TelegramProducedAnswer?> DecideAsync(TelegramExecutionRecord execution, AuthorizedTelegramShopping proof,
         string? code, bool cancel, CancellationToken ct, Guid? origin = null)
     {
@@ -92,7 +107,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         catch (ListException ex) when (ex.Code == ListErrorCode.AccessDenied)
         {
             db.ChangeTracker.Clear();
-            return FamilyReply("No tienes permiso para hacer ese cambio.");
+            return await RemovalDeniedAsync(execution.FamilyId, ct);
         }
         catch (Exception ex) when (ex is DbException or IOException or TimeoutException)
         {
