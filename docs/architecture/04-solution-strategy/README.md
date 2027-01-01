@@ -28,7 +28,7 @@ Household Assets remains accepted product intent without an implementation modul
 
 <!-- pdac:cite id="CON-PRODUCT-SEPARATE-AXES" digest="sha256:52907608cc98a5b9cdc0a9ecbf43c840741d24e8661c610c28bc77560295741f" -->
 <!-- pdac:cite id="BC-FAMILY" digest="sha256:f47f348c87f368e4a3d46c89283bd61b72a986caf2e7fa91b11552280c6a7adb" -->
-<!-- pdac:cite id="BC-RESPONSIBILITIES" digest="sha256:c960605b0a6dcebd6e95fd0cfb817d1e21b0348d2ef69ecee3c3b24e4536c6d7" -->
+<!-- pdac:cite id="BC-RESPONSIBILITIES" digest="sha256:6c777c1b1d1f0df08125957b0cda77f896c0b201814afc2ce49dfc51df6bb3bc" -->
 <!-- pdac:cite id="BC-CALENDAR" digest="sha256:051227020eb4d45b90e91525bdde6a73353cbeaf246f872ed3fae2a8a9f07617" -->
 <!-- pdac:cite id="BC-TASKS" digest="sha256:7190f6ed7a217295915e8eab0810e4ac2b45692b29b55e8dac8dadbdf714c917" -->
 <!-- pdac:cite id="BC-LISTS" digest="sha256:dc096811681ea61794a01388ad14acb100f909d67da128b9817ffdd8be07c274" -->
