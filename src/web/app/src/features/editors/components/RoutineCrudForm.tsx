@@ -8,6 +8,8 @@ import { domusmindApi, type RoutineListItem } from "../../../api/domusmindApi";
 import { useDateFormatter } from "../../../hooks/useDateFormatter";
 import { parseDaysOfMonth } from "../routineMonthDays";
 import { reminderForSave, validReminder } from "../routineReminder";
+import type { CalendarEntry } from "../../agenda-today/utils/calendarEntry";
+import { RoutineDayEditor } from "./RoutineDayEditor";
 import { RoutineReminderFields } from "./RoutineReminderFields";
 import { useRoutineReminderPreview } from "../useRoutineReminderPreview";
 import { RoutineMonthDays, type MonthDays } from "./RoutineMonthDays";
@@ -26,7 +28,7 @@ interface RoutineCrudFormProps {
     avatarInitial?: string;
   }[];
   initialRoutine?: RoutineListItem;
-  occurrenceDate?: string | null;
+  occurrence?: CalendarEntry;
   /** Pre-selects the area picker when creating a new routine. */
   initialAreaId?: string;
   onCancel: () => void;
@@ -42,7 +44,7 @@ export function RoutineCrudForm({
   familyId,
   members,
   initialRoutine,
-  occurrenceDate,
+  occurrence,
   initialAreaId,
   onCancel,
   onSuccess,
@@ -170,6 +172,8 @@ export function RoutineCrudForm({
     }
   }
 
+  const occurrenceDate = occurrence?.originalDate ?? occurrence?.date;
+
   async function handleSkip() {
     if (!initialRoutine || !occurrenceDate) return;
     setSubmitting(true);
@@ -216,6 +220,11 @@ export function RoutineCrudForm({
   return (
     <>
       <h2>{mode === "create" ? tRoutines("addHeading") : tRoutines("title")}</h2>
+      {occurrence?.date && occurrenceDate && initialRoutine?.householdToday &&
+        occurrenceDate >= initialRoutine.householdToday && occurrence.date >= initialRoutine.householdToday && (
+          <RoutineDayEditor routine={initialRoutine} original={occurrenceDate} entry={occurrence}
+            onSaved={onSuccess} onClose={onCancel} />
+        )}
       <form onSubmit={handleSubmit}>
         <div className="form-group">
           <label htmlFor="routine-form-name">{tRoutines("nameLabel")}</label>
@@ -426,7 +435,7 @@ export function RoutineCrudForm({
             onChange={(e) => setRoutineColor(e.target.value.toUpperCase())}
           />
         </div>
-        {occurrenceDate && initialRoutine?.householdToday && occurrenceDate >= initialRoutine.householdToday && (
+        {occurrenceDate && initialRoutine?.householdToday && occurrenceDate >= initialRoutine.householdToday && !occurrence?.moved && (
           <button type="button" className="btn btn-ghost" onClick={() => void handleSkip()} disabled={submitting}>
             {tRoutines("skipDay", { date: formatDate(occurrenceDate) })}
           </button>

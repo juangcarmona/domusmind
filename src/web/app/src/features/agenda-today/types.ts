@@ -47,6 +47,8 @@ export interface WeeklyGridListItem {
 
 export interface WeeklyGridRoutineItem {
   routineId: string;
+  originalDate?: string;
+  moved?: boolean;
   name: string;
   color: string | null;
   frequency: string;

@@ -169,6 +169,16 @@ const baseRoutine = {
 };
 
 describe("normalizeRoutineItem", () => {
+  it("keeps two occurrences of the same routine independently selectable", () => {
+    const moved = { ...baseRoutine, originalDate: "2027-01-07", time: "18:00" };
+    const regular = { ...baseRoutine, originalDate: "2027-01-09" };
+    const first = normalizeRoutineItem(moved);
+    const second = normalizeRoutineItem(regular);
+    expect(first.id).not.toEqual(second.id);
+    expect(first.originalDate).toBe(moved.originalDate);
+    expect(first.routineId).toBe(baseRoutine.routineId);
+  });
+
   it("maps a routine to displayType:routine", () => {
     const entry = normalizeRoutineItem(baseRoutine);
     expect(entry.displayType).toBe("routine");

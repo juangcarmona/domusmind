@@ -18,7 +18,7 @@ interface PlanningMobileWeekStripProps {
   error: string | null;
   selectedDate: string; // ISO YYYY-MM-DD
   onDaySelect: (date: string) => void;
-  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }
 
 const ACTOR_ROLES = new Set(["Adult", "Child", "Caregiver"]);
@@ -151,7 +151,7 @@ export function PlanningMobileWeekStrip({
                 <CalendarEntryItem
                   key={entry.id}
                   entry={entry}
-                  onClick={() => onItemClick(entry.sourceType, entry.id)}
+                  onClick={() => onItemClick(entry.sourceType, entry.id, entry.date)}
                 />
               ))}
             </div>
@@ -193,7 +193,7 @@ function MemberDaySection({
   memberId: string;
   name: string;
   entries: CalendarEntry[];
-  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }) {
   const householdMember = useAppSelector((s) =>
     s.household.members.find((m) => m.memberId === memberId),
@@ -216,7 +216,7 @@ function MemberDaySection({
           <CalendarEntryItem
             key={entry.id}
             entry={entry}
-            onClick={() => onItemClick(entry.sourceType, entry.id)}
+            onClick={() => onItemClick(entry.sourceType, entry.id, entry.date)}
           />
         ))}
       </div>
