@@ -27,7 +27,8 @@ export function AttachChecklistSelector({
   const [error, setError] = useState<string | null>(null);
 
   // Only offer lists that are not already linked
-  const unlinkedLists = lists.filter((l) => !l.linkedEntityId);
+  const viewer = useAppSelector((s) => s.household.members.find((member) => member.isCurrentUser));
+  const unlinkedLists = lists.filter((l) => !l.linkedEntityId && (!l.isPrivate || l.createdByMemberId === viewer?.memberId));
 
   async function handleAttach() {
     if (!selectedId) return;

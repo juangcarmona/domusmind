@@ -83,7 +83,9 @@ export function AgendaPage() {
     if (familyId) void dispatch(fetchFamilySharedLists(familyId));
   }, [dispatch, familyId]);
 
-  const privateMemberId = householdMember?.isCurrentUser ? householdMember.memberId : undefined;
+  const manager = members.some((m) => m.isCurrentUser && m.isManager);
+  const privateMemberId = householdMember?.isCurrentUser || (manager && householdMember?.role === "Child")
+    ? householdMember.memberId : undefined;
   const [loadedGrid, setGrid] = useState<{ data: WeeklyGridResponse; scope?: string } | null>(null);
   const grid = loadedGrid && loadedGrid.scope === privateMemberId ? loadedGrid.data : null;
   const gridRequest = useRef(0);

@@ -1564,3 +1564,12 @@
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+
+.lists-privacy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+}

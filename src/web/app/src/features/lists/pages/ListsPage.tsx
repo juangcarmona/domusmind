@@ -422,6 +422,15 @@ export function ListsPage() {
     setListMetaSaving(false);
   }
 
+  async function changePrivacy(isPrivate: boolean) {
+    if (!activeListId || listMetaSaving) return;
+    setListMetaSaving(true);
+    setListMetaError(null);
+    const result = await dispatch(updateSharedListMetadata({ listId: activeListId, isPrivate }));
+    if (!updateSharedListMetadata.fulfilled.match(result)) setListMetaError(t("listMetaUpdateError"));
+    setListMetaSaving(false);
+  }
+
   async function handleListKindChange(kind: SelectableListKind) {
     if (!activeListId || detail?.listId !== activeListId || listMetaSaving) return;
     setListMetaSaving(true);
@@ -530,9 +539,13 @@ export function ListsPage() {
   const activeListSummary = lists.find((l) => l.id === activeListId) ?? null;
   const openDetail = detail?.listId === activeListId ? detail : null;
   const canRemove = useRemovalPermission();
-  const canRemoveList = openDetail && canRemove(openDetail.createdByMemberId);
+  const viewer = members.find((member) => member.isCurrentUser);
+  const creator = viewer && viewer.memberId === openDetail?.createdByMemberId;
+  const readOnly = Boolean(openDetail?.isPrivate && !creator);
+  const canRemoveList = openDetail && !readOnly && canRemove(openDetail.createdByMemberId);
   const isArchived = Boolean(openDetail?.isArchived);
-  const selectedInStore = selectedItem
+  const locked = isArchived || readOnly;
+  const selectedInStore = openDetail && selectedItem
     ? detail?.items.find((i) => i.itemId === selectedItem.item.itemId) ?? selectedItem.item
     : null;
   const selectedUpdatedDate = formatListItemUpdatedDate(selectedInStore?.updatedAtUtc);
@@ -595,11 +608,11 @@ export function ListsPage() {
       itemAreaDraft={iItemAreaDraft}
       targetMemberDraft={iTargetMemberDraft}
       saving={iSaving}
-      readOnly={isArchived}
+      readOnly={locked}
       hasTemporalDraft={hasTemporalDraft}
       itemHasTemporal={itemHasTemporal}
       onClose={() => setSelectedItem(null)}
-      onRemove={canRemove(selectedInStore.createdByMemberId) ? handleInspectorRemove : undefined}
+      onRemove={!locked && canRemove(selectedInStore.createdByMemberId) ? handleInspectorRemove : undefined}
       onToggle={() => handleItemToggle(selectedInStore)}
       onImportanceToggle={handleImportanceToggle}
       onNameChange={setINameDraft}
@@ -627,6 +640,7 @@ export function ListsPage() {
       checkedCount={checked.length}
       temporalCount={sorted.filter((i) => i.dueDate || i.reminder || i.repeat).length}
       saving={listMetaSaving}
+      readOnly={locked}
       deleting={deleting}
       error={listMetaError}
       onKindChange={(kind) => { void handleListKindChange(kind); }}
@@ -1034,10 +1048,10 @@ export function ListsPage() {
       aria-label={t("renameList")}
     />
   );
-  const listOptions = (
+  const listOptions = !readOnly && (
     <ListOptionsMenu
       deleting={deleting}
-      onRename={isArchived ? undefined : startRename}
+      onRename={locked ? undefined : startRename}
       onArchive={isArchived || !canRemoveList ? undefined : handleArchive}
       onDelete={canRemoveList ? handleDelete : undefined}
     />
@@ -1050,7 +1064,7 @@ export function ListsPage() {
       {isMobile && (
         <>
           <header className="lists-mobile-header">
-            {renameDraft !== null && !isArchived ? renameInput : <button
+            {renameDraft !== null && !locked ? renameInput : <button
               type="button"
               className="lists-mobile-header__trigger"
               onClick={(e) => { e.stopPropagation(); setShowSwitcherSheet(true); }}
@@ -1134,7 +1148,7 @@ export function ListsPage() {
                   {!isMobile && (
                     <div className="lists-list-header">
                       <div className="lists-list-header__main">
-                        {isArchived ? (
+                        {locked ? (
                           <h2 className="lists-list-header__name">{detail.name}</h2>
                         ) : renameDraft !== null ? (
                           renameInput
@@ -1192,18 +1206,29 @@ export function ListsPage() {
                     </div>
                   )}
 
+                  <div className="lists-privacy">
+                    <span>{t(detail.isPrivate ? "scopePrivate" : "scopeHousehold")}</span>
+                    {creator && !locked && (
+                      <button type="button" className="btn btn-ghost btn-sm" disabled={listMetaSaving}
+                        onClick={() => void changePrivacy(!detail.isPrivate)}>
+                        {t(detail.isPrivate ? "shareList" : "makePrivate")}
+                      </button>
+                    )}
+                    {viewer?.role === "Child" && <span>{t("childPrivacy")}</span>}
+                    {listMetaError && <p role="alert">{listMetaError}</p>}
+                  </div>
                   {isArchived && (
                     <div className="lists-archived-notice" role="status">
                       <span>{t("archivedNotice")}</span>
-                      <button type="button" className="btn btn-sm" onClick={handleRestore} disabled={moving}>
+                      {!readOnly && <button type="button" className="btn btn-sm" onClick={handleRestore} disabled={moving}>
                         {t("restoreList")}
-                      </button>
+                      </button>}
                     </div>
                   )}
                   {actionError && <p className="error-msg lists-move-error" role="alert">{actionError}</p>}
 
                   {/* Quick add — TOP of list, expands on focus */}
-                  {!isArchived && <div
+                  {!locked && <div
                     className={`lists-quick-add${addExpanded ? " lists-quick-add--expanded" : ""}`}
                     onFocusCapture={() => setAddExpanded(true)}
                     onBlur={handleAddFocusLeave}
@@ -1298,7 +1323,7 @@ export function ListsPage() {
                       viewMode === "grid" ? "lists-items-body--grid" : "",
                     ].filter(Boolean).join(" ")}
                   >
-                    {viewMode === "list" && isArchived ? (
+                    {viewMode === "list" && locked ? (
                       unchecked.map((item) => (
                         <ItemRow
                           key={item.itemId}
@@ -1345,7 +1370,7 @@ export function ListsPage() {
                             onSelect={handleSelectItem}
                             onToggle={handleItemToggle}
                             gridMode
-                            readOnly={isArchived}
+                            readOnly={locked}
                           />
                         ))}
                       </>
@@ -1375,7 +1400,7 @@ export function ListsPage() {
                             onSelect={handleSelectItem}
                             onToggle={handleItemToggle}
                             gridMode={viewMode === "grid"}
-                            readOnly={isArchived}
+                            readOnly={locked}
                           />
                         ))}
                       </>
@@ -1397,7 +1422,7 @@ export function ListsPage() {
       </div>
 
       {/* Mobile: FAB */}
-      {isMobile && activeListId && !isArchived && !showMobileAdd && (
+      {isMobile && openDetail && !locked && !showMobileAdd && (
         <button
           type="button"
           className="lists-fab"
@@ -1409,7 +1434,7 @@ export function ListsPage() {
       )}
 
       {/* Mobile: add composer */}
-      {isMobile && showMobileAdd && !isArchived && (
+      {isMobile && showMobileAdd && openDetail && !locked && (
         <div className="lists-add-composer">
           <input
             ref={addInputRef}
@@ -1546,7 +1571,7 @@ export function ListsPage() {
             >
               + {t("newList")}
             </button>
-            {detail?.listId === activeListId && detail && !isArchived && (
+            {detail?.listId === activeListId && detail && !locked && (
               <ListKindField kind={detail.kind} saving={listMetaSaving}
                 onChange={(kind) => { void handleListKindChange(kind); }} />
             )}
