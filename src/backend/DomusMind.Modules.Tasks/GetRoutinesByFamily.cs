@@ -101,7 +101,7 @@ internal static class GetRoutinesByFamily
                     r.StatusOn(today) == RoutineStatus.Paused ? r.PausedUntil : null,
                     r.Schedule.EndDate,
                     today,
-                    r.Exceptions.Where(item => item.OriginalDate >= today && item.ReplacementDate == null)
+                    r.Exceptions.Where(item => item.OriginalDate >= today && item.IsSkipped)
                         .Select(item => item.OriginalDate).Order().ToArray(), r.CreatedByMemberId,
                     r.Schedule.Reminder is { OwnTimeDate: { } date } reminder && r.EffectiveDate(date) < today
                         ? reminder with { AtItsOwnTime = false, OwnTimeDate = null }
@@ -109,7 +109,7 @@ internal static class GetRoutinesByFamily
                     r.Schedule.Reminder?.OwnTimeDate is { } ownDate && r.EffectiveDate(ownDate) >= today
                         ? r.Exceptions.FirstOrDefault(item => item.OriginalDate == ownDate)?.ReplacementTime
                         : null,
-                    r.Exceptions.Where(item => item.AtItsOwnTime && item.ReplacementDate >= today)
+                    r.Exceptions.Where(item => item.AtItsOwnTime && item.EffectiveDate >= today)
                         .Select(item => item.OriginalDate).Order().ToArray()))
                 .ToList();
 
