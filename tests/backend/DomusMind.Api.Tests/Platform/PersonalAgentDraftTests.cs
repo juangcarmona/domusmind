@@ -1,3 +1,8 @@
+using DomusMind.Domain.Family;
+using DomusMind.Domain.Lists;
+using DomusMind.Domain.Lists.ValueObjects;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Persistence;
 using DomusMind.Agents.Contracts;
 using DomusMind.Api.Controllers;
 using DomusMind.Application.Abstractions.Messaging;
@@ -23,6 +28,50 @@ namespace DomusMind.Api.Tests.Platform;
 public sealed partial class PersonalAgentDraftTests(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
 {
     private const string Route = "/api/agents/personal-drafts";
+
+    [Fact]
+    public async Task Personal_agenda_answer_is_hidden_after_the_creator_makes_the_list_private()
+    {
+        await using var host = await StartAsync(new Roster());
+        await using var core = new DomusMind.Infrastructure.Persistence.DomusMindDbContext(
+            new DbContextOptionsBuilder<DomusMind.Infrastructure.Persistence.DomusMindDbContext>().UseNpgsql(database.ConnectionString).Options);
+        await core.Database.MigrateAsync();
+        await DomusMind.Modules.Calendar.CalendarModule.MigrateCalendarAsync(host.Services, default);
+        await ListsModule.MigrateListsAsync(host.Services, default);
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ListsDbContext>();
+        var now = DateTime.UtcNow;
+        var list = SharedList.Create(ListId.New(), FamilyId.From(AgentApiHost.Household), ListName.Create("Picnic"),
+            ListKind.Create("general"), null, null, null, now, AgentApiHost.Alice);
+        var item = list.AddItem(ListItemId.New(), ListItemName.Create("Apricots"), null, null, now);
+        list.SetItemTemporal(item.Id, new DateOnly(2027, 1, 4), null, null, now);
+        db.SharedLists.Add(list);
+        await db.SaveChangesAsync();
+
+        var owner = AgentApiHost.Brian;
+        var created = await SendAsync(host, HttpMethod.Post, Route, owner,
+            new { agentType = "elephant", purpose = "Read my Agenda." });
+        var draft = (await created.Content.ReadFromJsonAsync<PersonalAgentDraftView>())!;
+        var path = $"/api/agents/personal/{draft.Id}";
+        (await SendAsync(host, HttpMethod.Post, path + "/confirmation", owner,
+            new ConfirmPersonalAgent(draft.Revision, true))).EnsureSuccessStatusCode();
+        (await SendAsync(host, HttpMethod.Post, path + "/chat", owner,
+            new NewPersonalAgentMessage("What is due?", Guid.NewGuid(), draft.Revision))).EnsureSuccessStatusCode();
+        var claim = (await host.ClaimAsync())!;
+        var read = await host.Client.SendAsync(host.WithBearer(HttpMethod.Get,
+            "/api/agent/agenda/read?day=2027-01-04&mine=true", claim.WorkToken));
+        (await read.Content.ReadAsStringAsync()).Should().Contain("Apricots");
+        list.SetPrivacy(true, false);
+        await db.SaveChangesAsync();
+        var complete = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+            $"/api/agent/work/{claim.Item.Id}/complete", claim.WorkToken, new CompleteWorkRequest("Picnic: Apricots")));
+        complete.StatusCode.Should().Be(HttpStatusCode.OK);
+        var response = await SendAsync(host, HttpMethod.Get, path + "/chat", owner);
+        var view = (await response.Content.ReadFromJsonAsync<PersonalAgentChatView>())!;
+        var turn = view.Turns.Single();
+        turn.Status.Should().Be(WorkStatus.Completed);
+        turn.Answer.Should().BeNull();
+    }
 
     [Fact]
     public async Task An_owner_can_keep_the_type_name_and_set_independent_instructions_for_two_agents()
