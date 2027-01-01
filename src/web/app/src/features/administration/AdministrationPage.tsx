@@ -1,3 +1,5 @@
+import { isBffMode } from "../../auth/authMode";
+import { OidcAccessInvitation } from "../settings/components/OidcAccessInvitation";
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -20,6 +22,7 @@ import "./administration.css";
 export function AdministrationPage() {
   const { t } = useTranslation("nav");
   const access = useOperatorAccess();
+  const { t: auth } = useTranslation("auth");
   const hasHousehold = useAppSelector(state => state.household.bootstrapStatus === "ready");
   const suricata = useSuricata(access?.installation === true);
 
@@ -29,6 +32,7 @@ export function AdministrationPage() {
   const household = access.installation && hasHousehold;
   const tabs = [
     { to: "/administration", label: t("overview.title"), end: true },
+    ...(access.installation && isBffMode() ? [{ to: "/administration/recovery", label: auth("recoverAccess") }] : []),
     ...(access.machines || suricata ? [{ to: "/administration/machines", label: t("machines") }] : []),
     ...(household ? [
       { to: "/administration/automations", label: t("automations") },
@@ -49,6 +53,7 @@ export function AdministrationPage() {
     </header>
     <Routes>
       <Route index element={<OverviewSection sources={sources} />} />
+      {access.installation && isBffMode() && <Route path="recovery" element={<OidcAccessInvitation recovery operator />} />}
       <Route path="machines" element={access.machines || !suricata ? <MaintenancePage suricata={suricata} />
         : <Navigate to="/administration/machines/suricata" replace />} />
       <Route path="machines/suricata" element={<OperatorSuricataPage />} />

@@ -1,4 +1,10 @@
 export default {
+  "recoverAccess": "Récupérer l’accès",
+  "recoveryHint": "Essayez d’abord de récupérer le compte auprès du fournisseur de connexion. En cas d’échec, utilisez l’adresse vérifiée du nouveau compte. La création du lien avertit les autres adultes. Son acceptation révoque l’ancien accès et ses sessions.",
+  "recoveryNotice": "Une invitation à récupérer l’accès a été créée pour {{name}}.",
+  "closeNotice": "Fermer",
+  "familyId": "Identifiant du foyer",
+  "memberId": "Identifiant du membre",
   "signIn": "Se connecter",
   "email": "E-mail",
   "password": "Mot de passe",

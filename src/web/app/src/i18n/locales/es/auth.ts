@@ -1,4 +1,10 @@
 export default {
+  "recoverAccess": "Recuperar el acceso",
+  "recoveryHint": "Intenta primero recuperar la cuenta en el proveedor de acceso. Si no puedes, usa el correo verificado de la nueva cuenta. Al crear el enlace se avisa a los demás adultos. Al aceptarlo se anulan el acceso anterior y sus sesiones.",
+  "recoveryNotice": "Se ha creado una invitación para que {{name}} recupere el acceso.",
+  "closeNotice": "Cerrar",
+  "familyId": "Identificador del hogar",
+  "memberId": "Identificador de la persona",
   "providerSignInFailed": "No se ha podido completar el acceso. Inténtalo otra vez o contacta con el operador.",
   "householdAccess": "Acceso al hogar",
   "acceptInvitationHint": "Entra con la cuenta invitada y después acepta la invitación.",

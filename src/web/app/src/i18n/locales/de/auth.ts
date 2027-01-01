@@ -1,4 +1,10 @@
 export default {
+  "recoverAccess": "Zugang wiederherstellen",
+  "recoveryHint": "Versuchen Sie zuerst, das Konto beim Anmeldeanbieter wiederherzustellen. Falls das scheitert, nutzen Sie die bestätigte E-Mail-Adresse des neuen Kontos. Beim Erstellen des Links werden die anderen Erwachsenen informiert. Bei Annahme enden der bisherige Zugang und alle zugehörigen Sitzungen.",
+  "recoveryNotice": "Für {{name}} wurde eine Einladung zur Wiederherstellung des Zugangs erstellt.",
+  "closeNotice": "Schließen",
+  "familyId": "Haushalts-ID",
+  "memberId": "Mitglieds-ID",
   "signIn": "Anmelden",
   "email": "E-Mail",
   "password": "Passwort",

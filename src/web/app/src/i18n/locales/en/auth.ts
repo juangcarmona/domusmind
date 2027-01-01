@@ -1,4 +1,10 @@
 export default {
+  "recoverAccess": "Recover access",
+  "recoveryHint": "Try the sign-in provider first. If recovery fails, use the new account’s verified email. Sending the link alerts the other adults. Accepting it ends the old sign-in and all its sessions.",
+  "recoveryNotice": "A recovery invitation was issued for {{name}}.",
+  "closeNotice": "Close",
+  "familyId": "Household ID",
+  "memberId": "Member ID",
   providerSignInFailed: "Sign-in could not be completed. Try again or ask the installation operator.",
   householdAccess: "Household access",
   acceptInvitationHint: "Sign in with the invited account, then accept the invitation.",
