@@ -1,4 +1,13 @@
 export default {
+  renameItem: "Rename item",
+  checkedSection: "Done",
+  linkedBadge: "Linked",
+  expandItem: "Details",
+  saveDetails: "Save",
+  checkedCount: "{{count}} done",
+  kindLabel2: "Kind",
+  createChecklistName: "New list name",
+
   title: "Lists",
   emptyHeadline: "No shared lists yet",
   emptyHint: "Create a shared list to track groceries, to-dos, or anything your household needs.",
