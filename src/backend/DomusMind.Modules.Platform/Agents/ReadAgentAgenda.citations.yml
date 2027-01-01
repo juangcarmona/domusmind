@@ -1,6 +1,7 @@
+# Covers the existing routine projection. Date exceptions and end dates remain pending in architecture section 11.
 citations:
   - id: FR-TASKS-AGENDA-PROJECTION
-    digest: sha256:8572917c3b3370cc4d0a38f4d81fd8c6c8e96a7ea010934d28491fb5afcb19cd
+    digest: sha256:c547beb92941156d31a59210ca09956122e98703203ed4e1766eb1435a1fdd51
   # This agent read does not import provider calendars, and Google access stays excluded across agent contexts.
   - id: FR-GOOGLE-CALENDAR-AGENT-ACCESS
     digest: sha256:30f3890a09fef3d90caed2bef54596e831cf01a6b3ce530b411e66b8b0dd6e98

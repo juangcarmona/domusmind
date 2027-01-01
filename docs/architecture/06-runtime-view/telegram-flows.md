@@ -97,7 +97,7 @@ A household has one daily summary. Saving it takes the same stream and job locks
 <!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:b87cd57c85c307a1273bda4e5c0b0076bdb6a0c7c5a662cc4e56a9e7c5632f3d" -->
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
 <!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:aa8bb931aeface3221f94880f430b5a060a35b2ce38ccdae6217e69566296e71" -->
-<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507" -->
+<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:feeb3dfe68814badca8f6c90e6ef74a3c48e8b941f20b49d7ab4f2bfb62d143c" -->
 
 ## Power and network recovery
 

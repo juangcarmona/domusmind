@@ -85,10 +85,10 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 
 <!-- pdac:cite id="BC-HOUSEHOLD-DOCUMENTS" digest="sha256:395583149e6ee3081b35d7b479f34b58a50a848823531323797a78651c3324b6" -->
 <!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:a403a19de6cd71a7bcaefe7fc75e51002fb16658924cb8598e2ea6d7b7a44513" -->
-<!-- pdac:cite id="BR-CALENDAR-WHO-PLANS-FOR-WHOM" digest="sha256:6947f51e95e1fbacb010e3c918fbaebca9047543d8866372441b1b618e4897db" -->
+<!-- pdac:cite id="BR-CALENDAR-WHO-PLANS-FOR-WHOM" digest="sha256:b83e6c71a889b29c0d2db4f78a5fc3ba0aee5307220cc7fc756c2f985ca830b9" -->
 <!-- pdac:cite id="BR-FAMILY-ACTION-CONFIRMATION" digest="sha256:b2224fee8c887f60d63c5e62e07c104b14df79a567728ca925d8ec6ab8da8021" -->
-<!-- pdac:cite id="BR-REMINDER-DELIVERY" digest="sha256:2501bef37723e57ffb0a0b010c0c45378463edb6dc7b4f6c72b43b481e9064d6" -->
-<!-- pdac:cite id="BR-QUIET-HOURS" digest="sha256:01595f897d99182914dc80547eb7e0e82a3c0670cf93bbf7fb4034cbe70bbcb2" -->
+<!-- pdac:cite id="BR-REMINDER-DELIVERY" digest="sha256:b79f1957932f5cca5c2ca6911e02b3c8710d354336a04657c982c09f64b391b5" -->
+<!-- pdac:cite id="BR-QUIET-HOURS" digest="sha256:eb5d84d830041a7da342a6f844ebc79ff358da9d6aefcb1358a37f9e5c914a07" -->
 <!-- pdac:cite id="BR-TELEGRAM-CONVERSATIONS" digest="sha256:29b4d3d46dae0782eab84ed86c3596649cc02e4994497e7602746c222141e6ec" -->
 <!-- pdac:cite id="BR-RECENT-MESSAGES" digest="sha256:f39f0ea656865a66efd543d6918947fb7c9cd7de22940ab781cdc20184688ef7" -->
 <!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:d1b8097108c247e3eab395e1328fe8778375cc43d4143d5097f80d7a9c428b3b" -->
@@ -116,6 +116,29 @@ Calendar sharing choices are stored against the imported entry identity. By owne
 External calendars refresh through the background worker and manual sync. The API can sync every calendar of a member at once, and the web app does not offer it yet ([`ExternalCalendarRefreshWorker.cs`](../../../src/backend/DomusMind.Modules.Calendar/Jobs/ExternalCalendarRefreshWorker.cs), [`externalCalendarApi.ts`](../../../src/web/app/src/api/externalCalendarApi.ts)).
 
 <!-- pdac:cite id="FR-CALENDAR-BACKGROUND-REFRESH" digest="sha256:b8399ce355cdf36b34841c90006f14256b697b86c564903fca74b1503428a27e" -->
+
+### Routine calendar change (issue #740)
+
+The approved routine behaviour is defined by CHG-ROUTINES-CALENDAR. The current
+[Routine aggregate](../../../src/backend/DomusMind.Modules.Tasks/Domain/Routine.cs)
+and [schedule](../../../src/backend/DomusMind.Modules.Tasks/Domain/ValueObjects/RoutineSchedule.cs)
+support recurrence, times, people, Area and dated pauses. The following work
+remains, in delivery order.
+
+| Gap | Evidence | Delivery |
+| --- | --- | --- |
+| Skip one occurrence, with the same result in every Agenda and summary | The aggregate projects its periods and recurrence without per-date exceptions | First PR |
+| Optional inclusive end date | RoutineSchedule has no end date | Second PR |
+| Routine reminder checkbox, lead time or fixed clock time, validation asking for another hour when a reminder would follow the start, and the previous-evening rule for untimed routines in quiet hours | [TelegramReminders](../../../src/backend/DomusMind.Infrastructure/Integrations/Telegram/TelegramReminders.cs) reads Plan reminders only | Third PR, reusing Plan delivery and quiet hours |
+| Move one occurrence while retaining the rest, including both occurrences when two share a day | OccurrenceOn returns one matching period and has no one-day override | Fourth PR |
+
+Existing Plan reminder tests cover Plan delivery. Existing Agenda tests cover
+recurrence projections. Their citations cover those paths while the routine
+extensions above await implementation.
+
+<!-- pdac:cite id="FR-TASKS-UPDATE-ROUTINE" digest="sha256:615ebf38594dbeb61a12e321252d69d8e78a434961c537f043157acdd8e57d27" -->
+<!-- pdac:cite id="BR-TASKS-ROUTINES-PROJECTED" digest="sha256:28c67ef0b53d618a833567e07bcaed2be74af9838157e1d0499efe70157bcf7b" -->
+<!-- pdac:cite id="BR-REMINDER-DELIVERY" digest="sha256:b79f1957932f5cca5c2ca6911e02b3c8710d354336a04657c982c09f64b391b5" -->
 
 ## Node program and Operation module gaps — issue #453
 
