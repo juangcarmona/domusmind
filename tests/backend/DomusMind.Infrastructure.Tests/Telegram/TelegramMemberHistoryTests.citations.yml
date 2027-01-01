@@ -1,0 +1,7 @@
+citations:
+  - id: SB-TELEGRAM-ORDINARY-MESSAGE
+    digest: sha256:9d1541cecda8115f30022ac911281e6b00b12c4cee8422fed4248dca937ad20c
+  - id: SB-AGENT-LOOKS-BACK
+    digest: sha256:c512a364afa29de4c00bae8498db91d88352ac0b841a1b5bc5435d16f3170f93
+  - id: SB-CHAT-MANAGER-READS-CHILD
+    digest: sha256:a9a275060e7f484dd01ec46fac0aa69fc19bd18dc0c618dfc0efe36f35caee6f

@@ -20,6 +20,7 @@ public static class TelegramInfrastructureRegistration
 
     internal static IServiceCollection AddTelegramGroupSettings(this IServiceCollection services)
     {
+        services.AddScoped<TelegramMemberHistory>();
         services.AddScoped<IQueryHandler<TelegramGroupAssistance.Query, TelegramAssistance>, TelegramGroupAssistance.QueryHandler>();
         services.AddScoped<ICommandHandler<TelegramGroupAssistance.Command, TelegramMutationResult>, TelegramGroupAssistance.CommandHandler>();
         services.AddScoped<IQueryHandler<GetTelegramSharedAgendaQuery, TelegramSharedAgendaSettings>, GetTelegramSharedAgendaHandler>();
