@@ -18,6 +18,10 @@ function fixture(catalogs) {
 }
 
 describe('translation check regressions', () => {
+  it('detects untranslated calendar connection text', () => {
+    expect(checkTranslations(fixture({ en: { settings: { connectedCalendars: { disconnect: 'Disconnect' } } }, es: { settings: { connectedCalendars: { disconnect: 'Disconnect' } } } }), ['en', 'es']))
+      .toEqual(['es/settings:connectedCalendars.disconnect: identical to English']);
+  });
   it('detects an English key missing from a translated namespace', () => {
     expect(checkTranslations(fixture({ en: { lists: {} }, es: { lists: { createChecklistName: 'Nombre' } } }), ['en', 'es']))
       .toEqual(['en/lists:createChecklistName']);
