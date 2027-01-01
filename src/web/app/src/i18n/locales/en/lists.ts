@@ -133,7 +133,7 @@ export default {
   scopePrivate: "Private",
   makePrivate: "Make private",
   shareList: "Share with household",
-  childPrivacy: "The people who manage your household can read your private lists.",
+  childPrivacy: "The people who manage your household can read lists you make private as a child. They can’t read lists you made private as an adult.",
   itemAreaLabel: "Area",
   targetMemberLabel: "For member",
   listColorLabel: "Color",

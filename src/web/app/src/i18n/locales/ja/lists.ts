@@ -76,7 +76,7 @@ export default {
   "scopePrivate": "非公開",
   "makePrivate": "非公開にする",
   "shareList": "家族と共有する",
-  "childPrivacy": "家族の管理者は、あなたの非公開リストを読むことができます。",
+  "childPrivacy": "家族の管理者は、あなたが子どものときに非公開にしたリストを読むことができます。大人のときに非公開にしたリストは読めません。",
   "archiveList": "アーカイブ",
   "restoreList": "復元",
   "archivedLists": "アーカイブ済み",

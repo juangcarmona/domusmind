@@ -76,7 +76,7 @@ export default {
   "scopePrivate": "Privata",
   "makePrivate": "Rendi privata",
   "shareList": "Condividi con la famiglia",
-  "childPrivacy": "Chi gestisce la tua famiglia può leggere le tue liste private.",
+  "childPrivacy": "Chi gestisce la tua famiglia può leggere le liste che rendi private da bambino. Non può leggere quelle che hai reso private da adulto.",
   "archiveList": "Archivia",
   "restoreList": "Ripristina",
   "archivedLists": "Archiviate",
