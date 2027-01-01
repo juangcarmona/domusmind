@@ -24,8 +24,9 @@ public static class TasksModule
         services.AddScoped<ICommandHandler<UnassignTask.UnassignTaskCommand, UnassignTaskResponse>, UnassignTask.UnassignTaskCommandHandler>();
         services.AddScoped<ICommandHandler<CreateRoutine.CreateRoutineCommand, CreateRoutineResponse>, CreateRoutine.CreateRoutineCommandHandler>();
         services.AddScoped<ICommandHandler<UpdateRoutine.UpdateRoutineCommand, UpdateRoutineResponse>, UpdateRoutine.UpdateRoutineCommandHandler>();
+        services.AddScoped<RoutineDayChanges>();
         services.AddScoped<ICommandHandler<SkipRoutineDay.Command, bool>, SkipRoutineDay.Handler>();
-        services.AddScoped<ICommandHandler<MoveRoutineDay.Command, bool>, SkipRoutineDay.Handler>();
+        services.AddScoped<ICommandHandler<MoveRoutineDay.Command, bool>, MoveRoutineDay.Handler>();
         services.AddScoped<ICommandHandler<PauseRoutine.PauseRoutineCommand, PauseRoutineResponse>, PauseRoutine.PauseRoutineCommandHandler>();
         services.AddScoped<ICommandHandler<ResumeRoutine.ResumeRoutineCommand, ResumeRoutineResponse>, ResumeRoutine.ResumeRoutineCommandHandler>();
         services.AddScoped<ICommandHandler<DeleteRoutine.DeleteRoutineCommand, DeleteRoutineResponse>, DeleteRoutine.DeleteRoutineCommandHandler>();

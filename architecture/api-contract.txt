@@ -1400,6 +1400,21 @@ PUT /api/routines/{id} body application/json: UpdateRoutineRequest
 PUT /api/routines/{id} -> 200: UpdateRoutineResponse
 DELETE /api/routines/{id} path id: string(uuid)
 DELETE /api/routines/{id} -> 200: DeleteRoutineResponse
+PUT /api/routines/{id}/occurrences/{date}/move path date: string(date)
+PUT /api/routines/{id}/occurrences/{date}/move path id: string(uuid)
+PUT /api/routines/{id}/occurrences/{date}/move body application/json: MoveRoutineDaySlot
+PUT /api/routines/{id}/occurrences/{date}/move -> 204:
+PUT /api/routines/{id}/occurrences/{date}/move -> 400:
+PUT /api/routines/{id}/occurrences/{date}/move -> 401:
+PUT /api/routines/{id}/occurrences/{date}/move -> 403:
+PUT /api/routines/{id}/occurrences/{date}/move -> 404:
+DELETE /api/routines/{id}/occurrences/{date}/move path date: string(date)
+DELETE /api/routines/{id}/occurrences/{date}/move path id: string(uuid)
+DELETE /api/routines/{id}/occurrences/{date}/move -> 204:
+DELETE /api/routines/{id}/occurrences/{date}/move -> 400:
+DELETE /api/routines/{id}/occurrences/{date}/move -> 401:
+DELETE /api/routines/{id}/occurrences/{date}/move -> 403:
+DELETE /api/routines/{id}/occurrences/{date}/move -> 404:
 PUT /api/routines/{id}/occurrences/{date}/skip path date: string(date)
 PUT /api/routines/{id}/occurrences/{date}/skip path id: string(uuid)
 PUT /api/routines/{id}/occurrences/{date}/skip -> 200: SkipRoutineDayResponse
@@ -2566,6 +2581,9 @@ MemoryView.version: integer(int32)
 ModelInUse.isLocal: boolean
 ModelInUse.model?: string
 ModelInUse.name?: string
+MoveRoutineDaySlot.date: string(date)
+MoveRoutineDaySlot.endTime?: string(time)
+MoveRoutineDaySlot.time?: string(time)
 NewAgentRequest.agent?: string
 NewAgentRequest.childDisclosureRevision?: string
 NewAgentRequest.conversationId?: string(uuid)

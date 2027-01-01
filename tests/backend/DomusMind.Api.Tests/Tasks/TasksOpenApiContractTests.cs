@@ -37,6 +37,8 @@ public sealed class TasksOpenApiContractTests(AgentApiDatabase database) : IClas
             ("/api/routines/reminder-time", OperationType.Get),
             ("/api/routines/{id}", OperationType.Put),
             ("/api/routines/{id}", OperationType.Delete),
+            ("/api/routines/{id}/occurrences/{date}/move", OperationType.Put),
+            ("/api/routines/{id}/occurrences/{date}/move", OperationType.Delete),
             ("/api/routines/{id}/occurrences/{date}/skip", OperationType.Put),
             ("/api/routines/{id}/occurrences/{date}/skip", OperationType.Delete),
             ("/api/routines/{id}/pause", OperationType.Post),
