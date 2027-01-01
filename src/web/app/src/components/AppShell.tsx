@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { request } from "../api/request";
 import { isBffMode } from "../auth/authMode";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -253,20 +253,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 function RecoveryNotices({ userId }: { userId: string }) {
   const { t } = useTranslation("auth");
+  const queries = useQueryClient();
+  const queryKey = ["recovery-notices", userId];
   const { data } = useQuery({
-    queryKey: ["recovery-notices", userId],
-    queryFn: ({ signal }) => request<{ name: string; sentAtUtc: string }[]>("/api/access/recovery-notices", { signal }),
+    queryKey,
+    queryFn: ({ signal }) => request<{ id: string; name: string; sentAtUtc: string; isTarget: boolean }[]>(
+      "/api/access/recovery-notices", { signal }),
     refetchInterval: 60_000,
   });
-  const [seen, setSeen] = useState("");
-  const fresh = data?.filter(notice => notice.sentAtUtc > seen);
-  if (!fresh?.length) return null;
+  const dismiss = useMutation({
+    mutationFn: (id: string) => request<void>(`/api/access/recovery-notices/${id}`, { method: "DELETE" }),
+    onSuccess: () => queries.invalidateQueries({ queryKey }),
+  });
+  if (!data?.length) return null;
   return <aside role="status" className="page-wrap">
     <div style={{ maxHeight: "25vh", overflowY: "auto" }}>
-      {fresh.map(({ name, sentAtUtc }) => <p key={sentAtUtc}>
-        {t("recoveryNotice", { name })} · {new Date(sentAtUtc).toLocaleString()}
+      {data.map(({ id, name, sentAtUtc, isTarget }) => <p key={id}>
+        {isTarget ? t("recoveryTargetNotice") : t("recoveryNotice", { name })} · {new Date(sentAtUtc).toLocaleString()}
+        <button className="btn btn-ghost" disabled={dismiss.isPending} onClick={() => dismiss.mutate(id)}>{t("closeNotice")}</button>
       </p>)}
     </div>
-    <button className="btn btn-ghost" onClick={() => setSeen(fresh[0].sentAtUtc)}>{t("closeNotice")}</button>
+    {dismiss.isError && <p role="alert">{t("common:error")}</p>}
   </aside>;
 }

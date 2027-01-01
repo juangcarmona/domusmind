@@ -31,7 +31,7 @@ The person has an existing household record and a previously bound sign-in accou
 
 1. The person first tries to recover access through the sign-in provider.
 2. If provider recovery is impossible, a household manager sends a new single-use invitation tied to the existing DomusMind account and the replacement sign-in email.
-3. DomusMind notifies the other adults in the household.
+3. DomusMind notifies the person whose access would change, including a child, and the other adults in the household when the invitation is issued. The notice tells the person to alert the other adults if they did not request it. Each recipient can dismiss their own notice across devices.
 4. The person accepts through UC-FAMILY-ACCEPT-ACCESS-INVITATION. DomusMind links the new provider identity to the same DomusMind account and invalidates the previous identity binding, including existing sessions.
 
 ## Alternative Flows
