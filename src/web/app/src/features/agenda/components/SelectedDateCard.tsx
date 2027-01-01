@@ -7,7 +7,7 @@ interface SelectedDateCardProps {
   entries: CalendarEntry[];
   /** "Today" or a formatted date string, used as the card heading. */
   dateLabel: string;
-  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }
 
 /**
@@ -49,7 +49,7 @@ export function SelectedDateCard({ entries, dateLabel, onItemClick }: SelectedDa
               <CalendarEntryItem
                 key={entry.id}
                 entry={entry}
-                onClick={() => onItemClick(entry.sourceType, entry.id)}
+                onClick={() => onItemClick(entry.sourceType, entry.id, entry.date)}
               />
             ))}
           </div>
@@ -66,7 +66,7 @@ export function SelectedDateCard({ entries, dateLabel, onItemClick }: SelectedDa
               <CalendarEntryItem
                 key={entry.id}
                 entry={entry}
-                onClick={() => onItemClick(entry.sourceType, entry.id)}
+                onClick={() => onItemClick(entry.sourceType, entry.id, entry.date)}
               />
             ))}
           </div>

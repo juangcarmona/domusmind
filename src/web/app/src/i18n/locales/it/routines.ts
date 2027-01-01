@@ -1,4 +1,8 @@
 export default {
+  endDateLabel: "Data di fine (facoltativa, inclusa)",
+  skipDay: "Salta solo il {{date}}",
+  skippedDays: "Giorni saltati delle routine",
+  undoSkip: "Annulla il salto",
   title: "Routine",
   add: "+ Aggiungi routine",
   addHeading: "Aggiungi una routine",

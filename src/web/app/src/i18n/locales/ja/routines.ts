@@ -1,4 +1,8 @@
 export default {
+  endDateLabel: "終了日（任意、この日を含む）",
+  skipDay: "{{date}}だけスキップ",
+  skippedDays: "スキップしたルーティンの日",
+  undoSkip: "スキップを取り消す",
   title: "ルーティン",
   add: "+ ルーティンを追加",
   addHeading: "ルーティンを追加",

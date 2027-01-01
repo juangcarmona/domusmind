@@ -19,7 +19,7 @@ interface MemberSectionProps {
   memberId: string;
   name: string;
   entries: CalendarEntry[];
-  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }
 
 function MemberSection({ memberId, name, entries, onItemClick }: MemberSectionProps) {
@@ -41,7 +41,7 @@ function MemberSection({ memberId, name, entries, onItemClick }: MemberSectionPr
           <CalendarEntryItem
             key={entry.id}
             entry={entry}
-            onClick={() => onItemClick(entry.sourceType, entry.id)}
+            onClick={() => onItemClick(entry.sourceType, entry.id, entry.date)}
           />
         ))}
       </div>
@@ -65,7 +65,7 @@ interface AgendaSelectedDayDetailProps {
   /** ISO YYYY-MM-DD */
   selectedDate: string;
   loading?: boolean;
-  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }
 
 /**
@@ -122,7 +122,7 @@ export function AgendaSelectedDayDetail({
               <CalendarEntryItem
                 key={entry.id}
                 entry={entry}
-                onClick={() => onItemClick(entry.sourceType, entry.id)}
+                onClick={() => onItemClick(entry.sourceType, entry.id, entry.date)}
               />
             ))}
           </div>

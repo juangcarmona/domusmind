@@ -1,4 +1,8 @@
 export default {
+  endDateLabel: "Enddatum (optional, einschließlich dieses Tages)",
+  skipDay: "Nur den {{date}} auslassen",
+  skippedDays: "Ausgelassene Routinentage",
+  undoSkip: "Auslassen rückgängig machen",
   title: "Routinen",
   add: "+ Routine hinzufügen",
   addHeading: "Routine hinzufügen",

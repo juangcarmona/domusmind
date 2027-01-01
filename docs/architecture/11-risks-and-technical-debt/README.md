@@ -145,19 +145,18 @@ External calendars refresh through the background worker and manual sync. The AP
 The approved routine behaviour is defined by CHG-ROUTINES-CALENDAR. The current
 [Routine aggregate](../../../src/backend/DomusMind.Modules.Tasks/Domain/Routine.cs)
 and [schedule](../../../src/backend/DomusMind.Modules.Tasks/Domain/ValueObjects/RoutineSchedule.cs)
-support recurrence, times, people, Area and dated pauses. The following work
+support recurrence, times, people, Area, dated pauses, skipped days and an inclusive
+end date. The weekly grid, Telegram summaries and agent Agenda use the same
+occurrence projection. The following work
 remains, in delivery order.
 
 | Gap | Evidence | Delivery |
 | --- | --- | --- |
-| Skip one occurrence, with the same result in every Agenda and summary | The aggregate projects its periods and recurrence without per-date exceptions | First PR |
-| Optional inclusive end date | RoutineSchedule has no end date | Second PR |
-| Routine reminder checkbox, lead time or fixed clock time, validation asking for another hour when a reminder would follow the start, and the previous-evening rule for untimed routines in quiet hours | [TelegramReminders](../../../src/backend/DomusMind.Infrastructure/Integrations/Telegram/TelegramReminders.cs) reads Plan reminders only | Third PR, reusing Plan delivery and quiet hours |
-| Move one occurrence while retaining the rest, including both occurrences when two share a day | OccurrenceOn returns one matching period and has no one-day override | Fourth PR |
+| Routine reminder checkbox, lead time or fixed clock time, validation asking for another hour when a reminder would follow the start, and the previous-evening rule for untimed routines in quiet hours | [TelegramReminders](../../../src/backend/DomusMind.Infrastructure/Integrations/Telegram/TelegramReminders.cs) reads Plan reminders only | Next PR, reusing Plan delivery and quiet hours |
+| Move one occurrence while retaining the rest, including both occurrences when two share a day | OccurrenceOn returns one matching period. The stored exception has room for a replacement slot | After reminders |
 
-Existing Plan reminder tests cover Plan delivery. Existing Agenda tests cover
-recurrence projections. Their citations cover those paths while the routine
-extensions above await implementation.
+Agenda and Telegram tests cover skipped days and the inclusive end date.
+Existing Plan reminder tests cover Plan delivery.
 
 <!-- pdac:cite id="FR-TASKS-UPDATE-ROUTINE" digest="sha256:615ebf38594dbeb61a12e321252d69d8e78a434961c537f043157acdd8e57d27" -->
 <!-- pdac:cite id="BR-TASKS-ROUTINES-PROJECTED" digest="sha256:28c67ef0b53d618a833567e07bcaed2be74af9838157e1d0499efe70157bcf7b" -->

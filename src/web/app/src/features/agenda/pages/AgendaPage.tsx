@@ -11,6 +11,7 @@ import { externalCalendarApi } from "../../../api/externalCalendarApi";
 import { familyApi } from "../../../api/familyApi";
 import { mealPlanningApi } from "../../../api/mealPlanningApi";
 import { withOverdueTasks } from "../../agenda-today/utils/todayPanelHelpers";
+import { SkippedRoutineDays } from "../components/SkippedRoutineDays";
 import { PausedRoutines } from "../components/PausedRoutines";
 import { fetchPlans } from "../../../store/plansSlice";
 import { fetchFamilySharedLists } from "../../../store/listsSlice";
@@ -106,11 +107,13 @@ export function AgendaPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate]);
 
+  const [calendarRevision, setCalendarRevision] = useState(0);
   const { monthDaySummary } = useMonthGridCache(
     familyId,
     monthAnchor,
     firstDayOfWeek,
     isHousehold && view === "month",
+    calendarRevision,
   );
 
   const weekStartForSelected = toIsoDate(
@@ -262,6 +265,7 @@ export function AgendaPage() {
   function findEntryAcrossGrid(
     type: "event" | "task" | "routine" | "list-item" | "meal",
     id: string,
+    date?: string | null,
   ): CalendarEntry | null {
     if (!grid) return null;
     const memberCells = isHousehold
@@ -271,18 +275,18 @@ export function AgendaPage() {
 
     for (const cell of cells) {
       const entries = normalizeCellItems(cell);
-      const found = entries.find((e) => e.id === id && e.sourceType === type);
+      const found = entries.find((e) => e.id === id && e.sourceType === type && (type !== "routine" || e.date === date));
       if (found) return found;
     }
     return null;
   }
 
-  function handleItemClick(type: "event" | "task" | "routine" | "list-item" | "meal", id: string) {
+  function handleItemClick(type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) {
     if (type === "meal") return;
     setSelectedEntry(null);
     setSelectionHydrationError(null);
 
-    const found = findEntryAcrossGrid(type, id);
+    const found = findEntryAcrossGrid(type, id, date);
     if (found) {
       setSelectedEntry(found);
       return;
@@ -364,9 +368,15 @@ export function AgendaPage() {
   }
 
   async function handleModalSuccess() {
+    setCalendarRevision((revision) => revision + 1);
     // The panel of an entry reads these, so they include what was just created.
     if (familyId) await Promise.all([dispatch(fetchTimeline({ familyId })), dispatch(fetchRoutines(familyId)), dispatch(fetchPlans({ familyId }))]);
     await fetchGrid(weekStartForSelected);
+  }
+
+  async function refreshRoutines() {
+    setCalendarRevision((revision) => revision + 1);
+    await Promise.all([dispatch(fetchRoutines(familyId)), fetchGrid(weekStartForSelected)]);
   }
 
   async function handleInlineEditorSaved() {
@@ -377,14 +387,15 @@ export function AgendaPage() {
     if (selectedEntry.sourceType === "task") {
       await dispatch(fetchTimeline({ familyId }));
     } else if (selectedEntry.sourceType === "routine") {
-      await dispatch(fetchRoutines(familyId));
+      await refreshRoutines();
+      return;
     } else if (selectedEntry.sourceType === "event") {
       await dispatch(fetchPlans({ familyId }));
     }
 
     await fetchGrid(weekStartForSelected);
 
-    const refreshed = findEntryAcrossGrid(selectedEntry.sourceType, selectedEntry.id);
+    const refreshed = findEntryAcrossGrid(selectedEntry.sourceType, selectedEntry.id, selectedEntry.date);
     if (refreshed) {
       setSelectedEntry(refreshed);
     }
@@ -574,6 +585,7 @@ export function AgendaPage() {
                 </>
               )}
 
+              <SkippedRoutineDays familyId={familyId} memberId={memberId} onRestored={refreshRoutines} />
               {isHousehold && <PausedRoutines familyId={familyId} onSelect={setSelectedEntry} />}
 
               {!isHousehold && view === "day" && (
@@ -598,6 +610,7 @@ export function AgendaPage() {
               )}
               {!isHousehold && view === "month" && (
                 <MemberMonthView
+                  key={calendarRevision}
                   memberId={memberId ?? null}
                   selectedDate={selectedDate}
                   firstDayOfWeek={firstDayOfWeek}

@@ -1,4 +1,8 @@
 export default {
+  endDateLabel: "结束日期（可选，含当天）",
+  skipDay: "仅跳过 {{date}}",
+  skippedDays: "已跳过的例行活动日期",
+  undoSkip: "撤销跳过",
   title: "例行事务",
   add: "+ 添加例行事务",
   addHeading: "添加例行事务",

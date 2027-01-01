@@ -24,7 +24,7 @@ interface TodayBoardProps {
   onPrevDay: () => void;
   onNextDay: () => void;
   onToday: () => void;
-  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
   onMemberClick: (memberId: string) => void;
   /** Called when the user clicks the shared/household row to open the shared agenda. */
   onSharedClick?: () => void;
@@ -167,14 +167,14 @@ export function TodayBoard({
                 <CalendarEntryItem
                   key={entry.id}
                   entry={entry}
-                  onClick={entry.sourceType === "meal" ? undefined : () => onItemClick(entry.sourceType, entry.id)}
+                  onClick={entry.sourceType === "meal" ? undefined : () => onItemClick(entry.sourceType, entry.id, entry.date)}
                 />
               ))}
               {sharedDisplayState.completedItems.map((entry) => (
                 <CalendarEntryItem
                   key={entry.id}
                   entry={entry}
-                  onClick={entry.sourceType === "meal" ? undefined : () => onItemClick(entry.sourceType, entry.id)}
+                  onClick={entry.sourceType === "meal" ? undefined : () => onItemClick(entry.sourceType, entry.id, entry.date)}
                 />
               ))}
             </>

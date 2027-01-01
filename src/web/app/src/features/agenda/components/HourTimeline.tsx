@@ -55,7 +55,7 @@ function isDurationEvent(entry: CalendarEntry): boolean {
 interface HourTimelineProps {
   /** All timed entries for the day (entry.time is non-null). */
   timedEntries: CalendarEntry[];
-  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
   /**
    * Called when an empty slot background is clicked.
    * Receives "HH:MM" (the nearest :00 or :30 slot start).
@@ -191,7 +191,7 @@ export function HourTimeline({ timedEntries, onItemClick, onSlotClick, isToday, 
 
 interface TimelineItemProps {
   entry: CalendarEntry;
-  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }
 
 function TimelineItem({ entry, onItemClick }: TimelineItemProps) {
@@ -219,13 +219,13 @@ function TimelineItem({ entry, onItemClick }: TimelineItemProps) {
       className={classes}
       style={style}
       title={`${glyph}${timeStr ? ` ${timeStr}` : ""} ${entry.title}`}
-      onClick={() => onItemClick(entry.sourceType, entry.id)}
+      onClick={() => onItemClick(entry.sourceType, entry.id, entry.date)}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onItemClick(entry.sourceType, entry.id);
+          onItemClick(entry.sourceType, entry.id, entry.date);
         }
       }}
     >
@@ -245,7 +245,7 @@ function TimelineItem({ entry, onItemClick }: TimelineItemProps) {
 
 interface DurationBlockProps {
   entry: CalendarEntry;
-  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }
 
 function DurationBlock({ entry, onItemClick }: DurationBlockProps) {
@@ -283,13 +283,13 @@ function DurationBlock({ entry, onItemClick }: DurationBlockProps) {
       className={classes}
       style={style}
       title={`${glyph} ${entry.time}–${endStr} ${entry.title}`}
-      onClick={() => onItemClick(entry.sourceType, entry.id)}
+      onClick={() => onItemClick(entry.sourceType, entry.id, entry.date)}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onItemClick(entry.sourceType, entry.id);
+          onItemClick(entry.sourceType, entry.id, entry.date);
         }
       }}
     >

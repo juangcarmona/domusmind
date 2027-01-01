@@ -23,7 +23,7 @@ interface MemberMonthViewProps {
   sharedCells?: WeeklyGridCell[];
   gridLoading?: boolean;
   onSelectDay: (date: string) => void;
-  onItemClick?: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick?: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }
 
 /**
@@ -95,7 +95,7 @@ export function MemberMonthView({
               <CalendarEntryItem
                 key={entry.id}
                 entry={entry}
-                onClick={() => onItemClick(entry.sourceType, entry.id)}
+                onClick={() => onItemClick(entry.sourceType, entry.id, entry.date)}
               />
             ))}
           </div>

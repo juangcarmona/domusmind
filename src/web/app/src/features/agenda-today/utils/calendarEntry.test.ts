@@ -229,6 +229,7 @@ describe("normalizeCellItems", () => {
     expect(entries[0].sourceType).toBe("event");
     expect(entries[1].sourceType).toBe("task");
     expect(entries[2].sourceType).toBe("routine");
+    expect(entries[2].date).toBe(cell.date);
   });
 
   it("includes completed items (no status filtering)", () => {
