@@ -144,7 +144,7 @@ internal static class ClaimWork
             {
                 var today = await FamilyPlanPlanning.HouseholdDateAsync(members, household, clock.GetUtcNow().UtcDateTime, ct);
                 var pending = await queue.PendingPlanAsync(household, owner, conversation, null, ct);
-                if (pending is not null && pending.DocumentDerived &&
+                if (pending is not null &&
                     (evidence is null || !await evidence.IsCurrentAsync(pending, owner, ct)))
                     pending = null;
                 var offer = ChatPlans.ReceiptOf(pending?.Outcome);
