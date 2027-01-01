@@ -32,6 +32,9 @@ export const agentRequestsApi = {
   get(id: string, signal: AbortSignal) {
     return request<AgentRequest>(`/api/agent-requests/${encodeURIComponent(id)}`, { signal });
   },
+  cancelPlan(id: string) {
+    return request<AgentRequest>(`/api/agent-requests/${encodeURIComponent(id)}/plan/cancel`, { method: "POST" });
+  },
   confirmPlan(id: string) {
     return request<AgentRequest>(`/api/agent-requests/${encodeURIComponent(id)}/plan/confirm`, { method: "POST" });
   },

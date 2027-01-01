@@ -1,5 +1,7 @@
 export default {
   plan: {
+    cancel: "拒绝",
+    cancelled: "已拒绝提议",
     confirm: "创建这个计划吗？",
     created: "已在日程中创建计划。",
     accept: "创建计划",

@@ -1,5 +1,7 @@
 export default {
   plan: {
+    cancel: "Ablehnen",
+    cancelled: "Vorschlag abgelehnt",
     confirm: "Diesen Plan erstellen?",
     created: "Plan im Kalender erstellt.",
     accept: "Plan erstellen",

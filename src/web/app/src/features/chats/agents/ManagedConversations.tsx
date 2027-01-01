@@ -39,7 +39,7 @@ function ChildHistory({ childId }: { childId: string }) {
           onClick={() => { void conversation.loadOlder(); }}>{t("conversation.older")}</button>
         {conversation.olderStatus === "failed" && <p role="alert">{t("conversation.loadFailed")}</p>}
       </div>}
-      {conversation.current.turns.map(turn => <ChatTurn key={turn.request.id} turn={turn} />)}
+      {conversation.current.turns.map(turn => <ChatTurn key={turn.request.id} turn={turn} readOnly />)}
     </div>}
   </>;
 }
