@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace DomusMind.Modules.Platform.Persistence.Migrations
 {
     [DbContext(typeof(PlatformDbContext))]
-    [Migration("20270101170053_TrackAgentListEvidence")]
+    [Migration("20270101204450_TrackAgentListEvidence")]
     partial class TrackAgentListEvidence
     {
         /// <inheritdoc />
@@ -562,7 +562,6 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         .HasColumnName("lease_generation");
 
                     b.PrimitiveCollection<Guid[]>("ListEvidence")
-                        .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
                         .HasColumnName("list_evidence")

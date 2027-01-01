@@ -42,7 +42,7 @@ internal sealed class WorkItem
     /// <summary>True once document content entered the request or one of its parts.</summary>
     public bool DocumentDerived { get; set; }
 
-    public Guid[] ListEvidence { get; set; } = [];
+    public Guid[]? ListEvidence { get; set; } = [];
 
     public string DocumentEvidence { get; set; } = "[]";
 
