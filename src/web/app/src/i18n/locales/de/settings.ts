@@ -170,7 +170,22 @@ export default {
     "prerelease": "Vorabversion",
     "stable": "Stabil"
   },
+  "gmail": {
+    "title": "Gmail-Konten",
+    "permissionNotice": "Verbinden entfernt die Gmail-Verknüpfung aus DomusMind. Um den Zugriff bei Google zu widerrufen, verwenden Sie das Konto, das ihn gewährt hat.",
+    "googleAccountAccess": "Zugriff in Ihrem Google-Konto verwalten",
+    "description": "Verbinden Sie Ihre Konten, um E-Mails in einem privaten Chat mit Ihrem Mail-Agenten zu suchen. Der Zugriff ist schreibgeschützt und umfasst keine Anhänge.",
+    "connect": "Konto verbinden",
+    "disconnect": "Trennen",
+    "disconnectConfirm": "Gmail-Konto {{address}} trennen?",
+    "error": "Gmail-Vorgang konnte nicht abgeschlossen werden."
+  },
   "connectedCalendars": {
+    "connectGoogle": "Google Kalender verbinden",
+    "connectGoogleDescription": "Google-Konto verbinden, um ausgewählte Kalender zu importieren.",
+    "googleSharingExplanation": "Kalender erscheinen nur in Ihrer persönlichen Agenda, bis Sie sie mit dem Haushalt teilen.",
+    "authorizeWithGoogle": "Mit Google autorisieren",
+    "shareWithHousehold": "Auch in der Haushaltsagenda anzeigen",
     "tabTitle": "Connected Calendars",
     "title": "Connected Calendars",
     "description": "Verbinde deinen Microsoft-Outlook-Kalender. Seine Termine erscheinen in der Agenda und können dort gelesen, aber nicht geändert werden.",

@@ -1,4 +1,7 @@
 export default {
+  "googleCalendarPartial": "L’Agenda potrebbe essere incompleta perché Google Calendar non è aggiornato per {{account}}.",
+  "calendarLastRefresh": "Ultimo aggiornamento riuscito: {{time}}.",
+  "calendarConnections": "Connessioni ai calendari",
   "outlookExpired": "Outlook richiede una nuova connessione. Fino ad allora i suoi eventi non si aggiornano.",
   "outlookReconnect": "Collega di nuovo",
   "addFor": "Aggiungi per {{name}}, {{date}}",

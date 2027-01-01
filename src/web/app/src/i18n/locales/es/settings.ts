@@ -426,7 +426,7 @@ export default {
     "prerelease": "Prelanzamiento",
     "stable": "Estable"
   },
-    "gmail": {
+  "gmail": {
     "permissionNotice": "Desconectar elimina la conexión de Gmail en DomusMind. Para retirar el permiso en Google, usa la cuenta que lo concedió.",
     "googleAccountAccess": "Gestionar el acceso en tu cuenta de Google",
     "title": "Gmail",
@@ -437,11 +437,11 @@ export default {
     "error": "No se pudo completar la operación de Gmail."
   },
   "connectedCalendars": {
-      "connectGoogle": "Conectar Google Calendar",
-      "connectGoogleDescription": "Conecta una cuenta de Google para importar los calendarios que elijas.",
-      "googleSharingExplanation": "Los calendarios aparecen solo en tu Agenda personal hasta que los compartas con la familia.",
-      "authorizeWithGoogle": "Autorizar con Google",
-      "shareWithHousehold": "Mostrar también en la Agenda familiar",
+    "connectGoogle": "Conectar Google Calendar",
+    "connectGoogleDescription": "Conecta una cuenta de Google para importar los calendarios que elijas.",
+    "googleSharingExplanation": "Los calendarios aparecen solo en tu Agenda personal hasta que los compartas con la familia.",
+    "authorizeWithGoogle": "Autorizar con Google",
+    "shareWithHousehold": "Mostrar también en la Agenda familiar",
     "householdStatus": "Household connection status",
     "tabTitle": "Connected Calendars",
     "title": "Connected Calendars",

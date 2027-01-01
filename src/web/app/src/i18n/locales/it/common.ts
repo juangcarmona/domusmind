@@ -67,6 +67,7 @@ export default {
       "readFailed": "Questa chat non è disponibile.",
       "actionFailed": "Non è stato possibile completare la modifica.",
       "changed": "La disponibilità o la definizione dell'agente è cambiata. Controlla il suo stato attuale.",
+      "mailScope": "Questo agente usa il modello locale per cercare e riassumere in privato le email dei tuoi account Gmail collegati. L’accesso è di sola lettura e non include il contenuto degli allegati.",
       "agendaScope": "Questo agente utilizza il modello locale e può leggere l'agenda della famiglia autorizzata per la tua risposta privata. Non può modificare i documenti familiari.",
       "scope": "Questa versione utilizza il modello locale della famiglia con lo scopo del tuo agente e ogni domanda. Non ha strumenti né accesso ai registri familiari. I messaggi precedenti sono visibili di seguito.",
       "shared": "Gli adulti che gestiscono il tuo nucleo familiare possono leggere le tue domande e risposte.",

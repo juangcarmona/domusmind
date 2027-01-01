@@ -1,4 +1,7 @@
 export default {
+  "googleCalendarPartial": "{{account}} 的 Google 日历尚未更新，日程可能不完整。",
+  "calendarLastRefresh": "上次成功更新时间：{{time}}。",
+  "calendarConnections": "日历连接",
   "outlookExpired": "Outlook 需要重新连接。在此之前，其事件不会更新。",
   "outlookReconnect": "重新连接",
   "addFor": "为 {{name}} 添加，{{date}}",

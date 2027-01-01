@@ -67,6 +67,7 @@ export default {
       "readFailed": "Dieser Chat ist nicht verfügbar.",
       "actionFailed": "Die Änderung konnte nicht abgeschlossen werden.",
       "changed": "Die Verfügbarkeit oder Definition des Agenten hat sich geändert. Überprüfen Sie den aktuellen Status.",
+      "mailScope": "Dieser Agent verwendet das lokale Modell, um Ihre verbundenen Gmail-Konten privat zu durchsuchen und zusammenzufassen. Der Zugriff ist schreibgeschützt und umfasst keine Anhänge.",
       "agendaScope": "Dieser Agent verwendet das lokale Modell und kann die offizielle Familienagenda für Ihre private Antwort lesen. Haushaltsdatensätze können nicht geändert werden.",
       "scope": "Diese Version verwendet das lokale Modell des Haushalts mit dem Zweck Ihres Agenten und jeder Frage. Es verfügt weder über Werkzeuge noch über Zugriff auf Haushaltsunterlagen. Frühere Nachrichten sind unten sichtbar.",
       "shared": "Die Erwachsenen, die Ihren Haushalt führen, können Ihre Fragen und Antworten lesen.",

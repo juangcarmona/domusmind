@@ -170,7 +170,22 @@ export default {
     "prerelease": "预发布",
     "stable": "稳定版"
   },
+  "gmail": {
+    "title": "Gmail 帐户",
+    "permissionNotice": "断开连接会从 DomusMind 移除 Gmail 帐户连接。如需撤销 Google 权限，请使用授予该权限的帐户。",
+    "googleAccountAccess": "在 Google 帐户中管理访问权限",
+    "description": "连接帐户后，可在与 Mail 代理的私人聊天中搜索邮件。访问权限为只读，不读取附件内容。",
+    "connect": "连接帐户",
+    "disconnect": "断开连接",
+    "disconnectConfirm": "要断开 {{address}} 吗？",
+    "error": "无法完成 Gmail 操作。"
+  },
   "connectedCalendars": {
+    "connectGoogle": "连接 Google 日历",
+    "connectGoogleDescription": "连接 Google 帐户以导入所选日历。",
+    "googleSharingExplanation": "与家庭共享前，日历只会显示在你的个人日程中。",
+    "authorizeWithGoogle": "通过 Google 授权",
+    "shareWithHousehold": "同时显示在家庭日程中",
     "tabTitle": "Connected Calendars",
     "title": "Connected Calendars",
     "description": "连接你的 Microsoft Outlook 日历。其中的事件会显示在日程中，只能查看，不能修改。",

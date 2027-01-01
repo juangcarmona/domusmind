@@ -170,7 +170,22 @@ export default {
     "prerelease": "プレリリース",
     "stable": "安定版"
   },
+  "gmail": {
+    "title": "Gmail アカウント",
+    "permissionNotice": "切断すると DomusMind から Gmail の接続が削除されます。Google の権限を取り消すには、権限を付与したアカウントを使用してください。",
+    "googleAccountAccess": "Google アカウントでアクセスを管理",
+    "description": "Mail エージェントとの非公開チャットでメールを検索するには、アカウントを接続してください。アクセスは読み取り専用で、添付ファイルの内容は含まれません。",
+    "connect": "アカウントを接続",
+    "disconnect": "切断",
+    "disconnectConfirm": "{{address}} を切断しますか？",
+    "error": "Gmail の操作を完了できませんでした。"
+  },
   "connectedCalendars": {
+    "connectGoogle": "Google カレンダーを接続",
+    "connectGoogleDescription": "Google アカウントを接続して、選択したカレンダーをインポートします。",
+    "googleSharingExplanation": "カレンダーは家族と共有するまで、個人の予定表にのみ表示されます。",
+    "authorizeWithGoogle": "Google で認証",
+    "shareWithHousehold": "家族の予定表にも表示",
     "tabTitle": "Connected Calendars",
     "title": "Connected Calendars",
     "description": "Microsoft Outlook カレンダーを接続します。予定はアジェンダに表示され、閲覧のみ可能です。",

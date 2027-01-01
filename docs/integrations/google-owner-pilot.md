@@ -39,7 +39,8 @@ Keep the existing ASP.NET Core Data Protection key store stable across restarts.
 2. Connect the synthetic Calendar account and approve the read-only request.
 3. Select one calendar containing synthetic events. Verify the event appears in the personal Agenda, including an all-day event that spans two dates and a timed event crossing midnight in the household time zone.
 4. Verify the selected calendar starts owner-only. Change its audience to household only if the pilot explicitly includes a second synthetic adult account, then check the visible detail from both accounts.
-5. Disconnect the account and confirm that its entries and connection disappear from the Agenda.
+5. Ask the Telegram household assistant and the MCP member-Agenda tool for the same dates. Confirm that neither response nor its context contains the Google events or Google refresh status. Outlook entries should keep their existing behavior.
+6. Disconnect the account and confirm that its entries and connection disappear from the web Agenda.
 
 ## 5. Test Gmail
 
@@ -55,4 +56,4 @@ Record pass/fail, the application version, and non-sensitive error categories on
 
 ## Scope and known qualification
 
-This pilot guide exercises the current implementation. Google Workspace's AI Tools Addendum requires Google MCP for AI-driven or systematic AI-query access. Gmail uses Google's Gmail MCP. Google Calendar currently imports through Calendar REST and its events can be exposed to agents through Agenda. Treat Calendar agent access as unqualified until its Google MCP path is implemented or a Workspace administrator certifies an applicable internal-use exception. Self-hosting alone does not establish that exception.
+This pilot guide exercises the current implementation. Google Calendar REST import supports the web Agenda only. Google events and refresh status are excluded from MCP and Telegram agent context. Gmail uses Google's Gmail MCP. Any future Google Calendar agent access must use the official Google Calendar MCP and receive a separate product decision. This guide does not qualify Calendar agent access or establish an exception to Google's terms.
