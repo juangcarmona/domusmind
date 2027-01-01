@@ -2,5 +2,6 @@ namespace DomusMind.Modules.Lists.Contracts;
 
 public interface IListPresenceReader
 {
-    Task<bool> ExistsInFamilyAsync(Guid familyId, Guid listId, CancellationToken cancellationToken);
+    Task<bool> CanWriteAsync(Guid familyId, Guid listId, Guid account, CancellationToken cancellationToken);
+    Task<bool> CanReadAllAsync(Guid familyId, Guid[] listIds, Guid account, CancellationToken cancellationToken);
 }

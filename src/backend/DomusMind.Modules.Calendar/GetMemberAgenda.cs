@@ -198,7 +198,12 @@ internal static class GetMemberAgenda
             var windowStartOffset = new DateTimeOffset(windowStart, TimeSpan.Zero);
             var windowEndOffset = new DateTimeOffset(windowEnd, TimeSpan.Zero);
 
-            foreach (var td in await _lists.ReadAsync(query.FamilyId, cancellationToken))
+            var requester = await _household.FindMemberByAccountAsync(query.FamilyId, query.RequestedByUserId, cancellationToken);
+            var ownAgenda = requester?.Id == query.MemberId && requester.Role != "Pet";
+            var childAgenda = !ownAgenda && requester is { IsManager: true } &&
+                await _household.FindMemberAsync(query.FamilyId, query.MemberId, cancellationToken) is { Role: "Child" };
+            foreach (var td in await _lists.ReadAsync(query.FamilyId, cancellationToken,
+                ownAgenda || childAgenda ? query.MemberId : null, childAgenda))
             {
                 DateTime? reminder = td.Reminder >= windowStartOffset && td.Reminder <= windowEndOffset ? td.Reminder.Value.UtcDateTime : null;
                 DateOnly? reminderDay = reminder.HasValue ? DateOnly.FromDateTime(reminder.Value) : null;

@@ -23,7 +23,7 @@ internal static class CreateList
         {
             try
             {
-                var response = await commands.Dispatch(new Command(request.FamilyId, request.Name, request.Kind, request.AreaId, request.LinkedPlanId, user.UserId!.Value), ct);
+                var response = await commands.Dispatch(new Command(request.FamilyId, request.Name, request.Kind, request.AreaId, request.LinkedPlanId, user.UserId!.Value, request.IsPrivate), ct);
                 return Results.Created($"/api/shared-lists/{response.ListId}", response);
             }
             catch (ListException ex) { return ListEndpoints.Error(ex); }
@@ -41,7 +41,8 @@ internal static class CreateList
         string? Kind,
         Guid? AreaId,
         Guid? LinkedEntityId,
-        Guid RequestedByUserId) : ICommand<CreateListResponse>;
+        Guid RequestedByUserId,
+        bool IsPrivate = false) : ICommand<CreateListResponse>;
 
     internal sealed class Handler
         : ICommandHandler<Command, CreateListResponse>
@@ -110,6 +111,9 @@ internal static class CreateList
                 command.LinkedEntityId.HasValue ? "CalendarEvent" : null,
                 command.LinkedEntityId, now, actor.Id);
 
+            if (command.IsPrivate)
+                list.SetPrivacy(true, actor.Role == "Child");
+
             _dbContext.Set<SharedList>().Add(list);
             await _eventLogWriter.WriteAsync([list], cancellationToken);
             list.ClearDomainEvents();
@@ -124,7 +128,7 @@ internal static class CreateList
                 kind.Value,
                 areaId?.Value,
                 linkedPlanId,
-                now, list.CreatedByMemberId);
+                now, list.CreatedByMemberId, command.IsPrivate);
         }
     }
 }

@@ -71,6 +71,7 @@ internal sealed class SharedListConfiguration : IEntityTypeConfiguration<SharedL
             .IsRequired();
 
         // The accepted default and all existing creation paths are explicitly shared.
+        builder.Property(l => l.PrivateAsChild).HasColumnName("private_as_child").HasDefaultValue(false);
         builder.Property(l => l.Visibility).HasConversion<string>().HasColumnName("visibility")
             .HasMaxLength(16).HasDefaultValue(ListVisibility.Shared).IsRequired();
 

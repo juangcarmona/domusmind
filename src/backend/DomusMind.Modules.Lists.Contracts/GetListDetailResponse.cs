@@ -29,4 +29,5 @@ public sealed record GetListDetailResponse(
     Guid? LinkedEntityId = null,
     DateOnly? LinkedMealPlanWeekStart = null,
     bool IsArchived = false,
-    Guid? CreatedByMemberId = null);
+    Guid? CreatedByMemberId = null,
+    bool IsPrivate = false);

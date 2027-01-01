@@ -1,3 +1,4 @@
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
@@ -48,13 +49,15 @@ internal static class GetMealPlan
     {
         private readonly MealPlanningDbContext _dbContext;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IListPresenceReader? _lists;
 
         public GetMealPlanQueryHandler(
             MealPlanningDbContext dbContext,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService, IListPresenceReader? lists = null)
         {
             _dbContext = dbContext;
             _authorizationService = authorizationService;
+            _lists = lists;
         }
 
         public async Task<GetMealPlanResponse> Handle(GetMealPlanQuery query, CancellationToken cancellationToken)
@@ -149,6 +152,8 @@ internal static class GetMealPlan
                 })
                 .ToList();
 
+            var showList = plan.ShoppingListId is { } listId && _lists is not null &&
+                await _lists.CanReadAllAsync(plan.FamilyId.Value, [listId], query.RequestedByUserId, cancellationToken);
             var detail = new MealPlanDetail(
                 plan.Id.Value,
                 plan.FamilyId.Value,
@@ -156,9 +161,9 @@ internal static class GetMealPlan
                 plan.WeekEnd,
                 plan.Status.ToString(),
                 plan.AppliedTemplateId?.Value,
-                plan.ShoppingListId,
-                plan.ShoppingListVersion,
-                plan.LastDerivedAt,
+                showList ? plan.ShoppingListId : null,
+                showList ? plan.ShoppingListVersion : 0,
+                showList ? plan.LastDerivedAt : null,
                 slots);
 
             return new GetMealPlanResponse(detail);

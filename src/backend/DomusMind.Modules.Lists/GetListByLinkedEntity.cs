@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Persistence;
@@ -38,13 +39,16 @@ internal static class GetListByLinkedEntity
         : IQueryHandler<Query, GetListByLinkedEntityResponse>
     {
         private readonly ListsDbContext _dbContext;
+        private readonly IHouseholdReader _household;
         private readonly IFamilyAuthorizationService _authorizationService;
 
         public Handler(
             ListsDbContext dbContext,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
+            _household = household;
             _authorizationService = authorizationService;
         }
 
@@ -67,6 +71,8 @@ internal static class GetListByLinkedEntity
 
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+
+            await _household.RequireReadAsync(list, query.RequestedByUserId, cancellationToken);
 
             return new GetListByLinkedEntityResponse(
                 list.Id.Value,

@@ -22,7 +22,8 @@ public sealed class GetListByLinkedEntityQueryHandlerTests
     {
         var context = db ?? CreateDb();
         return new GetListByLinkedEntity.Handler(
-            context, auth ?? new StubListAuthorizationService());
+            context, auth ?? new StubListAuthorizationService(),
+            new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
     }
 
     private static async Task<(ListsDbContext db, SharedList list, Guid entityId)> SeedLinkedListAsync()

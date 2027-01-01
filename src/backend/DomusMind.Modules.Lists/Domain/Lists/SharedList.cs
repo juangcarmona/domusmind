@@ -30,6 +30,19 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
     public ListVisibility Visibility { get; private set; } = ListVisibility.Shared;
 
+    // A later change from Adult to Child must never open an earlier private list.
+    public bool PrivateAsChild { get; private set; }
+
+    public void SetPrivacy(bool isPrivate, bool creatorIsChild)
+    {
+        EnsureActive();
+        var visibility = isPrivate ? ListVisibility.Private : ListVisibility.Shared;
+        if (Visibility == visibility) return;
+        Visibility = visibility;
+        PrivateAsChild = isPrivate && creatorIsChild;
+        Touch();
+    }
+
     public IReadOnlyCollection<ListItem> Items => _items.AsReadOnly();
 
     private SharedList(

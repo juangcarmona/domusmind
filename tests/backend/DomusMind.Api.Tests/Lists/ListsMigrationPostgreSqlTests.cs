@@ -106,6 +106,7 @@ public sealed class ListsMigrationPostgreSqlTests
             await module.Database.MigrateAsync();
             (await CountAsync(connectionString, "SELECT count(*) FROM lists.shared_lists")).Should().Be(1);
             (await CountAsync(connectionString, "SELECT count(*) FROM lists.shared_list_items")).Should().Be(2);
+            (await CountAsync(connectionString, "SELECT count(*) FROM lists.shared_lists WHERE visibility = 'Shared' AND created_by_member_id IS NULL")).Should().Be(1);
             (await CountAsync(connectionString, "SELECT count(*) FROM lists.shared_list_items WHERE repeat_set_on = '2026-11-05'"))
                 .Should().Be(1, "an existing repeat starts on the last day on which its item changed");
             (await CountAsync(connectionString, "SELECT count(*) FROM lists.shared_list_items WHERE repeat_set_on IS NULL")).Should().Be(1);

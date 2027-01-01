@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Persistence;
@@ -38,13 +39,16 @@ internal static class GetFamilyLists
         : IQueryHandler<Query, GetFamilyListsResponse>
     {
         private readonly ListsDbContext _dbContext;
+        private readonly IHouseholdReader _household;
         private readonly IFamilyAuthorizationService _authorizationService;
 
         public Handler(
             ListsDbContext dbContext,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
+            _household = household;
             _authorizationService = authorizationService;
         }
 
@@ -60,8 +64,8 @@ internal static class GetFamilyLists
 
             var familyId = FamilyId.From(query.FamilyId);
 
-            var summaries = await _dbContext.Set<SharedList>()
-                .AsNoTracking()
+            var visible = await _household.VisibleListsAsync(_dbContext.SharedLists.AsNoTracking(), familyId, query.RequestedByUserId, cancellationToken);
+            var summaries = await visible
                 .Where(l => l.FamilyId == familyId && l.IsArchived == query.ArchivedOnly)
                 .OrderBy(l => l.CreatedAtUtc)
                 .Select(l => new ListSummary(
@@ -73,7 +77,7 @@ internal static class GetFamilyLists
                     l.Items.Count(item => !item.Checked),
                     l.Items.Count,
                     l.LinkedEntityType,
-                    l.LinkedEntityId, l.CreatedByMemberId))
+                    l.LinkedEntityId, l.CreatedByMemberId, l.Visibility == ListVisibility.Private))
                 .ToListAsync(cancellationToken);
 
             return new GetFamilyListsResponse(summaries);

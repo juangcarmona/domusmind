@@ -78,6 +78,8 @@ internal static class ToggleListItem
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
 
+            await _household.RequireWriteAsync(list, command.RequestedByUserId, cancellationToken);
+
             list.RequireActive();
 
             var itemId = ListItemId.From(command.ItemId);

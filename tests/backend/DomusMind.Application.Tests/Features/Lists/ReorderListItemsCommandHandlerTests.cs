@@ -23,7 +23,8 @@ public sealed class ReorderListItemsCommandHandlerTests
         var context = db ?? CreateDb();
         return new ReorderListItems.Handler(
             context, new StubListEventLogWriter(),
-            auth ?? new StubListAuthorizationService());
+            auth ?? new StubListAuthorizationService(),
+            new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
     }
 
     private static async Task<(ListsDbContext db, SharedList list, ListItemId id1, ListItemId id2, ListItemId id3)>

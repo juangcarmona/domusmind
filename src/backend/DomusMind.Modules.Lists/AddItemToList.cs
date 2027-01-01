@@ -91,6 +91,8 @@ internal static class AddItemToList
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
 
+            await _household.RequireWriteAsync(list, command.RequestedByUserId, cancellationToken);
+
             list.RequireActive();
 
             ListItemName itemName;

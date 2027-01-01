@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Persistence;
@@ -43,15 +44,18 @@ internal static class SetItemImportance
         : ICommandHandler<Command, SetItemImportanceResponse>
     {
         private readonly ListsDbContext _dbContext;
+        private readonly IHouseholdReader _household;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
 
         public Handler(
             ListsDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
+            _household = household;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
         }
@@ -74,6 +78,8 @@ internal static class SetItemImportance
 
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+
+            await _household.RequireWriteAsync(list, command.RequestedByUserId, cancellationToken);
 
             list.RequireActive();
 

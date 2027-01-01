@@ -113,8 +113,6 @@ internal static class GetWeeklyGrid
                 new TaskListFilter(DueFrom: weekStart, DueTo: weekEnd.AddDays(-1)),
                 cancellationToken)).Where(t => t.Status != "Cancelled").ToList();
 
-            var temporalListItems = await _lists.ReadAsync(query.FamilyId, cancellationToken);
-
             var areaNameMap = await _areas.GetNamesAsync(query.FamilyId, cancellationToken);
 
             var routines = await _taskReader.ListRoutineOccurrencesAsync(query.FamilyId, weekStart, weekEnd.AddDays(-1), cancellationToken);
@@ -125,6 +123,12 @@ internal static class GetWeeklyGrid
             var memberIds = family.Members.Select(m => m.Id.Value).ToList();
             var privateOwner = family.Members.FirstOrDefault(m => m.Role.Equals(MemberRole.Adult)
                 && m.AuthUserId == query.RequestedByUserId && m.Id.Value == query.PersonalMemberId)?.Id.Value;
+            var personalMember = coordinators.FirstOrDefault(m => m.AuthUserId == query.RequestedByUserId);
+            var selected = coordinators.FirstOrDefault(m => m.Id.Value == query.PersonalMemberId);
+            var ownAgenda = selected is not null && selected == personalMember;
+            var childAgenda = !ownAgenda && personalMember is { IsManager: true } && selected?.Role.Equals(MemberRole.Child) == true;
+            var listOwner = ownAgenda || childAgenda ? query.PersonalMemberId : null;
+            var temporalListItems = await _lists.ReadAsync(query.FamilyId, cancellationToken, listOwner, childAgenda);
             // One more day on each side, because an instant can fall on another day in the household's time zone.
             var externalEntries = await _externalEntries.GetEntriesAsync(
                 memberIds, weekStart.AddDays(-1), weekEnd.AddDays(1), cancellationToken, privateOwner);
@@ -139,6 +143,39 @@ internal static class GetWeeklyGrid
 
             var householdRoutines = routines.Where(r => r.Scope == "Household").ToList();
             var memberRoutines = routines.Where(r => r.Scope == "Members").ToList();
+
+            List<WeeklyGridListItem> ListItemsFor(DateOnly day, bool privateItems)
+            {
+                var dayStartUtc = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+                var dayEndUtcExclusive = day.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+                return temporalListItems.Where(i => i.IsPrivate == privateItems)
+                    .Where(i =>
+                        (i.DueDate.HasValue && i.DueDate.Value == day)
+                        || (i.Reminder.HasValue
+                            && i.Reminder.Value.UtcDateTime >= dayStartUtc
+                            && i.Reminder.Value.UtcDateTime < dayEndUtcExclusive)
+                        || RepeatExpansion.FiresOn(i.Repeat, i.RepeatStartsOn, day))
+                    .OrderBy(i => i.Checked)
+                    .ThenByDescending(i => i.Importance)
+                    .ThenBy(i => i.Title)
+                    .Select(i => new WeeklyGridListItem(
+                        i.ListId,
+                        i.ListName,
+                        i.ListColor,
+                        i.ItemId,
+                        i.Title,
+                        i.Note,
+                        i.Checked,
+                        i.Importance,
+                        i.DueDate?.ToString("yyyy-MM-dd"),
+                        i.Reminder?.ToString("O"),
+                        i.Repeat,
+                        i.ItemAreaId,
+                        i.ItemAreaId.HasValue ? areaNameMap.GetValueOrDefault(i.ItemAreaId.Value) : null,
+                        i.TargetMemberId,
+                        i.TargetMemberId.HasValue ? memberNameMap.GetValueOrDefault(i.TargetMemberId.Value) : null))
+                    .ToList();
+            }
 
             var sharedCells = days
                 .Select(day =>
@@ -198,38 +235,7 @@ internal static class GetWeeklyGrid
                         })
                         .ToList();
 
-                    var dayStartUtc = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-                    var dayEndUtcExclusive = day.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-
-                    var dayListItems = temporalListItems
-                        .Where(i =>
-                            (i.DueDate.HasValue && i.DueDate.Value == day)
-                            || (i.Reminder.HasValue
-                                && i.Reminder.Value.UtcDateTime >= dayStartUtc
-                                && i.Reminder.Value.UtcDateTime < dayEndUtcExclusive)
-                            || RepeatExpansion.FiresOn(i.Repeat, i.RepeatStartsOn, day))
-                        .OrderBy(i => i.Checked)
-                        .ThenByDescending(i => i.Importance)
-                        .ThenBy(i => i.Title)
-                        .Select(i => new WeeklyGridListItem(
-                            i.ListId,
-                            i.ListName,
-                            i.ListColor,
-                            i.ItemId,
-                            i.Title,
-                            i.Note,
-                            i.Checked,
-                            i.Importance,
-                            i.DueDate?.ToString("yyyy-MM-dd"),
-                            i.Reminder?.ToString("O"),
-                            i.Repeat,
-                            i.ItemAreaId,
-                            i.ItemAreaId.HasValue ? areaNameMap.GetValueOrDefault(i.ItemAreaId.Value) : null,
-                            i.TargetMemberId,
-                            i.TargetMemberId.HasValue ? memberNameMap.GetValueOrDefault(i.TargetMemberId.Value) : null))
-                        .ToList();
-
-                    return new WeeklyGridCell(day.ToString("yyyy-MM-dd"), sharedEvents, unassignedTasks, dayRoutines, dayListItems);
+                    return new WeeklyGridCell(day.ToString("yyyy-MM-dd"), sharedEvents, unassignedTasks, dayRoutines, ListItemsFor(day, false));
                 })
                 .ToList();
 
@@ -342,7 +348,7 @@ internal static class GetWeeklyGrid
                                 memberEvents,
                                 memberTasks,
                                 cellRoutines,
-                                []);
+                                member.Id.Value == listOwner ? ListItemsFor(day, true) : []);
                         })
                         .ToList();
 
