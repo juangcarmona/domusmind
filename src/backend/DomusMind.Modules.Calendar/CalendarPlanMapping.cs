@@ -19,5 +19,9 @@ internal static class CalendarPlanMapping
         plan.Time.EndTime,
         plan.ParticipantIds.Select(p => p.Value).ToArray(),
         plan.ReminderOffsets.ToArray(),
-        plan.CreatedAtUtc);
+        plan.CreatedAtUtc)
+    {
+        CreatedByMemberId = plan.CreatedByMemberId?.Value,
+        OwnTimeReminders = plan.OwnTimeReminders.ToArray(),
+    };
 }

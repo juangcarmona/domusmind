@@ -17,6 +17,9 @@ public abstract record TelegramFamilyIntent(string Kind)
     public sealed record CreateShoppingList(string Name) : TelegramFamilyIntent("shopping.create");
     public sealed record AddShoppingProducts(string? ListName, TelegramShoppingProduct[] Items) : TelegramFamilyIntent("shopping.add");
     public sealed record PurchaseShoppingProducts(string? ListName, string[] Items, string Change = "mark") : TelegramFamilyIntent("shopping.purchase");
+    public sealed record ChangePlan(string Title, DateOnly? OriginalDate, TimeOnly? OriginalTime,
+        DateOnly? Date, TimeOnly? Time, bool SameTime) : TelegramFamilyIntent("agenda.change");
+
     public sealed record CreateSelfAgendaEvent(string Title, DateOnly Date, TimeOnly Time, string[]? Participants = null) : TelegramFamilyIntent("agenda.create");
 }
 

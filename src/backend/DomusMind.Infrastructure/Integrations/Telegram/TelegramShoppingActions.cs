@@ -35,7 +35,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         var proof = await authority.CurrentAsync(execution, true, ct);
         if (proof is null) return null;
         if (execution.IsFamilyAction)
-            return await ProduceFamilyActionAsync(execution, proof, original, ct);
+            return await ProduceFamilyActionAsync(execution, proof, TelegramFamilyInteraction.PlanReply(original) ?? original, ct);
         return null;
     }
 
@@ -106,6 +106,12 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         {
             return await CommitDecisionAsync(execution, proof, digest, origin, cancel, ct);
         }
+        catch (CalendarException ex)
+        {
+            return FamilyReply(ex.Code == CalendarErrorCode.AccessDenied
+                ? "No puedes cambiar este plan. Una persona adulta puede hacerlo."
+                : "No he podido cambiar el plan. Revisa la Agenda y vuelve a pedirlo.");
+        }
         catch (ListException ex) when (ex.Code == ListErrorCode.AccessDenied)
         {
             db.ChangeTracker.Clear();
@@ -129,7 +135,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
             if (proposal.ShoppingItemIds is not null) return await RecoverShoppingBatchAsync(execution, proposal, ct);
             if (proposal.CreatedPlanId is not null) return await RecoverAgendaAsync(proposal, ct);
             if (proposal.IsFamilyAction)
-                return proposal.ListId == Guid.Empty ? FamilyReply("La propuesta se canceló.")
+                return proposal.ListId == Guid.Empty ? FamilyReply("Revisa el resultado en DomusMind.")
                     : ListCreated(execution, proposal.ListId, await ShoppingListNameAsync(proposal.FamilyId, proposal.ListId, ct));
             return proposal.AddedItemId is not null
                 ? Reply("El artículo quedó añadido a la lista de compra.", ListUrl(proposal.ListId), [new(proposal.ListId, null)])
@@ -152,12 +158,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         if (origin is not null && proposal.DecisionExecutionId is not null) return null;
         if (origin is not null && proposal.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
         {
-            // Consumed by this answer: pressing again does not repeat it.
-            proposal.DecisionExecutionId = execution.Id;
-            proposal.Ciphertext = null;
-            await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-            bodies.Forget(proposal.Id);
+            await ConsumeOfferAsync(tx, execution, proposal, ct);
             return FamilyReply("Esta propuesta ha caducado y no he cambiado nada. Si aún la quieres, pídemela otra vez.");
         }
         if (proposal.DecisionExecutionId is not null) return proposal.IsFamilyAction
@@ -176,13 +177,25 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         }
         else
         {
-            if (proposed is null || proposed.Choice is not null
+            if (proposed is null || proposed.Choice is not null || proposed.Options is not null
                 || proposed.ApprovesPolicy != execution.IsFamilyPolicyRequest) return Reply(InvalidProposal);
             if ((proposed.ConversationGrantId ?? proposed.Batch?.ConversationGrantId) is { } grantId)
             {
                 if (readAuthority is null || await readAuthority.AuthorizeAsync(grantId, execution.BindingId, ct) is not
                     { Grant.AllowInference: true } granted || granted.Pairing.Id != execution.PairingId
-                    || !granted.Scope.Allows(proposed.Agenda is null ? "Lists" : "Agenda")) return Reply(InvalidProposal);
+                    || !granted.Scope.Allows(proposed.Agenda is null && proposed.Change is null ? "Lists" : "Agenda")) return Reply(InvalidProposal);
+            }
+            if (proposed.Change is not null)
+            {
+                if (proposed.Target is not { } target) return Reply(InvalidProposal);
+                var latest = await calendarWriter.LockPlanAsync(execution.FamilyId, target.Id, tx.GetDbTransaction(), ct);
+                if (latest is null || latest.IsCancelled)
+                {
+                    await ConsumeOfferAsync(tx, execution, proposal, ct);
+                    return FamilyReply("El plan ya no está activo. No he cambiado nada.");
+                }
+                if (JsonSerializer.Serialize(latest) != JsonSerializer.Serialize(target))
+                    return await OfferPlanChangeAsync(tx, execution, current, proposed, ct, proposal, latest, changed: true);
             }
             if (proposed.ApprovesPolicy)
             {
@@ -197,7 +210,11 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
                 deliveryAuthority.GrantRevision++;
                 deliveryAuthority.IsFamilyPolicyRequest = false;
             }
-            if (proposed.Agenda is { } agenda && proposal.IsFamilyAction)
+            if (proposed.Change is { } change && proposal.IsFamilyAction)
+            {
+                answer = await ApplyPlanChangeAsync(current, proposed.Target!, change, ct);
+            }
+            else if (proposed.Agenda is { } agenda && proposal.IsFamilyAction)
             {
                 answer = await CreateAgendaAsync(execution, current, proposal, agenda, proposed.ParticipantIds,
                     proposed.ShownOverlaps ?? [], ct);
@@ -250,6 +267,16 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         proposal.AddedItemId = added.ItemId;
         return Reply($"Añadí «{SingleLine(added.Name)}» a «{SingleLine(list)}».", ListUrl(proposal.ListId),
             [new(proposal.ListId, list)]);
+    }
+
+    private async Task ConsumeOfferAsync(IDbContextTransaction tx, TelegramExecutionRecord execution,
+        TelegramShoppingProposal proposal, CancellationToken ct)
+    {
+        proposal.DecisionExecutionId = execution.Id;
+        proposal.Ciphertext = null;
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        bodies.Forget(proposal.Id);
     }
 
     private async Task<AuthorizedTelegramShopping?> LockAndCheckAsync(TelegramExecutionRecord execution,
@@ -324,5 +351,6 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
     private sealed record ProposalBody(string? Item = null, string? ListName = null,
         TelegramFamilyIntent.CreateSelfAgendaEvent? Agenda = null,
         bool ApprovesPolicy = false, int? DisclosureRevision = null, ShoppingBatch? Batch = null, ShoppingChoice? Choice = null, Guid? ConversationGrantId = null,
-        Guid[]? ShownOverlaps = null, Guid[]? ParticipantIds = null);
+        Guid[]? ShownOverlaps = null, Guid[]? ParticipantIds = null,
+        TelegramFamilyIntent.ChangePlan? Change = null, Guid[]? Options = null, CalendarPlanRecord? Target = null);
 }

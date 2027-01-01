@@ -11,7 +11,7 @@ internal static class PlanPermissions
     private const string Child = "Child";
 
     internal static bool MayChange(HouseholdMember? person, CalendarEvent plan) =>
-        person is not null && (person.Role != Child || plan.CreatedByMemberId == MemberId.From(person.Id));
+        person is not null && plan.ToRecord().MayChange(person.Id, person.Role);
 
     /// <summary>The person who creates the Plan. Refuses a child who plans for anybody else, or for nobody in particular.</summary>
     internal static async Task<HouseholdMember> RequirePlannerAsync(this IHouseholdReader household, Guid familyId, Guid userId,

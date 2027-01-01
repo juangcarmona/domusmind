@@ -43,18 +43,22 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
                 if (addressed.row.IsShoppingAction || addressed.KeyboardExpiresAtUtc.GetValueOrDefault() <= now) return null;
                 execution.FamilyPromptId = addressed.row.Id;
             }
-            else if (message.CallbackOrigin is not null && command is null)
+            else if (command is null && (message.CallbackOrigin is not null
+                || addressed.row.IsFamilyAction && TelegramFamilyInteraction.PlanReply(message.Text) is not null))
             {
-                // An offer that has expired is admitted once, so that the bot can say so.
-                if (!addressed.row.IsFamilyAction || shopping is null || shoppingAuthority is null
-                    || !await shopping.AcceptsAsync(addressed.row.Id, message.Text, ct)) return null;
-                execution.FamilyPromptId = addressed.row.Id;
-                execution.IsShoppingAction = true;
-                execution.IsFamilyAction = true;
-                execution.IsFamilyPolicyRequest = addressed.row.IsFamilyPolicyRequest;
-                execution.GrantId = pairing.Id;
-                execution.GrantRevision = pairing.FamilyActionConsentRevision;
-                return await shoppingAuthority.CurrentAsync(execution, true, ct) is not null ? execution : null;
+                // Ordinary replies to other offers remain conversation turns.
+                if (addressed.row.IsFamilyAction && shopping is not null && shoppingAuthority is not null
+                    && await shopping.AcceptsAsync(addressed.row.Id, message.Text, ct))
+                {
+                    execution.FamilyPromptId = addressed.row.Id;
+                    execution.IsShoppingAction = true;
+                    execution.IsFamilyAction = true;
+                    execution.IsFamilyPolicyRequest = addressed.row.IsFamilyPolicyRequest;
+                    execution.GrantId = pairing.Id;
+                    execution.GrantRevision = pairing.FamilyActionConsentRevision;
+                    return await shoppingAuthority.CurrentAsync(execution, true, ct) is not null ? execution : null;
+                }
+                if (message.CallbackOrigin is not null) return null;
             }
         }
 
