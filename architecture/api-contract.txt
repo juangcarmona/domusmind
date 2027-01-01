@@ -37,6 +37,10 @@ POST /api/agent-requests/{id}/cancel -> 204:
 POST /api/agent-requests/{id}/cancel -> 401:
 POST /api/agent-requests/{id}/cancel -> 404:
 POST /api/agent-requests/{id}/cancel -> 409:
+POST /api/agent-requests/{id}/plan/confirm path id: string(uuid)
+POST /api/agent-requests/{id}/plan/confirm -> 200: AgentRequestResponse
+POST /api/agent-requests/{id}/plan/confirm -> 401:
+POST /api/agent-requests/{id}/plan/confirm -> 404:
 POST /api/agent-requests/{id}/shopping/confirm path id: string(uuid)
 POST /api/agent-requests/{id}/shopping/confirm -> 200: AgentRequestResponse
 POST /api/agent-requests/{id}/shopping/confirm -> 401:
@@ -1693,6 +1697,7 @@ AgentRequestResponse.contributions?: AgentContribution[]
 AgentRequestResponse.documentsConsulted: boolean
 AgentRequestResponse.id: string(uuid)
 AgentRequestResponse.outcomeCode?: string
+AgentRequestResponse.plan: PlanView
 AgentRequestResponse.shopping: ShoppingView
 AgentRequestResponse.status?: string
 AgentTokenRequest.clientId?: string
@@ -1805,6 +1810,10 @@ ChatMessageModel.chatMessageId: string(uuid)
 ChatMessageModel.chatThreadId: string(uuid)
 ChatMessageModel.createdAtUtc: string(date-time)
 ChatMessageModel.text?: string
+ChatPlanOffer.date: string(date)
+ChatPlanOffer.participants?: string[]
+ChatPlanOffer.time?: string(time)
+ChatPlanOffer.title?: string
 ChatThreadModel.chatThreadId: string(uuid)
 ChatThreadModel.createdAtUtc: string(date-time)
 ChatThreadModel.createdByMemberId: string(uuid)
@@ -1840,6 +1849,7 @@ CompleteOnboardingRequest.additionalMembers?: AdditionalMemberRequest[]
 CompleteOnboardingRequest.selfBirthDate?: string(date)
 CompleteOnboardingRequest.selfName?: string
 CompleteWorkRequest.answer?: string
+CompleteWorkRequest.plan: ChatPlanOffer
 CompleteWorkRequest.shopping: ShoppingAddition
 CompleteWorkRequest.skillReview: SkillReviewEvidence
 CompleteWorkRequest.skillRollback: SkillRollbackPoint
@@ -2749,6 +2759,12 @@ PersonalAgentTypeView.name?: string
 PersonalAgentTypeView.tools?: string[]
 PlanReminder.atItsOwnTime: boolean
 PlanReminder.minutesBefore: integer(int32)
+PlanView.canConfirm: boolean
+PlanView.date?: string
+PlanView.groupUnavailable: boolean
+PlanView.name?: string
+PlanView.notifyGroup: boolean
+PlanView.status?: string
 PreviewOccurrence.dueAt?: string(date-time)
 PreviewOccurrence.localDate?: string
 PreviewOccurrence.skipped?: string

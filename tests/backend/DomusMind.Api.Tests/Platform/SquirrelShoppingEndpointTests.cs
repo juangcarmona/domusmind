@@ -6,7 +6,6 @@ using DomusMind.Modules.Platform.Requests;
 using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Responsibilities;
-using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Modules.Family.Contracts;
 using System.Net;
 using Microsoft.Extensions.Configuration;
@@ -425,7 +424,6 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
                 services.AddResponsibilitiesPersistence(configuration);
                 services.AddResponsibilitiesHandlers();
                 services.AddCalendarHandlers(configuration);
-                services.AddScoped<TelegramFamilyActionPlanning>();
             }
             services.AddDbContext<DomusMindDbContext>(options => options.UseNpgsql(database.ConnectionString));
             services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogWriter, DomusMind.Infrastructure.Events.EventLogWriter>();

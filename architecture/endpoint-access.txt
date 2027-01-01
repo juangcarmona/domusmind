@@ -23,6 +23,7 @@ GET /api/agent-conversations/{id:guid} | unreviewed | #574
 POST /api/agent-requests | unreviewed | #574
 GET /api/agent-requests/{id:guid} | unreviewed | #574
 POST /api/agent-requests/{id:guid}/cancel | unreviewed | #574
+POST /api/agent-requests/{id:guid}/plan/confirm | owner | BR-FAMILY-ACTION-CONFIRMATION
 POST /api/agent-requests/{id:guid}/shopping/confirm | owner | BR-FAMILY-ACTION-CONFIRMATION
 POST /api/agent-requests/{id:guid}/shopping/undo | owner | BR-FAMILY-ACTION-CONFIRMATION
 GET /api/agent/agenda/read | agent | ADR-0022

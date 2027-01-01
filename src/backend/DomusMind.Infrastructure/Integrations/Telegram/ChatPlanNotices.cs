@@ -1,4 +1,5 @@
 using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
