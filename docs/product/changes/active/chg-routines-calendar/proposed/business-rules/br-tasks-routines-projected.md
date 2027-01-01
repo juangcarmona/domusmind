@@ -20,9 +20,9 @@ provenance:
 
 A routine MUST NOT produce tasks or stored occurrences. Views compute the schedule for each household date under BR-TASKS-ROUTINE-HISTORY.
 
-- Start with the dates of the active routine’s recurrence. With an end date, the schedule stops at that date. Without one, the pattern continues.
+- Start with the dates of the active routine’s recurrence. With an end date, the schedule includes that date and stops afterwards. Without one, the pattern continues.
 - Skipping a day removes only that occurrence.
-- Changing one occurrence replaces its date, time or both. Show it once at the new slot, even on a day outside the usual pattern. Leave the other occurrences as they were.
+- Changing one occurrence replaces its date, time or both. Show it once at the new slot, even on a day outside the usual pattern. Leave the other occurrences as they were. If two occurrences fall on the same day, show both.
 
 ## Rationale
 
