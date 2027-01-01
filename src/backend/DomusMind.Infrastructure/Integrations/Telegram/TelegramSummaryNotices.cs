@@ -58,7 +58,7 @@ public sealed class TelegramSummaryNotices(DomusMindDbContext db, IHouseholdRead
             _ => "The cause is not known.",
         };
         return (spanish ? "El resumen diario de la Agenda no se envió al grupo de Telegram. " : "The daily Agenda summary was not sent to the Telegram group. ") + cause
-            + (canRetry ? spanish ? " Puedes enviarlo hoy: abre Ajustes → Telegram y pulsa Enviar ahora." : " You can send it today: open Settings → Telegram and select Send now." : "");
+            + (canRetry ? spanish ? " Puedes enviarlo hoy: abre Ajustes de la familia → Telegram y pulsa Enviar ahora." : " You can send it today: open Family settings → Telegram and select Send now." : "");
     }
 
     private static string Stopped(string? reason, bool spanish)
@@ -72,7 +72,7 @@ public sealed class TelegramSummaryNotices(DomusMindDbContext db, IHouseholdRead
             (_, true) => "Hay que revisar los permisos del grupo.",
             _ => "The permissions of the group need a review.",
         };
-        return spanish ? $"El resumen diario de la Agenda se ha parado. {cause} Abre Ajustes → Telegram para volver a activarlo."
-            : $"The daily Agenda summary has stopped. {cause} Open Settings → Telegram to turn it on again.";
+        return spanish ? $"El resumen diario de la Agenda se ha parado. {cause} Abre Ajustes de la familia → Telegram para volver a activarlo."
+            : $"The daily Agenda summary has stopped. {cause} Open Family settings → Telegram to turn it on again.";
     }
 }
