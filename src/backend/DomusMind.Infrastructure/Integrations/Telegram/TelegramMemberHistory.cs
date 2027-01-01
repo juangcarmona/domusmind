@@ -13,13 +13,17 @@ public sealed class TelegramMemberHistory(DomusMindDbContext db, TelegramAccess 
 {
     private const string SourceKind = "telegram-history";
     public sealed record Exchange(DateTime SentAtUtc, string Request, string? Answer);
-    public sealed record View(Guid PairingId, long Revision, bool CanDelete, bool ManagersCanRead, Exchange[] Exchanges);
+    public sealed record Disconnected(Guid PairingId, long Revision, DateTime DisconnectedAtUtc);
+    public sealed record View(Guid? PairingId, long Revision, bool CanDelete, bool ManagersCanRead, Exchange[] Exchanges,
+        Disconnected[] DisconnectedConversations);
 
     public async Task<View?> ReadAsync(Guid familyId, Guid actor, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var disconnected = await DisconnectedAsync(familyId, actor, ct);
         var permission = await AuthorizeAsync(familyId, actor, ct);
-        if (permission is null) return null;
+        if (permission is null)
+            return disconnected.Length == 0 ? null : new(null, 0, false, false, [], disconnected);
         var (pairing, participant, children, canDelete) = permission;
         var cutoffs = await RemovalsAsync(ct);
         var turns = db.Set<TelegramConversationTurn>().AsNoTracking()
@@ -29,8 +33,6 @@ public sealed class TelegramMemberHistory(DomusMindDbContext db, TelegramAccess 
             var start = participant.HistoryStartGeneration ?? pairing.Generation;
             turns = turns.Where(x => x.Generation >= start || participant.HistoryStartGeneration == null
                 && x.BindingId == participant.Id && x.BindingRevision == participant.Revision);
-            // A disconnected integration cannot prove a continuous roster. Only the original author is known.
-            turns = turns.Concat(OtherPairings(pairing).Where(x => x.AuthorPersonId == participant.PersonId));
         }
         else
         {
@@ -48,19 +50,27 @@ public sealed class TelegramMemberHistory(DomusMindDbContext db, TelegramAccess 
         var exchanges = await turns.OrderBy(x => x.MessageId)
             .Select(x => new Exchange(x.SentAtUtc, x.Request, x.Answer)).ToArrayAsync(ct);
         await tx.CommitAsync(ct);
-        return new(pairing.Id, pairing.Revision, canDelete, children.Length > 0, exchanges);
+        return new(pairing.Id, pairing.Revision, canDelete, children.Length > 0, exchanges, disconnected);
     }
 
     public async Task<bool> DeleteAsync(Guid familyId, Guid actor, Guid pairingId, long revision, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var detached = await db.Set<TelegramDisconnectedConversation>().Where(x => x.FamilyId == familyId
+            && x.PairingId == pairingId && x.Revision == revision).SingleOrDefaultAsync(ct);
+        if (detached is not null)
+        {
+            var allowed = await DisconnectedAsync(familyId, actor, ct);
+            if (!allowed.Any(x => x.PairingId == pairingId && x.Revision == revision)) return false;
+            await EraseAsync(pairingId, ct);
+            await tx.CommitAsync(ct);
+            return true;
+        }
         var permission = await AuthorizeAsync(familyId, actor, ct);
         if (permission is not { CanDelete: true } || permission.Pairing.Id != pairingId
             || permission.Pairing.Revision != revision) return false;
 
-        var prior = await OtherPairings(permission.Pairing).Select(x => x.PairingId).Distinct().ToListAsync(ct);
-        foreach (var id in prior.Append(pairingId))
-            await EraseAsync(id, ct);
+        await EraseAsync(pairingId, ct);
         TelegramAccess.Audit(db, pairingId, actor, "history_deleted", clock.GetUtcNow().UtcDateTime);
         // Consume the confirmation even when the stores are empty. A retry must never erase a later exchange.
         await db.Set<TelegramPairingRecord>().Where(x => x.Id == pairingId)
@@ -68,6 +78,21 @@ public sealed class TelegramMemberHistory(DomusMindDbContext db, TelegramAccess 
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return true;
+    }
+
+    private async Task<Disconnected[]> DisconnectedAsync(Guid familyId, Guid actor, CancellationToken ct)
+    {
+        var member = await access.RequireMemberAsync(familyId, actor, ct);
+        var members = await household.GetMembersAsync(familyId, ct);
+        if (members is null || !members.Any(x => x.Id == member.PersonId && x.Role == "Adult")) return [];
+        var candidates = await db.Set<TelegramDisconnectedConversation>().AsNoTracking()
+            .Where(x => x.FamilyId == familyId && (db.Set<TelegramConversationTurn>().Any(t => t.PairingId == x.PairingId)
+                || db.Set<TelegramRecentMessage>().Any(t => t.PairingId == x.PairingId)))
+            .OrderByDescending(x => x.DisconnectedAtUtc).ToArrayAsync(ct);
+        return candidates.Where(x => x.MemberIds.Contains(member.PersonId)
+                || member.IsManager && x.MemberIds.Length > 0
+                    && x.MemberIds.All(id => members.Any(m => m.Id == id && m.Role == "Child")))
+            .Select(x => new Disconnected(x.PairingId, x.Revision, x.DisconnectedAtUtc)).ToArray();
     }
 
     private sealed record Permission(TelegramPairingRecord Pairing, TelegramIdentityBindingRecord? Participant, TelegramIdentityBindingRecord[] Children, bool CanDelete);
@@ -107,19 +132,24 @@ public sealed class TelegramMemberHistory(DomusMindDbContext db, TelegramAccess 
 
         var disclosed = await db.Set<TelegramMemoryNotice>().Where(x => x.PairingId == pairing.Id
             && x.Generation == pairing.Generation).Select(x => x.DisclosedChildren).SingleOrDefaultAsync(ct);
-        var visibleChildren = children.Where(x => disclosed?.Contains(x.Id) == true).ToArray();
+        var visibleChildren = new List<TelegramIdentityBindingRecord>();
+        foreach (var child in children)
+        {
+            var start = child.HistoryStartGeneration ?? pairing.Generation;
+            if (disclosed?.Contains(child.Id) == true || await db.Set<TelegramConversationTurn>().AnyAsync(x =>
+                    x.PairingId == pairing.Id && x.Generation >= start && x.Generation <= pairing.Generation
+                    && x.DisclosedChildren != null && x.DisclosedChildren.Contains(child.Id), ct))
+                visibleChildren.Add(child);
+        }
         var adultActor = members.Any(x => x.Id == member.PersonId && x.Role == "Adult");
         var canDelete = adultActor && (participant is not null || member.IsManager && !adult && children.Count > 0);
-        if (participant is null && (!member.IsManager || visibleChildren.Length == 0 && !canDelete)) return null;
-        return new(pairing, participant, visibleChildren, canDelete);
+        if (participant is null && (!member.IsManager || visibleChildren.Count == 0 && !canDelete)) return null;
+        return new(pairing, participant, visibleChildren.ToArray(), canDelete);
     }
-
-    private IQueryable<TelegramConversationTurn> OtherPairings(TelegramPairingRecord pairing) =>
-        db.Set<TelegramConversationTurn>().AsNoTracking().Where(x => x.PairingId != pairing.Id
-            && x.FamilyId == pairing.FamilyId && x.BotId == pairing.BotId && x.ChatId == pairing.ChatId);
 
     internal async Task EraseAsync(Guid pairingId, CancellationToken ct)
     {
+        await db.Set<TelegramDisconnectedConversation>().Where(x => x.PairingId == pairingId).ExecuteDeleteAsync(ct);
         var lastTurn = await db.Set<TelegramConversationTurn>().Where(x => x.PairingId == pairingId)
             .MaxAsync(x => (long?)x.MessageId, ct);
         var lastRecent = await db.Set<TelegramRecentMessage>().Where(x => x.PairingId == pairingId)

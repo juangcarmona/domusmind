@@ -20,6 +20,7 @@ export default {
     unavailable: "変更できません。もう一度依頼してください。",
   },
   telegramHistory: {
+    disconnected: "グループの連携解除日時",
     loading: "Telegram の履歴を読み込んでいます…",
     unavailable: "表示できる Telegram の履歴はありません。",
     failed: "Telegram の履歴を読み込めませんでした。",

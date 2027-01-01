@@ -41,6 +41,16 @@ public sealed class TelegramPairingConfiguration : IEntityTypeConfiguration<Tele
     }
 }
 
+public sealed class TelegramDisconnectedConversationConfiguration : IEntityTypeConfiguration<TelegramDisconnectedConversation>
+{
+    public void Configure(EntityTypeBuilder<TelegramDisconnectedConversation> b)
+    {
+        b.ToTable("telegram_disconnected_conversations");
+        b.HasKey(x => x.PairingId);
+        b.HasIndex(x => x.FamilyId);
+    }
+}
+
 public sealed class TelegramBindingConfiguration : IEntityTypeConfiguration<TelegramIdentityBindingRecord>
 {
     public void Configure(EntityTypeBuilder<TelegramIdentityBindingRecord> b)

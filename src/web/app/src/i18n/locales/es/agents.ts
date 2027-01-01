@@ -20,6 +20,7 @@ export default {
     unavailable: "No se puede aplicar el cambio. Vuelve a pedirlo.",
   },
   telegramHistory: {
+    disconnected: "Grupo desvinculado el",
     loading: "Cargando el historial de Telegram…",
     unavailable: "No hay historial de Telegram disponible.",
     failed: "No se pudo cargar el historial de Telegram.",

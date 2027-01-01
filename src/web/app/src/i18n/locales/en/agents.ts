@@ -20,6 +20,7 @@ export default {
     unavailable: "The change is unavailable. Please ask again.",
   },
   telegramHistory: {
+    disconnected: "Group disconnected on",
     loading: "Loading Telegram history…",
     unavailable: "No Telegram history available.",
     failed: "Could not load Telegram history.",

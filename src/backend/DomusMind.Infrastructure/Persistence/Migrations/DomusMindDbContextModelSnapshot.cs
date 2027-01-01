@@ -152,6 +152,32 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("telegram_delivery_parts", (string)null);
                 });
 
+            modelBuilder.Entity("DomusMind.Application.Features.Chats.Telegram.TelegramDisconnectedConversation", b =>
+                {
+                    b.Property<Guid>("PairingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("DisconnectedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<Guid[]>("MemberIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("PairingId");
+
+                    b.HasIndex("FamilyId");
+
+                    b.ToTable("telegram_disconnected_conversations", (string)null);
+                });
+
             modelBuilder.Entity("DomusMind.Application.Features.Chats.Telegram.TelegramDocumentImportRecord", b =>
                 {
                     b.Property<Guid>("Id")
