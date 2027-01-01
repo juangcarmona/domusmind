@@ -28,7 +28,7 @@ export default {
     "hourlySchedule": "時間別スケジュール",
     "chats": "チャット",
     "minutes": "分",
-    "recipeTagsExample": "例えばクイック、ベジタリアン、夏",
+    "recipeTagsExample": "例: 時短, ベジタリアン, 夏",
     "loading": "読み込み中…",
     "color": "色",
     "defaultColor": "デフォルトの色",

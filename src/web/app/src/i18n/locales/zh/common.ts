@@ -28,7 +28,7 @@ export default {
     "hourlySchedule": "每小时时间表",
     "chats": "聊天记录",
     "minutes": "分钟",
-    "recipeTagsExample": "例如快速，素食，夏天",
+    "recipeTagsExample": "例如：快捷, 素食, 夏季",
     "loading": "加载中...",
     "color": "颜色",
     "defaultColor": "默认颜色",
