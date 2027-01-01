@@ -3,9 +3,11 @@ id: CHG-PRIVATE-LISTS
 type: product-change
 title: Keep personal lists private across every surface
 status: draft
-base-revision: '50f44abe15dade2c590bb6241f4e09e4cc942d8f'
+base-revision: '1fff156676706b00546346b32446ed6e48c9ca05'
 operations:
   add:
+    - SB-LISTS-EXISTING-STAY-SHARED
+    - SB-LISTS-PRIVATE-AT-CREATION
     - SB-LISTS-SHARED-BY-DEFAULT
     - SB-LISTS-CREATOR-PRIVACY-ROUNDTRIP
     - SB-LISTS-PRIVATE-DIRECT-AND-LINKED-READS
@@ -16,6 +18,7 @@ operations:
     - SB-LISTS-PRIVACY-CHANGED-PENDING-WORK
   modify:
     - BR-LISTS-PRIVATE-LIST
+    - UC-LISTS-CREATE-LIST
     - UC-LISTS-MAKE-LIST-PRIVATE
     - BR-LISTS-HOUSEHOLD-SCOPED
     - BR-AGENDA-LIST-ITEMS-HOUSEHOLD-ROW
@@ -39,19 +42,18 @@ BR-LISTS-PRIVATE-LIST owns decision D7: each person can make their own lists pri
 
 ## Rationale
 
-The owner decided D7 on 1 January 2027 in issue #621. A privacy switch is misleading if a shared Plan, an identifier, an assistant or an unchecked write still reaches the list. Governing sources read for this proposal: AGENTS.md, docs/README.md, the assigned handover decision, issue #621, and the analyze-product-change skill and its references.
+The owner decided D7 on 1 January 2027 in issue #621 and resolved questions 11 and 12 that morning: existing lists stay shared, and privacy may be chosen at creation or later. A privacy switch is misleading if a shared Plan, an identifier, an assistant or an unchecked write still reaches the list. Governing sources read for this proposal: AGENTS.md, docs/README.md, the assigned handover decision, issue #621, and the analyze-product-change skill and its references.
 
 ## Affected Product Areas
 
-- Lists: creator-controlled visibility, browsing, direct detail and linked-list cues.
+- Lists: creator-controlled visibility at creation or later, browsing, direct detail and linked-list cues. UC-LISTS-CREATE-LIST previously required every new list to be visible to everyone; its proposed flow now delegates the audience to BR-LISTS-PRIVATE-LIST.
 - Agenda: private scope eligibility before placement and counting, retaining existing temporal projection semantics.
 - Telegram and agents: current authorization before reads, writes and disclosure; no new channel or agent capability.
 - Unaffected after reading: BR-CHILD-INFORMATION-OPEN-TO-MANAGERS, BR-TELEGRAM-CLOSED-AUDIENCE, BR-AGENT-WORK-IS-GRANTED and BR-MEMORY-IS-NOT-AUTHORITY already govern these exceptions and boundaries. BR-LISTS-ARCHIVED-READ-ONLY continues to govern archived changes.
 
 ## Open Questions
 
-- For an old shared list whose creator is unknown, should it stay shared until its creator can be established, or may a manager choose whose list it is? Recommendation: keep it shared until its creator can be established, so nobody can hide a family list by claiming it. The current list record stores creation time but no creator identity.
-- Should a person be able to choose Private while creating a list, or create it shared and then change it? Recommendation: offer Private during creation too, so a gift list need never be shown to everyone. The default remains shared either way; the creation choice is not assumed by this draft.
+None.
 
 ## Product Acceptance
 
@@ -61,4 +63,4 @@ The owner decided D7 on 1 January 2027 in issue #621. A privacy switch is mislea
 
 ## Out of Scope
 
-Code, database design, API design, implementation tests, approval, application of the overlay, merge and deployment. Child action limits from D4 and reminder delivery changes from D6 remain separate. No per-item audience, selective sharing, ownership transfer or new notification channel is introduced. Existing unknown-creator lists and a creation-time privacy choice await the decisions above.
+Code, database design, API design, implementation tests, approval, application of the overlay, merge and deployment. Child action limits from D4 and reminder delivery changes from D6 remain separate. No per-item audience, selective sharing, ownership transfer or new notification channel is introduced.

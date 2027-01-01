@@ -24,11 +24,11 @@ Keep a personal list private, and share it again when desired.
 
 ## Trigger
 
-A person wants to change the audience of a list they created.
+A person wants to create a private list or change the audience of a list they created.
 
 ## Preconditions
 
-The person has current household access and created the list. Its lifecycle permits the requested change.
+The person has current household access. For an existing list, they created it and its lifecycle permits the requested change.
 
 ## Main Flow
 
@@ -38,6 +38,7 @@ The person has current household access and created the list. Its lifecycle perm
 
 ## Alternative Flows
 
+- During list creation, the person chooses Private. The product creates the list with that audience from the start under BR-LISTS-PRIVATE-LIST, without first sharing it.
 - The creator chooses to share their private list again. The same authorization check applies and the web shows it as shared.
 - The creator is a child: the product explains manager read access under BR-CHILD-INFORMATION-OPEN-TO-MANAGERS.
 
