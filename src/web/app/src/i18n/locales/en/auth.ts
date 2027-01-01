@@ -2,6 +2,7 @@ export default {
   "recoverAccess": "Recover access",
   "recoveryHint": "Try the sign-in provider first. If recovery fails, use the new account’s verified email. Sending the link alerts the other adults. Accepting it ends the old sign-in and all its sessions.",
   "recoveryNotice": "A recovery invitation was issued for {{name}}.",
+  "recoveryTargetNotice": "An invitation was created to change how you sign in to your account. If you did not request it, tell the other adults in your household.",
   "closeNotice": "Close",
   "familyId": "Household ID",
   "memberId": "Member ID",

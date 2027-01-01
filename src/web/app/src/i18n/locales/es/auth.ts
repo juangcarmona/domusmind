@@ -2,6 +2,7 @@ export default {
   "recoverAccess": "Recuperar el acceso",
   "recoveryHint": "Intenta primero recuperar la cuenta en el proveedor de acceso. Si no puedes, usa el correo verificado de la nueva cuenta. Al crear el enlace se avisa a los demás adultos. Al aceptarlo se anulan el acceso anterior y sus sesiones.",
   "recoveryNotice": "Se ha creado una invitación para que {{name}} recupere el acceso.",
+  "recoveryTargetNotice": "Se ha creado una invitación para cambiar el acceso a tu cuenta. Si no la has pedido, avisa a los demás adultos del hogar.",
   "closeNotice": "Cerrar",
   "familyId": "Identificador del hogar",
   "memberId": "Identificador de la persona",

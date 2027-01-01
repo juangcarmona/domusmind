@@ -105,10 +105,11 @@ cover the sole-manager operator route, adult notices, concurrent redemption and
 revocation of old sessions and grants. The provider remains the first recovery option.
 The model leaves the notification channel and independent verification of the
 replacement address by the household open. The web app shows the notices to
-the other adults. The provider verifies control of the invited email.
+the person affected and the other adults. Each recipient can dismiss their own
+notice across devices. The provider verifies control of the invited email.
 
 <!-- pdac:cite id="UC-FAMILY-LEAVE-HOUSEHOLD" digest="sha256:479ded308a92934f9146c2b6a9b4dca7813d1960b2405a53dd22644ad4c6b967" -->
-<!-- pdac:cite id="UC-FAMILY-RECOVER-ACCESS" digest="sha256:393885c8de8e5b0f5809171da9f946fc3ac770999871a27d08d616b129f4174f" -->
+<!-- pdac:cite id="UC-FAMILY-RECOVER-ACCESS" digest="sha256:11a0b9102c66dc34d3e873e925032db9cfec006df17eaf47740f8479c9745676" -->
 <!-- pdac:cite id="BR-FAMILY-MANAGERS-ADMINISTER" digest="sha256:a8b5412fa8eaf31c57450b19ea0acbf6126356b88a4c9a6056627a04e633c1e5" -->
 
 ## Gaps against the product model
