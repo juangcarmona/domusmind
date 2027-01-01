@@ -92,7 +92,7 @@ internal static class UpdateList
                 .SingleOrDefaultAsync(l => l.Id == listId, cancellationToken);
 
             if (list is null)
-                throw new ListException(ListErrorCode.ListNotFound, "List not found.");
+                throw new ListException(ListErrorCode.ListNotFound, "Shared list not found.");
 
             var canAccess = await _authorizationService.CanAccessFamilyAsync(
                 command.RequestedByUserId, list.FamilyId.Value, cancellationToken);

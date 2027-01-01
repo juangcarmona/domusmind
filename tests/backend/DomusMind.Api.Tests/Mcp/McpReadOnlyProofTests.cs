@@ -264,8 +264,12 @@ public sealed class McpReadOnlyProofTests
         Assert.NotEqual(true, detail.IsError);
         Assert.Equal("Synthetic item", detail.StructuredContent!.Value.GetProperty("list").GetProperty("items")[0].GetProperty("name").GetString());
 
+        var members = await new HouseholdReader(host.Database).GetMembersAsync(host.FamilyAId, default);
+        var creator = Assert.Single(members!, member => member.Name == "Alexander" && member.Role == "Adult");
+        Assert.NotNull(creator.AuthUserId);
+        Assert.NotEqual(host.RequesterUserId, creator.AuthUserId);
         var privateList = SharedList.Create(ListId.New(), FamilyId.From(host.FamilyAId), ListName.Create("Surprise"),
-            ListKind.Create("shopping"), null, null, null, DateTime.UtcNow, Guid.NewGuid());
+            ListKind.Create("shopping"), null, null, null, DateTime.UtcNow, creator.Id);
         privateList.SetPrivacy(true, false);
         host.Dispatcher.Lists.SharedLists.Add(privateList);
         await host.Dispatcher.Lists.SaveChangesAsync();
@@ -892,7 +896,7 @@ public sealed class McpReadOnlyProofTests
                 isManager: true, birthDate: null, now, authUserId: requesterUserId);
             familyA.AddMember(alexTwo, MemberName.Create("Alex"), MemberRole.Child, now);
             var preferred = familyA.AddMember(MemberId.New(), MemberName.Create("Alexander"), MemberRole.Adult,
-                addedAtUtc: now);
+                isManager: false, birthDate: null, addedAtUtc: now, authUserId: Guid.NewGuid());
             familyA.UpdateMemberProfile(preferred.Id, "Preferred Alex", null, null, null, null, null, now);
             var familyBMember = familyB.AddMember(MemberId.New(), MemberName.Create("Family B member"), MemberRole.Adult,
                 addedAtUtc: now);
