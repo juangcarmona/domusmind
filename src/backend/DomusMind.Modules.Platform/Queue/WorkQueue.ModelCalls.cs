@@ -56,6 +56,20 @@ internal sealed partial class WorkQueue
         await command.ExecuteNonQueryAsync(ct);
     }
 
+    // A delegated read belongs to the whole request. Keep the union under the same live root lock.
+    internal async Task<bool> TrackListsAsync(Guid itemId, int generation, Guid[] ids, CancellationToken ct)
+    {
+        if (ids.Length == 0) return true;
+        await ReadyAsync(ct);
+        await using var command = Command($"""
+            WITH live_root AS ({LockLiveClaimRoot})
+            UPDATE platform.work_items root
+            SET list_evidence = ARRAY(SELECT DISTINCT unnest(root.list_evidence || @ids))
+            FROM live_root WHERE root.id = live_root.id
+            """, P("id", itemId), P("generation", generation), P("now", clock.GetUtcNow()), P("ids", ids));
+        return await command.ExecuteNonQueryAsync(ct) == 1;
+    }
+
     /// <summary>Marks the part and its root. Marks only tighten and are never cleared.</summary>
     public async Task<bool> MarkDocumentDerivedAsync(Guid itemId, int generation, CancellationToken ct,
         IReadOnlyCollection<AgentDocumentVersion>? evidence = null)

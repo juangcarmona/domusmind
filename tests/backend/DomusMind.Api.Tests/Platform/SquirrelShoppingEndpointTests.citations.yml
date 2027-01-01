@@ -15,3 +15,7 @@ citations:
     digest: sha256:ff738a94a2d5cecdf9f23e92cdf27028f60923662dcb9984baf19bab01331ca8
   - id: SB-LISTS-REMOVE-ITEM
     digest: sha256:c3f9ff2377c28efb75b99aca195cc104e1df62f2e6c8d8c8a18a158023bb7ba0
+  - id: SB-LISTS-PRIVATE-CONVERSATIONS
+    digest: sha256:ea237feffbca694d475189380cc209d3a8d4a610f5dc7a5142ffaab960db120a
+  - id: SB-LISTS-PRIVACY-CHANGED-PENDING-WORK
+    digest: sha256:0f3b56eaf7bbc93aed936781823ef62bc6d5a6ef04726ad2a263f9ac6fbd88c4

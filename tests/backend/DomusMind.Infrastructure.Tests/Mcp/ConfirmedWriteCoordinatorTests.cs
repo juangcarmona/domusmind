@@ -167,7 +167,13 @@ public sealed class ConfirmedWriteCoordinatorTests
             clock ?? TimeProvider.System,
             Options.Create(new McpConfirmedWriteOptions()),
             NullLogger<ConfirmedWriteCoordinator>.Instance,
-            new ListPresenceReader(db.ListsContext));
+            new AllowLists());
+    }
+
+    private sealed class AllowLists : IListPresenceReader
+    {
+        public Task<bool> CanWriteAsync(Guid familyId, Guid listId, Guid account, CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> CanReadAllAsync(Guid familyId, Guid[] listIds, Guid account, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class RecordingDispatcher : ICommandDispatcher

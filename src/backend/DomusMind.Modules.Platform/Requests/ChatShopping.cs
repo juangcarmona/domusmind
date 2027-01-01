@@ -23,7 +23,7 @@ internal sealed record ShoppingView(Guid? ListId, string Status, string? Detail,
 /// <summary>One private turn owns the receipt. Only the core writes it, in the same transaction as the list.</summary>
 internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimeProvider clock,
     IUserFamilyAccessReader households, IHouseholdReader members, IShoppingLists? lists = null,
-    IListWriter? writer = null, IShoppingWriteSession? writes = null, IListChangePublisher? changes = null)
+    IListWriter? writer = null, IShoppingWriteSession? writes = null, IListChangePublisher? changes = null, AgentDocumentEvidence? evidence = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     internal sealed record Decision(Guid Id, bool Confirm) : ICommand<CallResult<AgentRequestResponse>>;
@@ -155,6 +155,8 @@ internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimePr
         if (item is not { Status: WorkStatus.Completed } || ReceiptOf(item.Outcome) is not { } receipt)
             return CallResult<AgentRequestResponse>.Failed(CallStatus.NotFound);
         var family = AgentRequestPayload.FamilyIdOf(item.Payload)!.Value;
+        if (evidence is null || !await evidence.IsCurrentAsync(item, owner, ct))
+            return CallResult<AgentRequestResponse>.Failed(CallStatus.NotFound);
         if (command.Confirm && receipt.View.CanConfirm)
         {
             receipt = receipt.Expires <= clock.GetUtcNow() ? Failure("expired")

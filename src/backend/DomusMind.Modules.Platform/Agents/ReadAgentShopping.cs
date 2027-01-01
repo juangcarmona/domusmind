@@ -1,4 +1,5 @@
 using DomusMind.Agents.Contracts;
+using DomusMind.Modules.Platform.Queue;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Family.Contracts;
@@ -15,7 +16,7 @@ internal static class ReadAgentShopping
     private const int ListLimit = 12;
     private const int ItemLimit = 40;
 
-    internal sealed class Handler(IUserFamilyAccessReader households, IHouseholdReader members, IHouseholdListReader lists)
+    internal sealed class Handler(IUserFamilyAccessReader households, IHouseholdReader members, IHouseholdListReader lists, WorkQueue queue)
         : IQueryHandler<Query, ShoppingReadToolResponse?>
     {
         public async Task<ShoppingReadToolResponse?> Handle(Query query, CancellationToken ct)
@@ -29,6 +30,8 @@ internal static class ReadAgentShopping
             var selected = headers.Take(ListLimit).ToArray();
             var items = selected.Length == 0 ? [] : await lists.ReadItemsAsync(family, null,
                 selected.Select(list => list.Id).ToArray(), shoppingOnly: true, uncheckedOnly: true, ItemLimit + 1, ct);
+            if (!await queue.TrackListsAsync(query.Agent.ItemId, query.Agent.Generation, selected.Select(x => x.Id).ToArray(), ct))
+                return null;
             if (await households.GetFamilyIdForUserAsync(member, ct) != family
                 || await members.FindMemberByAccountAsync(family, member, ct) is not { Role: "Adult" })
                 return null;
