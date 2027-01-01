@@ -43,6 +43,53 @@ public sealed class TelegramReminderPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task The_repeated_hour_cannot_restart_a_rate_limited_reminder()
+    {
+        await using var f = await AutumnAsync();
+        await QuietAsync(f, new(22, 0), new(1, 0));
+        await RoutineAsync(f, "Walk", new(10, 0), new(At: new(2, 30)), new(2026, 10, 25));
+        f.Messages.Result = new("Rejected", "rate_limited", Retryable: true, RetryAfterSeconds: 3600);
+        await AtUtcAsync(f, "2026-10-25T00:30Z");
+        var first = Assert.Single(await RowsAsync(f));
+        Assert.Equal(1, first.RetryCount);
+        await AtUtcAsync(f, "2026-10-25T00:59Z");
+        await AtUtcAsync(f, "2026-10-25T01:00Z");
+        await AtUtcAsync(f, "2026-10-25T01:30Z");
+        Assert.Single(f.Messages.Sent);
+        var row = Assert.Single(await RowsAsync(f));
+        Assert.Equal(first.QueuedAtUtc, row.QueuedAtUtc);
+        Assert.Equal(1, row.RetryCount);
+        Assert.Equal("Skipped", row.State);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Twenty_waiting_reminders_leave_room_for_an_authorized_early_call()
+    {
+        await using var f = await StartAsync();
+        for (var i = 0; i < 20; i++)
+            await RoutineAsync(f, $"Lesson {i}", new(10, 0), new(At: new(21, 0), PreviousDay: true));
+        await RoutineAsync(f, "Train", new(7, 0), new(At: new(6, 0), AtItsOwnTime: true, OwnTimeDate: Friday));
+        await AtAsync(f, "2026-12-17T23:00");
+        Assert.Empty(f.Messages.Sent);
+        await AtAsync(f, "2026-12-18T06:00");
+        Assert.Contains("7:00, Train", Assert.Single(f.Messages.Sent).Text);
+        await AtAsync(f, "2026-12-18T08:00");
+        Assert.Equal(21, f.Messages.Sent.Count);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Midnight_quiet_hours_keep_an_untimed_reminder_on_the_previous_evening()
+    {
+        await using var f = await StartAsync();
+        await QuietAsync(f, new(0, 0), new(8, 0));
+        await RoutineAsync(f, "Reading", null, new(At: new(7, 0)));
+        await AtAsync(f, "2026-12-16T23:55");
+        Assert.Empty(f.Messages.Sent);
+        await AtAsync(f, "2026-12-17T23:55");
+        Assert.Equal("Recordatorio: mañana, Reading\nManager", Assert.Single(f.Messages.Sent).Text);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task Resuming_in_the_second_hour_cannot_notify_after_the_first_start()
     {
         await using var f = await AutumnAsync();

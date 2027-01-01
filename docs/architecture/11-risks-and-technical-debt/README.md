@@ -159,6 +159,7 @@ for a routine is its identifier and local day. The remaining work is below.
 
 Agenda and Telegram tests cover skipped days and the inclusive end date.
 PostgreSQL tests cover routine reminder timing, retries, edits and duplicate delivery.
+A scan across the autumn clock change can delay a routine reminder until the second occurrence of its local time without marking it late.
 
 <!-- pdac:cite id="FR-TASKS-UPDATE-ROUTINE" digest="sha256:615ebf38594dbeb61a12e321252d69d8e78a434961c537f043157acdd8e57d27" -->
 <!-- pdac:cite id="BR-TASKS-ROUTINES-PROJECTED" digest="sha256:28c67ef0b53d618a833567e07bcaed2be74af9838157e1d0499efe70157bcf7b" -->

@@ -40,14 +40,14 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
             .Where(x => x.PairingId == pairing.Id && x.State == "Pending" && (x.NextAttemptAtUtc == null || x.NextAttemptAtUtc <= UtcNow))
             .OrderBy(x => x.QueuedAtUtc).ThenBy(x => x.PlanStartsAt).Select(x => x.Id);
         var batch = await pending.Take(20).ToListAsync(ct);
-        var postponed = 0;
+        var deferred = 0;
         foreach (var id in batch)
-            if (await SendAsync(id, zone!, settings, ct)) postponed++;
+            if (await SendAsync(id, zone!, settings, ct)) deferred++;
 
         // Fill the freed slots once, without retrying any other row in this sweep.
-        if (postponed > 0 && batch.Count == 20)
+        if (deferred > 0 && batch.Count == 20)
         {
-            var next = await pending.Where(id => !batch.Contains(id)).Take(postponed).ToListAsync(ct);
+            var next = await pending.Where(id => !batch.Contains(id)).Take(deferred).ToListAsync(ct);
             foreach (var id in next) await SendAsync(id, zone!, settings, ct);
         }
     }
@@ -122,6 +122,8 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
         foreach (var reminder in due)
         {
             var key = reminder.MinutesBefore == RoutineOffset ? reminder.StartsAt.Date : reminder.StartsAt;
+            // A second pass through the same clock reading is not a reschedule.
+            var repeated = zone.IsAmbiguousTime(reminder.SentAt) && FirstInstant(reminder.SentAt, zone) <= scan!.ScannedUntilUtc;
             await db.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO telegram_reminders (id, family_id, pairing_id, plan_id, minutes_before, plan_starts_at, queued_at_utc, state, retry_count)
                 VALUES ({Guid.NewGuid()}, {pairing.FamilyId}, {pairing.Id}, {reminder.PlanId}, {reminder.MinutesBefore}, CAST({key.ToString("s", CultureInfo.InvariantCulture)} AS timestamp), {now}, 'Pending', 0)
@@ -129,6 +131,7 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
                 SET state = 'Pending', queued_at_utc = EXCLUDED.queued_at_utc, retry_count = 0,
                     next_attempt_at_utc = NULL, claimed_at_utc = NULL, reason = NULL
                 WHERE telegram_reminders.minutes_before = {RoutineOffset}
+                  AND NOT {repeated}
                   AND telegram_reminders.state IN ('Pending', 'Skipped')
                   AND telegram_reminders.queued_at_utc <= {scan!.ScannedUntilUtc}
                 """, ct);
@@ -148,7 +151,7 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
         new(occurrence.RoutineId, RoutineOffset, occurrence.AtItsOwnTime, occurrence.Name, occurrence.StartsAt,
             occurrence.HasTime, occurrence.SentAt, [.. occurrence.TargetMemberIds]);
 
-    /// <summary>Returns true only when a postponed routine freed its slot.</summary>
+    /// <summary>Returns true when a deferred reminder leaves room for another in this sweep.</summary>
     private async Task<bool> SendAsync(Guid id, TimeZoneInfo zone, HouseholdSettings settings, CancellationToken ct)
     {
         var row = await db.Set<TelegramReminderRecord>().AsNoTracking().SingleAsync(x => x.Id == id, ct);
@@ -187,7 +190,7 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
             stop = "retry_window_passed";
         if (stop is not null) { await CloseAsync(id, "Pending", "Skipped", stop, ct); return false; }
         if (current.QuietHours.Contains(TimeOnly.FromDateTime(now)) &&
-            (!reminder!.AtItsOwnTime || !AtRequestedTime(reminder.SentAt, zone, utc))) return false;
+            (!reminder!.AtItsOwnTime || !AtRequestedTime(reminder.SentAt, zone, utc))) return true;
 
         var claimed = await db.Set<TelegramReminderRecord>().Where(x => x.Id == id && x.State == "Pending" && x.RetryCount == row.RetryCount)
             .ExecuteUpdateAsync(set => set.SetProperty(x => x.State, "Sending").SetProperty(x => x.ClaimedAtUtc, UtcNow), ct);
