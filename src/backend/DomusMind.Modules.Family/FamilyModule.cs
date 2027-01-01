@@ -7,6 +7,8 @@ using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Family.Persistence;
 using DomusMind.Modules.Operation.Contracts;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -83,9 +85,17 @@ public static class FamilyModule
         GetWeeklyGrid.MapEndpoint(routes);
         InviteMember.MapEndpoint(routes);
         LinkMemberAccount.MapEndpoint(routes);
-        ManageAccessInvitation.MapEndpoint(routes);
-        GetRecoveryNotices.MapEndpoint(routes);
-        DismissRecoveryNotice.MapEndpoint(routes);
+        // Recovery is available only in the sign-in mode selected at startup.
+        var oidc = routes.ServiceProvider.GetRequiredService<IConfiguration>()["Authentication:Mode"] == "oidc-bff";
+        var recovery = routes.MapGroup("").AddEndpointFilter(async (context, next) =>
+        {
+            if (!oidc) return Results.NotFound();
+            context.HttpContext.Response.Headers.CacheControl = "no-store";
+            return await next(context);
+        });
+        ManageAccessInvitation.MapEndpoint(recovery);
+        GetRecoveryNotices.MapEndpoint(recovery);
+        DismissRecoveryNotice.MapEndpoint(recovery);
         ProvisionMemberAccess.MapEndpoint(routes);
         RegenerateTemporaryPassword.MapEndpoint(routes);
         UpdateFamilySettings.MapEndpoint(routes);
