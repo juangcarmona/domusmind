@@ -37,10 +37,21 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         Assert.All(plans, plan => Assert.Equal(f.ManagerPersonId, Assert.Single(plan.ParticipantIds).Value));
     }
 
-    [TelegramPostgreSqlFact]
-    public async Task A_private_plan_notifies_the_group_once_after_quiet_hours_without_group_action_consent()
+    [Theory]
+    [InlineData("recovery")]
+    [InlineData("policy")]
+    [InlineData("rejected")]
+    [InlineData("unchanged")]
+    [InlineData("legacy")]
+    public async Task A_private_plan_notifies_the_group_once_after_quiet_hours_without_group_action_consent(string change)
     {
-        await using var scenario = await CreateAgendaScenarioAsync(new TelegramFixtureConversation());
+        var notices = new PlanNoticeInbox();
+        await using var scenario = await ShoppingScenario.CreateAsync(null, configure: services =>
+        {
+            new TelegramFixtureConversation().Register(services);
+            services.AddScoped<TelegramFamilyActionPlanning>();
+            services.AddSingleton<DomusMind.Modules.Chats.Contracts.IChatPublications>(notices);
+        }, inference: true, readCapabilities: ["Agenda", "Lists"]);
         var h = scenario.Answers;
         var f = h.Fixture;
         await EnableAgendaActionsAsync(f, approve: false);
@@ -52,6 +63,29 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         var group = await queue.GroupAsync(f.FamilyId, default);
         Assert.NotNull(group);
         await queue.QueueAsync(f.FamilyId, group, plan.Id.Value, default);
+        if (change == "recovery")
+        {
+            f.Clock.Now = f.Clock.Now.AddSeconds(61);
+            await using var recovery = f.Services.CreateAsyncScope();
+            var stream = recovery.ServiceProvider.GetRequiredService<TelegramStreamStore>();
+            var lease = (await stream.AcquireAsync(TelegramDatabaseFixture.BotId, f.Process.Id, default))!;
+            f.Stream.Snapshot = new(true, lease.Epoch);
+            await new TelegramAnswerHarness(f, lease).Process([]);
+            await recovery.ServiceProvider.GetRequiredService<TelegramReceiverRecovery>()
+                .RevalidateAsync(TelegramDatabaseFixture.BotId, lease.OwnerId, lease.Epoch, default);
+            var recovered = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync();
+            Assert.Equal("Verified", recovered.State);
+            Assert.Equal(group.Generation, recovered.Generation);
+            Assert.NotEqual(group.Epoch, recovered.EvidenceEpoch);
+        }
+        if (change == "legacy")
+        {
+            var digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                JsonSerializer.SerializeToUtf8Bytes(new { plan = plan.Id.Value, audience = group })));
+            await db.Set<TelegramShoppingProposal>().ExecuteUpdateAsync(set => set.SetProperty(row => row.CodeDigest, digest));
+        }
+        if (change == "policy") await SetConsent(f, true);
+        if (change == "rejected") f.Messages.Result = new("Rejected", "rate_limited", Retryable: true, RetryAfterSeconds: 60);
         await using var scope = f.Services.CreateAsyncScope();
         var worker = scope.ServiceProvider.GetRequiredService<TelegramReminders>();
         await worker.RunAsync(group.Id, default);
@@ -63,6 +97,16 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         await worker.RunAsync(group.Id, default);
         await worker.RunAsync(group.Id, default);
         Assert.Contains("Practice", Assert.Single(f.Messages.Sent).Text);
+        if (change == "rejected")
+        {
+            var receipt = await db.Set<TelegramReminderRecord>().AsNoTracking().SingleAsync(row => row.PlanId == plan.Id.Value);
+            Assert.Equal("Failed", receipt.State);
+            Assert.Equal("rate_limited", receipt.Reason);
+            var notice = Assert.Single(notices.Received);
+            Assert.Equal((await db.Set<TelegramPairingRecord>().SingleAsync()).ManagerUserId, notice.RecipientUserId);
+            Assert.Contains("rate_limited", notice.Text);
+            Assert.DoesNotContain("Practice", notice.Text);
+        }
     }
 
     [Theory]
@@ -413,6 +457,21 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         await h.Deliver(written);
         Assert.Equal(2, f.Messages.Sent.Count);
         Assert.Single(await db.CalendarEvents.ToListAsync());
+    }
+
+    private sealed class PlanNoticeInbox : DomusMind.Modules.Chats.Contracts.IChatPublications
+    {
+        public List<DomusMind.Modules.Chats.Contracts.AgentNotice> Received { get; } = [];
+
+        public Task<bool> HasNoticeAsync(Guid family, string key, CancellationToken ct) =>
+            Task.FromResult(Received.Any(row => row.HouseholdId == family && row.DeliveryKey == key));
+
+        public Task<DomusMind.Modules.Chats.Contracts.NoticeOutcome> PublishNoticeAsync(
+            DomusMind.Modules.Chats.Contracts.AgentNotice notice, CancellationToken ct)
+        {
+            Received.Add(notice);
+            return Task.FromResult(DomusMind.Modules.Chats.Contracts.NoticeOutcome.Delivered);
+        }
     }
 
     private static Task<ShoppingScenario> CreateAgendaScenarioAsync(TelegramFixtureConversation model,
