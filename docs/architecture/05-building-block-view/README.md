@@ -104,7 +104,7 @@ DomusMind publishes private Notices into the Chats module. The legacy list and m
 
 The product responsibility of each module is owned by its bounded-context artifact; the table above only states how the code realizes it.
 
-<!-- pdac:cite id="BC-FAMILY" digest="sha256:f47f348c87f368e4a3d46c89283bd61b72a986caf2e7fa91b11552280c6a7adb" -->
+<!-- pdac:cite id="BC-FAMILY" digest="sha256:f35c3081bed49f691be1f4afd9c92af8f1c258b996f82110ce5a0b2e41a810f9" -->
 <!-- pdac:cite id="BC-RESPONSIBILITIES" digest="sha256:6c777c1b1d1f0df08125957b0cda77f896c0b201814afc2ce49dfc51df6bb3bc" -->
 <!-- pdac:cite id="BC-CALENDAR" digest="sha256:051227020eb4d45b90e91525bdde6a73353cbeaf246f872ed3fae2a8a9f07617" -->
 <!-- pdac:cite id="BC-TASKS" digest="sha256:7190f6ed7a217295915e8eab0810e4ac2b45692b29b55e8dac8dadbdf714c917" -->
