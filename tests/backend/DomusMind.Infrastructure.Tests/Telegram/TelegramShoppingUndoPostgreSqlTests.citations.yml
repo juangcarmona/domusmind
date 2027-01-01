@@ -7,3 +7,5 @@ citations:
     digest: sha256:5918e4156f78117eee1b908e670791b13fb668ee5ad916a9dd2113c9d89d3316
   - id: SB-LISTS-REMOVE-ITEM
     digest: sha256:c3f9ff2377c28efb75b99aca195cc104e1df62f2e6c8d8c8a18a158023bb7ba0
+  - id: SB-LISTS-PRIVACY-CHANGED-PENDING-WORK
+    digest: sha256:0f3b56eaf7bbc93aed936781823ef62bc6d5a6ef04726ad2a263f9ac6fbd88c4

@@ -81,7 +81,7 @@ internal sealed partial class TelegramShoppingActions
         if (change.ShoppingResult == Created)
         {
             // The first version of a list is the one that the request made.
-            if (list.Version != 1) return NotUndone($"la lista «{name}» ha cambiado después");
+            if (list.Version != 1) return ListChanged($"la lista «{name}» ha cambiado después");
             await listWriter.DeleteListAsync(list.Id, user, ct);
             return FamilyReply($"Deshecho. He borrado la lista «{name}».");
         }
@@ -91,15 +91,15 @@ internal sealed partial class TelegramShoppingActions
         {
             if (Removed(change) is not { } removed) return NotUndone("ha pasado demasiado tiempo");
             if (removed.FirstOrDefault(item => list.Items.Any(other => other.Name.Equals(item.Name, StringComparison.OrdinalIgnoreCase))) is { } again)
-                return NotUndone($"«{SingleLine(again.Name)}» ya está otra vez en «{name}»");
+                return ListChanged($"«{SingleLine(again.Name)}» ya está otra vez en «{name}»");
             foreach (var item in removed.OrderBy(item => item.Order)) await listWriter.PutBackItemAsync(list.Id, item, user, ct);
             return Undone(removed.Select(item => new TelegramShoppingProduct(item.Name, item.Quantity)));
         }
 
         var items = list.Items.Where(item => ids.Contains(item.Id)).OrderBy(item => item.Order).ToArray();
         if (ShoppingChanges.Changed(items, ids, change.UndoItemVersions!) is { } changed)
-            return NotUndone($"{await WhoAsync(change.FamilyId, changed, ct)} ha cambiado «{SingleLine(changed.Name)}» después");
-        if (items.Length != ids.Length) return NotUndone($"algún producto ya no está en «{name}»");
+            return ListChanged($"{await WhoAsync(change.FamilyId, changed, ct)} ha cambiado «{SingleLine(changed.Name)}» después");
+        if (items.Length != ids.Length) return ListChanged($"algún producto ya no está en «{name}»");
 
         if (change.ShoppingResult == ResultOf("add"))
             await ShoppingChanges.RemoveAddedAsync(listWriter, list.Id, items, user, ct);
@@ -108,8 +108,12 @@ internal sealed partial class TelegramShoppingActions
                 await listWriter.SetItemCheckedAsync(list.Id, item.Id, change.ShoppingResult == ResultOf(Unmark), user, ct);
         return Undone(items.Select(item => new TelegramShoppingProduct(item.Name, item.Quantity)));
 
+        TelegramProducedAnswer ListChanged(string reason) =>
+            FamilyReply($"No he deshecho nada: {reason}.", evidence: [new(list.Id, list.Name)]);
+
         TelegramProducedAnswer Undone(IEnumerable<TelegramShoppingProduct> products) => FamilyReply($"Deshecho. {undone} «{name}»:\n"
-            + string.Join("\n", products.Select(product => "• " + Product(product))), buttons: OpenLink("Abrir lista", ListUrl(list.Id)));
+            + string.Join("\n", products.Select(product => "• " + Product(product))), evidence: [new(list.Id, list.Name)],
+            buttons: OpenLink("Abrir lista", ListUrl(list.Id)));
     }
 
     private static TelegramProducedAnswer NotUndone(string reason) => FamilyReply($"No he deshecho nada: {reason}.");
