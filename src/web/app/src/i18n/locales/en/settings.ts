@@ -1,4 +1,14 @@
 export default {
+  "departure": {
+    "start": "Leave the household",
+    "step": "Confirmation {{step}} of 3",
+    "consequences": "After the third confirmation, you lose access to this household on all devices. Your account, all information and your name in the history stay. You can regain access later.",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "leave": "Confirm and leave",
+    "resign": "To leave, first give up your manager role in Profile. Another manager must have active access.",
+    "failed": "Could not verify the departure. Check your access and try again."
+  },
   "pages": {
     "account": "My account",
     "family": "Family settings",

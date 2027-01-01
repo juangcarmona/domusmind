@@ -1,4 +1,14 @@
 export default {
+  "departure": {
+    "start": "Lasciare la famiglia",
+    "step": "Conferma {{step}} di 3",
+    "consequences": "Dopo la terza conferma perderai l’accesso a questa famiglia su tutti i dispositivi. Il tuo account, tutte le informazioni e il tuo nome nella cronologia saranno conservati. Potrai recuperare l’accesso in seguito.",
+    "cancel": "Annulla",
+    "confirm": "Conferma",
+    "leave": "Conferma e lascia",
+    "resign": "Per uscire, rinuncia prima al ruolo di amministratore nel Profilo. Un altro amministratore deve avere accesso attivo.",
+    "failed": "Impossibile verificare l’uscita. Controlla il tuo accesso e riprova."
+  },
   "pages": {
     "account": "Il mio account",
     "family": "Impostazioni della famiglia",

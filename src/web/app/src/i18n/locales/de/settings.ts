@@ -1,4 +1,14 @@
 export default {
+  "departure": {
+    "start": "Haushalt verlassen",
+    "step": "Bestätigung {{step}} von 3",
+    "consequences": "Nach der dritten Bestätigung verlierst du auf allen Geräten den Zugriff auf diesen Haushalt. Dein Konto, alle Informationen und dein Name im Verlauf bleiben erhalten. Du kannst später wieder Zugriff erhalten.",
+    "cancel": "Abbrechen",
+    "confirm": "Bestätigen",
+    "leave": "Bestätigen und verlassen",
+    "resign": "Gib zuerst im Profil deine Rolle als Verwalter ab. Ein anderer Verwalter muss aktiven Zugriff haben.",
+    "failed": "Der Austritt konnte nicht überprüft werden. Prüfe deinen Zugriff und versuche es erneut."
+  },
   "pages": {
     "account": "Mein Konto",
     "family": "Familieneinstellungen",

@@ -1,4 +1,14 @@
 export default {
+  "departure": {
+    "start": "Irme del hogar",
+    "step": "Confirmación {{step}} de 3",
+    "consequences": "Tras la tercera confirmación, perderás el acceso a este hogar en todos tus dispositivos. Se conservarán tu cuenta, toda la información y tu nombre en el historial. Podrás recuperar el acceso más adelante.",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "leave": "Confirmar e irme",
+    "resign": "Para irte, primero renuncia al cargo de gestor en Perfil. Otro gestor debe tener acceso activo.",
+    "failed": "No se ha podido comprobar la salida. Comprueba tu acceso y vuelve a intentarlo."
+  },
   "pages": {
     "account": "Mi cuenta",
     "family": "Ajustes de la familia",

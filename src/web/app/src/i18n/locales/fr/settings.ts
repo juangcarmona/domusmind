@@ -1,4 +1,14 @@
 export default {
+  "departure": {
+    "start": "Quitter le foyer",
+    "step": "Confirmation {{step}} sur 3",
+    "consequences": "Après la troisième confirmation, vous perdrez l’accès à ce foyer sur tous vos appareils. Votre compte, toutes les informations et votre nom dans l’historique seront conservés. Vous pourrez retrouver votre accès plus tard.",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "leave": "Confirmer et quitter",
+    "resign": "Pour partir, renoncez d’abord à votre rôle de gestionnaire dans Profil. Un autre gestionnaire doit avoir un accès actif.",
+    "failed": "Impossible de vérifier le départ. Vérifiez votre accès et réessayez."
+  },
   "pages": {
     "account": "Mon compte",
     "family": "Réglages de la famille",
