@@ -113,8 +113,9 @@ The Agenda is assembled at read time; it has no stored projection and no event s
 
 - Each source module stays the owner of its entries; the projection is read-only and the web app edits an entry by navigating to its owning surface, which calls that module's commands.
   <!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:2015362ad94c475610325e274559cae42a373f28c1165969a7d599896a319e07" -->
-- Eligible imported entries appear in the owning member’s row in the shared grid. The Calendar reader applies calendar defaults, event overrides and provider privacy before returning details; all household viewers, including managers, receive the same reduced representation.
-  <!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:afeae4c7d0a4ed887eead7c490265933bd32b9d3ca3bbcb4c82b03c7f35dae01" -->
+- Eligible imported entries appear in the owning member’s row in the shared web grid. The Calendar reader applies calendar defaults, event overrides and provider privacy before returning details; all household web viewers, including managers, receive the same reduced representation. Agent context uses separate reads. MCP member-agenda reads and Telegram household projections omit Google entries and their refresh status. Agent access to Google Calendar data needs the official Google Calendar MCP and a separate product decision.
+  <!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:f7a7865ecbf3f768eae8ea2e9996c50437819c5fe56c228e6e846137d17e4c5a" -->
+  <!-- pdac:cite id="FR-GOOGLE-CALENDAR-AGENT-ACCESS" digest="sha256:30f3890a09fef3d90caed2bef54596e831cf01a6b3ce530b411e66b8b0dd6e98" -->
 - Recurring routines and repeating list items are expanded into occurrences in the query (`Application/Temporal`), not stored as occurrences.
 - Meal Planning is not part of the grid. A separate meal-plan agenda query exists (`GetMealPlansForAgenda` in `DomusMind.Modules.MealPlanning`) and a member agenda query exists (`GetMemberAgenda` in `DomusMind.Modules.Calendar`), but the web app calls neither, so meals do not appear in the Agenda today.
   <!-- pdac:cite id="FR-MEALS-AGENDA-PROJECTION" digest="sha256:c647b93ceb2e80493b6ea0d5df2ab49ac174e5623a111df1a57cf0e03633561c" -->
