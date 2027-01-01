@@ -1,4 +1,8 @@
 export default {
+  "householdLoadFailed": "Impossibile caricare la tua famiglia",
+  "householdLoadRetryHelp": "Controlla la connessione e riprova.",
+  "retry": "Riprova",
+
   "save": "Salva",
   "saving": "Salvataggio…",
   "cancel": "Annulla",

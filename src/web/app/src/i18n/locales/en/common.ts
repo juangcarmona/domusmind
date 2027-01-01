@@ -1,4 +1,8 @@
 export default {
+  "householdLoadFailed": "Could not load your household",
+  "householdLoadRetryHelp": "Check your connection and try again.",
+  "retry": "Retry",
+
   "literal": {
     "openSidebar": "Open sidebar",
     "closeSidebar": "Close sidebar",

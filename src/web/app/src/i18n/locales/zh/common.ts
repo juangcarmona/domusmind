@@ -1,4 +1,8 @@
 export default {
+  "householdLoadFailed": "无法加载你的家庭",
+  "householdLoadRetryHelp": "请检查网络连接，然后重试。",
+  "retry": "重试",
+
   "save": "保存",
   "saving": "保存中…",
   "cancel": "取消",
