@@ -18,6 +18,45 @@ public sealed class TelegramShoppingUndoPostgreSqlTests
     private static readonly object[] Products = [new { name = "leche", quantity = "2 litros" }, new { name = "turrón" }];
 
     [TelegramPostgreSqlFact]
+    public async Task Private_list_blocks_a_pending_undo_reply()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenAsync(model);
+        var h = scenario.Answers;
+        var list = await CreateShoppingListAsync(h.Fixture);
+        model.OfferShopping(h.Fixture, "add", "Compra", Products);
+        await Reply(h, "@fixture_bot Synthetic request", 740);
+        var id = await Accept(h, Press(h.Fixture, 741, Undo), 741);
+        await AssertNoDisclosureAfterPrivacyChangeAsync(h, list, id);
+        Assert.Empty(await scenario.Items(list));
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Private_list_blocks_a_pending_missing_product_reply()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenAsync(model);
+        var h = scenario.Answers;
+        var list = await CreateShoppingListAsync(h.Fixture);
+        model.OfferShopping(h.Fixture, "remove", "Compra", [new { name = "peras" }]);
+        var id = await h.Mention("@fixture_bot Synthetic request", 740);
+        await AssertNoDisclosureAfterPrivacyChangeAsync(h, list, id);
+    }
+
+    private static async Task<Guid> CreateShoppingListAsync(TelegramDatabaseFixture f) =>
+        (await f.Send(new CreateList.Command(f.FamilyId, "Compra", "shopping", null, null, f.ManagerId))).ListId;
+
+    private static async Task AssertNoDisclosureAfterPrivacyChangeAsync(TelegramAnswerHarness h, Guid list, Guid id)
+    {
+        var f = h.Fixture;
+        Assert.True(await h.Produce(id));
+        var count = f.Messages.Sent.Count;
+        await f.Send(new UpdateList.Command(list, null, null, false, null, false, null, null, false, f.ManagerId, true));
+        await h.Deliver(id);
+        Assert.Equal(count, f.Messages.Sent.Count);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task Products_are_added_at_once_and_a_repeated_message_adds_nothing()
     {
         var model = new TelegramFixtureConversation();

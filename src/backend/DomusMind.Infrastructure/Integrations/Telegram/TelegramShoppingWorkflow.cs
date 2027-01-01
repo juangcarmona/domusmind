@@ -84,7 +84,8 @@ internal sealed partial class TelegramShoppingActions
                         .OrderBy(item => item.Order).Take(ShoppingChoiceLimit + 1).Select(Target).ToArray();
                     if (unused.Length is > 0 and <= ShoppingChoiceLimit)
                         return await ShoppingChoicesAsync(tx, execution, current, batch, chosen.Id, index, unused, previous, ct);
-                    return FamilyReply($"No encuentro «{SingleLine(name)}» en «{SingleLine(chosen.Name)}». Indica el nombre exacto del producto.");
+                    return FamilyReply($"No encuentro «{SingleLine(name)}» en «{SingleLine(chosen.Name)}». Indica el nombre exacto del producto.",
+                        evidence: [new(chosen.Id, chosen.Name)]);
                 }
                 if (matches.Length > ShoppingChoiceLimit)
                     return FamilyReply($"Hay demasiadas coincidencias para «{SingleLine(name)}». Distingue los productos en la lista.");
