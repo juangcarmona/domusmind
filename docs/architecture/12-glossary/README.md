@@ -44,7 +44,7 @@ A list item shown in the Agenda is a temporal projection of a Lists aggregate, n
 
 The Calendar aggregate `CalendarEvent` is the implementation of the household plan.
 
-<!-- pdac:cite id="TERM-PLAN" digest="sha256:a1ff0f3de21aac20325b367ed1898b3eb3688f97d6c3e0b60b798c724025b07b" -->
+<!-- pdac:cite id="TERM-PLAN" digest="sha256:df42f0974870be69f726a9b4e49823a3c4fea79e2984e0ec1919e2d63bf113db" -->
 
 The `Family` aggregate and the family identifier that scopes every module's data implement the household boundary.
 

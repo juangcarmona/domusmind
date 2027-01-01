@@ -76,7 +76,7 @@ Start conservatively at one outstanding send per bot, no more than one message/s
 
 Render text with `parse_mode` omitted and link previews disabled. Interactive replies can render paired bold markers as locally calculated UTF-16 entities. The transport does not accept model-supplied Telegram entities. A clarification is a single question sent as a selective ForceReply to the request message. Offer buttons keep their existing authorization. Split on paragraph/word boundaries without breaking Unicode graphemes, at most 3,500 UTF-16 code units per part including attribution and `(i/n)`. This stays below Telegram's 4,096-character limit conservatively. Bound generation/rendering to four parts; if oversized, produce a fixed explicit truncation notice and link to authenticated app reading rather than silently omitting facts. Persist ordered parts once before sending; all parts repeat enough source/producer attribution to stand alone. Send serially, never resend a confirmed part, and stop the sequence on an uncertain part or lost authority. Part status is metadata; a partial result is not a successful complete answer.
 
-<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507" -->
+<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:feeb3dfe68814badca8f6c90e6ef74a3c48e8b941f20b49d7ab4f2bfb62d143c" -->
 <!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:aa8bb931aeface3221f94880f430b5a060a35b2ce38ccdae6217e69566296e71" -->
 
 ## Credentials, retention and stale-work fences
