@@ -93,7 +93,7 @@ internal sealed partial class TelegramShoppingActions
             if (resolved.Feedback is { } feedback) return feedback;
             people = resolved.People;
             body = body with { ParticipantIds = people.Select(person => person.Id).ToArray() };
-            overlaps = await OverlapsAsync(execution.FamilyId, people, agenda, ct);
+            overlaps = await familyActions!.OverlapsAsync(execution.FamilyId, people, agenda, ct);
         }
         if (previousPrompt is not null && previousPrompt.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
             return FamilyReply("La aclaración caducó. Envía la petición completa con la hora.");
@@ -116,34 +116,15 @@ internal sealed partial class TelegramShoppingActions
     private async Task<(HouseholdMember[] People, TelegramProducedAnswer? Feedback)> ResolveParticipantsAsync(AuthorizedTelegramShopping actor,
         CreateSelfAgendaEvent agenda, CancellationToken ct)
     {
-        var members = await household.GetMembersAsync(actor.Pairing.FamilyId, ct) ?? [];
-        var requester = members.SingleOrDefault(m => m.Id == actor.Binding.PersonId);
-        if (requester is null) return ([], FamilyReply("No puedo verificar tu acceso a la Agenda."));
-        if (agenda.Participants is null) return ([requester], null);
-        var people = new List<HouseholdMember>();
-        foreach (var name in agenda.Participants)
+        var (people, error, name) = await familyActions!.ResolveParticipantsAsync(actor.Pairing.FamilyId, actor.Binding.PersonId, agenda, ct);
+        return (people, error switch
         {
-            if (string.IsNullOrWhiteSpace(name)) continue;
-            var matches = members.Where(m => string.Equals(m.DisplayName, name.Trim(), StringComparison.OrdinalIgnoreCase)
-                || string.Equals(m.Name, name.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
-            if (matches.Length != 1)
-                return ([], FamilyReply(matches.Length == 0 ? $"No encuentro a «{name}». ¿Quién participa?"
-                    : $"Hay varias personas llamadas «{name}». ¿A quién te refieres?") with { ForceReply = true });
-            if (!people.Contains(matches[0])) people.Add(matches[0]);
-        }
-        if (people.Count == 0) return ([requester], null);
-        if (requester.Role != "Adult" && (people.Count != 1 || people[0].Id != requester.Id))
-            return ([], FamilyReply("Solo puedes crear planes para ti. Una persona adulta puede hacerlo para los demás."));
-        return (people.ToArray(), null);
-    }
-
-    private async Task<CalendarPlanRecord[]> OverlapsAsync(Guid familyId, HouseholdMember[] people,
-        CreateSelfAgendaEvent agenda, CancellationToken ct)
-    {
-        var overlaps = new List<CalendarPlanRecord>();
-        foreach (var person in people)
-            overlaps.AddRange(await familyActions!.OverlapsAsync(familyId, person.Id, agenda, ct));
-        return overlaps.DistinctBy(plan => plan.Id).ToArray();
+            null => null,
+            "missing" => FamilyReply($"No encuentro a «{name}». ¿Quién participa?") with { ForceReply = true },
+            "ambiguous" => FamilyReply($"Hay varias personas llamadas «{name}». ¿A quién te refieres?") with { ForceReply = true },
+            "restricted" => FamilyReply("Solo puedes crear planes para ti. Una persona adulta puede hacerlo para los demás."),
+            _ => FamilyReply("No puedo verificar tu acceso a la Agenda."),
+        });
     }
 
     private static string PlanQuestion(CreateSelfAgendaEvent plan, HouseholdMember[] people,
@@ -170,10 +151,9 @@ internal sealed partial class TelegramShoppingActions
         if (error is not null || !ids.SequenceEqual(participantIds ?? [current.Binding.PersonId]))
             return FamilyReply("No puedo confirmar los participantes. Vuelve a pedir el plan.");
         // The member decides about an overlap. One that appeared after the offer is told with the result.
-        var unseen = (await OverlapsAsync(execution.FamilyId, people, agenda, ct)).Where(plan => !shownOverlaps.Contains(plan.Id)).ToArray();
-        var response = await calendarWriter.SchedulePlanAsync(agenda.Title, execution.FamilyId,
-            agenda.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), TelegramFamilyActionPlanning.FormatClock(agenda.Time),
-            null, null, null, null, ids, null, current.Binding.UserId, ct);
+        var unseen = (await familyActions!.OverlapsAsync(execution.FamilyId, people, agenda, ct)).Where(plan => !shownOverlaps.Contains(plan.Id)).ToArray();
+        var response = await TelegramFamilyActionPlanning.ScheduleAsync(calendarWriter, execution.FamilyId,
+            current.Binding.UserId, agenda, ids, ct);
         proposal.CreatedPlanId = response.CalendarEventId;
         var forOthers = ids.Any(id => id != current.Binding.PersonId);
         return AgendaCreated(response.CalendarEventId, agenda.Date, agenda.Time, response.Title, ids, forOthers, unseen);

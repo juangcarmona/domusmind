@@ -83,7 +83,8 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
                 await TakeNoticeAsync(offer, ct);
                 continue;
             }
-            if (!grant.Scope.Allows("Agenda") || !TelegramShoppingAuthority.ConsentIsCurrent(grant.Pairing, familyAction: true)) continue;
+            if (!grant.Scope.Allows("Agenda") || offer.IsFamilyAction &&
+                !TelegramShoppingAuthority.ConsentIsCurrent(grant.Pairing, familyAction: true)) continue;
             var stream = await db.Set<TelegramStreamRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.BotId == pairing.BotId, ct);
             if (stream is null || !streams.Owns(stream, process.Id, pairing.EvidenceEpoch) || !stream.IsContinuous) return;
             now = Local(UtcNow, zone);

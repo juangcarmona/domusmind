@@ -140,7 +140,7 @@ public static class PlatformModule
         CancelWork.MapEndpoint(routes);
         GetAgentRequest.MapEndpoint(routes);
         ReadAgentConversations.MapEndpoints(routes);
-        ChatShopping.MapEndpoints(routes);
+        ChatActions.MapEndpoints(routes);
         FamilyAgentNames.MapEndpoint(routes);
         PreviewRecurringAssignment.MapEndpoint(routes);
         ExchangeAgentToken.MapEndpoint(routes);
@@ -321,8 +321,9 @@ public static class PlatformModule
         services.AddScoped<IQueryHandler<GetAgentRequest.Query, CallResult<AgentRequestResponse>>, GetAgentRequest.Handler>();
         services.AddScoped<IQueryHandler<ChildChatDisclosure.Query, CallResult<ChildChatDisclosure.Disclosure>>, ChildChatDisclosure.Handler>();
         services.AddScoped<AgentDocumentEvidence>();
-        services.AddScoped<ChatShopping>();
-        services.AddScoped<ICommandHandler<ChatShopping.Decision, CallResult<AgentRequestResponse>>, ChatShopping.DecisionHandler>();
+        services.AddScoped<ChatActions>();
+        services.AddScoped<ChatPlans>();
+        services.AddScoped<ICommandHandler<ChatActions.Decision, CallResult<AgentRequestResponse>>, ChatActions.DecisionHandler>();
         services.AddScoped<IQueryHandler<ReadAgentConversations.List, CallResult<IReadOnlyList<AgentConversationSummary>>>, ReadAgentConversations.Handler>();
         services.AddScoped<IQueryHandler<ReadAgentConversations.Detail, CallResult<AgentConversation>>, ReadAgentConversations.Handler>();
     }

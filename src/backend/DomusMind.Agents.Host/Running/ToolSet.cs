@@ -13,9 +13,24 @@ internal sealed class RunState(CancellationTokenSource run)
 {
     public ShoppingAddition? Shopping { get; private set; }
 
+    public ChatPlanOffer? Plan { get; private set; }
+
+    public string ProposePlan(string title, string date, string time, string[]? participants)
+    {
+        if (Plan is not null || Shopping is not null)
+            throw new InvalidOperationException("Only one proposal per turn.");
+        if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var day) ||
+            !TimeOnly.TryParseExact(time, "HH:mm", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var hour))
+            return "Ask the member for the missing date or time.";
+        Plan = new(title, day, hour, participants);
+        return "The core will show the proposal for confirmation.";
+    }
+
     public string ProposeShopping(ShoppingAddition addition)
     {
-        if (Shopping is not null)
+        if (Shopping is not null || Plan is not null)
             throw new InvalidOperationException("Send all products in a single proposal.");
         Shopping = addition;
         return "Proposal received. The core will report the result.";
@@ -288,6 +303,13 @@ internal static partial class ToolSet
                     tools.Add(AIFunctionFactory.Create((string prompt, string timeZone, TelegramRoutineSchedule[] schedule, CancellationToken ct) =>
                         Telegram(name, new { prompt, timeZone, schedule }, ct), name,
                         "Propose repeating the approved group Agenda. Use the user's exact saved instruction as prompt, an explicit IANA time zone (use the group's provided time zone when the user asks for local time), and exact 24-hour HH:mm times with days numbered Sunday 0 to Saturday 6. Ask when a detail is ambiguous. Requires the requester's confirmation."));
+                    break;
+                case TelegramToolNames.OfferPlan when !telegram:
+                    tools.Add(AIFunctionFactory.Create(
+                        (string title, string date, string time, string[]? participants = null) =>
+                            state.ProposePlan(title, date, time, participants), name,
+                        "Propose one Plan for confirmation. Use yyyy-MM-dd and HH:mm. Ask about ambiguous hours. "
+                        + "Pass all named participants separately. Omit participants only for the requester alone."));
                     break;
                 case TelegramToolNames.OfferPlan:
                     tools.Add(AIFunctionFactory.Create((string title, string date, string time, CancellationToken ct, string? replacesPendingPlan = null, string[]? participants = null) =>

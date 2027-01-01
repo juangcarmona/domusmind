@@ -301,8 +301,8 @@ internal sealed class AgentApiHost : IAsyncDisposable
         public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+        public async Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) =>
+            (await GetMembersAsync(familyId, cancellationToken))?.Any(member => member.Id == memberId) == true;
 
         public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken cancellationToken) =>
             Task.FromResult<HouseholdSettings?>(new HouseholdSettings(settings["Tests:HouseholdTimeZone"], null, "en", null));
