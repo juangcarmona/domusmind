@@ -356,7 +356,7 @@ public sealed class MaintenanceRecipeBehaviours
         public async ValueTask DisposeAsync()
         {
             await Db.DisposeAsync();
-            NpgsqlConnection.ClearAllPools();
+            PostgreSqlServer.ClearPool(new NpgsqlConnectionStringBuilder(admin) { Database = name }.ConnectionString);
             await ExecuteAsync($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)");
             Directory.Delete(root, recursive: true);
         }

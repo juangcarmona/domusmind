@@ -35,11 +35,12 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
     {
         _admin = admin;
         _name = name;
-        ConnectionString = new NpgsqlConnectionStringBuilder(admin) { Database = name }.ConnectionString;
+        ConnectionString = new NpgsqlConnectionStringBuilder(admin) { Database = name, MaxPoolSize = 5 }.ConnectionString;
     }
 
     public static async Task<MigratedTestDatabase> CreateAsync(string admin)
     {
+        admin = new NpgsqlConnectionStringBuilder(admin) { MaxPoolSize = 5 }.ConnectionString;
         var template = await EnsureTemplateAsync(admin);
         var name = "domusmind_t_" + Guid.NewGuid().ToString("N");
         await ExecuteAsync(admin, $"CREATE DATABASE \"{name}\" TEMPLATE \"{template}\"");
@@ -48,7 +49,8 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        NpgsqlConnection.ClearPool(new NpgsqlConnection(ConnectionString));
+        using var pool = new NpgsqlConnection(ConnectionString);
+        NpgsqlConnection.ClearPool(pool);
         await ExecuteAsync(_admin, $"DROP DATABASE IF EXISTS \"{_name}\" WITH (FORCE)");
     }
 
@@ -96,7 +98,7 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
         var scratch = name + "_building";
         await ExecuteAsync(control, $"DROP DATABASE IF EXISTS \"{scratch}\" WITH (FORCE)");
         await ExecuteAsync(control, $"CREATE DATABASE \"{scratch}\"");
-        var connection = new NpgsqlConnectionStringBuilder(admin) { Database = scratch }.ConnectionString;
+        var connection = new NpgsqlConnectionStringBuilder(admin) { Database = scratch, MaxPoolSize = 5 }.ConnectionString;
         await using (var db = new DomusMindDbContext(new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(connection).Options))
             await db.Database.MigrateAsync();
         await using (var assets = new HouseholdAssetsDbContext(new DbContextOptionsBuilder<HouseholdAssetsDbContext>()
@@ -129,7 +131,8 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
             new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = connection }).Build());
         await using (var mealProvider = mealServices.BuildServiceProvider())
             await MealPlanningModule.MigrateMealPlanningAsync(mealProvider, CancellationToken.None);
-        NpgsqlConnection.ClearPool(new NpgsqlConnection(connection));
+        using var pool = new NpgsqlConnection(connection);
+        NpgsqlConnection.ClearPool(pool);
         await ExecuteAsync(control, $"ALTER DATABASE \"{scratch}\" RENAME TO \"{name}\"");
     }
 

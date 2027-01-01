@@ -70,7 +70,7 @@ public sealed partial class KnowledgeRemovalEndToEndTests
     private static WebApplicationFactory<DomusMind.Api.Auth.ProductionOriginBoundary> StartHost(string core, string ledger, string? documents = null,
         DomusMind.Modules.ModelGateway.Contracts.ILocalDocumentModel? localDocumentModel = null,
         Action<IServiceCollection>? configure = null) =>
-        new WebApplicationFactory<DomusMind.Api.Auth.ProductionOriginBoundary>().WithWebHostBuilder(builder =>
+        new DomusMind.Api.Tests.Guardrails.PoolClearingApiFactory([core, ledger], builder =>
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("ConnectionStrings:domusmind", core);

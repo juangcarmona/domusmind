@@ -43,7 +43,7 @@ public sealed class ComposedApp : IAsyncLifetime
         _admin = await PostgreSqlServer.AdminConnectionStringAsync();
         var core = await CreateDatabaseAsync("core");
         var ledger = await CreateDatabaseAsync("ledger");
-        _host = new WebApplicationFactory<ProductionOriginBoundary>().WithWebHostBuilder(builder =>
+        _host = new PoolClearingApiFactory([core, ledger], builder =>
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("ConnectionStrings:domusmind", core);
@@ -92,7 +92,7 @@ public sealed class ComposedApp : IAsyncLifetime
     {
         var core = await CreateDatabaseAsync("core");
         var ledger = await CreateDatabaseAsync("ledger");
-        return new WebApplicationFactory<ProductionOriginBoundary>().WithWebHostBuilder(builder =>
+        return new PoolClearingApiFactory([core, ledger], builder =>
         {
             builder.UseEnvironment("Production");
             foreach (var (key, value) in new Dictionary<string, string>
@@ -114,8 +114,11 @@ public sealed class ComposedApp : IAsyncLifetime
     {
         if (_host is not null) await _host.DisposeAsync();
         _keys.Delete(recursive: true);
-        NpgsqlConnection.ClearAllPools();
-        foreach (var database in _databases) await ExecuteAsync($"DROP DATABASE IF EXISTS \"{database}\" WITH (FORCE)");
+        foreach (var database in _databases)
+        {
+            PostgreSqlServer.ClearPool(new NpgsqlConnectionStringBuilder(_admin) { Database = database }.ConnectionString);
+            await ExecuteAsync($"DROP DATABASE IF EXISTS \"{database}\" WITH (FORCE)");
+        }
     }
 
     private async Task<string> CreateDatabaseAsync(string purpose)

@@ -1,4 +1,5 @@
 using Testcontainers.PostgreSql;
+using Npgsql;
 
 namespace DomusMind.Api.Tests.Languages;
 
@@ -15,14 +16,25 @@ internal static class PostgreSqlServer
 
     public static Task<string> AdminConnectionStringAsync() => AdminConnection.Value;
 
+    // A connection string owns a pool even after its DbContexts/host are disposed.
+    // Keep each isolated test database small; never clear another test's pool.
+    internal static string LimitPool(string connectionString) =>
+        new NpgsqlConnectionStringBuilder(connectionString) { MaxPoolSize = 5 }.ConnectionString;
+
+    internal static void ClearPool(string connectionString)
+    {
+        using var connection = new NpgsqlConnection(connectionString);
+        NpgsqlConnection.ClearPool(connection);
+    }
+
     private static async Task<string> StartAsync()
     {
         var external = Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES");
         if (!string.IsNullOrWhiteSpace(external))
-            return external;
+            return LimitPool(external);
 
         var container = new PostgreSqlBuilder(Image).Build();
         await container.StartAsync();
-        return container.GetConnectionString();
+        return LimitPool(container.GetConnectionString());
     }
 }

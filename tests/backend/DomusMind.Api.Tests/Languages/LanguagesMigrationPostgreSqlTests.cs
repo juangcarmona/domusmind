@@ -77,7 +77,7 @@ public sealed class LanguagesMigrationPostgreSqlTests
 
         public async ValueTask DisposeAsync()
         {
-            NpgsqlConnection.ClearAllPools();
+            DomusMind.Api.Tests.Languages.PostgreSqlServer.ClearPool(ConnectionString);
             await ExecuteAdminAsync($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)");
         }
 

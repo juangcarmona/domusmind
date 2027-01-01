@@ -1,3 +1,4 @@
+using DomusMind.Api.Tests.Languages;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
@@ -50,7 +51,7 @@ public sealed class AgentApiDatabase : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        NpgsqlConnection.ClearAllPools();
+        PostgreSqlServer.ClearPool(ConnectionString);
         await using var connection = new NpgsqlConnection(admin);
         await connection.OpenAsync();
         await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)", connection);
@@ -79,10 +80,13 @@ internal sealed class AgentApiHost : IAsyncDisposable
     public static readonly Guid Operator = Guid.Parse("44444444-4444-4444-4444-444444444444");
 
     private readonly WebApplication app;
+    private readonly string[] connectionStrings;
 
     private AgentApiHost(WebApplication app, CapturingLoggerProvider logs, FakeTimeProvider? clock)
     {
         this.app = app;
+        connectionStrings = app.Configuration.GetSection("ConnectionStrings").GetChildren()
+            .Select(setting => setting.Value).OfType<string>().ToArray();
         Logs = logs;
         Clock = clock;
         Client = app.GetTestClient();
@@ -233,9 +237,15 @@ internal sealed class AgentApiHost : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
-        await app.StopAsync();
-        await app.DisposeAsync();
-        NpgsqlConnection.ClearAllPools();
+        try
+        {
+            await app.StopAsync();
+            await app.DisposeAsync();
+        }
+        finally
+        {
+            foreach (var connectionString in connectionStrings) PostgreSqlServer.ClearPool(connectionString);
+        }
     }
 
     private sealed class FixedHouseholds(IConfiguration settings) : IUserFamilyAccessReader

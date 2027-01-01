@@ -71,7 +71,7 @@ public sealed class AssetPostgreSqlFixture : IAsyncLifetime
             await using var create = admin.CreateCommand();
             create.CommandText = $"CREATE SCHEMA \"{schema}\"";
             await create.ExecuteNonQueryAsync();
-            connection = new NpgsqlConnectionStringBuilder(adminConnection) { SearchPath = schema }.ConnectionString;
+            connection = new NpgsqlConnectionStringBuilder(adminConnection) { SearchPath = schema, MaxPoolSize = 5 }.ConnectionString;
         }
         ConnectionString = connection;
         Options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(connection).Options;
@@ -116,6 +116,8 @@ public sealed class AssetPostgreSqlFixture : IAsyncLifetime
         if (string.IsNullOrWhiteSpace(adminConnection)) return;
         if (database is not null) await database.DisposeAsync();
         if (schema is null) return;
+        using var pool = new NpgsqlConnection(ConnectionString);
+        NpgsqlConnection.ClearPool(pool);
         await using var admin = new NpgsqlConnection(adminConnection);
         await admin.OpenAsync();
         await using var drop = admin.CreateCommand();

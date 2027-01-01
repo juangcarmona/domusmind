@@ -151,7 +151,7 @@ public sealed partial class NodeCoreEndToEndPostgreSqlTests
             files.Dispose();
             await Host.DisposeAsync();
             certificate.Dispose();
-            NpgsqlConnection.ClearAllPools();
+            PostgreSqlServer.ClearPool(new NpgsqlConnectionStringBuilder(admin) { Database = name }.ConnectionString);
             await ExecuteAsync($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)");
         }
     }

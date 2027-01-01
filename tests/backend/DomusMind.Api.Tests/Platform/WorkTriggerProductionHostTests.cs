@@ -39,7 +39,7 @@ public sealed class WorkTriggerProductionHostTests
         var admin = await DomusMind.Api.Tests.Languages.PostgreSqlServer.AdminConnectionStringAsync();
         var core = await CreateDatabaseAsync(admin, "core");
         var ledger = await CreateDatabaseAsync(admin, "ledger");
-        await using var host = new WebApplicationFactory<DomusMind.Api.Auth.ProductionOriginBoundary>().WithWebHostBuilder(builder =>
+        await using var host = new DomusMind.Api.Tests.Guardrails.PoolClearingApiFactory([core, ledger], builder =>
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("ConnectionStrings:domusmind", core);

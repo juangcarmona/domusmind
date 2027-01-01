@@ -197,6 +197,7 @@ internal sealed partial class SuricataRuntime : IAsyncDisposable
         if (Core is not null) await Core.DisposeAsync();
         files?.Dispose();
         certificate?.Dispose();
+        if (admin is not null) PostgreSqlServer.ClearPool(new NpgsqlConnectionStringBuilder(admin) { Database = agentDatabase }.ConnectionString);
         if (admin is not null) await SqlAsync($"DROP DATABASE IF EXISTS \"{agentDatabase}\" WITH (FORCE)");
         stop.Dispose();
         nodeErrors.Dispose();

@@ -66,7 +66,7 @@ public sealed class CalendarMigrationPostgreSqlTests
         }
         finally
         {
-            NpgsqlConnection.ClearAllPools();
+            PostgreSqlServer.ClearPool(connectionString);
             await ExecuteAsync(admin, $"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)");
         }
     }
@@ -132,7 +132,7 @@ public sealed class CalendarMigrationPostgreSqlTests
         }
         finally
         {
-            NpgsqlConnection.ClearAllPools();
+            PostgreSqlServer.ClearPool(connectionString);
             await ExecuteAsync(admin, $"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)");
         }
     }
