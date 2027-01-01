@@ -109,6 +109,26 @@ public sealed class CalendarSharingAuthorizationTests
     }
 
     [Fact]
+    public async Task AgentAgendaReadsOmitGoogleEntriesWhilePersonalAgendaKeepsThem()
+    {
+        var (db, family, member, _, _, _, user) = await Seed(ExternalCalendarProvider.Google);
+        var owner = new SharingHousehold(family, member, user);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var reader = new CalendarExternalEntryReader(db);
+
+        (await reader.GetEntriesAsync([member], today, today.AddDays(1), CancellationToken.None, privateOwner: member))
+            .Should().ContainSingle();
+        (await reader.GetEntriesAsync([member], today, today.AddDays(1), CancellationToken.None,
+            privateOwner: member, includeGoogleCalendarEntries: false)).Should().BeEmpty();
+
+        var agenda = new GetMemberAgenda.Handler(db, owner, new StubCalendarAuthorizationService(), TestLists.Reader(db));
+        (await agenda.Handle(new(family, member, null, null, user), CancellationToken.None))
+            .Items.Should().ContainSingle(item => item.Type == "external-calendar-entry");
+        (await agenda.Handle(new(family, member, null, null, user, IncludeGoogleCalendarEntries: false), CancellationToken.None))
+            .Items.Should().NotContain(item => item.Type == "external-calendar-entry");
+    }
+
+    [Fact]
     public async Task GoogleAllDayReaderKeepsTheExclusiveEndAndDetailShowsTheLastDay()
     {
         var (db, family, member, _, _, entryId, user) = await Seed(ExternalCalendarProvider.Google);

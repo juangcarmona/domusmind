@@ -10,12 +10,14 @@ namespace DomusMind.Modules.Calendar;
 internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalendarExternalEntryReader
 {
     public async Task<IReadOnlyList<ExternalCalendarEntryRecord>> GetEntriesAsync(IReadOnlyCollection<Guid> memberIds,
-        DateOnly start, DateOnly endExclusive, CancellationToken cancellationToken, Guid? privateOwner = null)
+        DateOnly start, DateOnly endExclusive, CancellationToken cancellationToken, Guid? privateOwner = null,
+        bool includeGoogleCalendarEntries = true)
     {
         var members = memberIds.Select(MemberId.From).ToList();
         var activeConnections = await db.Set<ExternalCalendarConnection>().AsNoTracking()
             .Include(c => c.Feeds)
-            .Where(c => members.Contains(c.MemberId) && c.Status != ExternalCalendarConnectionStatus.Disconnected)
+            .Where(c => members.Contains(c.MemberId) && c.Status != ExternalCalendarConnectionStatus.Disconnected &&
+                (includeGoogleCalendarEntries || c.Provider != ExternalCalendarProvider.Google))
             .ToListAsync(cancellationToken);
 
         var selectedFeedIds = activeConnections
@@ -58,13 +60,15 @@ internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalen
             .ToArray();
     }
 
-    public async Task<IReadOnlyList<Guid>> GetMembersWithStoppedCalendarsAsync(IReadOnlyCollection<Guid> memberIds, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Guid>> GetMembersWithStoppedCalendarsAsync(IReadOnlyCollection<Guid> memberIds,
+        CancellationToken cancellationToken, bool includeGoogleCalendarEntries = true)
     {
         var members = memberIds.Select(MemberId.From).ToList();
         ExternalCalendarConnectionStatus[] stopped = [ExternalCalendarConnectionStatus.NeedsAttention, ExternalCalendarConnectionStatus.PartialFailure,
             ExternalCalendarConnectionStatus.Failed, ExternalCalendarConnectionStatus.AuthExpired];
         return (await db.Set<ExternalCalendarConnection>().AsNoTracking()
                 .Where(connection => members.Contains(connection.MemberId) && stopped.Contains(connection.Status) &&
+                    (includeGoogleCalendarEntries || connection.Provider != ExternalCalendarProvider.Google) &&
                     (connection.Provider != ExternalCalendarProvider.Google ||
                      connection.Feeds.Any(feed => feed.IsSelected && feed.ShareWithHousehold == true)))
                 .Select(connection => connection.MemberId).Distinct().ToListAsync(cancellationToken))

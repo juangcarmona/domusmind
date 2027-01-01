@@ -35,7 +35,8 @@ internal static class GetMemberAgenda
         Guid MemberId,
         string? From,
         string? To,
-        Guid RequestedByUserId)
+        Guid RequestedByUserId,
+        bool IncludeGoogleCalendarEntries = true)
         : IQuery<MemberAgendaResponse>;
 
     internal sealed class Handler
@@ -129,7 +130,8 @@ internal static class GetMemberAgenda
                 .Set<ExternalCalendarConnection>()
                 .AsNoTracking()
                 .Include(c => c.Feeds)
-                .Where(c => c.MemberId == memberId && c.Status != ExternalCalendarConnectionStatus.Disconnected)
+                .Where(c => c.MemberId == memberId && c.Status != ExternalCalendarConnectionStatus.Disconnected &&
+                    (query.IncludeGoogleCalendarEntries || c.Provider != ExternalCalendarProvider.Google))
                 .ToListAsync(cancellationToken);
 
             if (feedsByConnection.Count > 0)

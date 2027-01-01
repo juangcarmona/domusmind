@@ -11,8 +11,9 @@ internal sealed class CalendarQueries(IQueryDispatcher queries) : ICalendarQueri
         queries.Dispatch(new GetFamilyTimeline.Query(familyId, from, to, requestedByUserId), cancellationToken);
 
     public Task<MemberAgendaResponse> GetMemberAgendaAsync(Guid familyId, Guid memberId, string? from, string? to,
-        Guid requestedByUserId, CancellationToken cancellationToken) =>
-        queries.Dispatch(new GetMemberAgenda.Query(familyId, memberId, from, to, requestedByUserId), cancellationToken);
+        Guid requestedByUserId, CancellationToken cancellationToken, bool includeGoogleCalendarEntries = true) =>
+        queries.Dispatch(new GetMemberAgenda.Query(familyId, memberId, from, to, requestedByUserId,
+            includeGoogleCalendarEntries), cancellationToken);
 
     public Task<FamilyPlansResponse> GetFamilyPlansAsync(Guid familyId, Guid? memberId, DateOnly? from, DateOnly? to,
         Guid requestedByUserId, CancellationToken cancellationToken) =>

@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 // The household Agenda includes routines for current members and the household meal plan.
-// Connected calendars appear as BR-CALENDAR-SHARED-EXTERNAL-ENTRIES says for a conversation.
+// Outlook entries follow the conversational disclosure rule. Google entries and status are excluded.
 internal static class SharedHouseholdAgendaProjection
 {
     internal static async Task<bool> AddDayAsync(IHouseholdReader household, ICalendarPlanReader plans, ITaskReader taskReader,
@@ -69,11 +69,13 @@ internal static class SharedHouseholdAgendaProjection
 
         var names = members.ToDictionary(member => member.Id, member => member.DisplayName);
         // One more day on each side, because an instant can fall on another local day.
-        var entries = await calendars.GetEntriesAsync(names.Keys, question.From.AddDays(-1), question.To.AddDays(2), ct);
+        var entries = await calendars.GetEntriesAsync(names.Keys, question.From.AddDays(-1), question.To.AddDays(2), ct,
+            includeGoogleCalendarEntries: false);
         rows.AddRange(entries.Select(entry => CalendarRow(entry, names[entry.MemberId], details, access.Scope.TimeZone))
             .Where(row => row.Date <= question.To && (row.EndDate ?? row.Date) >= question.From));
 
-        var stopped = await calendars.GetMembersWithStoppedCalendarsAsync(names.Keys, ct);
+        var stopped = await calendars.GetMembersWithStoppedCalendarsAsync(names.Keys, ct,
+            includeGoogleCalendarEntries: false);
         return stopped.Select(id => names[id]).Order(StringComparer.Ordinal).ToArray();
     }
 
