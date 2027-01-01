@@ -47,12 +47,12 @@ export function RoutineReminderFields({ start, value, onChange, timing }: Props)
           {failed && <p className="error-msg">{t("reminder.unavailable")}</p>}
           {valid && preview?.inQuietHours && (
             <>
-              {!value.atItsOwnTime && <p>{t("reminder.quiet", {
+              <p>{t("reminder.quiet", {
                 time: preview.fallsAt, sent: preview.sentAt,
                 day: preview.daysBefore === 0 ? t("reminder.same") :
                   preview.daysBefore === 1 ? t("reminder.previous") :
                   plan("reminders.before", { time: new Intl.NumberFormat(i18n.language, { style: "unit", unit: "day", unitDisplay: "long" }).format(preview.daysBefore) }),
-              })}</p>}
+              })}</p>
               {preview.canChooseOwnTime ? (
                 <>
                   <label>

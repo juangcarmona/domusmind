@@ -7,7 +7,7 @@ import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import { domusmindApi, type RoutineListItem } from "../../../api/domusmindApi";
 import { useDateFormatter } from "../../../hooks/useDateFormatter";
 import { parseDaysOfMonth } from "../routineMonthDays";
-import { validReminder } from "../routineReminder";
+import { reminderForSave, validReminder } from "../routineReminder";
 import { RoutineReminderFields } from "./RoutineReminderFields";
 import { useRoutineReminderPreview } from "../useRoutineReminderPreview";
 import { RoutineMonthDays, type MonthDays } from "./RoutineMonthDays";
@@ -133,7 +133,7 @@ export function RoutineCrudForm({
           ? parseInt(routineMonthOfYear, 10)
           : null,
       endDate: endDate || null,
-      reminder,
+      reminder: reminderForSave(reminder, !!timing.preview?.inQuietHours),
       time: routineTime || null,
       endTime: (routineTime && routineEndTime) ? routineEndTime : null,
       targetMemberIds: routineScope === "Members" ? routineTargetMemberIds : [],

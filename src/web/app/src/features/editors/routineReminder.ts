@@ -12,3 +12,8 @@ export function validReminder(reminder: RoutineReminder, start: string): boolean
   }
   return !!reminder.at && (Boolean(reminder.previousDay) || !start || clockValue(reminder.at) < clockValue(start));
 }
+
+export function reminderForSave(value: RoutineReminder | null, inQuietHours: boolean) {
+  if (!value?.atItsOwnTime || inQuietHours) return value;
+  return { ...value, atItsOwnTime: false, ownTimeDate: null };
+}
