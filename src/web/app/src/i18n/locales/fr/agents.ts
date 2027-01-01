@@ -1,5 +1,6 @@
 export default {
   plan: {
+    time: "À quelle heure ? Indique l’heure au format 24 heures, par exemple 20:00.",
     cancel: "Refuser",
     cancelled: "Proposition refusée",
     confirm: "Créer ce plan ?",

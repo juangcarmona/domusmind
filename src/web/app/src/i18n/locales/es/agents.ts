@@ -1,5 +1,6 @@
 export default {
   plan: {
+    time: "¿A qué hora? Indícala en formato de 24 horas, por ejemplo, 20:00.",
     cancel: "Descartar",
     cancelled: "Propuesta descartada",
     confirm: "¿Creo este Plan?",

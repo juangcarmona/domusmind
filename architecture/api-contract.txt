@@ -2769,6 +2769,7 @@ PlanView.date?: string
 PlanView.groupUnavailable: boolean
 PlanView.name?: string
 PlanView.notifyGroup: boolean
+PlanView.replacesPendingPlan?: string(uuid)
 PlanView.status?: string
 PreviewOccurrence.dueAt?: string(date-time)
 PreviewOccurrence.localDate?: string

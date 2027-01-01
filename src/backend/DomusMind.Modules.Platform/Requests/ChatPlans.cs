@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using DomusMind.Agents.Contracts;
@@ -11,7 +13,7 @@ using DomusMind.Modules.Platform.Persistence;
 
 namespace DomusMind.Modules.Platform.Requests;
 
-internal sealed record PlanView(string Status, bool CanConfirm, string? Date = null, string? Name = null, bool NotifyGroup = false, bool GroupUnavailable = false);
+internal sealed record PlanView(string Status, bool CanConfirm, string? Date = null, string? Name = null, bool NotifyGroup = false, bool GroupUnavailable = false, Guid? ReplacesPendingPlan = null);
 
 internal sealed class ChatPlans(IHouseholdReader members, WorkQueue queue, TimeProvider clock,
     ICalendarPlanReader? plans = null, ICalendarWriter? writer = null, IChatPlanNotices? notices = null)
@@ -45,6 +47,7 @@ internal sealed class ChatPlans(IHouseholdReader members, WorkQueue queue, TimeP
             return new(new("invalid", false));
 
         var current = AgentRequestPayload.TextOf(item.Payload);
+        if (!HasExplicitTime(current, time)) return new(new("time", false));
         var terms = (input.Participants ?? []).Prepend(input.Title);
         var missing = terms.Where(value => !current.Contains(value.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
         if (missing.Length > 0)
@@ -71,11 +74,33 @@ internal sealed class ChatPlans(IHouseholdReader members, WorkQueue queue, TimeP
             else
                 return new(new("changed", false));
         }
-        var date = plan.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var date = plan.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var answer = Preview(plan, date, people, overlaps);
-        return new(new("confirm", true, date, NotifyGroup: group is not null, GroupUnavailable: others && group is null), answer, plan,
+        return new(new("confirm", true, date, NotifyGroup: group is not null, GroupUnavailable: others && group is null, ReplacesPendingPlan: input.ReplacesPendingPlan), answer, plan,
             [.. people.Select(person => person.Id)],
             clock.GetUtcNow().Add(FamilyPlanPlanning.OfferLifetime), group);
+    }
+
+    // Only the member's current message can establish the time. A bare hour or a date alone is ambiguous.
+    private static bool HasExplicitTime(string text, TimeOnly proposed)
+    {
+        var times = Regex.Matches(text, @"(?<![\d:])(?<hour>[01]?[0-9]|2[0-3])(?::(?<minute>[0-5][0-9]))?\s*(?<period>am|pm)?(?![\d:])",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        var stated = new HashSet<TimeOnly>();
+        foreach (Match match in times)
+        {
+            var hour = int.Parse(match.Groups["hour"].Value, CultureInfo.InvariantCulture);
+            var minute = match.Groups["minute"];
+            var period = match.Groups["period"].Value;
+            if (period.Length > 0)
+            {
+                if (hour is < 1 or > 12) return false;
+                hour = hour % 12 + (period.Equals("pm", StringComparison.OrdinalIgnoreCase) ? 12 : 0);
+            }
+            else if (!minute.Success || hour is >= 1 and <= 12 && match.Groups["hour"].Length == 1) continue;
+            stated.Add(new TimeOnly(hour, minute.Success ? int.Parse(minute.Value, CultureInfo.InvariantCulture) : 0));
+        }
+        return stated.Count == 1 && stated.Contains(proposed);
     }
 
     internal async Task<Receipt> ConfirmAsync(Guid family, Guid owner, Receipt offer, CancellationToken ct)

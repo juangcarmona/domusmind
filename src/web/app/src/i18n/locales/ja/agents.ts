@@ -1,5 +1,6 @@
 export default {
   plan: {
+    time: "何時ですか？20:00 のように24時間表記で入力してください。",
     cancel: "辞退",
     cancelled: "提案を辞退しました",
     confirm: "この予定を作成しますか？",

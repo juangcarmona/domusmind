@@ -1,5 +1,6 @@
 export default {
   plan: {
+    time: "What time do you mean? Please use a 24-hour time such as 20:00.",
     cancel: "Decline",
     cancelled: "Offer declined",
     confirm: "Create this Plan?",

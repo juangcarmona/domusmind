@@ -411,12 +411,44 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
         (await scope.ServiceProvider.GetRequiredService<ICalendarPlanReader>().GetPlansAsync(AgentApiHost.Household, default)).Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("Schedule Rehearsal for Alice on May 4")]
+    [InlineData("Programa Rehearsal para Alice el 4 de mayo a las 8")]
+    [InlineData("Schedule Rehearsal for Alice at 19:00")]
+    public async Task An_unstated_ambiguous_or_different_time_cannot_be_confirmed(string text)
+    {
+        await using var host = await StartAsync(plans: true);
+        var path = await OfferAsync(host, AgentApiHost.Alice, "Alice", text);
+        var response = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, path, AgentApiHost.Alice));
+        var plan = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("plan");
+        plan.GetProperty("canConfirm").GetBoolean().Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_withheld_plan_cannot_be_confirmed_from_an_old_tab()
+    {
+        await using var host = await StartAsync(plans: true);
+        var path = await OfferAsync(host, AgentApiHost.Alice, "Alice");
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
+        var id = Guid.Parse(path.Split('/').Last());
+        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE platform.work_items SET document_derived = true WHERE id = {id}");
+        var hidden = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, path, AgentApiHost.Alice));
+        var read = await hidden.Content.ReadFromJsonAsync<JsonElement>();
+        read.GetProperty("outcomeCode").GetString().Should().Be("document_changed");
+        var result = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, path + "/plan/confirm", AgentApiHost.Alice));
+        var reader = scope.ServiceProvider.GetRequiredService<ICalendarPlanReader>();
+        (await reader.GetPlansAsync(AgentApiHost.Household, default)).Should().BeEmpty();
+        read.GetProperty("plan").ValueKind.Should().Be(JsonValueKind.Null);
+        (await result.Content.ReadAsStringAsync()).Should().Contain("document_changed").And.NotContain("Rehearsal");
+    }
+
     [Fact]
     public async Task A_correction_closes_the_replaced_offer_before_either_button_is_pressed()
     {
         await using var host = await StartAsync(plans: true);
         var conversation = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests",
-            AgentApiHost.Alice, new { text = "Schedule a practice" }));
+            AgentApiHost.Alice, new { text = "Schedule a practice at 19:00" }));
         var thread = (await conversation.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("conversationId").GetGuid();
         var claim = (await host.ClaimAsync())!;
         var complete = $"/api/agent/work/{claim.Item.Id}/complete";
@@ -432,7 +464,9 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
         (await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{correction.Item.Id}/complete",
             correction.WorkToken, replacement))).EnsureSuccessStatusCode();
         var updated = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, $"/api/agent-requests/{correction.Item.Id}", AgentApiHost.Alice));
-        (await updated.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("plan").GetProperty("status").GetString().Should().Be("confirm");
+        var corrected = (await updated.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("plan");
+        corrected.GetProperty("status").GetString().Should().Be("confirm");
+        corrected.GetProperty("replacesPendingPlan").GetGuid().Should().Be(claim.Item.Id);
         foreach (var id in new[] { claim.Item.Id, correction.Item.Id })
             (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, $"/api/agent-requests/{id}/plan/confirm", AgentApiHost.Alice))).EnsureSuccessStatusCode();
         await using var scope = host.Services.CreateAsyncScope();
@@ -479,11 +513,11 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
         notices.Should().BeEquivalentTo(plans.Select(plan => plan.Id));
     }
 
-    private static async Task<string> OfferAsync(AgentApiHost host, Guid user, string participant)
+    private static async Task<string> OfferAsync(AgentApiHost host, Guid user, string participant, string? question = null)
     {
         var request = host.AsMember(HttpMethod.Post, "/api/agent-requests", user, new
         {
-            text = $"Schedule Rehearsal for {participant} on 2030-05-04 at 20:00",
+            text = question ?? $"Schedule Rehearsal for {participant} on 2030-05-04 at 20:00",
             childDisclosureRevision = user == AgentApiHost.Carol ? ChildChatDisclosure.For("en").Revision : null,
         });
         (await host.Client.SendAsync(request)).StatusCode.Should().Be(HttpStatusCode.Accepted);
