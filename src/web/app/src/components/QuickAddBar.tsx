@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useState } from "react";
 
 interface QuickAddBarProps {
@@ -15,7 +16,8 @@ interface QuickAddBarProps {
  * Usage:
  *   <QuickAddBar placeholder="Add item..." onAdd={(value) => dispatch(addItem(value))} />
  */
-export function QuickAddBar({ placeholder = "Add item...", onAdd, disabled }: QuickAddBarProps) {
+export function QuickAddBar({ placeholder, onAdd, disabled }: QuickAddBarProps) {
+  const { t: uiText } = useUiTranslation("common");
   const [value, setValue] = useState("");
 
   function handleSubmit(e: React.FormEvent) {
@@ -31,7 +33,7 @@ export function QuickAddBar({ placeholder = "Add item...", onAdd, disabled }: Qu
       <input
         type="text"
         className="quick-add-bar-input"
-        placeholder={placeholder}
+        placeholder={placeholder ?? uiText("literal.addItem")}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         disabled={disabled}
@@ -41,7 +43,7 @@ export function QuickAddBar({ placeholder = "Add item...", onAdd, disabled }: Qu
         type="submit"
         className="quick-add-bar-submit"
         disabled={disabled || !value.trim()}
-        aria-label="Add"
+        aria-label={uiText("literal.add")}
       >
         +
       </button>

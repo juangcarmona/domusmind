@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { AvatarPicker } from "../avatar/AvatarPicker";
@@ -20,6 +21,7 @@ interface EditProfileModalProps {
 }
 
 export function EditProfileModal({ member, saving, error, onSave, onClose }: EditProfileModalProps) {
+  const { t: uiText } = useUiTranslation("common");
   const { t } = useTranslation("settings");
   const tM = (key: string) => t(`household.members.${key}` as never);
 
@@ -50,7 +52,7 @@ export function EditProfileModal({ member, saving, error, onSave, onClose }: Edi
         <h2 style={{ marginBottom: "1rem" }}>{tM("editProfileTitle")}</h2>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="avatar-picker-label">Avatar</label>
+            <label className="avatar-picker-label">{uiText("literal.avatar")}</label>
             <AvatarPicker
               initial={avatarInitial}
               iconId={avatarIconId}

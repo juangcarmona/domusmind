@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useEffect } from "react";
 
 interface BottomSheetDetailProps {
@@ -19,6 +20,7 @@ interface BottomSheetDetailProps {
  *   </BottomSheetDetail>
  */
 export function BottomSheetDetail({ open, onClose, title, children }: BottomSheetDetailProps) {
+  const { t: uiText } = useUiTranslation("common");
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {
@@ -41,7 +43,7 @@ export function BottomSheetDetail({ open, onClose, title, children }: BottomShee
             <button
               className="bottom-sheet-close"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={uiText("literal.close")}
               type="button"
             >
               ✕

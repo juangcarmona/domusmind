@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useState, useRef, useEffect } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -92,6 +93,7 @@ const navGroups = (documentsAvailable: boolean): readonly NavGroup[] => [
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const { t: uiText } = useUiTranslation("common");
   const { logout, user } = useAuth();
   const nav = useNavigate();
   const { t: tNav } = useTranslation("nav");
@@ -147,7 +149,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="site-header">
         <button
           className="hamburger"
-          aria-label="Open navigation"
+          aria-label={uiText("literal.openNavigation")}
           aria-expanded={drawerOpen}
           onClick={() => setDrawerOpen(true)}
           type="button"
@@ -167,7 +169,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="user-avatar"
             style={{ background: "none", border: "none", padding: 0, cursor: "pointer", display: "flex" }}
             onClick={() => setAvatarMenuOpen((o) => !o)}
-            aria-label="Open user menu"
+            aria-label={uiText("literal.openUserMenu")}
             title={userName}
             type="button"
           >
@@ -204,7 +206,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-hidden="true"
             onClick={() => setDrawerOpen(false)}
           />
-          <nav className="mobile-drawer" aria-label="Mobile navigation">
+          <nav className="mobile-drawer" aria-label={uiText("literal.mobileNavigation")}>
             <div className="mobile-drawer-header">
               <NavLink to="/" className="brand" onClick={() => setDrawerOpen(false)}>
                 <HouseholdLogo className="brand-mark" />

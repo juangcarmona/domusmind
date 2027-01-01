@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { isBffMode } from "../../../auth/authMode";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../../../auth/AuthProvider";
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function ProfilePage({ onLogout }: Props) {
+  const { t: uiText } = useUiTranslation("common");
   const bffMode = isBffMode();
   const { user, logout, refreshToken, changePassword } = useAuth();
 
@@ -24,10 +26,10 @@ export function ProfilePage({ onLogout }: Props) {
     setPwLoading(true);
     try {
       await changePassword(currentPw, newPw);
-      setPwMessage("Password changed. You have been signed out.");
+      setPwMessage(uiText("literal.passwordChanged"));
       onLogout?.();
     } catch (err) {
-      setPwError((err as ApiError).message ?? "Failed to change password.");
+      setPwError((err as ApiError).message ?? uiText("literal.passwordFailed"));
     } finally {
       setPwLoading(false);
     }
@@ -40,29 +42,27 @@ export function ProfilePage({ onLogout }: Props) {
 
   return (
     <div style={{ maxWidth: 480, margin: "60px auto", padding: 24 }}>
-      <h2>Profile</h2>
+      <h2>{uiText("literal.profile")}</h2>
 
       <section style={{ marginBottom: 24, padding: 16, border: "1px solid #ccc", borderRadius: 8 }}>
-        <h3>Current user</h3>
-        <p><strong>User ID:</strong> {user?.userId}</p>
-        <p><strong>Email:</strong> {user?.email ?? "—"}</p>
+        <h3>{uiText("literal.currentUser")}</h3>
+        <p><strong>{uiText("literal.userId")}</strong> {user?.userId}</p>
+        <p><strong>{uiText("literal.email")}</strong> {user?.email ?? "—"}</p>
         <div style={{ display: "flex", gap: 8 }}>
-          {!bffMode && <button onClick={handleRefresh} style={styles.button}>Refresh token</button>}
+          {!bffMode && <button onClick={handleRefresh} style={styles.button}>{uiText("literal.refreshToken")}</button>}
           <button
             onClick={async () => { await logout(); onLogout?.(); }}
             style={{ ...styles.button, background: "#e55" }}
           >
-            Log out
-          </button>
+            {uiText("literal.logOut")}</button>
         </div>
       </section>
 
       {!bffMode && <section style={{ padding: 16, border: "1px solid #ccc", borderRadius: 8 }}>
-        <h3>Change password</h3>
+        <h3>{uiText("literal.changePassword")}</h3>
         <form onSubmit={handleChangePassword} style={styles.form}>
           <label>
-            Current password
-            <input
+            {uiText("literal.currentPassword")}<input
               type="password"
               value={currentPw}
               onChange={(e) => setCurrentPw(e.target.value)}
@@ -71,8 +71,7 @@ export function ProfilePage({ onLogout }: Props) {
             />
           </label>
           <label>
-            New password
-            <input
+            {uiText("literal.newPassword")}<input
               type="password"
               value={newPw}
               onChange={(e) => setNewPw(e.target.value)}
@@ -84,7 +83,7 @@ export function ProfilePage({ onLogout }: Props) {
           {pwError && <p style={{ color: "crimson", margin: 0 }}>{pwError}</p>}
           {pwMessage && <p style={{ color: "green", margin: 0 }}>{pwMessage}</p>}
           <button type="submit" disabled={pwLoading} style={styles.button}>
-            {pwLoading ? "Changing…" : "Change password"}
+            {pwLoading ? uiText("literal.changingPassword") : uiText("literal.changePassword")}
           </button>
         </form>
       </section>}

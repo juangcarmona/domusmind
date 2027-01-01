@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 interface InspectorPanelProps {
   children: React.ReactNode;
   title?: string;
@@ -23,6 +24,7 @@ interface InspectorPanelProps {
  *   </div>
  */
 export function InspectorPanel({ children, title, onClose, className }: InspectorPanelProps) {
+  const { t: uiText } = useUiTranslation("common");
   return (
     <aside className={`inspector-panel${className ? ` ${className}` : ""}`}>
       {(title || onClose) && (
@@ -32,7 +34,7 @@ export function InspectorPanel({ children, title, onClose, className }: Inspecto
             <button
               className="inspector-panel-close"
               onClick={onClose}
-              aria-label="Close inspector"
+              aria-label={uiText("literal.closeInspector")}
               type="button"
             >
               ✕

@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint . --max-warnings 0 && node scripts/check-ui-contract.mjs",
+    "lint": "eslint . --max-warnings 0 && node scripts/check-ui-contract.mjs && npm run check:translations",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "check:translations": "node scripts/check-translations.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

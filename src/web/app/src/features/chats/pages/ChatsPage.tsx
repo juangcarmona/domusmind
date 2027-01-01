@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -10,6 +11,7 @@ import { RememberedHomeReferences } from "../homes/RememberedHomeReferences";
 import "./chats.css";
 
 export function ChatsPage() {
+  const { t: uiText } = useUiTranslation("common");
   const familyId = useAppSelector((s) => s.household.family?.familyId);
   const members = useAppSelector((s) => s.household.members);
   const member = members.find(row => row.isCurrentUser);
@@ -54,7 +56,7 @@ export function ChatsPage() {
 
   return <div ref={frame} className={`chats-page chats-page--${showRemembered ? "remembered" : view}`}>
     <header className="chats-header">
-      <h1>Chats</h1>
+      <h1>{uiText("literal.chats")}</h1>
       <ChatSections />
       <div className="chats-header-actions">
         {canAsk && <button className="chats-secondary" type="button" aria-pressed={showRemembered}

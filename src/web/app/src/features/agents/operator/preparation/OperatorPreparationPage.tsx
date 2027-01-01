@@ -1,3 +1,4 @@
+import translationCatalog from "../../../../i18n";
 import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
@@ -24,6 +25,7 @@ function PrivatePreparation({ owner }: { owner: string }) {
   return <QueryClientProvider client={client}><PreparationScreen owner={owner} /></QueryClientProvider>;
 }
 function PreparationScreen({ owner }: { owner: string }) {
+  const operatorText = translationCatalog.getFixedT(translationCatalog.language, "common");
   const client = useQueryClient();
   const { i18n } = useTranslation();
   const es = i18n.resolvedLanguage?.startsWith("es") ?? false;
@@ -42,30 +44,30 @@ function PreparationScreen({ owner }: { owner: string }) {
   const current = turn.data;
   const scope = current?.preview.scope;
   return <div className="chats-page personal-agent-chat repository-preparation">
-    <header className="chats-header"><Link to="/administration/machines/suricata">Suricata</Link><h2>{es ? "Suricata · preparar cambios" : "Suricata · prepare changes"}</h2></header>
-    <p>{es ? "Prepara una copia desechable del código inscrito. Revisa los archivos y las pruebas antes de cualquier aplicación posterior." : "Prepare a disposable copy of enrolled source. Review files and tests before any later application."}</p>
-    {failed ? <p role="alert">{es ? "Los datos privados están ocultos. Recarga para comprobar el acceso." : "Private data is hidden. Reload to check access."}
-      <button type="button" onClick={() => { void profile.refetch(); if (id) void turn.refetch(); }}>{es ? "Recargar" : "Reload"}</button></p>
-      : profile.isPending || !!id && turn.isPending ? <p role="status">{es ? "Cargando…" : "Loading…"}</p>
-        : profile.data && <section className="chats-conversation" aria-label={es ? "Preparación" : "Preparation"}>
+    <header className="chats-header"><Link to="/administration/machines/suricata">Suricata</Link><h2>{operatorText("embedded.operator7")}</h2></header>
+    <p>{operatorText("embedded.operator8")}</p>
+    {failed ? <p role="alert">{operatorText("embedded.operator9")}
+      <button type="button" onClick={() => { void profile.refetch(); if (id) void turn.refetch(); }}>{operatorText("embedded.operator10")}</button></p>
+      : profile.isPending || !!id && turn.isPending ? <p role="status">{operatorText("embedded.operator11")}</p>
+        : profile.data && <section className="chats-conversation" aria-label={operatorText("embedded.operator12")}>
           <p>{profile.data.nodeName} · {profile.data.repositoryFullName}</p>
-          {!profile.data.ready && <p role="status">{es ? "El nodo no está disponible para nuevas preparaciones." : "The node is unavailable for new preparations."}</p>}
+          {!profile.data.ready && <p role="status">{operatorText("embedded.operator13")}</p>}
           {current && scope && <article className="chats-message">
             <p>{scope.question}</p><p role="status">{current.status}</p>
-            {current.executionId && <p>{es ? "Ejecución" : "Execution"}: <code>{current.executionId}</code></p>}
-            {current.status === "Unknown" && <p>{es ? "El resultado es incierto. No se volverá a ejecutar automáticamente." : "The result is uncertain. It will not run again automatically."}</p>}
-            {!current.processStopped && <p>{es ? "La parada del proceso aún no está confirmada." : "Process termination is not confirmed yet."}</p>}
-            <h2>{es ? "Alcance de esta preparación" : "Scope of this preparation"}</h2>
+            {current.executionId && <p>{operatorText("embedded.operator14")}: <code>{current.executionId}</code></p>}
+            {current.status === "Unknown" && <p>{operatorText("embedded.operator15")}</p>}
+            {!current.processStopped && <p>{operatorText("embedded.operator16")}</p>}
+            <h2>{operatorText("embedded.operator17")}</h2>
             <p>{scope.repositoryFullName} · #{scope.repositoryId} · <code>{scope.baseRevision}</code></p>
-            <p>{es ? "Fuente" : "Source"}: <code>{scope.sourceSha256}</code></p>
+            <p>{operatorText("embedded.operator18")}: <code>{scope.sourceSha256}</code></p>
             <p>{scope.nodeName} · {scope.modelName} · {scope.runtimeSeconds}s · {scope.workspaceBytes} bytes · {scope.workspaceInodes} inodes</p>
-            <p>{scope.modelCallsLimit} {es ? "llamadas" : "calls"} · {scope.tokensLimit} tokens · <code>{scope.testCommand}</code></p>
+            <p>{scope.modelCallsLimit} {operatorText("embedded.operator19")} · {scope.tokensLimit} tokens · <code>{scope.testCommand}</code></p>
             <ul>{scope.allowedPaths.map(path => <li key={path}><code>{path}</code></li>)}</ul>
-            <p>{es ? "Confirmación válida hasta" : "Confirmation valid until"}: <time dateTime={current.preview.expiresAt}>{current.preview.expiresAt}</time></p>
+            <p>{operatorText("embedded.operator20")}: <time dateTime={current.preview.expiresAt}>{current.preview.expiresAt}</time></p>
             <PreparationActions key={current.preview.id} turn={current} ready={profile.data.ready} es={es} refresh={() => { void turn.refetch(); }} />
             {["AwaitingConfirmation", "Expired"].includes(current.status) && <button type="button" onClick={() => setParams({})}>
-              {es ? "Descartar vista previa" : "Discard preview"}</button>}
-            {current.progress.length > 0 && <details><summary>{es ? "Progreso observado" : "Observed progress"}</summary>
+              {operatorText("embedded.operator21")}</button>}
+            {current.progress.length > 0 && <details><summary>{operatorText("embedded.operator22")}</summary>
               <ol>{current.progress.map(event => <li key={event.sequence}>{event.state} · <time dateTime={event.observedAt}>{event.observedAt}</time></li>)}</ol>
             </details>}
             {current.review && <PreparationReview review={current.review} es={es} />}

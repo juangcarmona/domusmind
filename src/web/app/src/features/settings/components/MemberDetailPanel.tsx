@@ -1,3 +1,4 @@
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { isBffMode } from "../../../auth/authMode";
 import { OidcAccessInvitation } from "./OidcAccessInvitation";
 import { useState, useEffect } from "react";
@@ -40,6 +41,7 @@ export function MemberDetailPanel({
   saving,
   error,
 }: MemberDetailPanelProps) {
+  const { t: uiText } = useUiTranslation("common");
   const { t } = useTranslation("settings");
   const tM = (key: string) => t(`household.members.${key}` as never);
 
@@ -104,7 +106,7 @@ export function MemberDetailPanel({
 
         {/* Body */}
         <div style={{ flex: 1, overflowY: "auto", padding: "1rem" }}>
-          {loadingDetail && <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>Loading…</p>}
+          {loadingDetail && <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>{uiText("literal.loading")}</p>}
 
           {!loadingDetail && activeTab === "core" && (
             <div>
