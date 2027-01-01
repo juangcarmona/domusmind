@@ -1,6 +1,7 @@
 using System.Globalization;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Application.Abstractions.Calendar;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Lists.Contracts;
@@ -93,7 +94,7 @@ internal sealed partial class TelegramShoppingActions
             if (resolved.Feedback is { } feedback) return feedback;
             people = resolved.People;
             body = body with { ParticipantIds = people.Select(person => person.Id).ToArray() };
-            overlaps = await familyActions!.OverlapsAsync(execution.FamilyId, people, agenda, ct);
+            overlaps = await FamilyPlanPlanning.OverlapsAsync(calendarPlans, execution.FamilyId, people, agenda.Date, agenda.Time, ct);
         }
         if (previousPrompt is not null && previousPrompt.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
             return FamilyReply("La aclaración caducó. Envía la petición completa con la hora.");
@@ -116,7 +117,7 @@ internal sealed partial class TelegramShoppingActions
     private async Task<(HouseholdMember[] People, TelegramProducedAnswer? Feedback)> ResolveParticipantsAsync(AuthorizedTelegramShopping actor,
         CreateSelfAgendaEvent agenda, CancellationToken ct)
     {
-        var (people, error, name) = await familyActions!.ResolveParticipantsAsync(actor.Pairing.FamilyId, actor.Binding.PersonId, agenda, ct);
+        var (people, error, name) = await FamilyPlanPlanning.ResolveParticipantsAsync(household, actor.Pairing.FamilyId, actor.Binding.PersonId, agenda.Participants, ct);
         return (people, error switch
         {
             null => null,
@@ -151,9 +152,9 @@ internal sealed partial class TelegramShoppingActions
         if (error is not null || !ids.SequenceEqual(participantIds ?? [current.Binding.PersonId]))
             return FamilyReply("No puedo confirmar los participantes. Vuelve a pedir el plan.");
         // The member decides about an overlap. One that appeared after the offer is told with the result.
-        var unseen = (await familyActions!.OverlapsAsync(execution.FamilyId, people, agenda, ct)).Where(plan => !shownOverlaps.Contains(plan.Id)).ToArray();
-        var response = await TelegramFamilyActionPlanning.ScheduleAsync(calendarWriter, execution.FamilyId,
-            current.Binding.UserId, agenda, ids, ct);
+        var unseen = (await FamilyPlanPlanning.OverlapsAsync(calendarPlans, execution.FamilyId, people, agenda.Date, agenda.Time, ct)).Where(plan => !shownOverlaps.Contains(plan.Id)).ToArray();
+        var response = await FamilyPlanPlanning.ScheduleAsync(calendarWriter, execution.FamilyId,
+            current.Binding.UserId, agenda.Title, agenda.Date, agenda.Time, ids, ct);
         proposal.CreatedPlanId = response.CalendarEventId;
         var forOthers = ids.Any(id => id != current.Binding.PersonId);
         return AgendaCreated(response.CalendarEventId, agenda.Date, agenda.Time, response.Title, ids, forOthers, unseen);

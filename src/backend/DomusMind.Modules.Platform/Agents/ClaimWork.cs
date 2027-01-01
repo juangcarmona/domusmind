@@ -4,9 +4,10 @@ using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Requests;
-using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Application.Abstractions.Calendar;
 using DomusMind.Modules.Platform.Skills;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -37,7 +38,7 @@ internal static class ClaimWork
 
     internal sealed record Command(AgentCaller Caller, string? HostId, TimeSpan Wait) : ICommand<CallResult<ClaimWorkResponse?>>;
 
-    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings, WorkQueue queue, IUserFamilyAccessReader households, TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null, OperatorNodeAdmission? operatorNodes = null, IEnumerable<IPrivateRequestContextFilter>? contextFilters = null, TelegramFamilyActionPlanning? planning = null, TimeProvider? clock = null) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
+    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings, WorkQueue queue, IUserFamilyAccessReader households, TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null, OperatorNodeAdmission? operatorNodes = null, IEnumerable<IPrivateRequestContextFilter>? contextFilters = null, IHouseholdReader? members = null, TimeProvider? clock = null) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
     {
         public async Task<CallResult<ClaimWorkResponse?>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -139,8 +140,8 @@ internal static class ClaimWork
             var earlierQuestions = await queue.ReadEarlierQuestionsAsync(household, owner, conversation, lease.Id, ct);
             if (contextFilters is not null)
                 earlierQuestions = earlierQuestions.Where(question => !contextFilters.Any(filter => filter.ExcludeEarlierQuestion(question))).ToArray();
-            if (canPlan && planning is not null && clock is not null &&
-                await planning.HouseholdDateAsync(household, clock.GetUtcNow().UtcDateTime, ct) is { } today)
+            if (canPlan && members is not null && clock is not null &&
+                await FamilyPlanPlanning.HouseholdDateAsync(members, household, clock.GetUtcNow().UtcDateTime, ct) is { } today)
                 return JsonSerializer.Serialize(new { text = AgentRequestPayload.TextOf(lease.PayloadJson), earlierQuestions, today });
             if (earlierQuestions.Length == 0) return AgentRequestPayload.InputFor(lease.PayloadJson);
             return JsonSerializer.Serialize(new { text = AgentRequestPayload.TextOf(lease.PayloadJson), earlierQuestions });

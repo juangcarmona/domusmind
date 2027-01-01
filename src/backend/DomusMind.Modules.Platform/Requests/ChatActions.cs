@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using DomusMind.Agents.Contracts;
-using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Application.Abstractions.Calendar;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Security;
@@ -134,7 +134,7 @@ internal sealed class ChatActions(PlatformDbContext db, WorkQueue queue, TimePro
         if (candidates.Count != 1) return Failure(candidates.Count == 0 ? "missing" : "ambiguous");
         var target = candidates[0];
         var preview = new Receipt(new(target.Id, "confirm", null, false, true), target.Name, Pending: addition,
-            Expires: clock.GetUtcNow().Add(TelegramFamilyActionPlanning.OfferLifetime));
+            Expires: clock.GetUtcNow().Add(FamilyPlanPlanning.OfferLifetime));
         return review ? preview : await ApplyAsync(family, owner, preview, ct);
     }
 

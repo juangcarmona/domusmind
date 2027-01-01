@@ -6,6 +6,7 @@ using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Application.Abstractions.Calendar;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Family.Contracts;
@@ -20,7 +21,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
     TelegramStreamStore streams, TelegramProcessIdentity process, ITelegramTransientBodies bodies,
     ICommandDispatcher commands, IShoppingLists shopping, IListWriter listWriter, ICalendarWriter calendarWriter,
     ICalendarPlanReader calendarPlans, IHouseholdReader household, ITelegramPublicLinks links, TimeProvider clock, IHouseholdProposalAdmission proposals,
-    TelegramFamilyActionPlanning? familyActions = null, TelegramReadAuthority? readAuthority = null,
+    TelegramReadAuthority? readAuthority = null,
     IListChangePublisher? openLists = null) : ITelegramShoppingActions
 {
     private const string Producer = "DomusMind · Compra";
@@ -77,7 +78,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
             StreamEpoch = execution.StreamEpoch, BindingId = current.Binding.Id, BindingRevision = current.Binding.Revision,
             UserId = current.Binding.UserId, PersonId = current.Binding.PersonId, ListId = listId,
             IsFamilyAction = execution.IsFamilyAction,
-            CodeDigest = Digest(code), ExpiresAtUtc = clock.GetUtcNow().UtcDateTime.Add(TelegramFamilyActionPlanning.OfferLifetime),
+            CodeDigest = Digest(code), ExpiresAtUtc = clock.GetUtcNow().UtcDateTime.Add(FamilyPlanPlanning.OfferLifetime),
         };
     }
 

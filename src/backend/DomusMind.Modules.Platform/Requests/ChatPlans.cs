@@ -1,23 +1,24 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using DomusMind.Agents.Contracts;
-using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Application.Abstractions.Calendar;
+using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Persistence;
-using static DomusMind.Application.Features.Chats.Telegram.TelegramFamilyIntent;
 
 namespace DomusMind.Modules.Platform.Requests;
 
 internal sealed record PlanView(string Status, bool CanConfirm, string? Date = null, string? Name = null, bool NotifyGroup = false, bool GroupUnavailable = false);
 
 internal sealed class ChatPlans(IHouseholdReader members, WorkQueue queue, TimeProvider clock,
-    TelegramFamilyActionPlanning? planning = null, ICalendarWriter? writer = null, IChatPlanNotices? notices = null)
+    ICalendarPlanReader? plans = null, ICalendarWriter? writer = null, IChatPlanNotices? notices = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    internal sealed record Receipt(PlanView View, string Answer = "", CreateSelfAgendaEvent? Pending = null,
+    internal sealed record Receipt(PlanView View, string Answer = "", ChatPlanOffer? Pending = null,
         Guid[]? Participants = null, DateTimeOffset? Expires = null, Guid? Group = null)
     {
         public Receipt Close(string status) => new(View with { Status = status, CanConfirm = false }, Answer);
@@ -36,11 +37,11 @@ internal sealed class ChatPlans(IHouseholdReader members, WorkQueue queue, TimeP
 
     internal async Task<Receipt> PrepareAsync(WorkItem item, Guid family, Guid owner, ChatPlanOffer input, CancellationToken ct)
     {
-        if (planning is null || writer is null || await members.FindMemberByAccountAsync(family, owner, ct) is not { } actor)
+        if (plans is null || writer is null || await members.FindMemberByAccountAsync(family, owner, ct) is not { } actor)
             return new(new("unavailable", false));
         if (input.Date == default || input.Time is not { } time || time.Ticks % TimeSpan.TicksPerMinute != 0 ||
-            !TelegramFamilyIntentParser.BoundedText(input.Title, 800) || input.Title.Trim().Length > 200 ||
-            input.Participants?.Any(name => !TelegramFamilyIntentParser.BoundedText(name, 160)) == true)
+            !ShoppingChanges.BoundedText(input.Title, 800) || input.Title.Trim().Length > 200 ||
+            input.Participants?.Any(name => !ShoppingChanges.BoundedText(name, 160)) == true)
             return new(new("invalid", false));
 
         var current = AgentRequestPayload.TextOf(item.Payload);
@@ -54,39 +55,39 @@ internal sealed class ChatPlans(IHouseholdReader members, WorkQueue queue, TimeP
                 return new(new("invalid", false));
         }
 
-        var plan = new CreateSelfAgendaEvent(input.Title.Trim(), input.Date, time, input.Participants);
-        var (people, error, name) = await planning.ResolveParticipantsAsync(family, actor.Id, plan, ct);
+        var plan = new ChatPlanOffer(input.Title.Trim(), input.Date, time, input.Participants);
+        var (people, error, name) = await FamilyPlanPlanning.ResolveParticipantsAsync(members, family, actor.Id, plan.Participants, ct);
         if (error is not null) return new(new(error, false, Name: name));
-        var overlaps = await planning.OverlapsAsync(family, people, plan, ct);
+        var overlaps = await FamilyPlanPlanning.OverlapsAsync(plans, family, people, plan.Date, plan.Time!.Value, ct);
         var others = people.Any(person => person.Id != actor.Id);
         var group = others && notices is not null ? await notices.GroupAsync(family, ct) : null;
         var date = plan.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         var answer = Preview(plan, date, people, overlaps);
         return new(new("confirm", true, date, NotifyGroup: group is not null, GroupUnavailable: others && group is null), answer, plan,
             [.. people.Select(person => person.Id)],
-            clock.GetUtcNow().Add(TelegramFamilyActionPlanning.OfferLifetime), group);
+            clock.GetUtcNow().Add(FamilyPlanPlanning.OfferLifetime), group);
     }
 
     internal async Task<Receipt> ConfirmAsync(Guid family, Guid owner, Receipt offer, CancellationToken ct)
     {
         var plan = offer.Pending!;
         var actor = await members.FindMemberByAccountAsync(family, owner, ct);
-        if (actor is null || planning is null || writer is null) return offer.Close("unavailable");
-        var (people, error, _) = await planning.ResolveParticipantsAsync(family, actor.Id, plan, ct);
+        if (actor is null || plans is null || writer is null) return offer.Close("unavailable");
+        var (people, error, _) = await FamilyPlanPlanning.ResolveParticipantsAsync(members, family, actor.Id, plan.Participants, ct);
         if (error is not null || !people.Select(person => person.Id).SequenceEqual(offer.Participants!))
             return offer.Close("changed");
-        var overlaps = await planning.OverlapsAsync(family, people, plan, ct);
+        var overlaps = await FamilyPlanPlanning.OverlapsAsync(plans, family, people, plan.Date, plan.Time!.Value, ct);
         if (offer.Group is { } group && await notices!.GroupAsync(family, ct) != group)
             return offer.Close("changed");
         if (offer.Expires <= clock.GetUtcNow()) return offer.Close("expired");
-        var created = await TelegramFamilyActionPlanning.ScheduleAsync(writer, family, owner, plan, offer.Participants!, ct);
+        var created = await FamilyPlanPlanning.ScheduleAsync(writer, family, owner, plan.Title, plan.Date, plan.Time!.Value, offer.Participants!, ct);
         if (offer.Group is { } target)
             await notices!.QueueAsync(family, target, created.CalendarEventId, ct);
         return offer.Close("created") with { Answer = Preview(plan, offer.View.Date!, people, overlaps) };
     }
 
-    private static string Preview(CreateSelfAgendaEvent plan, string date, HouseholdMember[] people, CalendarPlanRecord[] overlaps) =>
-        $"{plan.Title} · {date} · {TelegramFamilyActionPlanning.FormatClock(plan.Time)}\n" +
+    private static string Preview(ChatPlanOffer plan, string date, HouseholdMember[] people, CalendarPlanRecord[] overlaps) =>
+        $"{plan.Title} · {date} · {FamilyPlanPlanning.FormatClock(plan.Time!.Value)}\n" +
         string.Join("\n", people.Select(person =>
         {
             var conflicts = overlaps.Where(other => other.ParticipantIds.Contains(person.Id))
