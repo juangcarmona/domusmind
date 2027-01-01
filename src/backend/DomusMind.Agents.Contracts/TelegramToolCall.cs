@@ -22,7 +22,7 @@ public static class TelegramToolNames
 public sealed record TelegramDayRange(DateOnly? From, DateOnly? To, bool Mine = false);
 public sealed record TelegramPlanOffer(string Title, DateOnly? Date, TimeOnly? Time,
     Guid? ReplacesPendingPlan = null, string[]? Participants = null, string? Operation = null,
-    DateOnly? OriginalDate = null, TimeOnly? OriginalTime = null, bool SameTime = false);
+    DateOnly? OriginalDate = null, TimeOnly? OriginalTime = null, bool SameTime = false, DateOnly? EndDate = null, TimeOnly? EndTime = null);
 public sealed record TelegramShoppingOffer(string Operation, string? List, IReadOnlyList<TelegramShoppingItem>? Items, bool? Purchased);
 public sealed record TelegramShoppingItem(string Name, string? Quantity, string? Note);
 

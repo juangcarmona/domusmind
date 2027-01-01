@@ -18,13 +18,14 @@ internal sealed partial class TelegramShoppingActions
     /// <summary>True while a button of the message still decides something: an offer without an answer, or a change that can be undone.</summary>
     public async Task<bool> AcceptsAsync(Guid origin, string choice, bool isReply, CancellationToken ct)
     {
-        if (isReply && PlanReply(choice) is null) return false;
-        if (choice == TelegramFamilyInteraction.Undo) return await Undoable(origin).AnyAsync(ct);
+        if (!isReply && choice == TelegramFamilyInteraction.Undo) return await Undoable(origin).AnyAsync(ct);
         var pending = db.Set<TelegramShoppingProposal>().AsNoTracking().Where(row => row.OriginExecutionId == origin
             && row.IsFamilyAction && row.DecisionExecutionId == null);
         if (!isReply) return await pending.AnyAsync(ct);
         var offer = await pending.SingleOrDefaultAsync(ct);
-        return offer is not null && ReadOffer(offer)?.Target is not null;
+        if (offer is null || ReadOffer(offer)?.Target is null) return false;
+        var settings = await household.GetSettingsAsync(offer.FamilyId, ct);
+        return PlanText.In(settings?.PrimaryLanguageCode).Decision(choice) is not null;
     }
 
     /// <summary>
@@ -118,14 +119,12 @@ internal sealed partial class TelegramShoppingActions
         var verb = body.Agenda is { } eventPlan ? "Añadir " + ButtonTitle(eventPlan.Title) : "Crear lista";
         if (execution.IsFamilyPolicyRequest)
         {
-            proposal += FamilyPolicyText;
+            proposal += "\n" + PlanText.In((await household.GetSettingsAsync(execution.FamilyId, ct))?.PrimaryLanguageCode).Policy;
             verb = body.Agenda is null ? "Activar y crear" : "Activar y añadir";
         }
         return FamilyReply(proposal, expires: expires,
             buttons: [Option(execution, verb, "y"), Option(execution, "Cancelar", "x")]);
     }
-
-    private const string FamilyPolicyText = "\nAl activar las acciones, los miembros vinculados podrán crear listas de compra, añadir productos, quitarlos, marcarlos como comprados y añadir, mover o cancelar planes. Los adultos pueden planificar para cualquiera y los niños solo para sí mismos. La compra se cambia al momento y se puede deshacer; un plan se confirma antes.";
 
     private async Task<(HouseholdMember[] People, TelegramProducedAnswer? Feedback)> ResolveParticipantsAsync(AuthorizedTelegramShopping actor,
         CreateSelfAgendaEvent agenda, CancellationToken ct)

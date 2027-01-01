@@ -1200,6 +1200,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("bot_id");
 
+                    b.Property<Guid?>("ChangedPlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("changed_plan_id");
+
                     b.Property<long>("ChatId")
                         .HasColumnType("bigint")
                         .HasColumnName("chat_id");
