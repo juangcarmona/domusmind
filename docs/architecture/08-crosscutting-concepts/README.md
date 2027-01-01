@@ -22,7 +22,7 @@ Each concept below applies to all six bounded contexts (Family, Responsibilities
 - State changes go through methods on the root. The root checks invariants and records domain events with `RaiseDomainEvent`. Value-object factories such as `FamilyName.Create` reject invalid values.
 - **One command modifies one aggregate.** A command handler loads or creates one aggregate, calls it, and commits. Work that spans aggregates is separate commands. A handler may also write infrastructure records in the same commit, for example `CreateFamily` granting the creator family access. `RequestShoppingList` is a known exception: it creates a `SharedList` (Lists) and updates the `MealPlan` in the same command.
 - Aggregates in other contexts refer to people and households by identifier only and never by object reference, so the Family context remains the only owner of household structure.
-<!-- pdac:cite id="BR-FAMILY-OWNS-HOUSEHOLD-STRUCTURE" digest="sha256:0bead891867d1046432ceaf4bc7fc6fa237109c390e9a22b066109c009e5bab9" -->
+<!-- pdac:cite id="BR-FAMILY-OWNS-HOUSEHOLD-STRUCTURE" digest="sha256:d1f7be039f4a1cb5c5601607b9e0c2f4cc642e5d2c30515b3afbdc0b9a593e34" -->
 - The domain project references no other project and no framework package.
 
 ### Evidence

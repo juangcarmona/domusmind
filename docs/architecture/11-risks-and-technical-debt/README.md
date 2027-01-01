@@ -95,6 +95,21 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 
 [ADR-0015](../09-architecture-decisions/ADR-0015-keep-one-telegram-receiver-and-store-conversations.md) lets DomusMind store conversations. The family group stores bot requests and replies and the last 100 text messages. Stored history is cleared when the bot leaves the group; recent messages are also cleared on audience changes. Viewing and deleting this stored history through Chats under BR-CHAT-MEMBER-ACCESS remain unimplemented, and other conversations need a migration.
 
+## People access — approved change CHG-PEOPLE-ACCESS
+
+The owner approved this definition on 1 January 2027. Delivery follows routines,
+child permissions and private lists. The following behaviours still need implementation.
+
+| Accepted behaviour | Current evidence and gap | Follow-up |
+| --- | --- | --- |
+| A person requests departure, confirms three times and can later recover the same account with all information retained | Family exposes manager-controlled disable and enable operations. Voluntary departure and its three confirmations are absent. Existing records and privacy must be preserved through that flow | [#664](https://github.com/juangcarmona/domusmind/issues/664) |
+| Recovery first uses the provider. If that is impossible, an invitation binds a new sign-in identity to the existing DomusMind account, invalidates the old binding and its sessions, and notifies the other adults. The operator issues it for a sole manager | [ExternalIdentityAccess.InviteAsync](../../../src/backend/DomusMind.Infrastructure/Auth/ExternalIdentityAccess.cs) rejects accounts already bound to a provider. The replacement flow, adult notifications and sole-manager operator path are absent | [#737](https://github.com/juangcarmona/domusmind/issues/737) |
+| Managers cannot remove another manager's designation or access. Each can resign subject to the last-manager rule. In a serious conflict the operator only helps reach an agreement | [DisableMemberAccess](../../../src/backend/DomusMind.Modules.Family/DisableMemberAccess.cs) rejects self-disable but does not protect another manager. [Family.UpdateMember](../../../src/backend/DomusMind.Modules.Family/Domain/Family.cs) accepts a changed manager flag. Server protection is pending. The operator's mediation grants no suspension authority | [#738](https://github.com/juangcarmona/domusmind/issues/738) |
+
+<!-- pdac:cite id="UC-FAMILY-LEAVE-HOUSEHOLD" digest="sha256:479ded308a92934f9146c2b6a9b4dca7813d1960b2405a53dd22644ad4c6b967" -->
+<!-- pdac:cite id="UC-FAMILY-RECOVER-ACCESS" digest="sha256:393885c8de8e5b0f5809171da9f946fc3ac770999871a27d08d616b129f4174f" -->
+<!-- pdac:cite id="BR-FAMILY-MANAGERS-ADMINISTER" digest="sha256:a8b5412fa8eaf31c57450b19ea0acbf6126356b88a4c9a6056627a04e633c1e5" -->
+
 ## Gaps against the product model
 
 Each gap below is a missing operation, invariant or client call. The product artifact owns the expected behaviour.
