@@ -14,6 +14,14 @@ internal sealed class MemberAccessInvitations(ICommandDispatcher commands) : IMe
         return new MemberAccessInvitation(invitation!.Email, invitation.Token, invitation.ExpiresAtUtc);
     }
 
+    public async Task<MemberAccessInvitation> RecoverAsync(Guid familyId, Guid memberId, Guid userId, bool operatorRecovery,
+        string email, CancellationToken cancellationToken)
+    {
+        var invitation = await commands.Dispatch(new ManageAccessInvitation.ManageAccessInvitationCommand(
+            familyId, memberId, userId, email, Recovery: true, OperatorRecovery: operatorRecovery), cancellationToken);
+        return new MemberAccessInvitation(invitation!.Email, invitation.Token, invitation.ExpiresAtUtc);
+    }
+
     public async Task RevokeAsync(Guid familyId, Guid memberId, Guid requestedByUserId, CancellationToken cancellationToken)
         => await commands.Dispatch(new ManageAccessInvitation.ManageAccessInvitationCommand(
             familyId, memberId, requestedByUserId, null, true), cancellationToken);

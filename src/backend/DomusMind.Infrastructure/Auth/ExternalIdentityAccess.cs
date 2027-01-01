@@ -1,4 +1,7 @@
 using Npgsql;
+using OpenIddict.EntityFrameworkCore.Models;
+using DomusMind.Modules.Family.Contracts;
+using Microsoft.EntityFrameworkCore.Storage;
 using System.Security.Cryptography;
 using System.Text;
 using DomusMind.Application.Abstractions.Security;
@@ -8,7 +11,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Auth;
 
-public sealed class ExternalIdentityAccess(DomusMindDbContext db, ISystemInitializationState initialization)
+public sealed class ExternalIdentityAccess(DomusMindDbContext db, ISystemInitializationState initialization,
+    IRecoveryRoster? roster = null, IHouseholdReader? households = null)
     : IExternalIdentityAccess
 {
     public async Task<ExternalSession?> FindAsync(ExternalIdentity identity, CancellationToken cancellationToken)
@@ -38,6 +42,12 @@ public sealed class ExternalIdentityAccess(DomusMindDbContext db, ISystemInitial
             user.Email = normalizedEmail;
         }
 
+        return await IssueAsync(userId, normalizedEmail, null, false, cancellationToken);
+    }
+
+    private async Task<AccessInvitation> IssueAsync(Guid userId, string normalizedEmail, Guid? familyId,
+        bool operatorRecovery, CancellationToken cancellationToken)
+    {
         var invitation = await db.Set<ExternalAccessInvitation>().FindAsync([userId], cancellationToken);
         if (invitation is null)
         {
@@ -49,8 +59,71 @@ public sealed class ExternalIdentityAccess(DomusMindDbContext db, ISystemInitial
         invitation.TokenHash = Hash(token);
         invitation.ExpiresAtUtc = DateTime.UtcNow.AddDays(2);
         invitation.Bootstrap = false;
+        invitation.RecoveryFamilyId = familyId;
+        invitation.OperatorRecovery = operatorRecovery;
         await db.SaveChangesAsync(cancellationToken);
         return new AccessInvitation(normalizedEmail, token, invitation.ExpiresAtUtc);
+    }
+
+    public async Task<AccessInvitation> RecoverAsync(Guid familyId, Guid memberId, Guid senderId, bool operatorRecovery,
+        string email, CancellationToken cancellationToken)
+    {
+        var normalized = NormalizeEmail(email);
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+        var members = await roster!.LockMembersAsync(familyId, tx.GetDbTransaction(), cancellationToken);
+        var target = members?.SingleOrDefault(m => m.Id == memberId);
+        if (target?.AuthUserId is not { } userId || !Eligible(members!, target, operatorRecovery))
+            throw Denied();
+        if (!operatorRecovery && !members!.Any(m => m.AuthUserId == senderId && m.IsManager && m.Role == "Adult"))
+            throw Denied();
+
+        // Take account locks in a stable order before touching the invitation.
+        var ids = new[] { userId, senderId };
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""SELECT "UserId" FROM auth_users WHERE "UserId" = ANY({ids}) ORDER BY "UserId" FOR UPDATE""", cancellationToken);
+        var accounts = await db.AuthUsers.AsNoTracking().Where(u => ids.Contains(u.UserId)).ToListAsync(cancellationToken);
+        if (!accounts.Any(u => u.UserId == senderId && !u.IsDisabled && u.ExternalSubject != null) ||
+            !accounts.Any(u => u.UserId == userId && u.ExternalSubject != null) ||
+            !await db.UserFamilyAccesses.AnyAsync(g => g.FamilyId == familyId && g.UserId == userId, cancellationToken))
+            throw Denied();
+        if (await db.AuthUsers.AnyAsync(u => u.UserId != userId && u.Email == normalized, cancellationToken))
+            throw new InvalidOperationException("This email is already assigned to an account.");
+        if (await db.Set<ExternalAccessInvitation>().AnyAsync(i => i.UserId == userId && i.Email != normalized &&
+            i.ExpiresAtUtc > DateTime.UtcNow, cancellationToken))
+            throw new InvalidOperationException("Revoke the pending invitation before you use another email.");
+
+        var now = DateTime.UtcNow;
+        foreach (var adult in members!.Where(m => m.Id != memberId && m.Role == "Adult"))
+            db.Add(new RecoveryNotice { Id = Guid.NewGuid(), RecipientId = adult.Id, FamilyId = familyId,
+                MemberId = memberId, SentAtUtc = now });
+        var link = await IssueAsync(userId, normalized, familyId, operatorRecovery, cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return link;
+    }
+
+    private static FamilyException Denied() => new(FamilyErrorCode.AccessDenied, "Recovery is not authorized.");
+
+    private static bool Eligible(IReadOnlyList<HouseholdMember> members, HouseholdMember target, bool operatorRecovery) =>
+        operatorRecovery ? target.IsManager && target.Role == "Adult" && members.Count(m => m.IsManager) == 1
+            : !target.IsManager && target.Role != "Pet";
+
+    public async Task<IReadOnlyList<RecoveryMessage>> NoticesAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var messages = new List<RecoveryMessage>();
+        var families = await db.UserFamilyAccesses.Where(g => g.UserId == userId).Select(g => g.FamilyId)
+            .ToListAsync(cancellationToken);
+        foreach (var family in families)
+        {
+            var members = await households!.GetMembersAsync(family, cancellationToken);
+            var adult = members?.SingleOrDefault(m => m.AuthUserId == userId && m.Role == "Adult");
+            if (adult is null) continue;
+            var notices = await db.Set<RecoveryNotice>().AsNoTracking()
+                .Where(n => n.RecipientId == adult.Id && n.FamilyId == family).ToListAsync(cancellationToken);
+            foreach (var notice in notices)
+                if (members!.SingleOrDefault(m => m.Id == notice.MemberId) is { } target)
+                    messages.Add(new RecoveryMessage(target.DisplayName, notice.SentAtUtc));
+        }
+        return messages.OrderByDescending(m => m.SentAtUtc).ToArray();
     }
 
     public async Task RevokeAsync(Guid userId, CancellationToken cancellationToken)
@@ -78,14 +151,31 @@ public sealed class ExternalIdentityAccess(DomusMindDbContext db, ISystemInitial
             x.Email == email && x.Bootstrap == bootstrap && x.ExpiresAtUtc > DateTime.UtcNow &&
             (bootstrap || x.TokenHash == hash), cancellationToken);
         if (invitation is null) return null;
+        var recovery = invitation.RecoveryFamilyId.HasValue;
+        if (invitation.RecoveryFamilyId is { } familyId)
+        {
+            var members = await roster!.LockMembersAsync(familyId, transaction.GetDbTransaction(), cancellationToken);
+            var target = members?.SingleOrDefault(m => m.AuthUserId == invitation.UserId);
+            if (target is null || !Eligible(members!, target, invitation.OperatorRecovery)) return null;
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"""SELECT "UserId" FROM auth_users WHERE "UserId" = {invitation.UserId} FOR UPDATE""", cancellationToken);
+            if (!await db.UserFamilyAccesses.AnyAsync(g => g.UserId == invitation.UserId && g.FamilyId == familyId, cancellationToken))
+                return null;
+        }
         // The atomic delete serializes redemption against replay, replacement and revocation.
         var consumed = await db.Set<ExternalAccessInvitation>().Where(x => x.UserId == invitation.UserId &&
-            x.TokenHash == invitation.TokenHash).ExecuteDeleteAsync(cancellationToken);
+            x.TokenHash == invitation.TokenHash && x.ExpiresAtUtc > DateTime.UtcNow).ExecuteDeleteAsync(cancellationToken);
         if (consumed != 1) return null;
         var user = await db.AuthUsers.SingleAsync(u => u.UserId == invitation.UserId, cancellationToken);
-        if (user.IsDisabled || user.ExternalSubject is not null ||
+        if ((recovery ? user.ExternalSubject is null : user.IsDisabled || user.ExternalSubject is not null) ||
             await db.AuthUsers.AnyAsync(u => u.ExternalIssuer == identity.Issuer && u.ExternalSubject == identity.Subject, cancellationToken))
             return null;
+        if (recovery)
+        {
+            user.Email = email;
+            user.IsDisabled = false;
+            await RevokeCredentialsAsync(user.UserId, cancellationToken);
+        }
         user.ExternalIssuer = identity.Issuer;
         user.ExternalSubject = identity.Subject;
         user.PasswordHash = "";
@@ -96,6 +186,17 @@ public sealed class ExternalIdentityAccess(DomusMindDbContext db, ISystemInitial
         catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: "23505" }) { return null; }
         await transaction.CommitAsync(cancellationToken);
         return Session(user);
+    }
+
+    private async Task RevokeCredentialsAsync(Guid userId, CancellationToken ct)
+    {
+        var subject = userId.ToString();
+        await db.RefreshTokens.Where(t => t.UserId == userId && !t.IsRevoked)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.IsRevoked, true).SetProperty(t => t.RevokedAtUtc, DateTime.UtcNow), ct);
+        await db.Set<OpenIddictEntityFrameworkCoreToken>().Where(t => t.Subject == subject)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.Status, "revoked").SetProperty(t => t.ConcurrencyToken, Guid.NewGuid().ToString()), ct);
+        await db.Set<OpenIddictEntityFrameworkCoreAuthorization>().Where(a => a.Subject == subject)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, "revoked").SetProperty(a => a.ConcurrencyToken, Guid.NewGuid().ToString()), ct);
     }
 
     public async Task DesignateAdministratorAsync(string email, CancellationToken cancellationToken)

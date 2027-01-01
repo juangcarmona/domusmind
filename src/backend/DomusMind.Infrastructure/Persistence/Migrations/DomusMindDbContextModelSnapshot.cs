@@ -1015,6 +1015,12 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("ExpiresAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("OperatorRecovery")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("RecoveryFamilyId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("TokenHash")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -1027,6 +1033,31 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("external_access_invitations", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Infrastructure.Auth.RecoveryNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RecipientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipientId");
+
+                    b.ToTable("recovery_notices", (string)null);
                 });
 
             modelBuilder.Entity("DomusMind.Infrastructure.Auth.RefreshTokenRecord", b =>

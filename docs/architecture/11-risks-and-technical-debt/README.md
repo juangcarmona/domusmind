@@ -98,11 +98,14 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 ## People access — approved change CHG-PEOPLE-ACCESS
 
 The owner approved this definition on 1 January 2027. Delivery follows routines,
-child permissions and private lists. The following behaviours still need implementation.
-
-| Accepted behaviour | Current evidence and gap | Follow-up |
-| --- | --- | --- |
-| Recovery first uses the provider. If that is impossible, an invitation binds a new sign-in identity to the existing DomusMind account, invalidates the old binding and its sessions, and notifies the other adults. The operator issues it for a sole manager | [ExternalIdentityAccess.InviteAsync](../../../src/backend/DomusMind.Infrastructure/Auth/ExternalIdentityAccess.cs) rejects accounts already bound to a provider. The replacement flow, adult notifications and sole-manager operator path are absent | [#737](https://github.com/juangcarmona/domusmind/issues/737) |
+child permissions and private lists. [Account recovery](../../../src/backend/DomusMind.Infrastructure/Auth/ExternalIdentityAccess.cs)
+uses the existing account and checks the household role again at redemption. The
+[PostgreSQL tests](../../../tests/backend/DomusMind.Api.Tests/Family/Behaviours/RecoveryBehaviours.cs)
+cover the sole-manager operator route, adult notices, concurrent redemption and
+revocation of old sessions and grants. The provider remains the first recovery option.
+The model leaves the notification channel and independent verification of the
+replacement address by the household open. The web app shows the notices to
+the other adults. The provider verifies control of the invited email.
 
 <!-- pdac:cite id="UC-FAMILY-LEAVE-HOUSEHOLD" digest="sha256:479ded308a92934f9146c2b6a9b4dca7813d1960b2405a53dd22644ad4c6b967" -->
 <!-- pdac:cite id="UC-FAMILY-RECOVER-ACCESS" digest="sha256:393885c8de8e5b0f5809171da9f946fc3ac770999871a27d08d616b129f4174f" -->
