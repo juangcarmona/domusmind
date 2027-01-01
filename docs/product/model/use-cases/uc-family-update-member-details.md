@@ -43,13 +43,14 @@ The person being edited exists in the household and the actor is signed in to it
 
 ## Alternative Flows
 
-- A manager changes a person's role, or whether an adult is a manager; the designation is set when editing an adult, and only adults qualify (decided: Q-0022; observed: Family.cs UpdateMember).
+- A manager changes a person's role, designates an adult as manager or resigns from their own designation. Resignation alone leaves access active. Only adults qualify for appointment (decided: Q-0022; observed: Family.cs UpdateMember).
 - A person who is not a manager edits their own record: they may change their own full name, birth date and profile, but not their role (decided: Q-0023).
 
 ## Failure Conditions
 
 - The actor is not a manager and changes another person's details or profile: rejected (decided: Q-0023; inferred from BR-FAMILY-MANAGERS-ADMINISTER).
 - The actor is not a manager and changes their own role: rejected (decided: Q-0023).
+- A manager tries to remove another manager's designation, directly or by changing their role: rejected.
 - The only manager with active access gives up the role: rejected.
 - The birth date is in the future: rejected with a validation error.
 

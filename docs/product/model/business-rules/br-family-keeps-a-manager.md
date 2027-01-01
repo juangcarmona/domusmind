@@ -12,7 +12,7 @@ uses-terms:
 
 ## Rule
 
-A manager MUST NOT give up the role, or change to a role that is not Adult, unless another manager has active access. A pending invitation is not enough.
+A manager MUST NOT give up the role, or change to a role that is not Adult, unless another manager has active access. A pending invitation is not enough. This also applies when a manager wants to leave. For loss of the sole manager's sign-in account, see UC-FAMILY-RECOVER-ACCESS.
 
 ## Rationale
 

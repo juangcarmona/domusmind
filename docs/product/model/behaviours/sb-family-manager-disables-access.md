@@ -8,7 +8,7 @@ illustrates:
 given:
   - A person has Active access
   - The requester is a manager
-  - The person is not the requesting manager
+  - The person is not a manager
 when: Access is disabled
 then:
   - The person's access becomes Disabled

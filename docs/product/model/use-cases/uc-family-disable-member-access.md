@@ -41,7 +41,7 @@ None known.
 
 ## Failure Conditions
 
-- The manager targets themselves: rejected.
+- The manager targets themselves or another manager: rejected.
 - The actor is not a manager: rejected.
 
 ## Postconditions

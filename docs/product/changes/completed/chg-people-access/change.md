@@ -2,7 +2,7 @@
 id: CHG-PEOPLE-ACCESS
 type: product-change
 title: Leaving the household, recovering access and protecting managers
-status: approved
+status: applied
 base-revision: '1fff156676706b00546346b32446ed6e48c9ca05'
 operations:
   add:

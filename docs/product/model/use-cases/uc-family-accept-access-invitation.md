@@ -18,7 +18,7 @@ Gain access to the household person for whom the invitation was issued.
 
 ## Trigger
 
-The invited person opens the single-use invitation link shared by the manager.
+The invited person opens the single-use invitation link shared by the manager or, for sole-manager recovery, the platform operator.
 
 ## Preconditions
 
@@ -33,7 +33,7 @@ The invitation is valid and pending, and the person has authenticated with the c
 
 ## Alternative Flows
 
-None.
+For recovery, the same checks apply to the replacement provider identity. UC-FAMILY-RECOVER-ACCESS defines how the new provider identity replaces the old binding on the same DomusMind account.
 
 ## Failure Conditions
 

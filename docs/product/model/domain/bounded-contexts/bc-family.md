@@ -28,9 +28,9 @@ The legacy language warns against ambiguous synonyms for a person such as "user"
 - Does not schedule plans, run tasks, assign areas, send reminders or plan meals (observed: docs/_legacy/04_contexts/family.md, Design Notes).
 - Does not own authentication: it links a person to a sign-in account, and signing in belongs outside the household language (observed: openspec/specs/family/spec.md, NOTE N7).
 - How a household is first created during onboarding is not specified (observed: openspec/specs/family/spec.md, NOTE N8). The person who creates the household is its first manager, and only adults can be managers (decided: Q-0022).
-- Only managers add people and pets, remove them and change household settings (decided: Q-0024, Q-0025).
+- Only managers add people and pets, remove pets and change household settings (decided: Q-0024, Q-0025).
 - Relationships between people, such as parent and child, are not part of the product (decided by the owner on 2026-12-30).
-- Not built yet: removing people (#664). Planned for later: lifecycle states, household roles beyond manager, temporary members, contact and emergency information (observed: openspec/specs/family/spec.md; family-member-management.md, Future roadmap).
+- Departure and account recovery follow UC-FAMILY-LEAVE-HOUSEHOLD and UC-FAMILY-RECOVER-ACCESS. Planned for later: lifecycle states, household roles beyond manager, temporary members, contact and emergency information (observed: openspec/specs/family/spec.md; family-member-management.md, Future roadmap).
 
 ## External Relationships
 

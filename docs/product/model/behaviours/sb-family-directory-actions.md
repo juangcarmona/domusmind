@@ -10,7 +10,7 @@ given:
   - "a household with a person without access, and a pet"
 when: "a manager and a child view its directory"
 then:
-  - "the manager can edit everybody, and give access only to the person without it"
+  - "the manager can edit permitted details for everybody and offer first access only to the person without it"
   - "the child can edit only their own details, and gives access to nobody"
 uses-terms:
   - TERM-MEMBER-DIRECTORY
