@@ -23,7 +23,8 @@ public sealed class AgentApiOpenApiTests(AgentApiDatabase database) : IClassFixt
             "/api/agent/work/{id}/skills/{skill}/proposals", "/api/agent/work/{id}/skills/auto-activation",
             "/api/agent/work/{id}/operator-notices");
         var webPaths = swagger.Paths.Keys.Where(p => p.StartsWith("/api/agent-requests", StringComparison.Ordinal)).ToArray();
-        webPaths.Should().BeEquivalentTo("/api/agent-requests", "/api/agent-requests/{id}", "/api/agent-requests/{id}/cancel");
+        webPaths.Should().BeEquivalentTo("/api/agent-requests", "/api/agent-requests/{id}", "/api/agent-requests/{id}/cancel",
+            "/api/agent-requests/{id}/shopping/undo", "/api/agent-requests/{id}/shopping/confirm");
 
         TagsOf(swagger, agentPaths).Should().OnlyContain(t => t == "Agent host");
         TagsOf(swagger, webPaths).Should().OnlyContain(t => t == "Agent requests");

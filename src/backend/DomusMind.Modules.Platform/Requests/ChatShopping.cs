@@ -21,13 +21,20 @@ namespace DomusMind.Modules.Platform.Requests;
 internal sealed record ShoppingView(Guid? ListId, string Status, string? Detail, bool CanUndo, bool CanConfirm);
 
 /// <summary>One private turn owns the receipt. Only the core writes it, in the same transaction as the list.</summary>
-internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimeProvider clock, ICurrentUser user,
+internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimeProvider clock,
     IUserFamilyAccessReader households, IHouseholdReader members, IShoppingLists? lists = null,
     IListWriter? writer = null, IShoppingWriteSession? writes = null, IListChangePublisher? changes = null)
-    : ICommandHandler<ChatShopping.Decision, CallResult<AgentRequestResponse>>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     internal sealed record Decision(Guid Id, bool Confirm) : ICommand<CallResult<AgentRequestResponse>>;
+    internal sealed class DecisionHandler(ICurrentUser user, ChatShopping shopping)
+        : ICommandHandler<Decision, CallResult<AgentRequestResponse>>
+    {
+        public Task<CallResult<AgentRequestResponse>> Handle(Decision command, CancellationToken ct) =>
+            user.UserId is { } owner ? shopping.DecideAsync(command, owner, ct)
+                : Task.FromResult(CallResult<AgentRequestResponse>.Failed(CallStatus.Unauthorized));
+    }
+
     internal sealed record Receipt(ShoppingView View, string Name, bool Applied = false, Guid[]? Ids = null,
         DateTime[]? Versions = null, ShoppingAddition? Pending = null, DateTimeOffset? Expires = null);
 
@@ -37,10 +44,15 @@ internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimePr
     internal static void MapEndpoints(IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("/api/agent-requests/{id:guid}/shopping").RequireAuthorization().WithTags("Agent requests");
-        group.MapPost("/undo", async (Guid id, ICommandDispatcher dispatcher, CancellationToken ct) =>
-            (await dispatcher.Dispatch(new Decision(id, false), ct)).ToHttp(Results.Ok));
-        group.MapPost("/confirm", async (Guid id, ICommandDispatcher dispatcher, CancellationToken ct) =>
-            (await dispatcher.Dispatch(new Decision(id, true), ct)).ToHttp(Results.Ok));
+        MapDecision("/undo", false);
+        MapDecision("/confirm", true);
+
+        void MapDecision(string path, bool confirm) =>
+            group.MapPost(path, async (Guid id, ICommandDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Dispatch(new Decision(id, confirm), ct)).ToHttp(Results.Ok))
+                .Produces<AgentRequestResponse>()
+                .Produces(StatusCodes.Status401Unauthorized)
+                .Produces(StatusCodes.Status404NotFound);
     }
 
     private async Task<WorkItem?> LockAsync(Guid id, Guid owner, CancellationToken ct)
@@ -130,10 +142,10 @@ internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimePr
             [.. items.Select(x => x.Id)], [.. items.Select(x => x.ChangedAtUtc)], receipt.Pending);
     }
 
-    public async Task<CallResult<AgentRequestResponse>> Handle(Decision command, CancellationToken ct)
+    private async Task<CallResult<AgentRequestResponse>> DecideAsync(Decision command, Guid owner, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var item = user.UserId is { } owner ? await LockAsync(command.Id, owner, ct) : null;
+        var item = await LockAsync(command.Id, owner, ct);
         if (item is not { Status: WorkStatus.Completed } || ReceiptOf(item.Outcome) is not { } receipt)
             return CallResult<AgentRequestResponse>.Failed(CallStatus.NotFound);
         var family = AgentRequestPayload.FamilyIdOf(item.Payload)!.Value;
@@ -141,10 +153,10 @@ internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimePr
         {
             receipt = receipt.Expires <= clock.GetUtcNow() ? Failure("expired")
                 : !await queue.IsFamilyAgentAdmittedAsync(family, item.Agent, ct) ? Failure("unavailable")
-                : await ApplyAsync(family, user.UserId!.Value, receipt, ct);
+                : await ApplyAsync(family, owner, receipt, ct);
         }
         else if (!command.Confirm && receipt.View.CanUndo)
-            receipt = await UndoAsync(family, user.UserId!.Value, receipt, ct);
+            receipt = await UndoAsync(family, owner, receipt, ct);
         else
             return CallResult<AgentRequestResponse>.Ok(GetAgentRequest.ToResponse(item, []));
 
