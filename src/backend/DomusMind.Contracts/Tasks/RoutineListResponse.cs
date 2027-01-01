@@ -17,7 +17,10 @@ public sealed record RoutineListItem(
     Guid? AreaId,
     DateTime CreatedAtUtc,
     bool LastDayOfMonth = false,
-    DateOnly? PausedUntil = null);
+    DateOnly? PausedUntil = null,
+    DateOnly? EndDate = null,
+    DateOnly? HouseholdToday = null,
+    IReadOnlyCollection<DateOnly>? SkippedDays = null);
     
 public sealed record RoutineListResponse(
     IReadOnlyCollection<RoutineListItem> Routines);

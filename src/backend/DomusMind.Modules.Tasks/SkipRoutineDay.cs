@@ -1,0 +1,67 @@
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Persistence;
+using DomusMind.Application.Abstractions.Security;
+using DomusMind.Domain.Tasks;
+using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Tasks.Contracts;
+using DomusMind.Modules.Tasks.Persistence;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Modules.Tasks;
+
+internal static class SkipRoutineDay
+{
+    internal static void MapEndpoint(IEndpointRouteBuilder routes)
+    {
+        routes.MapMethods("/api/routines/{id:guid}/occurrences/{date}/skip", ["PUT", "DELETE"],
+            async (Guid id, DateOnly date, HttpRequest request, ICurrentUser user, ICommandDispatcher commands, CancellationToken ct) =>
+            {
+                if (!user.IsAuthenticated || user.UserId is null) return Results.Unauthorized();
+                try
+                {
+                    var skipped = await commands.Dispatch(new Command(id, date, HttpMethods.IsPut(request.Method), user.UserId.Value), ct);
+                    return Results.Ok(new { skipped });
+                }
+                catch (TasksException ex)
+                {
+                    return TasksEndpointErrors.Result(ex);
+                }
+            }).RequireAuthorization().WithTags("Routines");
+    }
+
+    internal sealed record Command(Guid RoutineId, DateOnly Date, bool Skipped, Guid RequestedByUserId) : ICommand<bool>;
+
+    internal sealed class Handler(TasksDbContext db, IEventLogWriter events, IFamilyAuthorizationService authorization,
+        IHouseholdReader household) : ICommandHandler<Command, bool>
+    {
+        public async Task<bool> Handle(Command command, CancellationToken cancellationToken)
+        {
+            var id = RoutineId.From(command.RoutineId);
+            var routine = await db.Set<Routine>().SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
+                ?? throw new TasksException(TasksErrorCode.RoutineNotFound, "Routine was not found.");
+
+            if (!await authorization.CanAccessFamilyAsync(command.RequestedByUserId, routine.FamilyId.Value, cancellationToken))
+                throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
+
+            var today = await household.TodayAsync(routine.FamilyId, cancellationToken);
+            try
+            {
+                routine.SetSkipped(command.Date, today, command.Skipped);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new TasksException(TasksErrorCode.InvalidInput, ex.Message);
+            }
+
+            if (routine.DomainEvents.Count > 0)
+            {
+                await events.WriteAsync([routine], cancellationToken);
+                routine.ClearDomainEvents();
+            }
+            return command.Skipped;
+        }
+    }
+}

@@ -98,7 +98,11 @@ internal static class GetRoutinesByFamily
                     r.AreaId?.Value,
                     r.CreatedAtUtc,
                     r.Schedule.LastDayOfMonth,
-                    r.StatusOn(today) == RoutineStatus.Paused ? r.PausedUntil : null))
+                    r.StatusOn(today) == RoutineStatus.Paused ? r.PausedUntil : null,
+                    r.Schedule.EndDate,
+                    today,
+                    r.Exceptions.Where(item => item.OriginalDate >= today && item.ReplacementDate == null)
+                        .Select(item => item.OriginalDate).Order().ToArray()))
                 .ToList();
 
             return new RoutineListResponse(items);

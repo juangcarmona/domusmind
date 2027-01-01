@@ -187,7 +187,7 @@ public sealed class DomusMindHouseholdReadTools
                 r.DaysOfMonth.ToArray(), r.LastDayOfMonth, r.MonthOfYear,
                 r.Time?.ToString("HH:mm", CultureInfo.InvariantCulture),
                 r.EndTime?.ToString("HH:mm", CultureInfo.InvariantCulture),
-                r.TargetMemberIds.ToArray(), r.Status, r.AreaId)).ToArray());
+                r.TargetMemberIds.ToArray(), r.Status, r.AreaId, r.EndDate, r.SkippedDays)).ToArray());
             return Audited(logger, "routines_get", Success(output), identityAccessor, identity);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -379,7 +379,9 @@ public sealed record RoutineOutput(
     string? EndTime,
     IReadOnlyCollection<Guid> TargetMemberIds,
     string Status,
-    Guid? AreaId);
+    Guid? AreaId,
+    DateOnly? EndDate,
+    IReadOnlyCollection<DateOnly>? SkippedDays);
 
 public sealed record AreasOutput(IReadOnlyCollection<AreaOutput> Areas);
 

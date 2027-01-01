@@ -16,4 +16,5 @@ public sealed record CreateRoutineResponse(
     string Status,
     Guid? AreaId,
     DateTime CreatedAtUtc,
-    bool LastDayOfMonth = false);
+    bool LastDayOfMonth = false,
+    DateOnly? EndDate = null);

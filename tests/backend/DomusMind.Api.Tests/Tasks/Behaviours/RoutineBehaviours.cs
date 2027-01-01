@@ -14,6 +14,75 @@ public sealed class RoutineBehaviours(ComposedApp app)
     private static readonly DateOnly Tuesday = Monday.AddDays(1);
     private static readonly DateOnly Friday = Monday.AddDays(4);
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Skipping_one_Thursday_leaves_the_next_and_can_be_undone(bool forOnePerson)
+    {
+        var tasks = await CreateAsync(app);
+        var request = Weekly(tasks.Home.Id, DayOfWeek.Thursday);
+        if (forOnePerson)
+            request = request with { Scope = "Members", TargetMemberIds = [tasks.Home.Child.MemberId] };
+        var id = (await ReadAsync<CreateRoutineResponse>(tasks.SendRoutineAsync(request))).RoutineId;
+        var day = Today.AddDays(7 + (4 - (int)Today.DayOfWeek + 7) % 7);
+        var url = $"/api/routines/{id}/occurrences/{day:yyyy-MM-dd}/skip";
+
+        await SucceedsAsync(tasks.Client.PutAsync(url, null));
+        await SucceedsAsync(tasks.Client.PutAsync(url, null));
+        (await tasks.RoutinesAsync()).Single().SkippedDays.Should().Equal(day);
+        (await tasks.AgendaDaysAsync(id, day)).Should().BeEmpty();
+        (await tasks.AgendaDaysAsync(id, day.AddDays(7))).Should().Equal(day.AddDays(7));
+        await IsRefusedAsync((await CreateAsync(app)).Client.DeleteAsync(url), HttpStatusCode.Forbidden);
+        await SucceedsAsync(tasks.Client.DeleteAsync(url));
+        (await tasks.RoutinesAsync()).Single().SkippedDays.Should().BeEmpty();
+        (await tasks.AgendaDaysAsync(id, day)).Should().Equal(day);
+        (await tasks.TasksAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_last_day_counts_and_clearing_it_restores_only_future_days()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await DailyAsync(tasks);
+        var change = new UpdateRoutineRequest("Climbing", "Household", "#FFAA00", "Daily",
+            [], [], null, null, null, [], null, EndDate: Today.AddDays(1));
+
+        await SucceedsAsync(tasks.UpdateRoutineAsync(id, change));
+        (await tasks.RoutinesAsync()).Single().EndDate.Should().Be(Today.AddDays(1));
+        (await tasks.AgendaDaysAsync(id, Today)).Should().Equal(Today, Today.AddDays(1));
+        await tasks.DaysPassAsync(id, 3);
+        await SucceedsAsync(tasks.UpdateRoutineAsync(id, change with { EndDate = null }));
+        (await tasks.RoutinesAsync()).Single().EndDate.Should().BeNull();
+        (await tasks.AgendaDaysAsync(id, Today.AddDays(-3))).Should().Equal(
+            Today.AddDays(-3), Today.AddDays(-2), Today, Today.AddDays(1), Today.AddDays(2), Today.AddDays(3));
+    }
+
+    [Fact]
+    public async Task A_new_routine_can_end_on_its_first_day()
+    {
+        var tasks = await CreateAsync(app);
+        var request = Weekly(tasks.Home.Id, Today.DayOfWeek) with { EndDate = Today };
+        var created = await ReadAsync<CreateRoutineResponse>(tasks.SendRoutineAsync(request));
+
+        created.EndDate.Should().Be(Today);
+        (await tasks.AgendaDaysAsync(created.RoutineId, Today)).Should().Equal(Today);
+        (await tasks.AgendaDaysAsync(created.RoutineId, Today.AddDays(7))).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_skip_cannot_change_history_or_create_an_exception_on_an_empty_day()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await tasks.CreateRoutineAsync(Today.AddDays(-1).DayOfWeek);
+        await tasks.DaysPassAsync(id, 1);
+        foreach (var date in new[] { Today.AddDays(-1), Today })
+            await IsRefusedAsync(tasks.Client.PutAsync($"/api/routines/{id}/occurrences/{date:yyyy-MM-dd}/skip", null),
+                HttpStatusCode.BadRequest);
+
+        (await tasks.AgendaDaysAsync(id, Today.AddDays(-1))).Should().Equal(Today.AddDays(-1));
+        (await tasks.RoutinesAsync()).Single().SkippedDays.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task A_weekly_routine_starts_active_and_appears_on_its_days_without_creating_tasks()
     {

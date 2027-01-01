@@ -1,3 +1,4 @@
+using System.Text.Json;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Tasks;
@@ -67,6 +68,9 @@ internal sealed class RoutineConfiguration : IEntityTypeConfiguration<Routine>
 
             schedule.Property(s => s.EndTime)
                 .HasColumnName("schedule_end_time");
+
+            schedule.Property(s => s.EndDate)
+                .HasColumnName("schedule_end_date");
 
             var daysOfWeek = schedule.Property(s => s.DaysOfWeek)
                 .HasConversion(
@@ -144,6 +148,18 @@ internal sealed class RoutineConfiguration : IEntityTypeConfiguration<Routine>
                     periods => periods))
             .HasColumnName("past_periods")
             .HasColumnType("jsonb")
+            .IsRequired();
+
+        builder.Property(r => r.Exceptions)
+            .HasConversion(items => JsonSerializer.Serialize(items, (JsonSerializerOptions?)null),
+                json => JsonSerializer.Deserialize<RoutineException[]>(json, (JsonSerializerOptions?)null)!,
+                new ValueComparer<IReadOnlyList<RoutineException>>(
+                    (current, snapshot) => ReferenceEquals(current, snapshot),
+                    items => items.Count,
+                    items => items))
+            .HasColumnName("occurrence_exceptions")
+            .HasColumnType("jsonb")
+            .IsConcurrencyToken()
             .IsRequired();
 
         builder.Ignore(r => r.TargetMemberIds);
