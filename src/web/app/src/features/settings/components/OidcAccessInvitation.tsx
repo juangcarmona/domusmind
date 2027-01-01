@@ -2,7 +2,7 @@ import { useAppDispatch } from "../../../store/hooks";
 import { fetchMembers } from "../../../store/householdThunks";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "@tanstack/react-query";
+import { recoveryNotices } from "../../../api/recoveryNotices";
 import { request } from "../../../api/request";
 
 export function OidcAccessInvitation({ familyId = "", memberId = "", initialEmail, recovery = false, operator = false, isManager, pending }: {
@@ -12,7 +12,6 @@ export function OidcAccessInvitation({ familyId = "", memberId = "", initialEmai
   const { t } = useTranslation("auth");
   const inputId = useId();
   const dispatch = useAppDispatch();
-  const queries = useQueryClient();
   const [email, setEmail] = useState(initialEmail ?? "");
   const [link, setLink] = useState("");
   const [message, setMessage] = useState("");
@@ -29,7 +28,7 @@ export function OidcAccessInvitation({ familyId = "", memberId = "", initialEmai
       const result = await request<{ path: string }>(destination, { method: "PUT", body: JSON.stringify({ email, recovery }) });
       setLink(window.location.origin + result.path);
       if (!operator) await dispatch(fetchMembers(familyId));
-      if (recovery) void queries.invalidateQueries({ queryKey: ["recovery-notices"] });
+      if (recovery) void recoveryNotices.invalidateQueries({ queryKey: ["recovery-notices"] });
     } catch { setMessage(t("invitationRejected")); }
     finally { setSaving(false); }
   }

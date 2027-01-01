@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { recoveryNotices } from "../api/recoveryNotices";
 import { request } from "../api/request";
 import { isBffMode } from "../auth/authMode";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -253,18 +254,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 function RecoveryNotices({ userId }: { userId: string }) {
   const { t } = useTranslation("auth");
-  const queries = useQueryClient();
   const queryKey = ["recovery-notices", userId];
   const { data } = useQuery({
     queryKey,
     queryFn: ({ signal }) => request<{ id: string; name: string; sentAtUtc: string; isTarget: boolean }[]>(
       "/api/access/recovery-notices", { signal }),
     refetchInterval: 60_000,
-  });
+  }, recoveryNotices);
   const dismiss = useMutation({
     mutationFn: (id: string) => request<void>(`/api/access/recovery-notices/${id}`, { method: "DELETE" }),
-    onSuccess: () => queries.invalidateQueries({ queryKey }),
-  });
+    onSuccess: () => recoveryNotices.invalidateQueries({ queryKey }),
+  }, recoveryNotices);
   if (!data?.length) return null;
   return <aside role="status" className="page-wrap">
     <div style={{ maxHeight: "25vh", overflowY: "auto" }}>
