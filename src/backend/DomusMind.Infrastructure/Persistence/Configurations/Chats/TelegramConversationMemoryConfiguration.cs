@@ -24,6 +24,10 @@ internal sealed class TelegramRecentMessage
 
 internal sealed class TelegramConversationTurn
 {
+    public Guid FamilyId { get; set; }
+    public long BotId { get; set; }
+    public long ChatId { get; set; }
+    public Guid? AuthorPersonId { get; set; }
     public Guid[]? DisclosedChildren { get; set; }
     public Guid ExecutionId { get; set; }
     public Guid PairingId { get; set; }
@@ -70,6 +74,6 @@ internal sealed class TelegramConversationMemoryConfiguration :
         b.ToTable("telegram_conversation_history");
         b.HasKey(x => x.ExecutionId);
         b.HasIndex(x => new { x.PairingId, x.Generation, x.BindingId, x.BindingRevision, x.MessageId });
-        b.HasOne<TelegramPairingRecord>().WithMany().HasForeignKey(x => x.PairingId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.FamilyId, x.BotId, x.ChatId });
     }
 }

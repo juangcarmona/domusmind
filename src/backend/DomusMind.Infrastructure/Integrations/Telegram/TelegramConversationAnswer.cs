@@ -58,6 +58,7 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
                 exchange?.Turns ?? [], exchange?.GroupMessagesSinceExchange == true);
             if (await work.InterpretWithFactsAsync(input, ct) is { } result)
             {
+                var requiresHistory = exchange is { Turns.Count: > 0 } or { GroupMessagesSinceExchange: true };
                 var displayName = names is null ? null : await names.FindAsync(row.FamilyId, "owl", ct);
                 var signature = TelegramAnswerText.SingleLine(displayName ?? "Owl");
                 var copy = TelegramConversationText.In(language);
@@ -67,9 +68,11 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
                 {
                     Parts = answer.Parts.Select(part => $"{signature}\n{part}{disclosure}").ToArray(),
                     FormatText = true,
+                    RequiresHistory = requiresHistory,
                 };
                 if (assignments is not null && result.ToolEvidence?.SingleOrDefault(e => e.Tool == "assignment-preview") is { } assignment)
-                    return await assignments.RenderAsync(row, assignment, ct);
+                    return await assignments.RenderAsync(row, assignment, ct) is { } preview
+                        ? preview with { RequiresHistory = requiresHistory } : null;
 
                 var clarification = result.ToolEvidence?.SingleOrDefault(e => e.Tool == TelegramToolNames.AskClarification);
                 var evidence = result.ToolEvidence?.Where(e => e != clarification).ToArray();
@@ -95,7 +98,7 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
                     && text.Count(character => character == '?') == 1 && !text.Any(char.IsControl);
                 var attribution = signature + (access.RequesterName is { } requester ? $" · {TelegramAnswerText.SingleLine(requester)}" : "");
                 return new(TelegramAnswerText.Parts(attribution, text + disclosure, null), "Owl",
-                    FactEvidence: result.FactEvidence, ToolEvidence: evidence, ForceReply: forceReply, FormatText: true);
+                    FactEvidence: result.FactEvidence, ToolEvidence: evidence, ForceReply: forceReply, FormatText: true, RequiresHistory: requiresHistory);
             }
         }
 

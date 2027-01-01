@@ -121,7 +121,12 @@ public static class TelegramMentionFilter
             && change.ValueKind == JsonValueKind.Object
             && change.TryGetProperty("new_chat_member", out var member) && member.ValueKind == JsonValueKind.Object
             && member.TryGetProperty("user", out var user) && Number(user, "id", out var id))
+        {
+            if (change.TryGetProperty("old_chat_member", out var old) && Present(old) && Present(member)
+                && old.TryGetProperty("user", out var previous) && Number(previous, "id", out var oldId) && oldId == id)
+                return [];
             return [id];
+        }
         if (!update.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.Object) return null;
         if (message.TryGetProperty("left_chat_member", out var left) && Number(left, "id", out var departed))
             return [departed];
@@ -134,6 +139,13 @@ public static class TelegramMentionFilter
         }
         return ids.Count > 0 ? ids.ToArray() : null;
     }
+
+    private static bool Present(JsonElement member) =>
+        member.ValueKind == JsonValueKind.Object && member.TryGetProperty("status", out var status)
+        && status.ValueKind == JsonValueKind.String
+        && (status.GetString() is "creator" or "administrator" or "member"
+            || status.GetString() == "restricted" && member.TryGetProperty("is_member", out var present)
+                && present.ValueKind == JsonValueKind.True);
 
     public static long? ChangedChat(JsonElement update)
     {
