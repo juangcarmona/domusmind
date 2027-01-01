@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Tasks.Persistence;
 
-internal sealed class TaskReader(TasksDbContext db, IHouseholdReader household) : ITaskReader
+internal sealed class TaskReader(TasksDbContext db, IHouseholdReader household) : ITaskReader, IRoutineReminderReader
 {
     public async Task<IReadOnlyList<TaskItem>> ListAsync(
         Guid familyId, TaskListFilter filter, CancellationToken cancellationToken)
@@ -73,6 +73,60 @@ internal sealed class TaskReader(TasksDbContext db, IHouseholdReader household) 
                         period.Color.Value, period.Schedule.Frequency.ToString(), period.Schedule.Time,
                         period.Schedule.EndTime, period.TargetMemberIds.Select(member => member.Value).ToArray()));
         return occurrences;
+    }
+
+    public async Task<IReadOnlyList<RoutineReminderOccurrence>> GetDueAsync(Guid familyId, DateTime after, DateTime until, CancellationToken ct)
+    {
+        var family = FamilyId.From(familyId);
+        var routines = await db.Routines.AsNoTracking().Include("_targetMembers")
+            .Where(r => r.FamilyId == family && r.Schedule.Reminder != null).ToListAsync(ct);
+        if (routines.Count == 0) return [];
+
+        var quiet = (await household.GetSettingsAsync(familyId, ct))?.QuietHours ?? QuietHours.Default;
+        var due = new List<RoutineReminderOccurrence>();
+        foreach (var routine in routines)
+        {
+            // A fixed time can be on the previous day. Quiet hours can move it one evening earlier.
+            var lead = routine.Schedule.Reminder!.MinutesBefore ?? 1440;
+            var first = DateOnly.FromDateTime(until);
+            if (routine.Schedule.Reminder.MinutesBefore is not null)
+            {
+                // A long lead moves the search window, without scanning every intervening day.
+                var earliest = DateOnly.FromDateTime(after.AddMinutes(lead).AddDays(-1));
+                if (earliest > first) first = earliest;
+            }
+            var last = DateOnly.FromDateTime(until.AddMinutes(lead).AddDays(1));
+            if (routine.Schedule.EndDate is { } end && end < last) last = end;
+            for (var date = first; date <= last; date = date.AddDays(1))
+            {
+                var occurrence = ReminderOn(routine, date, quiet);
+                if (occurrence is not null && occurrence.SentAt > after && occurrence.SentAt <= until &&
+                    (!occurrence.HasTime || occurrence.StartsAt > until))
+                    due.Add(occurrence);
+            }
+        }
+        return due;
+    }
+
+    public async Task<RoutineReminderOccurrence?> FindAsync(Guid familyId, Guid routineId, DateOnly date, CancellationToken ct)
+    {
+        var family = FamilyId.From(familyId);
+        var id = RoutineId.From(routineId);
+        var routine = await db.Routines.AsNoTracking().Include("_targetMembers")
+            .SingleOrDefaultAsync(r => r.FamilyId == family && r.Id == id, ct);
+        if (routine is null) return null;
+        var quiet = (await household.GetSettingsAsync(familyId, ct))?.QuietHours ?? QuietHours.Default;
+        return ReminderOn(routine, date, quiet);
+    }
+
+    private static RoutineReminderOccurrence? ReminderOn(Routine routine, DateOnly date, QuietHours quiet)
+    {
+        var period = routine.OccurrenceOn(date);
+        if (period?.Schedule.Reminder is not { } reminder) return null;
+        var start = period.Schedule.Time;
+        var timing = RoutineReminderTiming.Calculate(date, start, reminder, quiet);
+        return new(routine.Id.Value, period.Name.Value, date.ToDateTime(start ?? TimeOnly.MinValue), start.HasValue,
+            timing.SentAt, reminder.AtItsOwnTime, [.. period.TargetMemberIds.Select(member => member.Value)]);
     }
 
     public async Task<IReadOnlyCollection<Guid>> GetExistingTaskIdsAsync(

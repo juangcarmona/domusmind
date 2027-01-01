@@ -28,7 +28,7 @@ internal static class CreateRoutine
             if (!currentUser.IsAuthenticated || currentUser.UserId is null) return Results.Unauthorized();
             try
             {
-                var result = await commands.Dispatch(new CreateRoutineCommand(request.Name, request.FamilyId, request.Scope, request.Color, request.Frequency, request.DaysOfWeek, request.DaysOfMonth, request.MonthOfYear, request.Time, request.EndTime, request.TargetMemberIds, request.AreaId, currentUser.UserId.Value, request.LastDayOfMonth, request.EndDate), ct);
+                var result = await commands.Dispatch(new CreateRoutineCommand(request.Name, request.FamilyId, request.Scope, request.Color, request.Frequency, request.DaysOfWeek, request.DaysOfMonth, request.MonthOfYear, request.Time, request.EndTime, request.TargetMemberIds, request.AreaId, currentUser.UserId.Value, request.LastDayOfMonth, request.EndDate, request.Reminder), ct);
                 return Results.Created($"/api/routines/{result.RoutineId}", result);
             }
             catch (TasksException ex)
@@ -53,7 +53,8 @@ internal static class CreateRoutine
         Guid? AreaId,
         Guid RequestedByUserId = default,
         bool LastDayOfMonth = false,
-        DateOnly? EndDate = null)
+        DateOnly? EndDate = null,
+        RoutineReminder? Reminder = null)
         : ICommand<CreateRoutineResponse>;
 
     internal sealed class CreateRoutineCommandHandler
@@ -106,6 +107,10 @@ internal static class CreateRoutine
             await _areas.RequireActiveAsync(FamilyId.From(command.FamilyId), command.AreaId, cancellationToken);
 
             await _household.RequireMembersAsync(FamilyId.From(command.FamilyId), command.TargetMemberIds ?? [], cancellationToken);
+            if (command.Reminder?.AtItsOwnTime == true &&
+                (await _household.FindMemberByAccountAsync(command.FamilyId, command.RequestedByUserId, cancellationToken))?.Role != "Adult")
+                throw new TasksException(TasksErrorCode.AccessDenied, "Only an adult can send a reminder in quiet hours. Choose another time.");
+
             var today = await _household.TodayAsync(FamilyId.From(command.FamilyId), cancellationToken);
 
             var id = RoutineId.New();
@@ -121,7 +126,7 @@ internal static class CreateRoutine
                 var name = RoutineName.Create(command.Name);
                 var scope = ParseScope(command.Scope);
                 var color = HexColor.From(command.Color);
-                var schedule = BuildSchedule(command).WithEndDate(command.EndDate);
+                var schedule = BuildSchedule(command).WithEndDate(command.EndDate).WithReminder(command.Reminder);
                 var targetMembers = (command.TargetMemberIds ?? Array.Empty<Guid>())
                     .Distinct()
                     .Select(MemberId.From)
@@ -164,7 +169,8 @@ internal static class CreateRoutine
                     routine.AreaId?.Value,
                     routine.CreatedAtUtc,
                     schedule.LastDayOfMonth,
-                    routine.Schedule.EndDate);
+                    routine.Schedule.EndDate,
+                    routine.Schedule.Reminder);
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
             {

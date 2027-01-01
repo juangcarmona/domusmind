@@ -1,3 +1,7 @@
+using DomusMind.Contracts.Tasks;
+using DomusMind.Domain.Tasks;
+using DomusMind.Domain.Tasks.Enums;
+using DomusMind.Domain.Tasks.ValueObjects;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Contracts.Chats.Telegram;
@@ -14,10 +18,157 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
 
-/// <summary>The reminders of Plans in the family group, on PostgreSQL with a simulated Telegram. The household lives in Madrid, one hour after UTC.</summary>
+/// <summary>Plan and routine reminders in Madrid on PostgreSQL with simulated Telegram.</summary>
 public sealed class TelegramReminderPostgreSqlTests
 {
     private static readonly DateOnly Friday = new(2026, 12, 18);
+
+    [Theory]
+    [InlineData("de", "Erinnerung")]
+    [InlineData("en", "Reminder")]
+    [InlineData("es", "Recordatorio")]
+    [InlineData("fr", "Rappel")]
+    [InlineData("it", "Promemoria")]
+    [InlineData("ja", "リマインダー")]
+    [InlineData("zh", "提醒")]
+    public void The_group_reminder_uses_the_household_language(string language, string label)
+    {
+        var reminder = new DomusMind.Modules.Calendar.Contracts.PlanReminderOccurrence(Guid.NewGuid(), 0, false,
+            "Reading", Friday.ToDateTime(new(17, 0)), true, Friday.ToDateTime(new(16, 0)), []);
+        var text = TelegramReminderText.Write(reminder, ["Mira"], reminder.SentAt, false, language);
+        Assert.StartsWith(label, text);
+        Assert.Contains("17:00", text);
+        Assert.Contains("Reading", text);
+        Assert.Contains("Mira", text);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_late_evening_choice_for_an_untimed_routine_uses_the_previous_evening()
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Reading", null, new(At: new(23, 0)));
+        await AtAsync(f, "2026-12-17T21:55");
+        Assert.Equal("Recordatorio: mañana, Reading\nManager", Assert.Single(f.Messages.Sent).Text);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_timed_routine_waits_until_quiet_hours_end_and_a_skipped_day_stays_silent()
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Reading", new(10, 0), new(180));
+        await RoutineAsync(f, "Skipped", new(10, 0), new(180));
+        await using (var db = f.OpenTasks())
+        {
+            var skipped = (await db.Routines.ToListAsync()).Single(item => item.Name.Value == "Skipped");
+            skipped.SetSkipped(Friday, Friday, true);
+            await db.SaveChangesAsync();
+        }
+        await AtAsync(f, "2026-12-18T07:00");
+        Assert.Empty(f.Messages.Sent);
+        await AtAsync(f, "2026-12-18T08:00");
+        Assert.Equal("Recordatorio: hoy a las 10:00, Reading\nManager", Assert.Single(f.Messages.Sent).Text);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_fixed_time_on_the_previous_day_is_sent_once_even_after_an_edit()
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Reading", null, new(At: new(18, 0), PreviousDay: true));
+        await AtAsync(f, "2026-12-17T18:00");
+        await using (var db = f.OpenTasks())
+        {
+            var item = await db.Routines.Include("_targetMembers").SingleAsync();
+            item.Update(item.Name, item.Scope, item.Color, RoutineSchedule.Daily(new(17, 0)).WithReminder(new(60)),
+                null, item.TargetMemberIds, Friday);
+            await db.SaveChangesAsync();
+        }
+        await AtAsync(f, "2026-12-18T16:00");
+        Assert.Equal("Recordatorio: mañana, Reading\nManager", Assert.Single(f.Messages.Sent).Text);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task The_repeated_hour_after_the_clocks_change_does_not_repeat_a_reminder()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        f.Clock.Now = new DateTimeOffset(2026, 10, 24, 10, 0, 0, TimeSpan.Zero);
+        await TelegramAnswerHarness.CreateAsync(f);
+        await AtAsync(f, "2026-10-24T12:00");
+        await RoutineAsync(f, "Walk", new(10, 0), new(At: new(2, 30), AtItsOwnTime: true), new(2026, 10, 25));
+        // Madrid 02:30 occurs first at 00:30 UTC, then again at 01:30 UTC.
+        await AtAsync(f, "2026-10-25T01:30");
+        Assert.Single(f.Messages.Sent);
+        await AtAsync(f, "2026-10-25T01:59");
+        await AtAsync(f, "2026-10-25T02:30");
+        Assert.Single(f.Messages.Sent);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Two_routines_on_the_last_day_are_each_sent_once_across_worker_restarts()
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Climbing", new(17, 0), new(60));
+        await RoutineAsync(f, "Dance", new(18, 0), new(At: new(16, 0)));
+        await RoutineAsync(f, "Old", new(17, 0), null);
+        await AtAsync(f, "2026-12-18T15:59");
+        Assert.Empty(f.Messages.Sent);
+        await AtAsync(f, "2026-12-18T16:00");
+        await AtAsync(f, "2026-12-18T16:01");
+        await AtAsync(f, "2026-12-19T16:00");
+        Assert.Equal(2, f.Messages.Sent.Count);
+        Assert.Contains(f.Messages.Sent, x => x.Text.Contains("17:00, Climbing\nManager"));
+        Assert.Contains(f.Messages.Sent, x => x.Text.Contains("18:00, Dance"));
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Untimed_routines_in_quiet_hours_notify_the_evening_before()
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Reading", null, new(At: new(7, 0)));
+        await AtAsync(f, "2026-12-17T21:54");
+        Assert.Empty(f.Messages.Sent);
+        await AtAsync(f, "2026-12-17T21:55");
+        Assert.Equal("Recordatorio: mañana, Reading\nManager", Assert.Single(f.Messages.Sent).Text);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_retry_respects_skips_pauses_and_changed_start_times()
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Skipped", new(17, 0), new(60));
+        await RoutineAsync(f, "Paused", new(17, 0), new(60));
+        await RoutineAsync(f, "Moved", new(17, 0), new(60));
+        f.Messages.Result = new("Rejected", "rate_limited", Retryable: true);
+        await AtAsync(f, "2026-12-18T16:00");
+        Assert.Equal(3, f.Messages.Sent.Count);
+        await using (var db = f.OpenTasks())
+        {
+            foreach (var item in await db.Routines.Include("_targetMembers").ToListAsync())
+            {
+                if (item.Name.Value == "Skipped") item.SetSkipped(Friday, Friday, true);
+                if (item.Name.Value == "Paused") item.Pause(Friday);
+                if (item.Name.Value == "Moved") item.Update(item.Name, item.Scope, item.Color,
+                    RoutineSchedule.Daily(new(18, 0)).WithReminder(new(60)), null, item.TargetMemberIds, Friday);
+            }
+            await db.SaveChangesAsync();
+        }
+        f.Messages.Result = new("Confirmed", "telegram_accepted", 7001);
+        await AtAsync(f, "2026-12-18T16:02");
+        Assert.Equal(3, f.Messages.Sent.Count);
+        await AtAsync(f, "2026-12-18T17:00");
+        Assert.Equal(4, f.Messages.Sent.Count);
+        Assert.Contains("18:00, Moved", f.Messages.Sent.Last().Text);
+    }
+
+    private static async Task RoutineAsync(TelegramDatabaseFixture f, string name, TimeOnly? start, RoutineReminder? reminder, DateOnly? day = null)
+    {
+        await using var db = f.OpenTasks();
+        var date = day ?? Friday;
+        var schedule = RoutineSchedule.Weekly([date.DayOfWeek], start).WithEndDate(date).WithReminder(reminder);
+        db.Routines.Add(Routine.Create(RoutineId.New(), FamilyId.From(f.FamilyId), RoutineName.Create(name),
+            RoutineScope.Members, HexColor.From("#AABBCC"), schedule, null, [MemberId.From(f.ManagerPersonId)],
+            f.Clock.Now.UtcDateTime, date.AddDays(-2)));
+        await db.SaveChangesAsync();
+    }
 
     [TelegramPostgreSqlFact]
     public async Task A_reminder_is_published_once_with_the_Plan_its_time_and_who_takes_part()
@@ -250,7 +401,7 @@ public sealed class TelegramReminderPostgreSqlTests
         return await db.Set<TelegramReminderRecord>().ToListAsync();
     }
 
-    /// <summary>Moves the clock to a time in Madrid, with the receiver alive, and lets the bot look at the reminders.</summary>
+    /// <summary>Advances the clock using a fixed UTC+1 offset and lets the bot look at the reminders.</summary>
     private static async Task AtAsync(TelegramDatabaseFixture f, string madrid)
     {
         await TickAsync(f, madrid);

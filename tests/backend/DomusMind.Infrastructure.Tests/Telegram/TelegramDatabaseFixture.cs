@@ -117,6 +117,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddDbContext<DomusMind.Modules.Tasks.Persistence.TasksDbContext>(options =>
             DomusMind.Modules.Tasks.Persistence.TasksPersistence.Configure(options, fixture._connection));
         services.AddScoped<DomusMind.Modules.Tasks.Contracts.ITaskReader, DomusMind.Modules.Tasks.Persistence.TaskReader>();
+        services.AddScoped<DomusMind.Modules.Tasks.Contracts.IRoutineReminderReader, DomusMind.Modules.Tasks.Persistence.TaskReader>();
         services.AddDbContext<DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext>((sp, options) =>
             options.UseNpgsql(sp.GetRequiredService<DomusMindDbContext>().Database.GetDbConnection()));
         services.AddScoped<IDomusMindDbContext>(p => p.GetRequiredService<DomusMindDbContext>());

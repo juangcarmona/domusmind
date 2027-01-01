@@ -2,7 +2,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 /// <summary>
 /// One reminder that came due for a family group. The unique key is the Plan, the offset and the start of the Plan, so a reminder is
-/// published once, and once more only when its Plan moves. It keeps no title and no name.
+/// published once, and once more only when its Plan moves. For a routine the key is its ID, zero and the local date at midnight. It keeps no title and no name.
 /// </summary>
 public sealed class TelegramReminderRecord
 {
@@ -12,7 +12,7 @@ public sealed class TelegramReminderRecord
     public Guid PlanId { get; set; }
     public int MinutesBefore { get; set; }
 
-    /// <summary>The start of the Plan, in the time of the household.</summary>
+    /// <summary>The local start of the Plan or the local date of the routine at midnight.</summary>
     public DateTime PlanStartsAt { get; set; }
     public DateTime QueuedAtUtc { get; set; }
 

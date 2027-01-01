@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DomusMind.Contracts.Tasks;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Tasks;
@@ -72,6 +73,12 @@ internal sealed class RoutineConfiguration : IEntityTypeConfiguration<Routine>
 
             schedule.Property(s => s.EndDate)
                 .HasColumnName("schedule_end_date");
+
+            schedule.Property(s => s.Reminder)
+                .HasConversion(value => JsonSerializer.Serialize(value, (JsonSerializerOptions?)null),
+                    json => JsonSerializer.Deserialize<RoutineReminder>(json, (JsonSerializerOptions?)null))
+                .HasColumnName("schedule_reminder")
+                .HasColumnType("jsonb");
 
             var daysOfWeek = schedule.Property(s => s.DaysOfWeek)
                 .HasConversion(
