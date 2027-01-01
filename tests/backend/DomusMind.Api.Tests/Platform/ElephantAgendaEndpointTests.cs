@@ -32,7 +32,6 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
     public async Task Personal_agenda_reads_only_the_requesters_private_items()
     {
         await using var host = await StartAsync("UTC");
-        await ListsModule.MigrateListsAsync(host.Services, default);
         await using var scope = host.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ListsDbContext>();
         var members = scope.ServiceProvider.GetRequiredService<IHouseholdReader>();
@@ -192,6 +191,7 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
                 new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(database.ConnectionString).Options);
             await core.Database.MigrateAsync();
             await CalendarModule.MigrateCalendarAsync(app.Services, CancellationToken.None);
+            await ListsModule.MigrateListsAsync(app.Services, CancellationToken.None);
         });
 
     private static async Task<Guid> AddPlansAsync(AgentApiHost host, DateOnly day)
