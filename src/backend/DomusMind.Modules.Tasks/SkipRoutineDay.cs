@@ -1,6 +1,7 @@
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
+using DomusMind.Contracts.Tasks;
 using DomusMind.Domain.Tasks;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
@@ -16,20 +17,24 @@ internal static class SkipRoutineDay
 {
     internal static void MapEndpoint(IEndpointRouteBuilder routes)
     {
-        routes.MapMethods("/api/routines/{id:guid}/occurrences/{date}/skip", ["PUT", "DELETE"],
-            async (Guid id, DateOnly date, HttpRequest request, ICurrentUser user, ICommandDispatcher commands, CancellationToken ct) =>
-            {
-                if (!user.IsAuthenticated || user.UserId is null) return Results.Unauthorized();
-                try
-                {
-                    var skipped = await commands.Dispatch(new Command(id, date, HttpMethods.IsPut(request.Method), user.UserId.Value), ct);
-                    return Results.Ok(new { skipped });
-                }
-                catch (TasksException ex)
-                {
-                    return TasksEndpointErrors.Result(ex);
-                }
-            }).RequireAuthorization().WithTags("Routines");
+        const string path = "/api/routines/{id:guid}/occurrences/{date}/skip";
+        routes.MapPut(path, Handle).Produces<SkipRoutineDayResponse>().RequireAuthorization().WithTags("Routines");
+        routes.MapDelete(path, Handle).Produces<SkipRoutineDayResponse>().RequireAuthorization().WithTags("Routines");
+    }
+
+    private static async Task<IResult> Handle(Guid id, DateOnly date, HttpRequest request, ICurrentUser user,
+        ICommandDispatcher commands, CancellationToken ct)
+    {
+        if (!user.IsAuthenticated || user.UserId is null) return Results.Unauthorized();
+        try
+        {
+            var skipped = await commands.Dispatch(new Command(id, date, HttpMethods.IsPut(request.Method), user.UserId.Value), ct);
+            return Results.Ok(new SkipRoutineDayResponse(skipped));
+        }
+        catch (TasksException ex)
+        {
+            return TasksEndpointErrors.Result(ex);
+        }
     }
 
     internal sealed record Command(Guid RoutineId, DateOnly Date, bool Skipped, Guid RequestedByUserId) : ICommand<bool>;
