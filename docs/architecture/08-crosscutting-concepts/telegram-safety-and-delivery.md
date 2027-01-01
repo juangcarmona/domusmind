@@ -53,7 +53,7 @@ Telegram has its own typed, default-deny read boundary. Never reuse a read made 
 - **Silence.** Never send roster details, record names behind a refusal, raw errors or credentials to a group. If the destination cannot be verified, send nothing and show the reason only to signed-in managers.
 
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
-<!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:3abb807bc880d14d6be3facf80712c5e4502a54cab913298a4b7d4a18020505b" -->
+<!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:b51dc4c5862d972ec8f2f55a0622d1e1e500053f8659411e5af22ff339418226" -->
 <!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:677ea8dc8b65c87f7abe0e20253409ec600a13585ff8eedbe880670267234e2d" -->
 <!-- pdac-drift ids="FR-TELEGRAM-REPLY" summary="Attribution names the real producer of each answer; the model signs family-agent answers as Owl, who names the agents that worked on one only when a member asks (#442)" -->
 
