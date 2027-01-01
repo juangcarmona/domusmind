@@ -78,6 +78,33 @@ transitions:
       - BR-FAMILY-MANAGERS-ADMINISTER
     realized-by:
       - UC-FAMILY-ENABLE-MEMBER-ACCESS
+  - id: LEAVE
+    title: Leave voluntarily after confirmation
+    from:
+      - ACTIVE
+    to: DISABLED
+    trigger: The person completes the three departure confirmations
+    initiated-by:
+      - ACT-HOUSEHOLD-MEMBER
+    governed-by:
+      - BR-FAMILY-MANAGERS-ADMINISTER
+      - BR-FAMILY-KEEPS-A-MANAGER
+    realized-by:
+      - UC-FAMILY-LEAVE-HOUSEHOLD
+  - id: RECOVER
+    title: Accept a recovery invitation
+    from:
+      - ACTIVE
+      - DISABLED
+    to: ACTIVE
+    trigger: The person accepts a recovery invitation after provider recovery proved impossible
+    initiated-by:
+      - ACT-HOUSEHOLD-MEMBER
+    governed-by:
+      - BR-FAMILY-MANAGERS-ADMINISTER
+      - BR-OIDC-IDENTITY-BOUND-TO-ACCESS
+    realized-by:
+      - UC-FAMILY-RECOVER-ACCESS
 provenance:
   source: TERM-MEMBER-ACCESS; UC-FAMILY-PROVISION-MEMBER-ACCESS; UC-FAMILY-ACCEPT-ACCESS-INVITATION; UC-FAMILY-MANAGE-INVITATION; UC-FAMILY-DISABLE-MEMBER-ACCESS; UC-FAMILY-ENABLE-MEMBER-ACCESS; BR-OIDC-IDENTITY-BOUND-TO-ACCESS
   confidence: high
@@ -102,6 +129,6 @@ An invitation moves the person from No access to Invited. Acceptance binds the p
 
 ## Boundaries
 
-Departure uses DISABLE after any required resignation. A recovery invitation concerns a previously bound account. The ordinary INVITE transition starts with No access. UC-FAMILY-RECOVER-ACCESS defines the outcome on acceptance. The point at which the earlier account stops working is open.
+LEAVE follows UC-FAMILY-LEAVE-HOUSEHOLD after any required resignation. A recovery invitation concerns an existing DomusMind account and does not move it to the ordinary Invited state. Sending that invitation preserves the current access state and binding. RECOVER links the replacement provider identity to the same account and ends access through the old identity on acceptance. The ordinary INVITE transition starts with No access. Provider recovery keeps the existing identity binding and current household access state.
 
 Provider credentials remain with the provider. These states describe a household person's application access. Installation setup and first-administrator designation are separate under UC-INITIALIZE-INSTALLATION and UC-SIGN-IN-WITH-OIDC; setup itself creates no household. The lifecycle introduces no invitation expiry policy, new UI labels or delivery claim.

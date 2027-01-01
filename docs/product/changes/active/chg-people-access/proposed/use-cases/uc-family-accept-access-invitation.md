@@ -33,7 +33,7 @@ The invitation is valid and pending, and the person has authenticated with the c
 
 ## Alternative Flows
 
-For recovery, the same checks apply to the replacement account. UC-FAMILY-RECOVER-ACCESS defines the outcome for the previous account.
+For recovery, the same checks apply to the replacement provider identity. UC-FAMILY-RECOVER-ACCESS defines how the new provider identity replaces the old binding on the same DomusMind account.
 
 ## Failure Conditions
 
