@@ -5,6 +5,9 @@ POST /api/access/accept body application/*+json: AccessControllerAcceptRequest
 POST /api/access/accept -> 200:
 GET /api/access/csrf -> 200:
 GET /api/access/recovery-notices -> 200: RecoveryMessage[]
+DELETE /api/access/recovery-notices/{noticeId} path noticeId: string(uuid)
+DELETE /api/access/recovery-notices/{noticeId} -> 204:
+DELETE /api/access/recovery-notices/{noticeId} -> 404:
 GET /api/agent-conversations query childId?: string(uuid)
 GET /api/agent-conversations query offset?: integer(int32)
 GET /api/agent-conversations -> 200: AgentConversationSummary[]
@@ -2806,6 +2809,8 @@ RecordMemoryRequest.body?: string
 RecordMemoryRequest.expiresAt: string(date-time)
 RecordMemoryRequest.source: MemorySourceRef
 RecordMemoryRequest.type?: string
+RecoveryMessage.id: string(uuid)
+RecoveryMessage.isTarget: boolean
 RecoveryMessage.name?: string
 RecoveryMessage.sentAtUtc: string(date-time)
 RecurringAssignmentPreview.agent?: string

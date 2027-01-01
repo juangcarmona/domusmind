@@ -18,6 +18,7 @@ GET /.well-known/oauth-protected-resource/mcp | public | #574, open today; revie
 POST /api/access/accept | unreviewed | #574
 GET /api/access/csrf | unreviewed | #574
 GET /api/access/recovery-notices | member | BR-FAMILY-MANAGERS-ADMINISTER
+DELETE /api/access/recovery-notices/{noticeId:guid} | member | BR-FAMILY-MANAGERS-ADMINISTER
 GET /api/agent-conversations | unreviewed | #574
 GET /api/agent-conversations/disclosure | unreviewed | #574
 GET /api/agent-conversations/{id:guid} | unreviewed | #574
