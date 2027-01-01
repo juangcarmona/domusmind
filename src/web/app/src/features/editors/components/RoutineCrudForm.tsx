@@ -93,8 +93,12 @@ export function RoutineCrudForm({
   const [routineMonthOfYear, setRoutineMonthOfYear] = useState(initialRoutine?.monthOfYear ? String(initialRoutine.monthOfYear) : "");
   const [routineTime, setRoutineTime] = useState(initialRoutine?.time ?? "");
   const [reminder, setReminder] = useState(initialRoutine?.reminder ?? null);
+  const exceptionStart = reminder?.atItsOwnTime && reminder.ownTimeDate === initialRoutine?.reminder?.ownTimeDate
+    ? initialRoutine?.quietHoursExceptionStart : null;
   const timing = useRoutineReminderPreview(familyId, routineTime, reminder);
-  const waitingForPreview = !!reminder && validReminder(reminder, routineTime) && !timing.preview;
+  const exceptionTiming = useRoutineReminderPreview(familyId, exceptionStart ?? "", exceptionStart ? reminder : null);
+  const approval = exceptionStart ? exceptionTiming : timing;
+  const waitingForPreview = !!reminder && validReminder(reminder, routineTime) && (!timing.preview || !approval.preview);
   const [endDate, setEndDate] = useState(initialRoutine?.endDate ?? "");
   const [routineEndTime, setRoutineEndTime] = useState(initialRoutine?.endTime ?? "");
   const [routineTargetMemberIds, setRoutineTargetMemberIds] = useState<string[]>(initialRoutine?.targetMemberIds ?? []);
@@ -135,7 +139,7 @@ export function RoutineCrudForm({
           ? parseInt(routineMonthOfYear, 10)
           : null,
       endDate: endDate || null,
-      reminder: reminderForSave(reminder, !!timing.preview?.inQuietHours),
+      reminder: reminderForSave(reminder, !!approval.preview?.inQuietHours),
       time: routineTime || null,
       endTime: (routineTime && routineEndTime) ? routineEndTime : null,
       targetMemberIds: routineScope === "Members" ? routineTargetMemberIds : [],
@@ -414,7 +418,7 @@ export function RoutineCrudForm({
             </div>
           )}
         </div>
-        <RoutineReminderFields timing={timing} start={routineTime} value={reminder} onChange={setReminder} />
+        <RoutineReminderFields timing={timing} approval={approval} start={routineTime} value={reminder} onChange={setReminder} />
         <div className="form-group">
           <label htmlFor="routine-form-end-date">{tRoutines("endDateLabel")}</label>
           <input

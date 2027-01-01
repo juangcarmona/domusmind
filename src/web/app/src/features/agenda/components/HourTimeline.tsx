@@ -97,6 +97,15 @@ export function HourTimeline({ timedEntries, onItemClick, onSlotClick, isToday, 
     }
   }
 
+  // Coincident occurrences of one routine need separate hit targets.
+  const groups = new Map<string, CalendarEntry[]>();
+  for (const entry of durationEvents) {
+    const key = entry.routineId ? `${entry.routineId}:${entry.time}` : entry.id;
+    const group = groups.get(key) ?? [];
+    group.push(entry);
+    groups.set(key, group);
+  }
+
   // Bucket point-in-time items by slot index.
   const bySlot = new Map<number, CalendarEntry[]>();
   for (let i = 0; i < SLOT_COUNT; i++) bySlot.set(i, []);
@@ -167,9 +176,9 @@ export function HourTimeline({ timedEntries, onItemClick, onSlotClick, isToday, 
       })}
 
       {/* Duration blocks: absolutely positioned over the slot rail */}
-      {durationEvents.map((entry) => (
-        <DurationBlock key={entry.id} entry={entry} onItemClick={onItemClick} />
-      ))}
+      {Array.from(groups.values(), group => group.map((entry, column) => (
+        <DurationBlock key={entry.id} entry={entry} onItemClick={onItemClick} column={column} columns={group.length} />
+      )))}
 
       {/* Current-time indicator — only shown when viewing today */}
       {isToday && nowMinutes !== undefined && (
@@ -244,11 +253,13 @@ function TimelineItem({ entry, onItemClick }: TimelineItemProps) {
 // ----------------------------------------------------------------
 
 interface DurationBlockProps {
+  column: number;
+  columns: number;
   entry: CalendarEntry;
   onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }
 
-function DurationBlock({ entry, onItemClick }: DurationBlockProps) {
+function DurationBlock({ entry, onItemClick, column, columns }: DurationBlockProps) {
   const startSlots = timeToSlots(entry.time!);
   const endSlots = timeToSlots(entry.endTime!);
   const topRem = startSlots * SLOT_H_REM;
@@ -258,8 +269,8 @@ function DurationBlock({ entry, onItemClick }: DurationBlockProps) {
     position: "absolute",
     top: `${topRem}rem`,
     height: `${heightRem}rem`,
-    left: "2.6rem",   // aligns with ht-body (after the 2.6rem label column)
-    right: "0.4rem",
+    left: `calc(2.6rem + (100% - 3rem) * ${column / columns})`,
+    width: `calc((100% - 3rem) / ${columns})`,
     zIndex: 1,
     ...(entry.color ? { ["--wg-item-accent" as string]: entry.color } : {}),
   };

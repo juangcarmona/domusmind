@@ -22,7 +22,8 @@ public sealed record RoutineListItem(
     DateOnly? HouseholdToday = null,
     IReadOnlyCollection<DateOnly>? SkippedDays = null,
     Guid? CreatedByMemberId = null,
-    RoutineReminder? Reminder = null);
+    RoutineReminder? Reminder = null,
+    TimeOnly? QuietHoursExceptionStart = null);
     
 public sealed record RoutineListResponse(
     IReadOnlyCollection<RoutineListItem> Routines);

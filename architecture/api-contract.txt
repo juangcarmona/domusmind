@@ -3042,6 +3042,7 @@ RoutineListItem.lastDayOfMonth: boolean
 RoutineListItem.monthOfYear?: integer(int32)
 RoutineListItem.name?: string
 RoutineListItem.pausedUntil?: string(date)
+RoutineListItem.quietHoursExceptionStart?: string(time)
 RoutineListItem.reminder: RoutineReminder
 RoutineListItem.routineId: string(uuid)
 RoutineListItem.scope?: string

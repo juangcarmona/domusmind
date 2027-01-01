@@ -139,10 +139,21 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
             INSERT INTO telegram_reminder_scans (family_id, scanned_until_utc) VALUES ({pairing.FamilyId}, {now})
             ON CONFLICT (family_id) DO UPDATE SET scanned_until_utc = GREATEST(telegram_reminder_scans.scanned_until_utc, EXCLUDED.scanned_until_utc)
             """, ct);
-        // Long lead times can put a routine's occurrence beyond the queue retention period.
         var today = Local(now, zone).Date;
-        await db.Set<TelegramReminderRecord>().Where(x => x.FamilyId == pairing.FamilyId && x.QueuedAtUtc < now - Kept
-            && (x.MinutesBefore != RoutineOffset || x.PlanStartsAt < today)).ExecuteDeleteAsync(ct);
+        var expired = db.Set<TelegramReminderRecord>().Where(x => x.FamilyId == pairing.FamilyId && x.QueuedAtUtc < now - Kept);
+        await expired.Where(x => x.MinutesBefore != RoutineOffset).ExecuteDeleteAsync(ct);
+
+        // A routine's key still names its original day after a move. Keep the
+        // delivery until the effective day has passed, even for long lead times.
+        var candidates = await expired.Where(x => x.MinutesBefore == RoutineOffset && x.PlanStartsAt < today)
+            .Select(x => new { x.Id, x.PlanId, x.PlanStartsAt }).ToListAsync(ct);
+        if (candidates.Count > 0)
+        {
+            var moves = await routines.FutureMovesAsync(pairing.FamilyId, DateOnly.FromDateTime(today), ct);
+            var remove = candidates.Where(row => !moves.Contains((row.PlanId, DateOnly.FromDateTime(row.PlanStartsAt))))
+                .Select(row => row.Id).ToArray();
+            if (remove.Length > 0) await expired.Where(x => remove.Contains(x.Id)).ExecuteDeleteAsync(ct);
+        }
         await tx.CommitAsync(ct);
     }
 

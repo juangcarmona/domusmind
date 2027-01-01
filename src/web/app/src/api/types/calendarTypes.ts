@@ -163,6 +163,7 @@ export interface RoutineListItem {
   pausedUntil?: string | null;
   householdToday?: string;
   skippedDays?: string[];
+  quietHoursExceptionStart?: string | null;
   areaId: string | null;
   createdAtUtc: string;
 }

@@ -43,6 +43,57 @@ public sealed class TelegramReminderPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task A_confirmed_reminder_survives_a_move_beyond_the_retention_window()
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Dance", new(17, 0), new(60));
+        await AtAsync(f, "2026-12-18T16:00");
+        Assert.Single(f.Messages.Sent);
+        var destination = Friday.AddDays(401);
+        await using (var db = f.OpenTasks())
+        {
+            (await db.Routines.SingleAsync()).Move(Friday, Friday, destination, new(17, 0));
+            await db.SaveChangesAsync();
+        }
+        await AtAsync(f, $"{destination:yyyy-MM-dd}T15:59");
+        await AtAsync(f, $"{destination:yyyy-MM-dd}T16:00");
+        Assert.Single(f.Messages.Sent);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_changed_hour_does_not_inherit_the_previous_quiet_hours_permission()
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Dance", new(8, 0), new(60, AtItsOwnTime: true, OwnTimeDate: Friday));
+        await using (var db = f.OpenTasks())
+        {
+            (await db.Routines.SingleAsync()).Move(Friday, Friday, Friday, new(6, 0));
+            await db.SaveChangesAsync();
+        }
+        await AtAsync(f, "2026-12-17T21:55");
+        Assert.Contains("6:00, Dance", Assert.Single(f.Messages.Sent).Text);
+        await AtAsync(f, "2026-12-18T05:00");
+        Assert.Single(f.Messages.Sent);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task The_moved_reminder_survives_a_pause_over_the_original_day()
+    {
+        await using var f = await StartAsync();
+        var original = Friday.AddDays(-1);
+        await RoutineAsync(f, "Dance", new(17, 0), new(60), original);
+        await using (var db = f.OpenTasks())
+        {
+            var routine = await db.Routines.SingleAsync();
+            routine.Move(original, original, Friday, new(18, 0));
+            routine.Pause(original, Friday);
+            await db.SaveChangesAsync();
+        }
+        await AtAsync(f, "2026-12-18T17:00");
+        Assert.Contains("18:00, Dance", Assert.Single(f.Messages.Sent).Text);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task A_moved_routine_notifies_on_the_new_day_even_beyond_the_last_regular_day()
     {
         await using var f = await StartAsync();
