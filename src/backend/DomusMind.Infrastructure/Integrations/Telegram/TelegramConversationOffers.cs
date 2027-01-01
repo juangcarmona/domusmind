@@ -97,7 +97,7 @@ public sealed partial class TelegramConversationTools
         {
             TelegramToolNames.OfferPlan when access.Scope.Allows("Agenda") && chosen.Data.Deserialize<TelegramPlanOffer>(Wire) is { } plan
                 => plan.Operation is "move" or "cancel"
-                    ? new TelegramFamilyIntent.ChangePlan(plan.Title, plan.OriginalDate, plan.OriginalTime, plan.Date, plan.Time, plan.SameTime)
+                    ? new ChangePlan(plan.Title, plan.OriginalDate, plan.OriginalTime, plan.Date, plan.Time, plan.SameTime)
                     : new TelegramFamilyIntent.CreateSelfAgendaEvent(plan.Title, plan.Date!.Value, plan.Time!.Value, plan.Participants),
             TelegramToolNames.OfferShopping when access.Scope.Allows("Lists") => ToShoppingIntent(chosen.Data.Deserialize<TelegramShoppingOffer>(Wire)),
             _ => null,

@@ -35,7 +35,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         var proof = await authority.CurrentAsync(execution, true, ct);
         if (proof is null) return null;
         if (execution.IsFamilyAction)
-            return await ProduceFamilyActionAsync(execution, proof, TelegramFamilyInteraction.PlanReply(original) ?? original, ct);
+            return await ProduceFamilyActionAsync(execution, proof, PlanReply(original) ?? original, ct);
         return null;
     }
 
@@ -352,5 +352,5 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         TelegramFamilyIntent.CreateSelfAgendaEvent? Agenda = null,
         bool ApprovesPolicy = false, int? DisclosureRevision = null, ShoppingBatch? Batch = null, ShoppingChoice? Choice = null, Guid? ConversationGrantId = null,
         Guid[]? ShownOverlaps = null, Guid[]? ParticipantIds = null,
-        TelegramFamilyIntent.ChangePlan? Change = null, Guid[]? Options = null, CalendarPlanRecord? Target = null);
+        ChangePlan? Change = null, Guid[]? Options = null, CalendarPlanRecord? Target = null);
 }

@@ -16,12 +16,13 @@ internal sealed partial class TelegramShoppingActions
     private const string FamilyProducer = "DomusMind";
 
     /// <summary>True while a button of the message still decides something: an offer without an answer, or a change that can be undone.</summary>
-    public async Task<bool> AcceptsAsync(Guid origin, string choice, CancellationToken ct)
+    public async Task<bool> AcceptsAsync(Guid origin, string choice, bool isReply, CancellationToken ct)
     {
+        if (isReply && PlanReply(choice) is null) return false;
         if (choice == TelegramFamilyInteraction.Undo) return await Undoable(origin).AnyAsync(ct);
         var pending = db.Set<TelegramShoppingProposal>().AsNoTracking().Where(row => row.OriginExecutionId == origin
             && row.IsFamilyAction && row.DecisionExecutionId == null);
-        if (TelegramFamilyInteraction.PlanReply(choice) is null) return await pending.AnyAsync(ct);
+        if (!isReply) return await pending.AnyAsync(ct);
         var offer = await pending.SingleOrDefaultAsync(ct);
         return offer is not null && ReadOffer(offer)?.Target is not null;
     }

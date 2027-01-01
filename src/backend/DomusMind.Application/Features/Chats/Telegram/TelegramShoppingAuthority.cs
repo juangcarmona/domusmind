@@ -83,7 +83,7 @@ public interface ITelegramShoppingActions
 {
     Task<TelegramProducedAnswer?> OfferAgentAsync(TelegramExecutionRecord execution, TelegramFamilyIntent intent, Guid conversationGrantId,
         string replacedOfferUnavailable, bool showFirst, CancellationToken ct, Guid? replacesPendingPlan = null) => Task.FromResult<TelegramProducedAnswer?>(null);
-    Task<bool> AcceptsAsync(Guid origin, string choice, CancellationToken ct);
+    Task<bool> AcceptsAsync(Guid origin, string choice, bool isReply, CancellationToken ct);
     Task<TelegramProducedAnswer?> ProduceAsync(TelegramExecutionRecord execution, string original, CancellationToken ct);
     Task<bool> IsEvidenceCurrentAsync(TelegramExecutionRecord execution, IReadOnlyList<TelegramShoppingEvidence>? evidence, CancellationToken ct);
     Task<bool> IsAgendaEvidenceCurrentAsync(TelegramExecutionRecord execution, TelegramAgendaActionEvidence? evidence, CancellationToken ct);

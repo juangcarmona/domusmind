@@ -17,14 +17,6 @@ public static class TelegramFamilyInteraction
 {
     public const string ConfirmAgendaAssignment = "confirm-agenda-assignment";
     public const string Undo = "undo";
-
-    public static string? PlanReply(string text) => text.Trim().ToLowerInvariant() switch
-    {
-        "sí" or "si" or "yes" => "accept",
-        "no" => "cancel",
-        _ => null,
-    };
-
     internal static TelegramCallbackPress? ReadCallback(JsonElement update, TelegramBotIdentity bot)
     {
         if (!Object(update, "callback_query", out var callback) || ReadString(callback, "id") is not { Length: > 0 and <= 128 } id)
