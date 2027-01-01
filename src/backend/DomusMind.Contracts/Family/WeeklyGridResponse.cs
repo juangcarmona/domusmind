@@ -64,7 +64,9 @@ public sealed record WeeklyGridRoutineItem(
     string Frequency,
     string? Time,
     string? EndTime,
-    string Scope);
+    string Scope,
+    DateOnly? OriginalDate = null,
+    bool Moved = false);
 
 public sealed record WeeklyGridResponse(
     string WeekStart,

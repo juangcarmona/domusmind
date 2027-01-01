@@ -10,17 +10,19 @@ internal static class RoutineReminderTiming
         routine.ValidateQuietHoursException(today);
         if (routine.Schedule.Reminder is not { AtItsOwnTime: true, OwnTimeDate: { } date } reminder) return;
         var quiet = (await household.GetSettingsAsync(routine.FamilyId.Value, ct))?.QuietHours ?? QuietHours.Default;
-        var (falls, _) = Calculate(date, routine.Schedule.Time, reminder, quiet);
+        var effective = routine.EffectiveDate(date);
+        var period = routine.OccurrencesOn(effective).Single(item => item.Original == date).Period;
+        var (falls, _) = Calculate(effective, period.Schedule.Time, reminder, quiet, date);
         if (!quiet.Contains(TimeOnly.FromDateTime(falls)))
             throw new InvalidOperationException("The selected time is outside quiet hours.");
     }
 
-    internal static (DateTime FallsAt, DateTime SentAt) Calculate(DateOnly date, TimeOnly? start, RoutineReminder reminder, QuietHours quiet)
+    internal static (DateTime FallsAt, DateTime SentAt) Calculate(DateOnly date, TimeOnly? start, RoutineReminder reminder, QuietHours quiet, DateOnly? original = null)
     {
         var falls = reminder.MinutesBefore is { } minutes
             ? ReminderTiming.FallsAt(date, start, minutes)
             : date.AddDays(reminder.PreviousDay ? -1 : 0).ToDateTime(reminder.At!.Value);
-        var sent = ReminderTiming.SentAt(start is { } time ? date.ToDateTime(time) : null, falls, quiet, reminder.OverridesQuietHoursOn(date));
+        var sent = ReminderTiming.SentAt(start is { } time ? date.ToDateTime(time) : null, falls, quiet, reminder.OverridesQuietHoursOn(original ?? date));
         // For an untimed routine the reference is the activity, even when the
         // requested clock time is on the previous morning.
         if (start is null && sent != falls)

@@ -152,7 +152,7 @@ internal static class GetWeeklyGrid
                             r.Frequency,
                             r.Time.HasValue ? r.Time.Value.ToString("HH:mm") : null,
                             r.EndTime.HasValue ? r.EndTime.Value.ToString("HH:mm") : null,
-                            r.Scope))
+                            r.Scope, r.OriginalDate, r.Moved))
                         .ToList();
 
                     // Include calendar events without a participant who has a row: household-wide ones, and those only for a pet,
@@ -334,7 +334,7 @@ internal static class GetWeeklyGrid
                                     r.Frequency,
                                     r.Time.HasValue ? r.Time.Value.ToString("HH:mm") : null,
                                     r.EndTime.HasValue ? r.EndTime.Value.ToString("HH:mm") : null,
-                                    r.Scope))
+                                    r.Scope, r.OriginalDate, r.Moved))
                                 .ToList();
 
                             return new WeeklyGridCell(

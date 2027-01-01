@@ -68,10 +68,10 @@ internal sealed class TaskReader(TasksDbContext db, IHouseholdReader household) 
         var occurrences = new List<RoutineOccurrence>();
         for (var date = from; date <= to; date = date.AddDays(1))
             foreach (var routine in routines)
-                if (routine.OccurrenceOn(date) is { } period)
+                foreach (var (original, period, moved) in routine.OccurrencesOn(date))
                     occurrences.Add(new RoutineOccurrence(date, routine.Id.Value, period.Name.Value, period.Scope.ToString(),
                         period.Color.Value, period.Schedule.Frequency.ToString(), period.Schedule.Time,
-                        period.Schedule.EndTime, period.TargetMemberIds.Select(member => member.Value).ToArray()));
+                        period.Schedule.EndTime, period.TargetMemberIds.Select(member => member.Value).ToArray(), original, moved));
         return occurrences;
     }
 
@@ -96,13 +96,12 @@ internal sealed class TaskReader(TasksDbContext db, IHouseholdReader household) 
                 if (earliest > first) first = earliest;
             }
             var last = DateOnly.FromDateTime(until.AddMinutes(lead).AddDays(1));
-            if (routine.Schedule.EndDate is { } end && end < last) last = end;
             for (var date = first; date <= last; date = date.AddDays(1))
             {
-                var occurrence = ReminderOn(routine, date, quiet);
-                if (occurrence is not null && occurrence.SentAt > after && occurrence.SentAt <= until &&
-                    (!occurrence.HasTime || occurrence.StartsAt > until))
-                    due.Add(occurrence);
+                foreach (var occurrence in RemindersOn(routine, date, quiet))
+                    if (occurrence.SentAt > after && occurrence.SentAt <= until &&
+                        (!occurrence.HasTime || occurrence.StartsAt > until))
+                        due.Add(occurrence);
             }
         }
         return due;
@@ -116,17 +115,19 @@ internal sealed class TaskReader(TasksDbContext db, IHouseholdReader household) 
             .SingleOrDefaultAsync(r => r.FamilyId == family && r.Id == id, ct);
         if (routine is null) return null;
         var quiet = (await household.GetSettingsAsync(familyId, ct))?.QuietHours ?? QuietHours.Default;
-        return ReminderOn(routine, date, quiet);
+        return RemindersOn(routine, routine.EffectiveDate(date), quiet).SingleOrDefault(item => item.OriginalDate == date);
     }
 
-    private static RoutineReminderOccurrence? ReminderOn(Routine routine, DateOnly date, QuietHours quiet)
+    private static IEnumerable<RoutineReminderOccurrence> RemindersOn(Routine routine, DateOnly date, QuietHours quiet)
     {
-        var period = routine.OccurrenceOn(date);
-        if (period?.Schedule.Reminder is not { } reminder) return null;
-        var start = period.Schedule.Time;
-        var timing = RoutineReminderTiming.Calculate(date, start, reminder, quiet);
-        return new(routine.Id.Value, period.Name.Value, date.ToDateTime(start ?? TimeOnly.MinValue), start.HasValue,
-            timing.SentAt, reminder.OverridesQuietHoursOn(date), [.. period.TargetMemberIds.Select(member => member.Value)]);
+        foreach (var (original, period, _) in routine.OccurrencesOn(date))
+        {
+            if (period.Schedule.Reminder is not { } reminder) continue;
+            var start = period.Schedule.Time;
+            var timing = RoutineReminderTiming.Calculate(date, start, reminder, quiet, original);
+            yield return new(routine.Id.Value, period.Name.Value, date.ToDateTime(start ?? TimeOnly.MinValue), start.HasValue,
+                timing.SentAt, reminder.OverridesQuietHoursOn(original), [.. period.TargetMemberIds.Select(member => member.Value)], original);
+        }
     }
 
     public async Task<IReadOnlyCollection<Guid>> GetExistingTaskIdsAsync(

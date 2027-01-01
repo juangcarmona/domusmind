@@ -150,14 +150,14 @@ the same occurrence projection. A routine can have one lead time or fixed clock
 time. The web form previews quiet hours and identifies Telegram as the only channel.
 [TelegramReminders](../../../src/backend/DomusMind.Infrastructure/Integrations/Telegram/TelegramReminders.cs)
 uses the Plan queue and checks the current occurrence before sending. The key
-for a routine is its identifier and local day. The remaining work is below.
+for a routine is its identifier and original household date. Moving an occurrence
+changes its effective date or time. Undo removes its exception. Two occurrences
+on one day retain separate keys in the Agenda and reminder queue. The Tasks
+module stores these changes in the existing exceptions column.
 
-| Gap | Evidence | Delivery |
-| --- | --- | --- |
-| Move one occurrence while retaining the rest, including both occurrences when two share a day | OccurrenceOn returns one matching period. The stored exception has room for a replacement slot | Fourth part |
-
-Agenda and Telegram tests cover skipped days and the inclusive end date.
-PostgreSQL tests cover routine reminder timing, retries, edits and duplicate delivery.
+The API, browser, Telegram and agent tests cover single-day changes and
+coincident occurrences. PostgreSQL tests cover reminder timing, retries, edits
+and duplicate delivery.
 A scan across the autumn clock change can delay a routine reminder until the second occurrence of its local time without marking it late.
 
 <!-- pdac:cite id="FR-TASKS-UPDATE-ROUTINE" digest="sha256:615ebf38594dbeb61a12e321252d69d8e78a434961c537f043157acdd8e57d27" -->

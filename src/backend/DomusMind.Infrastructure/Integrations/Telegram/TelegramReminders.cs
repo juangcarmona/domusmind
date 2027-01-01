@@ -104,14 +104,14 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
     {
         var now = UtcNow;
         var scan = await db.Set<TelegramReminderScanRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.FamilyId == pairing.FamilyId, ct);
-        var due = new List<PlanReminderOccurrence>();
+        var due = new List<(PlanReminderOccurrence Reminder, DateTime Key)>();
         if (scan is not null)
         {
             var after = Local(scan.ScannedUntilUtc, zone);
             var until = Local(now, zone);
-            due.AddRange(await reminders.GetDueAsync(pairing.FamilyId, after, until, ct));
+            due.AddRange((await reminders.GetDueAsync(pairing.FamilyId, after, until, ct)).Select(plan => (plan, plan.StartsAt)));
             var occurrences = await routines.GetDueAsync(pairing.FamilyId, after, until, ct);
-            due.AddRange(occurrences.Select(AsReminder));
+            due.AddRange(occurrences.Select(item => (AsReminder(item), item.OriginalDate.ToDateTime(TimeOnly.MinValue))));
         }
         // While the group may not receive them, the mark stays, so that they are sent late if their activities have not started by then.
         if (due.Count > 0 && await GrantAsync(pairing, ct) is null) return;
@@ -119,9 +119,8 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var stream = await streams.LockAsync(pairing.BotId, ct);
         if (stream is null || !streams.Owns(stream, process.Id, pairing.EvidenceEpoch) || !stream.IsContinuous) return;
-        foreach (var reminder in due)
+        foreach (var (reminder, key) in due)
         {
-            var key = reminder.MinutesBefore == RoutineOffset ? reminder.StartsAt.Date : reminder.StartsAt;
             // A second pass through the same clock reading is not a reschedule.
             var repeated = zone.IsAmbiguousTime(reminder.SentAt) && FirstInstant(reminder.SentAt, zone) <= scan!.ScannedUntilUtc;
             await db.Database.ExecuteSqlInterpolatedAsync($"""

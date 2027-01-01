@@ -44,6 +44,8 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
         result.Day.Should().Be(requested);
         result.Plans.Should().ContainSingle().Which.Should().BeEquivalentTo(new AgendaPlanToolItem(primary, "Shared appointment", requested, null, null, null));
         result.Entries.Should().Contain(x => x.Kind == "routine" && x.Title == "Swimming" && x.People.SequenceEqual(new[] { "Brian" }));
+        result.Entries.Where(x => x.Title == "Swimming").Select(x => x.Time)
+            .Should().BeEquivalentTo(new TimeOnly?[] { new(9, 0), new(11, 0) });
         result.Entries.Should().Contain(x => x.Kind == "task" && x.Title == "Pack fruit" && x.Time == new TimeOnly(8, 15));
         result.Entries.Should().NotContain(x => x.Title == "Tuesday only");
         result.Truncated.Should().BeFalse();

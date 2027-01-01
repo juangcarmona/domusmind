@@ -137,6 +137,8 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         AreaId = newAreaId;
 
         ReplaceTargetMembers(members);
+        foreach (var date in Exceptions.Select(item => item.ReplacementDate).OfType<DateOnly>().Distinct())
+            if (date >= ShownFrom) _ = OccurrencesOn(date).ToArray();
 
         RaiseDomainEvent(new RoutineUpdated(
             Guid.NewGuid(),
@@ -207,30 +209,83 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         var existing = Exceptions.SingleOrDefault(item => item.OriginalDate == date);
         if (skipped)
         {
-            if (existing is not null) return;
-            if (OccurrenceOn(date) is null) throw new InvalidOperationException("No occurrence on this date.");
-            Exceptions = [.. Exceptions, new RoutineException(date)];
+            if (existing is { ReplacementDate: null }) return;
+            if (existing?.ReplacementDate < today) throw new InvalidOperationException("Past occurrences cannot change.");
+            if (ScheduledOn(date) is null) throw new InvalidOperationException("No occurrence on this date.");
+            Exceptions = [.. Exceptions.Where(item => item != existing), new RoutineException(date)];
         }
         else
         {
-            if (existing is null) return;
+            if (existing is null || existing.ReplacementDate is not null) return;
             Exceptions = [.. Exceptions.Where(item => item != existing)];
         }
         RaiseDomainEvent(new RoutineSkipChanged(Guid.NewGuid(), Id.Value, date, skipped, DateTime.UtcNow));
     }
 
-    /// <summary>How the routine is on a day on which it occurs, or null when it does not occur.</summary>
-    public RoutinePeriod? OccurrenceOn(DateOnly date)
+    internal void Move(DateOnly original, DateOnly today, DateOnly? destination, TimeOnly? time, TimeOnly? endTime = null)
     {
-        if (Exceptions.Any(item => item.OriginalDate == date)) return null;
-        var periods = PastPeriods.Concat(ActiveFrom is { } from ? [CurrentPeriod(from, DateOnly.MaxValue)] : []);
-        return periods.FirstOrDefault(period => period.OccursOn(date));
+        var existing = Exceptions.SingleOrDefault(item => item.OriginalDate == original);
+        if (original < today || destination < today || existing?.ReplacementDate < today)
+            throw new InvalidOperationException("Past occurrences cannot change.");
+
+        if (destination is null)
+        {
+            if (existing?.ReplacementDate is null) return;
+        }
+        else
+        {
+            var period = ScheduledOn(original);
+            if (period is null || existing is { ReplacementDate: null })
+                throw new InvalidOperationException("No occurrence on this date.");
+            if (PeriodOn(destination.Value) is null)
+                throw new InvalidOperationException("The routine is paused on this date.");
+            var slot = period.Schedule.AtTime(time, endTime);
+            if (destination == original && slot.Time == period.Schedule.Time && slot.EndTime == period.Schedule.EndTime)
+                destination = null;
+        }
+
+        Exceptions = [.. Exceptions.Where(item => item != existing)];
+        if (destination is not null)
+            Exceptions = [.. Exceptions, new RoutineException(original, destination, time, endTime)];
+        RaiseDomainEvent(new RoutineDayMoved(Guid.NewGuid(), Id.Value, original, destination, time, endTime, DateTime.UtcNow));
     }
+
+    private RoutinePeriod? PeriodOn(DateOnly date)
+    {
+        if (ActiveFrom is { } from && from <= date)
+            return CurrentPeriod(from, DateOnly.MaxValue);
+        return PastPeriods.FirstOrDefault(period => period.From <= date && date < period.Until);
+    }
+
+    private RoutinePeriod? ScheduledOn(DateOnly date) =>
+        PeriodOn(date) is { } period && period.Schedule.OccursOn(date) ? period : null;
+
+    internal IEnumerable<(DateOnly Original, RoutinePeriod Period, bool Moved)> OccurrencesOn(DateOnly date)
+    {
+        if (PeriodOn(date) is not { } period) yield break;
+        if (period.Schedule.OccursOn(date) && !Exceptions.Any(item => item.OriginalDate == date))
+            yield return (date, period, false);
+
+        foreach (var move in Exceptions.Where(item => item.ReplacementDate == date))
+        {
+            // An earlier replacement belongs to the definition in force on that day,
+            // even if the original day is still ahead when the series changes.
+            if (move.OriginalDate <= date && ScheduledOn(move.OriginalDate) is null) continue;
+            if (move.OriginalDate > date && !period.Schedule.OccursOn(move.OriginalDate)) continue;
+            yield return (move.OriginalDate, period with
+            {
+                Schedule = period.Schedule.AtTime(move.ReplacementTime, move.ReplacementEndTime)
+            }, true);
+        }
+    }
+
+    internal DateOnly EffectiveDate(DateOnly original) =>
+        Exceptions.FirstOrDefault(item => item.OriginalDate == original)?.ReplacementDate ?? original;
 
     internal void ValidateQuietHoursException(DateOnly today)
     {
         if (Schedule.Reminder is not { AtItsOwnTime: true } reminder) return;
-        if (reminder.OwnTimeDate is not { } date || date < today || OccurrenceOn(date) is null)
+        if (reminder.OwnTimeDate is not { } date || date < today || !OccurrencesOn(EffectiveDate(date)).Any(item => item.Original == date))
             throw new InvalidOperationException("Choose one scheduled day for the quiet hours exception.");
     }
 

@@ -42,7 +42,9 @@ public sealed record RoutineOccurrence(
     string Frequency,
     TimeOnly? Time,
     TimeOnly? EndTime,
-    IReadOnlyCollection<Guid> TargetMemberIds)
+    IReadOnlyCollection<Guid> TargetMemberIds,
+    DateOnly? OriginalDate = null,
+    bool Moved = false)
 {
     /// <summary>Whether the routine applies to the member: household scope or an explicit target.</summary>
     public bool AppliesTo(Guid memberId) => Scope == "Household" || TargetMemberIds.Contains(memberId);

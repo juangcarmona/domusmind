@@ -45,6 +45,8 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         var skipped = MemberRoutine("SKIPPED-ROUTINE", RoutineSchedule.Daily(), child.Id);
         skipped.SetSkipped(day, day, true);
         var ended = MemberRoutine("ENDED-ROUTINE", RoutineSchedule.Daily().WithEndDate(day.AddDays(-1)), child.Id);
+        var dance = MemberRoutine("Dance", RoutineSchedule.Daily(new(16, 0)), child.Id);
+        dance.Move(day.AddDays(1), day, day, new(18, 0));
         var routines = new[]
         {
             MemberRoutine("Uniforme de prueba", RoutineSchedule.Weekly([DayOfWeek.Tuesday], new TimeOnly(7, 30)),
@@ -52,7 +54,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
             MemberRoutine("Merienda de prueba", RoutineSchedule.Monthly([22], new TimeOnly(17, 0), new TimeOnly(17, 30)), child.Id),
             MemberRoutine("WEDNESDAY-ROUTINE", RoutineSchedule.Weekly([DayOfWeek.Wednesday]), child.Id),
             MemberRoutine("STALE-TARGETS-ROUTINE", RoutineSchedule.Daily(), foreignMember.Id, MemberId.New()),
-            paused, skipped, ended,
+            paused, skipped, ended, dance,
             Routine.Create(RoutineId.New(), family, RoutineName.Create("Reciclaje del hogar"),
                 RoutineScope.Household, HexColor.From("#AABBCC"), RoutineSchedule.Daily().WithEndDate(day), [], now),
             Routine.Create(RoutineId.New(), otherHome.Id, RoutineName.Create("FOREIGN-ROUTINE"),
@@ -99,6 +101,8 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         Assert.All(f.Messages.Sent, message =>
         {
             Assert.All(slots, slot => Assert.Contains($"• {slot.Label} · {slot.Title} (Plan de comidas)", message.Text));
+            Assert.Contains("16:00 · Dance (Rutina) · Ana", message.Text);
+            Assert.Contains("18:00 · Dance (Rutina) · Ana", message.Text);
             var uniformLine = Assert.Single(message.Text.Split('\n'), line => line.Contains("Uniforme de prueba"));
             Assert.Contains("07:30 · Uniforme de prueba (Rutina) · Ana, Leo", uniformLine);
             Assert.Contains("17:00–17:30 · Merienda de prueba (Rutina) · Ana", message.Text);
