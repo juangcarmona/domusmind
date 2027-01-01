@@ -38,13 +38,13 @@ Keep the existing ASP.NET Core Data Protection key store stable across restarts.
 1. Sign in as the adult test member and open **Account → Calendars**.
 2. Connect the synthetic Calendar account and approve the read-only request.
 3. Select one calendar containing synthetic events. Verify the event appears in the personal Agenda, including an all-day event that spans two dates and a timed event crossing midnight in the household time zone.
-4. Verify the selected calendar starts owner-only. Change its audience to household only if the pilot explicitly includes a second synthetic adult account, then check the visible detail from both accounts.
+4. Verify the selected calendar starts shared with the household using a second synthetic adult account. Restrict it to personal-only visibility and confirm it disappears for the other member. Reconfigure the selection and confirm that the audience choice is retained.
 5. Ask the Telegram household assistant and the MCP member-Agenda tool for the same dates. Confirm that neither response nor its context contains the Google events or Google refresh status. Outlook entries should keep their existing behavior.
 6. Disconnect the account and confirm that its entries and connection disappear from the web Agenda.
 
 ## 5. Test Gmail
 
-1. In **Account → Calendars**, connect one synthetic Gmail account and approve the displayed read-only request.
+1. In **My account → Gmail**, connect one synthetic Gmail account and approve the displayed read-only request.
 2. Connect a second synthetic account. Confirm that each connection is listed independently and can be disconnected independently.
 3. Open the dedicated private chat for the Mail personal agent. Ask a question whose answer is present in the synthetic threads from both accounts.
 4. Confirm the answer identifies mailbox coverage and links to the source threads. Check that attachment contents are excluded and that the configured local model handles the mailbox text.

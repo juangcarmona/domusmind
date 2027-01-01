@@ -21,4 +21,4 @@ The member can talk naturally with the selected agent about their mail.
 
 ## Boundaries
 
-Run the scenario separately on web and Telegram. A destination that is shared or whose owner binding cannot be verified grants no mailbox access.
+Run the scenario on web for the first delivery. Telegram mail review remains deferred. A destination that is shared or whose owner binding cannot be verified grants no mailbox access.

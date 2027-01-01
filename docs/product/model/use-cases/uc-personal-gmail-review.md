@@ -16,7 +16,9 @@ Answer the member’s questions about messages, senders and message frequency ac
 
 ## Trigger
 
-The member sends a message in a dedicated web or Telegram chat bound to their personal agent.
+The member sends a message in a dedicated private web chat bound to their personal agent.
+
+Telegram mail review is deferred to a later delivery.
 
 ## Preconditions
 
