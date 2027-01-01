@@ -1,4 +1,5 @@
 export default {
+  "removeOwnItemsOnly": "Du kannst nur Artikel entfernen, die du selbst hinzugefügt hast.",
   "title": "Listen",
   "emptyHeadline": "Noch keine gemeinsamen Listen",
   "emptyHint": "Erstelle eine gemeinsame Liste für Einkäufe, To-Dos oder alles, was ihr gemeinsam verwalten möchtet.",

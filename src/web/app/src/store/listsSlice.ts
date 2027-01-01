@@ -464,6 +464,7 @@ const listsSlice = createSlice({
         state.createStatus = "idle";
         state.lists.push({
           id: action.payload.listId,
+          createdByMemberId: action.payload.createdByMemberId,
           name: action.payload.name,
           kind: action.payload.kind,
           areaId: action.payload.areaId,
@@ -489,6 +490,7 @@ const listsSlice = createSlice({
           if (state.detail.items.some((item) => item.itemId === action.payload.itemId)) return;
           const newItem: SharedListItemDetail = {
             itemId: action.payload.itemId,
+            createdByMemberId: action.payload.createdByMemberId,
             name: action.payload.name,
             checked: action.payload.checked,
             quantity: action.payload.quantity,

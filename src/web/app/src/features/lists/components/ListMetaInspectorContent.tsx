@@ -23,7 +23,7 @@ interface ListMetaInspectorContentProps {
   onLinkedEventClick: () => void;
   onUnlinkPlan: () => void;
   onClose: () => void;
-  onDeleteList: () => void;
+  onDeleteList?: () => void;
 }
 
 export function ListMetaInspectorContent({
@@ -150,16 +150,18 @@ export function ListMetaInspectorContent({
         <span className="li-inspector__bottom-meta">
           {uncheckedCount} {uncheckedCount === 1 ? t("itemSingular") : t("itemPlural")} {t("remaining")}
         </span>
-        <button
-          type="button"
-          className="li-inspector__bottom-delete"
-          onClick={onDeleteList}
-          aria-label={t("deleteList")}
-          title={t("deleteList")}
-          disabled={deleting}
-        >
-          <IconTrash />
-        </button>
+        {onDeleteList && (
+          <button
+            type="button"
+            className="li-inspector__bottom-delete"
+            onClick={onDeleteList}
+            aria-label={t("deleteList")}
+            title={t("deleteList")}
+            disabled={deleting}
+          >
+            <IconTrash />
+          </button>
+        )}
       </div>
     </>
   );

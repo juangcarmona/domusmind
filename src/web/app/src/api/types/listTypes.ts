@@ -1,4 +1,5 @@
 export interface SharedListSummary {
+  createdByMemberId?: string | null;
   id: string;
   name: string;
   kind: string;
@@ -15,6 +16,7 @@ export interface GetFamilySharedListsResponse {
 }
 
 export interface SharedListItemDetail {
+  createdByMemberId?: string | null;
   itemId: string;
   name: string;
   checked: boolean;
@@ -32,6 +34,7 @@ export interface SharedListItemDetail {
 }
 
 export interface GetSharedListDetailResponse {
+  createdByMemberId?: string | null;
   listId: string;
   name: string;
   kind: string;
@@ -56,6 +59,7 @@ export interface CreateSharedListRequest {
 }
 
 export interface CreateSharedListResponse {
+  createdByMemberId?: string | null;
   listId: string;
   familyId: string;
   name: string;
@@ -72,6 +76,7 @@ export interface AddItemToSharedListRequest {
 }
 
 export interface AddItemToSharedListResponse {
+  createdByMemberId?: string | null;
   itemId: string;
   listId: string;
   name: string;

@@ -1,4 +1,5 @@
 export default {
+  "removeOwnItemsOnly": "Puoi rimuovere solo gli articoli che hai aggiunto tu.",
   "title": "Liste",
   "emptyHeadline": "Nessuna lista condivisa ancora",
   "emptyHint": "Crea una lista condivisa per tenere traccia della spesa, delle attività o di qualsiasi cosa di cui ha bisogno la tua famiglia.",

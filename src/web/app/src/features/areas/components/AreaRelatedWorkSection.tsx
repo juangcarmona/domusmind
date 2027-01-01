@@ -1,3 +1,4 @@
+import { useRemovalPermission } from "../../../hooks/useRemovalPermission";
 import { useTranslation } from "react-i18next";
 import { EntityCard } from "../../../components/EntityCard";
 import { useDateFormatter } from "../../../hooks/useDateFormatter";
@@ -32,6 +33,7 @@ export function AreaRelatedWorkSection({
   onPauseRoutine,
   onResumeRoutine,
 }: AreaRelatedWorkSectionProps) {
+  const canRemove = useRemovalPermission();
   const { t } = useTranslation("areas");
   const { t: tTasks } = useTranslation("tasks");
   const { t: tPlans } = useTranslation("plans");
@@ -93,16 +95,18 @@ export function AreaRelatedWorkSection({
                     >
                       ✓ {tTasks("done")}
                     </button>
-                    <button
-                      className="btn btn-ghost btn-sm"
-                      title={tCommon("cancel")}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onCancelTask(task.entryId);
-                      }}
-                    >
-                      ✕
-                    </button>
+                    {canRemove(task.createdByMemberId) && (
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        title={tCommon("cancel")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onCancelTask(task.entryId);
+                        }}
+                      >
+                        ✕
+                      </button>
+                    )}
                   </>
                 }
               />
