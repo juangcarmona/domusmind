@@ -304,11 +304,11 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
     }
 
     internal static Task ConnectAsync(TelegramDatabaseFixture f, Guid member, DateOnly day,
-        params (string Title, string Sensitivity, int Hour)[] entries) =>
+        params (string Title, string Sensitivity, int? Hour)[] entries) =>
         ConnectAsync(f, member, day, ExternalCalendarProvider.Microsoft, entries);
 
     private static async Task ConnectAsync(TelegramDatabaseFixture f, Guid member, DateOnly day, ExternalCalendarProvider provider,
-        params (string Title, string Sensitivity, int Hour)[] entries)
+        params (string Title, string Sensitivity, int? Hour)[] entries)
     {
         var now = f.Clock.Now.UtcDateTime;
         await using var db = f.Open();
@@ -319,12 +319,13 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
         db.ExternalCalendarConnections.Add(connection);
         foreach (var (title, sensitivity, hour) in entries)
         {
-            var start = day.ToDateTime(new(hour, 0), DateTimeKind.Utc);
+            var start = day.ToDateTime(new(hour ?? 0, 0), DateTimeKind.Utc);
             db.CalendarContext.Set<ExternalCalendarEntry>().Add(new()
             {
                 Id = Guid.NewGuid(), ConnectionId = connection.Id.Value, FeedId = connection.Feeds.Single().Id,
                 Provider = provider == ExternalCalendarProvider.Google ? "google" : "microsoft",
-                ExternalEventId = title, Title = title, ProviderSensitivity = sensitivity, StartsAtUtc = start, EndsAtUtc = start.AddHours(1),
+                ExternalEventId = title, Title = title, ProviderSensitivity = sensitivity,
+                IsAllDay = hour is null, StartsAtUtc = start, EndsAtUtc = hour is null ? start.AddDays(1) : start.AddHours(1),
                 Status = "busy", LastSeenAtUtc = now, CreatedAtUtc = now, UpdatedAtUtc = now,
             });
         }
