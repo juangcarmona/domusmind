@@ -45,7 +45,7 @@ function taskToItem(t: WeeklyGridTaskItem, onClick?: () => void) {
 function routineToItem(r: WeeklyGridRoutineItem, onClick?: () => void) {
   return (
     <WeeklyGridItem
-      key={`routine-${r.routineId}`}
+      key={`routine-${r.routineId}-${r.originalDate ?? ""}`}
       type="routine"
       title={r.name}
       time={r.time ?? undefined}

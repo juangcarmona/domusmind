@@ -35,6 +35,9 @@ export type CalendarEntrySourceType = "event" | "task" | "routine" | "list-item"
 export interface CalendarEntry {
   isExternalCalendar?: boolean;
   id: string;
+  routineId?: string;
+  originalDate?: string;
+  moved?: boolean;
   sourceType: CalendarEntrySourceType;
   /** Drives glyph selection and CSS emphasis class. */
   displayType: CalendarEntryDisplayType;
@@ -206,7 +209,10 @@ export function normalizeRoutineItem(
   r: WeeklyGridRoutineItem,
 ): CalendarEntry {
   return {
-    id: r.routineId,
+    id: r.originalDate ? `${r.routineId}:${r.originalDate}` : r.routineId,
+    routineId: r.routineId,
+    originalDate: r.originalDate,
+    moved: r.moved,
     sourceType: "routine",
     displayType: "routine",
     title: r.name,

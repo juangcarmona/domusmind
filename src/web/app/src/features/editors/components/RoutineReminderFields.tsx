@@ -11,7 +11,7 @@ interface Props {
 }
 
 export function RoutineReminderFields({ start, value, onChange, timing }: Props) {
-  const { t, i18n } = useTranslation("routines");
+  const { t } = useTranslation("routines");
   const { t: plan } = useTranslation("plans");
   const valid = value && validReminder(value, start);
   const lead = value?.minutesBefore != null;
@@ -47,12 +47,7 @@ export function RoutineReminderFields({ start, value, onChange, timing }: Props)
           {failed && <p className="error-msg">{t("reminder.unavailable")}</p>}
           {valid && preview?.inQuietHours && (
             <>
-              <p>{t("reminder.quiet", {
-                time: preview.fallsAt, sent: preview.sentAt,
-                day: preview.daysBefore === 0 ? t("reminder.same") :
-                  preview.daysBefore === 1 ? t("reminder.previous") :
-                  plan("reminders.before", { time: new Intl.NumberFormat(i18n.language, { style: "unit", unit: "day", unitDisplay: "long" }).format(preview.daysBefore) }),
-              })}</p>
+              <RoutineQuietHours preview={preview} />
               {preview.canChooseOwnTime ? (
                 <>
                   <label>
@@ -74,4 +69,17 @@ export function RoutineReminderFields({ start, value, onChange, timing }: Props)
       )}
     </div>
   );
+}
+
+export function RoutineQuietHours({ preview }: {
+  preview: NonNullable<Props["timing"]["preview"]>;
+}) {
+  const { t, i18n } = useTranslation("routines");
+  const { t: plan } = useTranslation("plans");
+  const days = preview.daysBefore;
+  const day = days === 0 ? t("reminder.same") : days === 1 ? t("reminder.previous") :
+    plan("reminders.before", { time: new Intl.NumberFormat(i18n.language, {
+      style: "unit", unit: "day", unitDisplay: "long",
+    }).format(days) });
+  return <p>{t("reminder.quiet", { time: preview.fallsAt, sent: preview.sentAt, day })}</p>;
 }

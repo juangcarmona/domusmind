@@ -77,6 +77,36 @@ test("a completed task stays on its day with less emphasis and is not edited", a
   await expect(page.locator("#task-form-title")).toHaveValue(open);
 });
 
+test("a person moves one occurrence onto another and undoes only that change", async ({ page }) => {
+  const home = await openHousehold(page);
+  const name = unique("Dance");
+  await home.send("POST", "/api/routines", {
+    name, familyId: home.familyId, scope: "Household", color: "#A9BCF5", frequency: "Daily",
+    daysOfWeek: [], daysOfMonth: [], targetMemberIds: [], time: "17:00", reminder: { at: "16:00" },
+  });
+  await openDay(page);
+  await entry(page, name).click();
+  await page.getByText(/Change only/).click();
+  await page.getByLabel("New date").fill(today(1));
+  const day = page.locator("details").filter({ hasText: "Save this occurrence" });
+  await day.locator('input[type="time"]').fill("15:00");
+  await expect(day.getByText(/Choose another reminder time/)).toBeVisible();
+  await day.locator('input[type="time"]').fill("18:00");
+  await day.getByRole("button", { name: "Save this occurrence" }).click();
+  await expect(entry(page, name)).toHaveCount(0);
+
+  await page.goto(`/agenda?date=${today(1)}`);
+  const entries = page.locator(".wg-item").filter({ hasText: name });
+  await expect(entries).toHaveCount(2);
+  await entries.filter({ hasText: "18:00" }).click();
+  await page.getByText(/Change only/).click();
+  await page.getByRole("button", { name: "Undo change" }).click();
+  await expect(entries).toHaveCount(1);
+  await expect(entries).toContainText("17:00");
+  await openDay(page);
+  await expect(entry(page, name)).toContainText("17:00");
+});
+
 test("a routine cannot be saved while its quiet hours preview is pending", async ({ page }) => {
   await openHousehold(page);
   await openDay(page);

@@ -275,7 +275,7 @@ export function AgendaPage() {
 
     for (const cell of cells) {
       const entries = normalizeCellItems(cell);
-      const found = entries.find((e) => e.id === id && e.sourceType === type && (type !== "routine" || e.date === date));
+      const found = entries.find((e) => e.id === id && e.sourceType === type && (type !== "routine" || !date || e.date === date));
       if (found) return found;
     }
     return null;

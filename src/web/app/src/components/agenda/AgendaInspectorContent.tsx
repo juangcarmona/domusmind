@@ -63,8 +63,8 @@ export function AgendaInlineEntityEditor({
 
   const routine = useMemo(() => {
     if (entry.sourceType !== "routine") return null;
-    return routines.find((item) => item.routineId === entry.id) ?? null;
-  }, [entry.id, entry.sourceType, routines]);
+    return routines.find((item) => item.routineId === (entry.routineId ?? entry.id)) ?? null;
+  }, [entry.id, entry.routineId, entry.sourceType, routines]);
 
   const event = useMemo(() => {
     if (entry.sourceType !== "event") return null;
@@ -107,7 +107,7 @@ export function AgendaInlineEntityEditor({
         familyId={familyId}
         members={members}
         initialRoutine={routine}
-        occurrenceDate={entry.date}
+        occurrence={entry}
         onCancel={onCancel}
         onSuccess={onSaved}
       />
