@@ -160,7 +160,7 @@ export default {
     "operator32": "Name der Maschine",
     "operator33": "Hinzufügen",
     "operator34": "Registrierungscode erstellen",
-    "operator35": "Verwenden Sie es auf dem Computer mit domusmind-node enrol. Es funktioniert einmal und wird nicht mehr angezeigt.",
+    "operator35": "Verwenden Sie den Code auf dem Rechner mit {{command}}. Er kann nur einmal verwendet werden und wird nicht erneut angezeigt.",
     "operator36": "Zuletzt gesehen: {{value0}}",
     "operator37": "Es wurde noch keine Verbindung hergestellt.",
     "operator38": "Ausgeschaltet",

@@ -160,7 +160,7 @@ export default {
     "operator32": "Name of the machine",
     "operator33": "Add",
     "operator34": "Create enrolment code",
-    "operator35": "Use it on the machine with domusmind-node enrol. It works once and is not shown again.",
+    "operator35": "Use it on the machine with {{command}}. It works once and is not shown again.",
     "operator36": "Last seen: {{value0}}",
     "operator37": "It has not connected yet.",
     "operator38": "Switched off",

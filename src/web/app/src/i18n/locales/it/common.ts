@@ -160,7 +160,7 @@ export default {
     "operator32": "Nome della macchina",
     "operator33": "Aggiungi",
     "operator34": "Crea il codice di iscrizione",
-    "operator35": "Usalo sulla macchina con registrazione domusmind-node. Funziona una volta e non viene più mostrato.",
+    "operator35": "Usalo sulla macchina con {{command}}. Il codice si usa una sola volta e non viene più mostrato.",
     "operator36": "Visto l'ultima volta: {{value0}}",
     "operator37": "Non è ancora connesso.",
     "operator38": "Spento",

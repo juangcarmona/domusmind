@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import i18n, { SUPPORTED_LANG_CODES } from "./index";
+import { maintenanceMessages } from "../features/agents/operator/maintenance/maintenanceMessages";
 
 const catalogs = import.meta.glob<{ default: Record<string, unknown> }>("./locales/*/*.ts", { eager: true });
 function strings(value: Record<string, unknown>, prefix = ""): Record<string, unknown> {
@@ -39,4 +40,8 @@ it.each(["ja", "zh"])("keeps the recipe tags example usable in %s", language => 
   const example = i18n.getFixedT(language, "common")("literal.recipeTagsExample");
   expect(example.split(",")).toHaveLength(3);
   expect(example).not.toMatch(/[、，]/);
+});
+
+it.each(SUPPORTED_LANG_CODES)("preserves the literal enrolment command in %s", language => {
+  expect(maintenanceMessages(language).tokenHelp).toContain("domusmind-node enrol");
 });

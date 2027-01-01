@@ -160,7 +160,7 @@ export default {
     "operator32": "机器名称",
     "operator33": "添加",
     "operator34": "创建注册代码",
-    "operator35": "在注册了 domusmind-node 的机器上使用它。它工作一次并且不会再次显示。",
+    "operator35": "在机器上运行 {{command}} 来使用此代码。代码只能使用一次，且不会再次显示。",
     "operator36": "最后一次出现：{{value0}}",
     "operator37": "它还没有连接。",
     "operator38": "已关闭",

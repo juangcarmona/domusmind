@@ -160,7 +160,7 @@ export default {
     "operator32": "機械の名前",
     "operator33": "追加",
     "operator34": "登録コードを作成する",
-    "operator35": "domusmind-node 登録のあるマシンで使用します。一度動作すると、再度表示されることはありません。",
+    "operator35": "マシンで {{command}} を実行して使います。このコードは一度だけ使用でき、再表示されません。",
     "operator36": "最後に見た時間: {{value0}}",
     "operator37": "まだ接続されていません。",
     "operator38": "スイッチオフ",
