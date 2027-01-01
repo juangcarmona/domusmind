@@ -80,7 +80,7 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 | An agent tells the day in its own words and looks ahead | One fixed list | #466 |
 | Reminders reach the family group; one quiet-hours setting for the household | The bot publishes reminders and the daily summary under the quiet hours of the household; the chat cannot set them | #462 |
 | DomusMind manages selected local files, finds papers by subject, and answers with page evidence | The configured filesystem stores managed PDFs. The native PDF index and document flows are available with explicit configuration. Arbitrary intake from known folders is pending | [#515](https://github.com/juangcarmona/domusmind/issues/515) and [#448](https://github.com/juangcarmona/domusmind/issues/448) |
-| Other private Telegram conversations; kept history; the last 100 messages available to an agent; notices | One family group, no stored conversation, no notices | To be refined |
+| Other private Telegram conversations; kept history; the last 100 messages available to an agent; notices | One family group with stored bot requests and replies, a rolling buffer of the last 100 text messages, and a retention notice. History is cleared when the bot leaves; participant and manager access to view or delete it and other private conversations remain unimplemented | To be refined |
 | Managers can read a child's private lists and imported calendar entries | Imported entries are shown only to their owner, and nobody can make a list private | To be refined |
 | Chats is each member's private conversation with the agents, open to managers when the member is a child | Chats supports linked adults and children with private conversations, resumable history and a bounded context of their own earlier questions. A child acknowledges the disclosure before writing, and current managers can read disclosed child threads without writing or cancelling on their behalf. Restore-safe deletion still needs Platform removal reconciliation and a link between a conversation and unconfirmed effects such as home offers. Chats shows the member’s Notices thread. | #684 |
 
@@ -94,7 +94,7 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 <!-- pdac:cite id="BR-RECENT-MESSAGES" digest="sha256:f39f0ea656865a66efd543d6918947fb7c9cd7de22940ab781cdc20184688ef7" -->
 <!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:d1b8097108c247e3eab395e1328fe8778375cc43d4143d5097f80d7a9c428b3b" -->
 
-[ADR-0015](../09-architecture-decisions/ADR-0015-keep-one-telegram-receiver-and-store-conversations.md) lets DomusMind store conversations. No code stores them yet, and other conversations need a migration.
+[ADR-0015](../09-architecture-decisions/ADR-0015-keep-one-telegram-receiver-and-store-conversations.md) lets DomusMind store conversations. The family group stores bot requests and replies and the last 100 text messages. Stored history is cleared when the bot leaves the group; recent messages are also cleared on audience changes. Viewing and deleting this stored history through Chats under BR-CHAT-MEMBER-ACCESS remain unimplemented, and other conversations need a migration.
 
 ## Gaps against the product model
 
