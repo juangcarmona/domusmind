@@ -64,9 +64,11 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
         foreach (var offer in pending)
         {
             var plan = await plans.FindAsync(pairing.FamilyId, offer.CreatedPlanId!.Value, ct);
+            // Private notices use the Plan itself as the origin. A group action uses a Telegram execution.
+            var privateNotice = !offer.IsFamilyAction && offer.OriginExecutionId == offer.CreatedPlanId;
             var now = Local(UtcNow, zone);
             if (offer.PlanNoticeRevision != pairing.FamilyActionConsentRevision || plan is null || plan.IsCancelled
-                || plan.Date.ToDateTime(plan.Time ?? TimeOnly.MinValue) <= now)
+                || !privateNotice && plan.Date.ToDateTime(plan.Time ?? TimeOnly.MinValue) <= now)
             {
                 await TakeNoticeAsync(offer, ct);
                 continue;
@@ -78,7 +80,9 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
             if (names.Length != plan.ParticipantIds.Count) continue;
             using var pacing = await pacer.EnterAsync(pairing.BotId, pairing.ChatId, ct);
             if (await GrantAsync(pairing, ct) is not { } grant) continue;
-            if (grant.Pairing.FamilyActionConsentRevision != offer.PlanNoticeRevision)
+            if (grant.Pairing.FamilyActionConsentRevision != offer.PlanNoticeRevision ||
+                privateNotice && offer.CodeDigest != ChatPlanNotices.Digest(offer.CreatedPlanId.Value,
+                    ChatPlanNotices.Audience(grant.Pairing, grant.Grant)))
             {
                 await TakeNoticeAsync(offer, ct);
                 continue;
@@ -89,9 +93,9 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
             if (stream is null || !streams.Owns(stream, process.Id, pairing.EvidenceEpoch) || !stream.IsContinuous) return;
             now = Local(UtcNow, zone);
             if (settings.QuietHours.Contains(TimeOnly.FromDateTime(now))) return;
-            if (await TakeNoticeAsync(offer, ct) == 0 || plan.Date.ToDateTime(time) <= now) continue;
+            if (await TakeNoticeAsync(offer, ct) == 0 || !privateNotice && plan.Date.ToDateTime(time) <= now) continue;
             var title = TelegramAnswerText.SingleLine(plan.Title);
-            var text = $"Agenda de {string.Join(", ", names)}: «{title}» · {plan.Date:dd/MM/yyyy} · {time:HH:mm}";
+            var text = TelegramReminderText.PlanNotice(title, names, plan.Date, time, settings);
             await messages.SendPlainAsync(pairing.ChatId, text, null, ct);
         }
     }

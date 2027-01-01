@@ -51,18 +51,52 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         var queue = new ChatPlanNotices(db, f.Clock);
         var group = await queue.GroupAsync(f.FamilyId, default);
         Assert.NotNull(group);
-        await queue.QueueAsync(f.FamilyId, group.Value, plan.Id.Value, default);
+        await queue.QueueAsync(f.FamilyId, group, plan.Id.Value, default);
         await using var scope = f.Services.CreateAsyncScope();
         var worker = scope.ServiceProvider.GetRequiredService<TelegramReminders>();
-        await worker.RunAsync(group.Value, default);
+        await worker.RunAsync(group.Id, default);
         Assert.Empty(f.Messages.Sent);
         f.Clock.Now = f.Clock.Now.AddHours(4);
         await db.Set<TelegramStreamRecord>().ExecuteUpdateAsync(set => set
             .SetProperty(x => x.LeaseExpiresAtUtc, f.Clock.Now.UtcDateTime.AddSeconds(60))
             .SetProperty(x => x.LastPollAtUtc, f.Clock.Now.UtcDateTime));
-        await worker.RunAsync(group.Value, default);
-        await worker.RunAsync(group.Value, default);
+        await worker.RunAsync(group.Id, default);
+        await worker.RunAsync(group.Id, default);
         Assert.Contains("Practice", Assert.Single(f.Messages.Sent).Text);
+    }
+
+    [Theory]
+    [InlineData(7)]
+    [InlineData(17)]
+    public async Task A_private_notice_waits_past_the_start_and_uses_the_household_language_and_date(int hour)
+    {
+        await using var scenario = await CreateAgendaScenarioAsync(new TelegramFixtureConversation());
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        await EnableAgendaActionsAsync(f, approve: false);
+        await using var db = f.Open();
+        var home = await db.Families.SingleAsync();
+        home.UpdateSettings(home.Name, "de", home.FirstDayOfWeek, "yyyy-MM-dd", f.Clock.Now.UtcDateTime, "Europe/Madrid");
+        await db.SaveFamiliesAsync();
+        var plan = Event("Practice", EventTime.Moment(h.Day, new(hour, 30)), f);
+        db.CalendarEvents.Add(plan);
+        await db.SaveCalendarAsync();
+        var queue = new ChatPlanNotices(db, f.Clock);
+        var group = (await queue.GroupAsync(f.FamilyId, default))!;
+        await queue.QueueAsync(f.FamilyId, group, plan.Id.Value, default);
+        await using var scope = f.Services.CreateAsyncScope();
+        var worker = scope.ServiceProvider.GetRequiredService<TelegramReminders>();
+        await worker.RunAsync(group.Id, default);
+        Assert.Empty(f.Messages.Sent);
+        f.Clock.Now = f.Clock.Now.AddHours(4);
+        await db.Set<TelegramStreamRecord>().ExecuteUpdateAsync(set => set
+            .SetProperty(x => x.LeaseExpiresAtUtc, f.Clock.Now.UtcDateTime.AddSeconds(60))
+            .SetProperty(x => x.LastPollAtUtc, f.Clock.Now.UtcDateTime));
+        await worker.RunAsync(group.Id, default);
+        await worker.RunAsync(group.Id, default);
+        var text = Assert.Single(f.Messages.Sent).Text;
+        Assert.Contains("Termin", text);
+        Assert.Contains(h.Day.ToString("yyyy-MM-dd"), text);
     }
 
     [TelegramPostgreSqlFact]
