@@ -2,7 +2,7 @@
 id: CHG-ROUTINES-CALENDAR
 type: product-change
 title: Schedule repeating activities as routines
-status: draft
+status: approved
 base-revision: '1fff156676706b00546346b32446ed6e48c9ca05'
 operations:
   add: []
@@ -545,7 +545,7 @@ unaffected:
     cause: UC-TASKS-UPDATE-ROUTINE
     relationship: derived-from
     digest: sha256:d61b73bafef44c53c07abd016fb6f0677eb296588e46a3dbc3c484f031a36922
-    cause-digest: sha256:b32da407ea54be2587010e41b165a2879c5cafc4d6f535ce7bdbf31d69b340d1
+    cause-digest: sha256:191bf8e2e0ec8716312d9351f88697cb1f8b6e35f89b02c872bbbbf279d7d2ca
     reason: "The usual edit keeps the routine identity, history and existing time and Area checks."
   - id: FR-TELEGRAM-PUBLICATION
     cause: UC-TELEGRAM-CONFIGURE-JOB
@@ -773,13 +773,13 @@ unaffected:
     cause: UC-TASKS-UPDATE-ROUTINE
     relationship: illustrates
     digest: sha256:6ced8368b055b7bfc6652d1fe053b256bf516dff92eb1e1560576d68d21b82b8
-    cause-digest: sha256:b32da407ea54be2587010e41b165a2879c5cafc4d6f535ce7bdbf31d69b340d1
+    cause-digest: sha256:191bf8e2e0ec8716312d9351f88697cb1f8b6e35f89b02c872bbbbf279d7d2ca
     reason: "The usual edit keeps the routine identity, history and existing time and Area checks."
   - id: SB-TASKS-UPDATE-ROUTINE
     cause: UC-TASKS-UPDATE-ROUTINE
     relationship: illustrates
     digest: sha256:21edeb0c219f76d65f74dfa7228a1c6b75e5c4e70b091947c573a0f3fa0172ca
-    cause-digest: sha256:b32da407ea54be2587010e41b165a2879c5cafc4d6f535ce7bdbf31d69b340d1
+    cause-digest: sha256:191bf8e2e0ec8716312d9351f88697cb1f8b6e35f89b02c872bbbbf279d7d2ca
     reason: "The usual edit keeps the routine identity, history and existing time and Area checks."
   - id: SB-TELEGRAM-ONE-DECISION
     cause: UC-TELEGRAM-CONFIGURE-JOB
@@ -2523,7 +2523,7 @@ Tasks owns the routine and its schedule. Calendar owns individual Plans. The Age
 
 ## Open Questions
 
-- If a fixed reminder at 16:00 would come after a lesson moved to 15:00, should the family be asked to change the move or should the reminder be skipped that day? **Recommendation** — ask before saving so the family knows the reminder would be too late.
+None.
 
 ## Product Acceptance
 
