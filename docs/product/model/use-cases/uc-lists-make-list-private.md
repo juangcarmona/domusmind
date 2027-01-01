@@ -20,31 +20,32 @@ provenance:
 
 ## Goal
 
-Keep a personal list in the household product without sharing it with everyone.
+Keep a personal list private, and share it again when desired.
 
 ## Trigger
 
-A person wants a list that only they see.
+A person wants to create a private list or change the audience of a list they created.
 
 ## Preconditions
 
-The list exists and is shared with the household (the default).
+The person has current household access. For an existing list, they created it and its lifecycle permits the requested change.
 
 ## Main Flow
 
-1. The person marks the list as private to one person.
-2. The product stops showing the list to the other people of the household (decided: Q-0027).
+1. In the web list detail, the person chooses to make their own list private.
+2. The product checks the request under BR-LISTS-PRIVATE-LIST.
+3. The web shows the list as private and applies its current audience across all surfaces.
 
 ## Alternative Flows
 
-Undecided (inferred: gap): whether privacy is chosen at creation, changed later, or both, and whether a private list can be shared again.
-
-- The person is a child: the product reminds them that household managers can still read the list.
+- During list creation, the person chooses Private. The product creates the list with that audience from the start under BR-LISTS-PRIVATE-LIST, without first sharing it.
+- The creator chooses to share their private list again. The same authorization check applies and the web shows it as shared.
+- The creator is a child: the product explains manager read access under BR-CHILD-INFORMATION-OPEN-TO-MANAGERS.
 
 ## Failure Conditions
 
-None stated in the sources.
+The person did not create the list, lacks current access, or its lifecycle forbids the change: the product refuses without changing the list.
 
 ## Postconditions
 
-The list is private to one person and is not shared with the rest of the household. Household managers can read a child's private list.
+The same list and items remain, with the selected audience governed by BR-LISTS-PRIVATE-LIST.

@@ -7,6 +7,7 @@ primary-actor: ACT-HOUSEHOLD-MEMBER
 supporting-actors: []
 bounded-context: BC-LISTS
 governed-by:
+  - BR-LISTS-PRIVATE-LIST
   - BR-LISTS-AGENDA-PROJECTION
   - BR-AGENDA-PROJECTION-READ-ONLY
   - BR-LISTS-PLAN-LINK-DOES-NOT-PROJECT
@@ -36,7 +37,7 @@ At least one list item has a due date, reminder or repeat occurrence in the peri
 
 ## Main Flow
 
-1. The product shows each qualifying list item in the Agenda as a list item entry with its list name, distinct from tasks and plans, in the household section.
+1. The product shows each qualifying list item in the Agenda as a list item entry with its list name, distinct from tasks and plans, in the scope and placement permitted by BR-LISTS-PRIVATE-LIST and BR-AGENDA-LIST-ITEMS-HOUSEHOLD-ROW.
 2. The person selects a projected item.
 3. The product shows a read-only view with title, due date, checked state and list name, and a single action "Open in Lists".
 4. The person opens it in Lists and edits it there.
@@ -44,7 +45,7 @@ At least one list item has a due date, reminder or repeat occurrence in the peri
 ## Alternative Flows
 
 - The item is checked: it is still shown, de-emphasised.
-- A plan in the Agenda has a linked list: the plan shows the list name and unchecked count; selecting that cue opens the list.
+- A plan in the Agenda has a linked list: subject to BR-LISTS-PRIVATE-LIST, the plan shows the list name and unchecked count; selecting that cue opens the list.
 - The list is archived: the Agenda shows neither its items nor its cue on a plan until the list is restored.
 
 ## Failure Conditions

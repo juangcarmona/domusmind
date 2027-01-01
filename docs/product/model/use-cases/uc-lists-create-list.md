@@ -7,6 +7,7 @@ primary-actor: ACT-HOUSEHOLD-MEMBER
 supporting-actors: []
 bounded-context: BC-LISTS
 governed-by:
+  - BR-LISTS-PRIVATE-LIST
   - BR-LISTS-LIST-NAME-REQUIRED
   - BR-LISTS-CONTEXT-LINKS-INFORMATIONAL
 uses-terms:
@@ -36,10 +37,11 @@ The person belongs to a household.
 
 1. The person starts a new list and gives it a name.
 2. Optionally, the person associates an Area, links a Plan or chooses a kind.
-3. The product creates the list, empty, and makes it available to the household.
+3. The product creates the list, empty, and makes it available under BR-LISTS-PRIVATE-LIST.
 
 ## Alternative Flows
 
+- The person chooses Private during creation through UC-LISTS-MAKE-LIST-PRIVATE; the audience follows BR-LISTS-PRIVATE-LIST.
 - From a plan or an Area: the list is created already linked to that context (observed: docs/_legacy/00_product/surfaces/lists.md, Creation Model).
 
 ## Failure Conditions
@@ -48,4 +50,4 @@ The person belongs to a household.
 
 ## Postconditions
 
-The list exists, is active, has no items and is visible to all household members.
+The list exists, is active, has no items and has the audience governed by BR-LISTS-PRIVATE-LIST.

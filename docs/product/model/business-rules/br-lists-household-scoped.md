@@ -32,4 +32,4 @@ Lists are shared household memory; anchoring work to a person is what a Task wit
 
 ## Exceptions
 
-A list made private to one person is not shared with the rest of the household (decided: Q-0027). How the dated items of a private list appear in the Agenda is not settled by the decision or the sources (inferred: gap; see BR-LISTS-PRIVATE-LIST).
+Private-list access and Agenda placement follow BR-LISTS-PRIVATE-LIST.

@@ -5,6 +5,7 @@ title: "Show time-aware list items in the Agenda"
 status: active
 derived-from:
   - UC-LISTS-SEE-ITEMS-IN-AGENDA
+  - BR-LISTS-PRIVATE-LIST
   - BR-LISTS-AGENDA-PROJECTION
   - BR-AGENDA-PROJECTION-READ-ONLY
 verification:
@@ -24,7 +25,7 @@ provenance:
 
 ## Requirement
 
-The product MUST show a list item in the Agenda for a period when its due date or reminder falls in the period, or its repeat rule produces an occurrence in it; each condition alone MUST suffice. Projected items MUST be read-only in the Agenda, carry a visible list-origin cue, and be distinct from tasks and plans. Checked items meeting a condition MUST still appear, de-emphasised, until their timing is cleared. The items of an archived list MUST NOT appear until the list is restored.
+Subject to BR-LISTS-PRIVATE-LIST, the product MUST show a list item in the Agenda for a period when its due date or reminder falls in the period, or its repeat rule produces an occurrence in it; each condition alone MUST suffice. Projected items MUST be read-only in the Agenda, carry a visible list-origin cue, and be distinct from tasks and plans. Checked items meeting a condition MUST still appear, de-emphasised, until their timing is cleared. The items of an archived list MUST NOT appear until the list is restored.
 
 ## Rationale
 
