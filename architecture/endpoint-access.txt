@@ -286,6 +286,7 @@ GET /api/responsibility-domains/{id:guid}/suggest-owner | unreviewed | #574
 POST /api/responsibility-domains/{id:guid}/transfer | member | BR-AREAS-ANY-MEMBER-MANAGES
 GET /api/routines | unreviewed | #574
 POST /api/routines | unreviewed | #574
+GET /api/routines/reminder-time | member | BR-REMINDER-DELIVERY
 DELETE /api/routines/{id:guid} | unreviewed | #574
 PUT /api/routines/{id:guid} | unreviewed | #574
 DELETE /api/routines/{id:guid}/occurrences/{date}/skip | member | BR-TASKS-ROUTINES-PROJECTED

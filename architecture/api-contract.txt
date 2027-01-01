@@ -1376,6 +1376,12 @@ GET /api/routines query familyId: string(uuid)
 GET /api/routines -> 200: RoutineListResponse
 POST /api/routines body application/json: CreateRoutineRequest
 POST /api/routines -> 201: CreateRoutineResponse
+GET /api/routines/reminder-time query at?: string(time)
+GET /api/routines/reminder-time query familyId: string(uuid)
+GET /api/routines/reminder-time query minutesBefore?: integer(int32)
+GET /api/routines/reminder-time query previousDay?: boolean
+GET /api/routines/reminder-time query start?: string(time)
+GET /api/routines/reminder-time -> 200: GetRoutineReminderTimePreview
 PUT /api/routines/{id} path id: string(uuid)
 PUT /api/routines/{id} body application/json: UpdateRoutineRequest
 PUT /api/routines/{id} -> 200: UpdateRoutineResponse
@@ -1933,6 +1939,7 @@ CreateRoutineRequest.frequency?: string
 CreateRoutineRequest.lastDayOfMonth: boolean
 CreateRoutineRequest.monthOfYear?: integer(int32)
 CreateRoutineRequest.name?: string
+CreateRoutineRequest.reminder: RoutineReminder
 CreateRoutineRequest.scope?: string
 CreateRoutineRequest.targetMemberIds?: string(uuid)[]
 CreateRoutineRequest.time?: string(time)
@@ -1948,6 +1955,7 @@ CreateRoutineResponse.frequency?: string
 CreateRoutineResponse.lastDayOfMonth: boolean
 CreateRoutineResponse.monthOfYear?: integer(int32)
 CreateRoutineResponse.name?: string
+CreateRoutineResponse.reminder: RoutineReminder
 CreateRoutineResponse.routineId: string(uuid)
 CreateRoutineResponse.scope?: string
 CreateRoutineResponse.status?: string
@@ -2209,6 +2217,11 @@ GetRecipeDetailResponse.servings?: integer(int32)
 GetRecipeDetailResponse.tags?: string[]
 GetRecipeDetailResponse.totalTimeMinutes?: integer(int32)
 GetRecipeDetailResponse.updatedAtUtc: string(date-time)
+GetRoutineReminderTimePreview.canChooseOwnTime: boolean
+GetRoutineReminderTimePreview.daysBefore: integer(int32)
+GetRoutineReminderTimePreview.fallsAt?: string
+GetRoutineReminderTimePreview.inQuietHours: boolean
+GetRoutineReminderTimePreview.sentAt?: string
 GetSkillProposalStatusProposalStatus.failureCode?: string
 GetSkillProposalStatusProposalStatus.id: string(uuid)
 GetSkillProposalStatusProposalStatus.outcome?: string
@@ -2996,6 +3009,7 @@ RoutineListItem.lastDayOfMonth: boolean
 RoutineListItem.monthOfYear?: integer(int32)
 RoutineListItem.name?: string
 RoutineListItem.pausedUntil?: string(date)
+RoutineListItem.reminder: RoutineReminder
 RoutineListItem.routineId: string(uuid)
 RoutineListItem.scope?: string
 RoutineListItem.skippedDays?: string(date)[]
@@ -3003,6 +3017,10 @@ RoutineListItem.status?: string
 RoutineListItem.targetMemberIds?: string(uuid)[]
 RoutineListItem.time?: string(time)
 RoutineListResponse.routines?: RoutineListItem[]
+RoutineReminder.at?: string(time)
+RoutineReminder.atItsOwnTime: boolean
+RoutineReminder.minutesBefore?: integer(int32)
+RoutineReminder.previousDay: boolean
 SavePersonalAgentDraft.acknowledgedChildDisclosure: boolean
 SavePersonalAgentDraft.agentType?: string
 SavePersonalAgentDraft.name?: string
@@ -3387,6 +3405,7 @@ UpdateRoutineRequest.frequency?: string
 UpdateRoutineRequest.lastDayOfMonth: boolean
 UpdateRoutineRequest.monthOfYear?: integer(int32)
 UpdateRoutineRequest.name?: string
+UpdateRoutineRequest.reminder: RoutineReminder
 UpdateRoutineRequest.scope?: string
 UpdateRoutineRequest.targetMemberIds?: string(uuid)[]
 UpdateRoutineRequest.time?: string(time)
@@ -3400,6 +3419,7 @@ UpdateRoutineResponse.frequency?: string
 UpdateRoutineResponse.lastDayOfMonth: boolean
 UpdateRoutineResponse.monthOfYear?: integer(int32)
 UpdateRoutineResponse.name?: string
+UpdateRoutineResponse.reminder: RoutineReminder
 UpdateRoutineResponse.routineId: string(uuid)
 UpdateRoutineResponse.scope?: string
 UpdateRoutineResponse.status?: string

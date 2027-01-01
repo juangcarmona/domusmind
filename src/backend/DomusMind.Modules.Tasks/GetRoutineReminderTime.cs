@@ -14,7 +14,7 @@ internal static class GetRoutineReminderTime
 {
     internal static void MapEndpoint(IEndpointRouteBuilder routes) =>
         routes.MapGet("/api/routines/reminder-time", async (Guid familyId, TimeOnly? start, int? minutesBefore,
-            TimeOnly? at, bool previousDay, ICurrentUser user, IQueryDispatcher queries, CancellationToken ct) =>
+            TimeOnly? at, ICurrentUser user, IQueryDispatcher queries, CancellationToken ct, bool previousDay = false) =>
         {
             if (!user.IsAuthenticated || user.UserId is null) return Results.Unauthorized();
             try

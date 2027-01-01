@@ -20,7 +20,8 @@ public sealed class RoutineBehaviours(ComposedApp app)
     public async Task The_quiet_hours_preview_shows_the_previous_evening_and_only_an_adult_can_override_it()
     {
         var tasks = await CreateAsync(app);
-        var url = $"/api/routines/reminder-time?familyId={tasks.Home.Id}&at=07:00&previousDay=false";
+        var url = $"/api/routines/reminder-time?familyId={tasks.Home.Id}&at=07:00";
+        await IsRefusedAsync((await CreateAsync(app)).Client.GetAsync(url), HttpStatusCode.Forbidden);
         var preview = await tasks.Client.GetFromJsonAsync<JsonElement>(url);
         preview.GetProperty("inQuietHours").GetBoolean().Should().BeTrue();
         preview.GetProperty("sentAt").GetString().Should().Be("21:55");
