@@ -5,6 +5,16 @@ namespace DomusMind.Modules.Tasks;
 
 internal static class RoutineReminderTiming
 {
+    internal static async Task ValidateExceptionAsync(DomusMind.Domain.Tasks.Routine routine, DateOnly today, IHouseholdReader household, CancellationToken ct)
+    {
+        routine.ValidateQuietHoursException(today);
+        if (routine.Schedule.Reminder is not { AtItsOwnTime: true, OwnTimeDate: { } date } reminder) return;
+        var quiet = (await household.GetSettingsAsync(routine.FamilyId.Value, ct))?.QuietHours ?? QuietHours.Default;
+        var (falls, _) = Calculate(date, routine.Schedule.Time, reminder, quiet);
+        if (!quiet.Contains(TimeOnly.FromDateTime(falls)))
+            throw new InvalidOperationException("The selected time is outside quiet hours.");
+    }
+
     internal static (DateTime FallsAt, DateTime SentAt) Calculate(DateOnly date, TimeOnly? start, RoutineReminder reminder, QuietHours quiet)
     {
         var falls = reminder.MinutesBefore is { } minutes

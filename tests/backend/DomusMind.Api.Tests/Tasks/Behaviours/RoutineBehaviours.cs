@@ -17,6 +17,18 @@ public sealed class RoutineBehaviours(ComposedApp app)
     private static readonly DateOnly Friday = Monday.AddDays(4);
 
     [Fact]
+    public async Task The_preview_uses_the_available_time_before_quiet_hours()
+    {
+        var tasks = await CreateAsync(app);
+        await SucceedsAsync(tasks.Client.PutAsJsonAsync($"/api/families/{tasks.Home.Id}/settings",
+            new DomusMind.Contracts.Family.UpdateFamilySettingsRequest("Synthetic household", "en", null, null,
+                QuietHoursStart: "22:00", QuietHoursEnd: "21:58")));
+        var preview = await tasks.Client.GetFromJsonAsync<JsonElement>($"/api/routines/reminder-time?familyId={tasks.Home.Id}&at=07:00");
+        preview.GetProperty("sentAt").GetString().Should().Be("21:58");
+        preview.GetProperty("daysBefore").GetInt32().Should().Be(1);
+    }
+
+    [Fact]
     public async Task The_quiet_hours_preview_shows_the_previous_evening_and_only_an_adult_can_override_it()
     {
         var tasks = await CreateAsync(app);
@@ -35,7 +47,12 @@ public sealed class RoutineBehaviours(ComposedApp app)
         var date = Today.AddDays(7 + (4 - (int)Today.DayOfWeek + 7) % 7);
         var dated = request with { Reminder = request.Reminder! with { OwnTimeDate = date } };
         await IsRefusedAsync(tasks.Home.Child.Client.PostAsJsonAsync("/api/routines", dated), HttpStatusCode.Forbidden);
+        var outside = dated with { Time = new(12, 0), Reminder = dated.Reminder! with { At = new(9, 0) } };
+        await IsRefusedAsync(tasks.SendRoutineAsync(outside), HttpStatusCode.BadRequest);
         await SucceedsAsync(tasks.SendRoutineAsync(dated));
+        var edit = new UpdateRoutineRequest("Reading", "Household", "#112233", "Daily",
+            [], [], null, new(12, 0), null, [], null, Reminder: outside.Reminder);
+        await IsRefusedAsync(tasks.UpdateRoutineAsync((await tasks.RoutinesAsync()).Single().RoutineId, edit), HttpStatusCode.BadRequest);
         (await tasks.RoutinesAsync()).Single().Reminder.Should().Be(dated.Reminder);
     }
 

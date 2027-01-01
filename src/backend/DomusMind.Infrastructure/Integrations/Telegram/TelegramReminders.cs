@@ -137,7 +137,10 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
             INSERT INTO telegram_reminder_scans (family_id, scanned_until_utc) VALUES ({pairing.FamilyId}, {now})
             ON CONFLICT (family_id) DO UPDATE SET scanned_until_utc = GREATEST(telegram_reminder_scans.scanned_until_utc, EXCLUDED.scanned_until_utc)
             """, ct);
-        await db.Set<TelegramReminderRecord>().Where(x => x.FamilyId == pairing.FamilyId && x.QueuedAtUtc < now - Kept).ExecuteDeleteAsync(ct);
+        // Long lead times can put a routine's occurrence beyond the queue retention period.
+        var today = Local(now, zone).Date;
+        await db.Set<TelegramReminderRecord>().Where(x => x.FamilyId == pairing.FamilyId && x.QueuedAtUtc < now - Kept
+            && (x.MinutesBefore != RoutineOffset || x.PlanStartsAt < today)).ExecuteDeleteAsync(ct);
         await tx.CommitAsync(ct);
     }
 
@@ -164,7 +167,10 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
             ? await routines.FindAsync(row.FamilyId, row.PlanId, DateOnly.FromDateTime(row.PlanStartsAt), ct) is { } occurrence
                 ? AsReminder(occurrence) : null
             : await reminders.FindAsync(row.FamilyId, row.PlanId, row.MinutesBefore, ct);
-        var now = Local(UtcNow, zone);
+        var current = await household.GetSettingsAsync(row.FamilyId, ct);
+        if (current is null) return false;
+        var utc = UtcNow;
+        var now = Local(utc, zone);
         // The next scan at the new due time reopens the same unsent key.
         // Leave the pending batch free for other reminders in the meantime.
         if (routine && reminder?.SentAt > now)
@@ -175,24 +181,34 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
         string? stop = null;
         if (reminder is null || (!routine && reminder.StartsAt != row.PlanStartsAt))
             stop = routine ? "routine_changed" : "plan_changed";
-        else if (routine && !reminder.HasTime ? reminder.StartsAt.Date < now.Date : reminder.StartsAt <= now)
+        else if (routine && !reminder.HasTime ? reminder.StartsAt.Date < now.Date : HasStarted(reminder.StartsAt, zone, utc, now))
             stop = routine ? "routine_started" : "plan_started";
         else if (row.RetryCount > 0 && UtcNow > row.QueuedAtUtc + RetryWindow)
             stop = "retry_window_passed";
         if (stop is not null) { await CloseAsync(id, "Pending", "Skipped", stop, ct); return false; }
-        if (!reminder!.AtItsOwnTime && settings.QuietHours.Contains(TimeOnly.FromDateTime(now))) return false;
+        if (current.QuietHours.Contains(TimeOnly.FromDateTime(now)) &&
+            (!reminder!.AtItsOwnTime || !AtRequestedTime(reminder.SentAt, zone, utc))) return false;
 
         var claimed = await db.Set<TelegramReminderRecord>().Where(x => x.Id == id && x.State == "Pending" && x.RetryCount == row.RetryCount)
             .ExecuteUpdateAsync(set => set.SetProperty(x => x.State, "Sending").SetProperty(x => x.ClaimedAtUtc, UtcNow), ct);
         if (claimed == 0) return false;
 
-        var names = (await household.GetMembersAsync(row.FamilyId, ct) ?? []).Where(person => reminder.ParticipantIds.Contains(person.Id))
+        var names = (await household.GetMembersAsync(row.FamilyId, ct) ?? []).Where(person => reminder!.ParticipantIds.Contains(person.Id))
             .Select(person => person.DisplayName).Order(StringComparer.CurrentCulture).ToArray();
-        var late = now > reminder.SentAt + OnTime || (routine && zone.IsInvalidTime(reminder.SentAt));
+        var late = now > reminder!.SentAt + OnTime || (routine && zone.IsInvalidTime(reminder.SentAt));
         var text = TelegramReminderText.Write(reminder, names, now, late, settings.PrimaryLanguageCode);
         await RecordAsync(row, await messages.SendPlainAsync(pairing.ChatId, text, null, ct), ct);
         return false;
     }
+
+    private static bool HasStarted(DateTime startsAt, TimeZoneInfo zone, DateTime utc, DateTime now) =>
+        startsAt <= now || (zone.IsAmbiguousTime(startsAt) && FirstInstant(startsAt, zone) <= utc);
+
+    private static DateTime? FirstInstant(DateTime local, TimeZoneInfo zone) =>
+        LocalTime.ToUtc(DateOnly.FromDateTime(local), TimeOnly.FromDateTime(local), zone);
+
+    private static bool AtRequestedTime(DateTime local, TimeZoneInfo zone, DateTime utc) =>
+        FirstInstant(local, zone) is { } due && utc >= due && utc < due.AddMinutes(1);
 
     private async Task RecordAsync(TelegramReminderRecord row, TelegramSendResult outcome, CancellationToken ct)
     {

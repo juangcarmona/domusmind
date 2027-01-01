@@ -107,10 +107,6 @@ internal static class CreateRoutine
             await _areas.RequireActiveAsync(FamilyId.From(command.FamilyId), command.AreaId, cancellationToken);
 
             await _household.RequireMembersAsync(FamilyId.From(command.FamilyId), command.TargetMemberIds ?? [], cancellationToken);
-            if (command.Reminder?.AtItsOwnTime == true &&
-                (await _household.FindMemberByAccountAsync(command.FamilyId, command.RequestedByUserId, cancellationToken))?.Role != "Adult")
-                throw new TasksException(TasksErrorCode.AccessDenied, "Only an adult can send a reminder in quiet hours. Choose another time.");
-
             var today = await _household.TodayAsync(FamilyId.From(command.FamilyId), cancellationToken);
 
             var id = RoutineId.New();
@@ -118,6 +114,9 @@ internal static class CreateRoutine
             var actor = await _household.FindMemberByAccountAsync(command.FamilyId, command.RequestedByUserId, cancellationToken);
             if (actor is null || actor.Role == "Pet")
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
+
+            if (command.Reminder?.AtItsOwnTime == true && actor.Role != "Adult")
+                throw new TasksException(TasksErrorCode.AccessDenied, "Only an adult can send a reminder in quiet hours. Choose another time.");
 
             var now = DateTime.UtcNow;
 
@@ -146,7 +145,7 @@ internal static class CreateRoutine
                     targetMembers,
                     now,
                     today, actor.Id);
-                routine.ValidateQuietHoursException(today);
+                await RoutineReminderTiming.ValidateExceptionAsync(routine, today, _household, cancellationToken);
 
                 _dbContext.Set<Routine>().Add(routine);
 

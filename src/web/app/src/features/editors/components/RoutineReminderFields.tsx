@@ -1,55 +1,26 @@
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { domusmindApi, type RoutineReminder, type RoutineReminderTime } from "../../../api/domusmindApi";
+import type { RoutineReminder } from "../../../api/domusmindApi";
 import { validReminder } from "../routineReminder";
+import type { useRoutineReminderPreview } from "../useRoutineReminderPreview";
 
 interface Props {
-  familyId: string;
   start: string;
   value: RoutineReminder | null;
   onChange: (value: RoutineReminder | null) => void;
+  timing: ReturnType<typeof useRoutineReminderPreview>;
 }
 
-export function RoutineReminderFields({ familyId, start, value, onChange }: Props) {
+export function RoutineReminderFields({ start, value, onChange, timing }: Props) {
   const { t, i18n } = useTranslation("routines");
   const { t: plan } = useTranslation("plans");
-  const [response, setResponse] = useState<{ query: string; timing: RoutineReminderTime } | null>(null);
-  const [failed, setFailed] = useState(false);
   const valid = value && validReminder(value, start);
   const lead = value?.minutesBefore != null;
-  const params = new URLSearchParams({ familyId, previousDay: String(!!value?.previousDay) });
-  if (start) params.set("start", start);
-  if (lead) params.set("minutesBefore", String(value.minutesBefore));
-  if (value?.at) params.set("at", value.at);
-  const query = valid ? params.toString() : "";
-  const preview = response?.query === query ? response.timing : null;
-
-  useEffect(() => {
-    if (!query) return;
-    const controller = new AbortController();
-    domusmindApi.getRoutineReminderTime(new URLSearchParams(query), controller.signal)
-      .then(result => {
-        if (!controller.signal.aborted) {
-          setResponse({ query, timing: result });
-          setFailed(false);
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
-  }, [query]);
-
-  function change(next: RoutineReminder | null) {
-    setResponse(null);
-    setFailed(false);
-    onChange(next);
-  }
+  const { preview, failed } = timing;
 
   return (
     <div className="form-group">
       <label>
-        <input type="checkbox" checked={!!value} onChange={e => change(e.target.checked ? { at: "" } : null)} />
+        <input type="checkbox" checked={!!value} onChange={e => onChange(e.target.checked ? { at: "" } : null)} />
         {t("reminder.enable")}
       </label>
       {value && (
@@ -57,7 +28,7 @@ export function RoutineReminderFields({ familyId, start, value, onChange }: Prop
           <p className="settings-description">{t("reminder.channel")}</p>
           <select className="form-control" aria-label={t("reminder.enable")}
             value={lead ? "lead" : value.previousDay ? "previous" : "same"}
-            onChange={e => change(e.target.value === "lead" ? { minutesBefore: 60 } :
+            onChange={e => onChange(e.target.value === "lead" ? { minutesBefore: 60 } :
               { at: value.at ?? "", previousDay: e.target.value === "previous" })}>
             {start && <option value="lead">{t("reminder.before")}</option>}
             <option value="same">{t("reminder.same")}</option>
@@ -66,11 +37,11 @@ export function RoutineReminderFields({ familyId, start, value, onChange }: Prop
           {lead ? (
             <label>{t("reminder.minutes")}
               <input className="form-control" required type="number" min={1} max={2147483647}
-                value={value.minutesBefore || ""} onChange={e => change({ minutesBefore: Number(e.target.value) })} />
+                value={value.minutesBefore || ""} onChange={e => onChange({ minutesBefore: Number(e.target.value) })} />
             </label>
           ) : (
             <input className="form-control" required type="time" step="any" aria-label={t("reminder.time")}
-              value={value.at ?? ""} onChange={e => change({ at: e.target.value, previousDay: value.previousDay })} />
+              value={value.at ?? ""} onChange={e => onChange({ at: e.target.value, previousDay: value.previousDay })} />
           )}
           {!valid && (lead || value.at) && <p className="error-msg">{t("reminder.invalid")}</p>}
           {failed && <p className="error-msg">{t("reminder.unavailable")}</p>}
