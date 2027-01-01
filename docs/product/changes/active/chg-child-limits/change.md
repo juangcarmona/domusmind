@@ -2,7 +2,7 @@
 id: CHG-CHILD-LIMITS
 type: product-change
 title: What children can add, finish, delete or cancel
-status: draft
+status: approved
 base-revision: '1fff156676706b00546346b32446ed6e48c9ca05'
 operations:
   add:
