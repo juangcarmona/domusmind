@@ -1,5 +1,6 @@
 export default {
   plan: {
+    date: "Indica la data nel formato AAAA-MM-GG.",
     time: "A che ora? Indica l’ora in formato 24 ore, ad esempio 20:00.",
     cancel: "Rifiuta",
     cancelled: "Proposta rifiutata",
@@ -8,7 +9,7 @@ export default {
     accept: "Crea piano",
     open: "Apri Agenda",
     notify: "Il gruppo familiare sarà avvisato dopo le ore di silenzio, se necessario.",
-    noGroup: "Nessun gruppo disponibile per questo avviso.",
+    noGroup: "Non posso creare questo piano per un’altra persona senza un gruppo familiare che possa ricevere l’avviso.",
     missing: "A chi ti riferisci?",
     ambiguous: "Ci sono più persone con questo nome. A chi ti riferisci?",
     restricted: "Puoi pianificare solo per te.",

@@ -1,5 +1,6 @@
 export default {
   plan: {
+    date: "Please give the date in YYYY-MM-DD format.",
     time: "What time do you mean? Please use a 24-hour time such as 20:00.",
     cancel: "Decline",
     cancelled: "Offer declined",
@@ -8,7 +9,7 @@ export default {
     accept: "Create Plan",
     open: "Open Agenda",
     notify: "The family group will be notified after quiet hours if needed.",
-    noGroup: "No group is available for this notice.",
+    noGroup: "I cannot create this Plan for another person without a family group that can receive the notice.",
     missing: "Which person do you mean?",
     ambiguous: "Several people match. Who do you mean?",
     restricted: "You can only plan for yourself.",

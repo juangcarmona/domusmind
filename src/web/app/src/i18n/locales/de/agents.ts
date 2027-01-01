@@ -1,5 +1,6 @@
 export default {
   plan: {
+    date: "Bitte gib das Datum im Format JJJJ-MM-TT an.",
     time: "Um wie viel Uhr? Bitte nutze das 24-Stunden-Format, etwa 20:00.",
     cancel: "Ablehnen",
     cancelled: "Vorschlag abgelehnt",
@@ -8,7 +9,7 @@ export default {
     accept: "Plan erstellen",
     open: "Kalender öffnen",
     notify: "Die Familiengruppe wird bei Bedarf nach der Ruhezeit benachrichtigt.",
-    noGroup: "Für diese Nachricht ist keine Gruppe verfügbar.",
+    noGroup: "Ohne eine Familiengruppe, die die Nachricht empfangen kann, kann ich diesen Termin nicht für jemand anderen erstellen.",
     missing: "Wen meinst du?",
     ambiguous: "Mehrere Personen passen. Wen meinst du?",
     restricted: "Du kannst nur für dich selbst planen.",

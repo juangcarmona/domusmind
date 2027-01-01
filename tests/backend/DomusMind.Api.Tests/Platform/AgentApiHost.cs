@@ -338,6 +338,11 @@ internal sealed class FixtureAgendaSources(IConfiguration configuration, IHouseh
 
     public async Task<IReadOnlyList<RoutineOccurrence>> ListRoutineOccurrencesAsync(Guid familyId, DateOnly from, DateOnly to, CancellationToken ct)
     {
+        if (configuration["Tests:PlanConflicts"] == "True")
+        {
+            var actor = await roster.FindMemberByAccountAsync(familyId, AgentApiHost.Alice, ct);
+            return [new(from, Guid.NewGuid(), "Training", "Members", "", "Daily", new(19, 30), new(21, 0), [actor!.Id])];
+        }
         if (!Seeded) return [];
         var person = (await roster.GetMembersAsync(familyId, ct))!.Single(member => member.AuthUserId == AgentApiHost.Brian);
         List<RoutineOccurrence> routines = [new(from, Guid.NewGuid(), "Daily routine", "Members", "", "Daily", null, null, [person.Id])];

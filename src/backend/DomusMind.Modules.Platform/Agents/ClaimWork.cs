@@ -38,7 +38,7 @@ internal static class ClaimWork
 
     internal sealed record Command(AgentCaller Caller, string? HostId, TimeSpan Wait) : ICommand<CallResult<ClaimWorkResponse?>>;
 
-    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings, WorkQueue queue, IUserFamilyAccessReader households, TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null, OperatorNodeAdmission? operatorNodes = null, IEnumerable<IPrivateRequestContextFilter>? contextFilters = null, IHouseholdReader? members = null, TimeProvider? clock = null) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
+    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings, WorkQueue queue, IUserFamilyAccessReader households, TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null, OperatorNodeAdmission? operatorNodes = null, IEnumerable<IPrivateRequestContextFilter>? contextFilters = null, IHouseholdReader? members = null, TimeProvider? clock = null, AgentDocumentEvidence? evidence = null) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
     {
         public async Task<CallResult<ClaimWorkResponse?>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -144,6 +144,9 @@ internal static class ClaimWork
             {
                 var today = await FamilyPlanPlanning.HouseholdDateAsync(members, household, clock.GetUtcNow().UtcDateTime, ct);
                 var pending = await queue.PendingPlanAsync(household, owner, conversation, null, ct);
+                if (pending is not null && pending.DocumentDerived &&
+                    (evidence is null || !await evidence.IsCurrentAsync(pending, owner, ct)))
+                    pending = null;
                 var offer = ChatPlans.ReceiptOf(pending?.Outcome);
                 var pendingPlan = offer?.Expires > clock.GetUtcNow() ? new { reference = pending!.Id.Value, offer.Answer } : null;
                 return JsonSerializer.Serialize(new { text = AgentRequestPayload.TextOf(lease.PayloadJson), earlierQuestions, today, pendingPlan });

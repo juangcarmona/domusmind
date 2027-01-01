@@ -84,7 +84,15 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
                 .Select(m => TelegramAnswerText.SingleLine(m.DisplayName)).ToArray();
             if (names.Length != plan.ParticipantIds.Count) continue;
             using var pacing = await pacer.EnterAsync(pairing.BotId, pairing.ChatId, ct);
-            if (await GrantAsync(pairing, ct) is not { } grant) continue;
+            if (await GrantAsync(pairing, ct) is not { } grant)
+            {
+                if (privateNotice)
+                {
+                    var skipped = await ClaimNoticeAsync(offer, plan.Date.ToDateTime(time), ct);
+                    if (skipped is not null) await CloseAsync(skipped.Id, "Sending", "Skipped", "authorization_revoked", ct);
+                }
+                continue;
+            }
             if (!privateNotice && grant.Pairing.FamilyActionConsentRevision != offer.PlanNoticeRevision ||
                 privateNotice && !ChatPlanNotices.Matches(offer, ChatPlanNotices.Audience(grant.Pairing, grant.Grant)))
             {
@@ -128,16 +136,14 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
         if (await household.FindMemberByAccountAsync(pairing.FamilyId, pairing.ManagerUserId, ct) is not { IsManager: true }) return;
         var receipts = await db.Set<TelegramReminderRecord>().AsNoTracking()
             .Where(row => row.PairingId == pairing.Id && row.MinutesBefore == PlanNoticeOffset &&
-                (row.State == "Failed" || row.State == "Uncertain" || row.State == "Confirmed"))
+                (row.State == "Failed" || row.State == "Uncertain" || row.State == "Confirmed" || row.State == "Skipped"))
             .OrderByDescending(row => row.QueuedAtUtc).ToListAsync(ct);
         foreach (var row in receipts)
         {
             var key = $"plan-notice:{row.Id:N}";
             if (await chats!.HasNoticeAsync(pairing.FamilyId, key, ct)) continue;
-            var label = settings.PrimaryLanguageCode == "es" ? "Aviso de Plan en Telegram" : "Telegram Plan notice";
-            var date = row.PlanStartsAt.ToString(settings.DateFormatPreference ?? "dd/MM/yyyy", CultureInfo.InvariantCulture);
             await chats.PublishNoticeAsync(new(pairing.FamilyId, pairing.ManagerUserId, "DomusMind", key,
-                $"{label} · {date} · {row.State} · {row.Reason}"), ct);
+                TelegramReminderText.NoticeReceipt(row, settings)), ct);
         }
     }
 

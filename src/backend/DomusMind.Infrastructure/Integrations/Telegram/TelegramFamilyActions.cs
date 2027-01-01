@@ -87,14 +87,14 @@ internal sealed partial class TelegramShoppingActions
         if (execution.IsFamilyPolicyRequest && !current.ActorIsManager)
             return FamilyReply("Solo una persona gestora del hogar puede activar estas acciones.");
         HouseholdMember[] people = [];
-        CalendarPlanRecord[] overlaps = [];
+        PlanOverlap[] overlaps = [];
         if (body.Agenda is { } agenda)
         {
             var resolved = await ResolveParticipantsAsync(current, agenda, ct);
             if (resolved.Feedback is { } feedback) return feedback;
             people = resolved.People;
             body = body with { ParticipantIds = people.Select(person => person.Id).ToArray() };
-            overlaps = await FamilyPlanPlanning.OverlapsAsync(calendarPlans, execution.FamilyId, people, agenda.Date, agenda.Time, ct);
+            overlaps = await FamilyPlanPlanning.OverlapsAsync(calendarPlans, tasks, calendars, household, execution.FamilyId, people, agenda.Date, agenda.Time, ct);
         }
         if (previousPrompt is not null && previousPrompt.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
             return FamilyReply("La aclaración caducó. Envía la petición completa con la hora.");
@@ -129,7 +129,7 @@ internal sealed partial class TelegramShoppingActions
     }
 
     private static string PlanQuestion(CreateSelfAgendaEvent plan, HouseholdMember[] people,
-        CalendarPlanRecord[] overlaps, Guid requester)
+        PlanOverlap[] overlaps, Guid requester)
     {
         var other = people.Any(person => person.Id != requester);
         var names = string.Join(", ", people.Select(person => SingleLine(person.DisplayName)));
@@ -152,7 +152,7 @@ internal sealed partial class TelegramShoppingActions
         if (error is not null || !ids.SequenceEqual(participantIds ?? [current.Binding.PersonId]))
             return FamilyReply("No puedo confirmar los participantes. Vuelve a pedir el plan.");
         // The member decides about an overlap. One that appeared after the offer is told with the result.
-        var unseen = (await FamilyPlanPlanning.OverlapsAsync(calendarPlans, execution.FamilyId, people, agenda.Date, agenda.Time, ct)).Where(plan => !shownOverlaps.Contains(plan.Id)).ToArray();
+        var unseen = (await FamilyPlanPlanning.OverlapsAsync(calendarPlans, tasks, calendars, household, execution.FamilyId, people, agenda.Date, agenda.Time, ct)).Where(plan => !shownOverlaps.Contains(plan.Id)).ToArray();
         var response = await FamilyPlanPlanning.ScheduleAsync(calendarWriter, execution.FamilyId,
             current.Binding.UserId, agenda.Title, agenda.Date, agenda.Time, ids, ct);
         proposal.CreatedPlanId = response.CalendarEventId;
@@ -184,7 +184,7 @@ internal sealed partial class TelegramShoppingActions
     }
 
     private TelegramProducedAnswer AgendaCreated(Guid id, DateOnly date, TimeOnly time, string title,
-        Guid[] ids, bool forOthers, IReadOnlyList<CalendarPlanRecord>? unseenOverlaps = null)
+        Guid[] ids, bool forOthers, IReadOnlyList<PlanOverlap>? unseenOverlaps = null)
     {
         var link = links.InboxCaptureUrl is { } url ? new Uri(new Uri(url),
             FormattableString.Invariant($"agenda?date={date:yyyy-MM-dd}")).AbsoluteUri : null;
@@ -210,7 +210,7 @@ internal sealed partial class TelegramShoppingActions
         return length <= 27 ? line : new StringInfo(line).SubstringByTextElements(0, 27) + "…";
     }
 
-    private static string OverlapText(IReadOnlyList<CalendarPlanRecord> plans)
+    private static string OverlapText(IReadOnlyList<PlanOverlap> plans)
     {
         const int shown = 3;
         if (plans.Count == 0) return string.Empty;
@@ -218,10 +218,11 @@ internal sealed partial class TelegramShoppingActions
         return $"\nCoincide con {names}{(plans.Count > shown ? $" y {plans.Count - shown} más" : "")}.";
     }
 
-    private static string Interval(CalendarPlanRecord plan)
+    private static string Interval(PlanOverlap plan)
     {
-        var (start, end) = (TelegramFamilyActionPlanning.FormatClock(plan.Time!.Value), TelegramFamilyActionPlanning.FormatClock(plan.EndTime!.Value));
-        return plan.EndDate == plan.Date ? $"de {start} a {end}" : $"desde el {Day(plan.Date)} a las {start} hasta el {Day(plan.EndDate!.Value)} a las {end}";
+        var (start, end) = (plan.Start, plan.End);
+        return start.Date == end.Date ? $"de {start:HH:mm} a {end:HH:mm}"
+            : $"desde el {Day(DateOnly.FromDateTime(start))} a las {start:HH:mm} hasta el {Day(DateOnly.FromDateTime(end))} a las {end:HH:mm}";
 
         static string Day(DateOnly date) => date.ToString("d 'de' MMMM", CultureInfo.GetCultureInfo("es-ES"));
     }

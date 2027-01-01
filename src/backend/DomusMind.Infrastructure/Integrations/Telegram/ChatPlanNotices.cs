@@ -2,13 +2,14 @@ using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using DomusMind.Modules.Family.Contracts;
 using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 /// <summary>Only the confirmed Plan enters the group delivery queue. The private turn stays in Platform.</summary>
-internal sealed class ChatPlanNotices(DomusMindDbContext db, TimeProvider clock) : IChatPlanNotices
+internal sealed class ChatPlanNotices(DomusMindDbContext db, TimeProvider clock, IHouseholdReader household, TelegramReadAuthority? authority = null) : IChatPlanNotices
 {
     private IQueryable<TelegramPairingRecord> Groups(Guid family) =>
         db.Set<TelegramPairingRecord>().AsNoTracking().Where(pairing => pairing.FamilyId == family && pairing.State == "Verified");
@@ -23,7 +24,15 @@ internal sealed class ChatPlanNotices(DomusMindDbContext db, TimeProvider clock)
             .ToListAsync(ct);
         var grant = grants.OrderByDescending(row => row.CreatedAtUtc).ThenByDescending(row => row.Id)
             .FirstOrDefault(row => TelegramReadScope.Parse(row)?.Allows("Agenda") == true);
-        return grant is null ? null : Audience(group, grant);
+        if (grant is null || grant.ReadTimeZone != (await household.GetSettingsAsync(family, ct))?.TimeZoneId)
+            return null;
+        if (authority is not null)
+        {
+            var current = await authority.AuthorizeAsync(grant.Id, null, ct);
+            if (current?.Scope.Allows("Agenda") != true) return null;
+            return Audience(current.Pairing, current.Grant);
+        }
+        return Audience(group, grant);
     }
 
     internal static PlanAudience Audience(TelegramPairingRecord group, TelegramReadGrantRecord grant) =>

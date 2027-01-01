@@ -1,5 +1,6 @@
 export default {
   plan: {
+    date: "请使用 YYYY-MM-DD 格式提供日期。",
     time: "具体是几点？请使用24小时制，例如20:00。",
     cancel: "拒绝",
     cancelled: "已拒绝提议",
@@ -8,7 +9,7 @@ export default {
     accept: "创建计划",
     open: "打开日程",
     notify: "将通知家庭群组。如处于静音时段，将在结束后通知。",
-    noGroup: "没有可接收此通知的群组。",
+    noGroup: "没有可接收通知的家庭群组，无法为其他成员创建此计划。",
     missing: "你指的是谁？",
     ambiguous: "有多位同名成员。你指的是谁？",
     restricted: "你只能为自己创建计划。",

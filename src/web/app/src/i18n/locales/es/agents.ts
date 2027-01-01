@@ -1,5 +1,6 @@
 export default {
   plan: {
+    date: "Indica la fecha en formato AAAA-MM-DD.",
     time: "¿A qué hora? Indícala en formato de 24 horas, por ejemplo, 20:00.",
     cancel: "Descartar",
     cancelled: "Propuesta descartada",
@@ -8,7 +9,7 @@ export default {
     accept: "Crear Plan",
     open: "Abrir Agenda",
     notify: "Avisaré al grupo familiar al terminar las horas de silencio si están activas.",
-    noGroup: "No hay un grupo disponible para este aviso.",
+    noGroup: "No puedo crear este Plan para otra persona sin un grupo familiar que pueda recibir el aviso.",
     missing: "¿A quién te refieres?",
     ambiguous: "Hay varias personas con ese nombre. ¿A quién te refieres?",
     restricted: "Solo puedes crear Planes para ti.",
