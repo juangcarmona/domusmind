@@ -12,6 +12,9 @@ public static class ReminderTiming
     public static DateTime FallsAt(DateOnly date, TimeOnly? time, int minutesBefore) =>
         date.ToDateTime(time ?? TimeOnly.MinValue).AddMinutes(-minutesBefore);
 
+    public static DateTime BeforeQuietHoursOn(DateOnly date, QuietHours quiet) =>
+        date.ToDateTime(quiet.Start) - BeforeQuietHours;
+
     public static DateTime SentAt(DateTime? activityStarts, DateTime fallsAt, QuietHours quiet, bool atItsOwnTime)
     {
         var time = TimeOnly.FromDateTime(fallsAt);
@@ -24,6 +27,6 @@ public static class ReminderTiming
         // It would arrive too late to help, so it goes just before quiet hours start.
         var start = fallsAt.Date + quiet.Start.ToTimeSpan();
         if (start > fallsAt) start = start.AddDays(-1);
-        return start - BeforeQuietHours;
+        return BeforeQuietHoursOn(DateOnly.FromDateTime(start), quiet);
     }
 }

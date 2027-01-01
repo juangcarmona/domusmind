@@ -43,6 +43,103 @@ public sealed class TelegramReminderPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task A_quiet_hours_exception_cannot_repeat_on_the_next_day()
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Reading", new(10, 0), new(At: new(7, 0), AtItsOwnTime: true, OwnTimeDate: Friday), daily: true);
+        await AtAsync(f, "2026-12-18T07:00");
+        Assert.Single(f.Messages.Sent);
+        await AtAsync(f, "2026-12-19T07:00");
+        Assert.Single(f.Messages.Sent);
+        await AtAsync(f, "2026-12-19T08:00");
+        Assert.Equal(2, f.Messages.Sent.Count);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Twenty_postponed_retries_do_not_block_a_Plan()
+    {
+        await using var f = await StartAsync();
+        for (var i = 0; i < 20; i++) await RoutineAsync(f, $"Lesson {i}", new(17, 0), new(60));
+        await PlanAsync(f, "Dentist", new(16, 30), [20]);
+        f.Messages.Result = new("Rejected", "rate_limited", Retryable: true);
+        await AtAsync(f, "2026-12-18T16:00");
+        Assert.Equal(20, f.Messages.Sent.Count);
+        await using (var db = f.OpenTasks())
+        {
+            foreach (var item in await db.Routines.Include("_targetMembers").ToListAsync())
+                item.Update(item.Name, item.Scope, item.Color, RoutineSchedule.Daily(new(18, 0)).WithReminder(new(60)),
+                    null, item.TargetMemberIds, Friday);
+            await db.SaveChangesAsync();
+        }
+        f.Messages.Result = new("Confirmed", "telegram_accepted", 7001);
+        await AtAsync(f, "2026-12-18T16:10");
+        Assert.Contains("Dentist", f.Messages.Sent.Last().Text);
+        await AtAsync(f, "2026-12-18T17:00");
+        Assert.Equal(41, f.Messages.Sent.Count);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task A_spring_clock_gap_does_not_lose_a_reminder_before_the_start()
+    {
+        await using var f = await StartAsync(look: false);
+        await using (var scope = f.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FamilyDbContext>();
+            (await db.Families.SingleAsync(x => x.Id == FamilyId.From(f.FamilyId))).SetQuietHours(new(22, 0), new(1, 0));
+            await db.SaveChangesAsync();
+        }
+        await RoutineAsync(f, "Walk", new(3, 30), new(60), new(2027, 3, 28));
+        await AtAsync(f, "2027-03-28T01:59");
+        Assert.Empty(f.Messages.Sent);
+        await AtAsync(f, "2027-03-28T02:00");
+        await AtAsync(f, "2027-03-28T02:01");
+        Assert.Contains("3:30, Walk", Assert.Single(f.Messages.Sent).Text);
+        Assert.Contains("llega tarde", f.Messages.Sent.Single().Text);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task An_untimed_previous_morning_choice_uses_the_evening_before_the_activity()
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Reading", null, new(At: new(7, 0), PreviousDay: true));
+        await AtAsync(f, "2026-12-16T21:55");
+        Assert.Empty(f.Messages.Sent);
+        await AtAsync(f, "2026-12-17T21:55");
+        Assert.Equal("Recordatorio: mañana, Reading\nManager", Assert.Single(f.Messages.Sent).Text);
+    }
+
+    [TelegramPostgreSqlFact]
+    public Task A_skip_during_the_group_check_stops_a_stale_retry() => ChangeDuringGroupCheckAsync(skip: true);
+
+    [TelegramPostgreSqlFact]
+    public Task An_edit_during_the_group_check_stops_a_stale_retry() => ChangeDuringGroupCheckAsync(skip: false);
+
+    private static async Task ChangeDuringGroupCheckAsync(bool skip)
+    {
+        await using var f = await StartAsync();
+        await RoutineAsync(f, "Reading", new(17, 0), new(60));
+        f.Messages.Result = new("Rejected", "rate_limited", Retryable: true);
+        await AtAsync(f, "2026-12-18T16:00");
+        f.Messages.Result = new("Confirmed", "telegram_accepted", 7001);
+        f.Bot.DuringCount = async () =>
+        {
+            await using var db = f.OpenTasks();
+            var routine = await db.Routines.Include("_targetMembers").SingleAsync();
+            if (skip) routine.SetSkipped(Friday, Friday, true);
+            else routine.Update(routine.Name, routine.Scope, routine.Color, RoutineSchedule.Daily(new(18, 0)).WithReminder(new(60)),
+                null, routine.TargetMemberIds, Friday);
+            await db.SaveChangesAsync();
+        };
+        await AtAsync(f, "2026-12-18T16:02");
+        Assert.Single(f.Messages.Sent);
+        Assert.Equal("Skipped", Assert.Single(await RowsAsync(f)).State);
+        f.Bot.DuringCount = null;
+        await AtAsync(f, "2026-12-18T17:00");
+        Assert.Equal(skip ? 1 : 2, f.Messages.Sent.Count);
+        if (!skip) Assert.Contains("18:00, Reading", f.Messages.Sent.Last().Text);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task A_late_evening_choice_for_an_untimed_routine_uses_the_previous_evening()
     {
         await using var f = await StartAsync();
@@ -93,7 +190,7 @@ public sealed class TelegramReminderPostgreSqlTests
         f.Clock.Now = new DateTimeOffset(2026, 10, 24, 10, 0, 0, TimeSpan.Zero);
         await TelegramAnswerHarness.CreateAsync(f);
         await AtAsync(f, "2026-10-24T12:00");
-        await RoutineAsync(f, "Walk", new(10, 0), new(At: new(2, 30), AtItsOwnTime: true), new(2026, 10, 25));
+        await RoutineAsync(f, "Walk", new(10, 0), new(At: new(2, 30), AtItsOwnTime: true, OwnTimeDate: new(2026, 10, 25)), new(2026, 10, 25));
         // Madrid 02:30 occurs first at 00:30 UTC, then again at 01:30 UTC.
         await AtAsync(f, "2026-10-25T01:30");
         Assert.Single(f.Messages.Sent);
@@ -159,11 +256,12 @@ public sealed class TelegramReminderPostgreSqlTests
         Assert.Contains("18:00, Moved", f.Messages.Sent.Last().Text);
     }
 
-    private static async Task RoutineAsync(TelegramDatabaseFixture f, string name, TimeOnly? start, RoutineReminder? reminder, DateOnly? day = null)
+    private static async Task RoutineAsync(TelegramDatabaseFixture f, string name, TimeOnly? start, RoutineReminder? reminder, DateOnly? day = null, bool daily = false)
     {
         await using var db = f.OpenTasks();
         var date = day ?? Friday;
-        var schedule = RoutineSchedule.Weekly([date.DayOfWeek], start).WithEndDate(date).WithReminder(reminder);
+        var schedule = (daily ? RoutineSchedule.Daily(start) : RoutineSchedule.Weekly([date.DayOfWeek], start).WithEndDate(date))
+            .WithReminder(reminder);
         db.Routines.Add(Routine.Create(RoutineId.New(), FamilyId.From(f.FamilyId), RoutineName.Create(name),
             RoutineScope.Members, HexColor.From("#AABBCC"), schedule, null, [MemberId.From(f.ManagerPersonId)],
             f.Clock.Now.UtcDateTime, date.AddDays(-2)));

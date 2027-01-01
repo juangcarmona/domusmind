@@ -1,5 +1,6 @@
 export default {
   reminder: {
+    ownTimeDate: "仅适用于这一天的例行活动",
     enable: "提醒我",
     channel: "提醒仅发送到 Telegram 家庭群组。",
     before: "开始前",

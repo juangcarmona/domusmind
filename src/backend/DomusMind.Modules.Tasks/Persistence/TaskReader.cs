@@ -126,7 +126,7 @@ internal sealed class TaskReader(TasksDbContext db, IHouseholdReader household) 
         var start = period.Schedule.Time;
         var timing = RoutineReminderTiming.Calculate(date, start, reminder, quiet);
         return new(routine.Id.Value, period.Name.Value, date.ToDateTime(start ?? TimeOnly.MinValue), start.HasValue,
-            timing.SentAt, reminder.AtItsOwnTime, [.. period.TargetMemberIds.Select(member => member.Value)]);
+            timing.SentAt, reminder.OverridesQuietHoursOn(date), [.. period.TargetMemberIds.Select(member => member.Value)]);
     }
 
     public async Task<IReadOnlyCollection<Guid>> GetExistingTaskIdsAsync(

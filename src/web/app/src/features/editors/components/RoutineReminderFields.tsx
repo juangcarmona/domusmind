@@ -69,7 +69,7 @@ export function RoutineReminderFields({ familyId, start, value, onChange }: Prop
                 value={value.minutesBefore || ""} onChange={e => change({ minutesBefore: Number(e.target.value) })} />
             </label>
           ) : (
-            <input className="form-control" required type="time" aria-label={t("reminder.time")}
+            <input className="form-control" required type="time" step="any" aria-label={t("reminder.time")}
               value={value.at ?? ""} onChange={e => change({ at: e.target.value, previousDay: value.previousDay })} />
           )}
           {!valid && (lead || value.at) && <p className="error-msg">{t("reminder.invalid")}</p>}
@@ -83,11 +83,19 @@ export function RoutineReminderFields({ familyId, start, value, onChange }: Prop
                   plan("reminders.before", { time: new Intl.NumberFormat(i18n.language, { style: "unit", unit: "day", unitDisplay: "long" }).format(preview.daysBefore) }),
               })}</p>}
               {preview.canChooseOwnTime ? (
-                <label>
-                  <input type="checkbox" checked={!!value.atItsOwnTime}
-                    onChange={e => onChange({ ...value, atItsOwnTime: e.target.checked })} />
-                  {plan("reminders.ownTime", { time: preview.fallsAt })}
-                </label>
+                <>
+                  <label>
+                    <input type="checkbox" checked={!!value.atItsOwnTime}
+                      onChange={e => onChange({ ...value, atItsOwnTime: e.target.checked, ownTimeDate: null })} />
+                    {plan("reminders.ownTime", { time: preview.fallsAt })}
+                  </label>
+                  {value.atItsOwnTime && (
+                    <label>{t("reminder.ownTimeDate")}
+                      <input className="form-control" type="date" required value={value.ownTimeDate ?? ""}
+                        onChange={e => onChange({ ...value, ownTimeDate: e.target.value })} />
+                    </label>
+                  )}
+                </>
               ) : <p>{plan("reminders.askAdult")}</p>}
             </>
           )}

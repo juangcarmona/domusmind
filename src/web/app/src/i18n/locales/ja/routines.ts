@@ -1,5 +1,6 @@
 export default {
   reminder: {
+    ownTimeDate: "この日付のルーティンにのみ適用",
     enable: "通知する",
     channel: "通知はTelegramの家族グループにのみ送信されます。",
     before: "開始前",

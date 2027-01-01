@@ -31,7 +31,12 @@ public sealed class RoutineBehaviours(ComposedApp app)
         child.GetProperty("canChooseOwnTime").GetBoolean().Should().BeFalse();
         var request = Weekly(tasks.Home.Id, DayOfWeek.Thursday) with { Reminder = new(At: new(7, 0), AtItsOwnTime: true) };
         await IsRefusedAsync(tasks.Home.Child.Client.PostAsJsonAsync("/api/routines", request), HttpStatusCode.Forbidden);
-        await SucceedsAsync(tasks.SendRoutineAsync(request));
+        await IsRefusedAsync(tasks.SendRoutineAsync(request), HttpStatusCode.BadRequest);
+        var date = Today.AddDays(7 + (4 - (int)Today.DayOfWeek + 7) % 7);
+        var dated = request with { Reminder = request.Reminder! with { OwnTimeDate = date } };
+        await IsRefusedAsync(tasks.Home.Child.Client.PostAsJsonAsync("/api/routines", dated), HttpStatusCode.Forbidden);
+        await SucceedsAsync(tasks.SendRoutineAsync(dated));
+        (await tasks.RoutinesAsync()).Single().Reminder.Should().Be(dated.Reminder);
     }
 
     [Fact]

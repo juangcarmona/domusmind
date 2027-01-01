@@ -5,7 +5,6 @@ import { createRoutine, deleteRoutine, pauseRoutine, resumeRoutine, updateRoutin
 import { fetchAreas } from "../../../store/areasSlice";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import { domusmindApi, type RoutineListItem } from "../../../api/domusmindApi";
-import { toLocalTimeInput } from "../utils";
 import { useDateFormatter } from "../../../hooks/useDateFormatter";
 import { parseDaysOfMonth } from "../routineMonthDays";
 import { validReminder } from "../routineReminder";
@@ -89,10 +88,10 @@ export function RoutineCrudForm({
     skipAccepted: true,
   });
   const [routineMonthOfYear, setRoutineMonthOfYear] = useState(initialRoutine?.monthOfYear ? String(initialRoutine.monthOfYear) : "");
-  const [routineTime, setRoutineTime] = useState(toLocalTimeInput(initialRoutine?.time));
+  const [routineTime, setRoutineTime] = useState(initialRoutine?.time ?? "");
   const [reminder, setReminder] = useState(initialRoutine?.reminder ?? null);
   const [endDate, setEndDate] = useState(initialRoutine?.endDate ?? "");
-  const [routineEndTime, setRoutineEndTime] = useState(toLocalTimeInput(initialRoutine?.endTime));
+  const [routineEndTime, setRoutineEndTime] = useState(initialRoutine?.endTime ?? "");
   const [routineTargetMemberIds, setRoutineTargetMemberIds] = useState<string[]>(initialRoutine?.targetMemberIds ?? []);
   const isPaused = initialRoutine?.status === "Paused";
   const [pauseUntil, setPauseUntil] = useState("");
@@ -374,6 +373,7 @@ export function RoutineCrudForm({
               id="routine-form-time"
               className="form-control"
               type="time"
+              step="any"
               value={routineTime}
               onChange={(e) => {
                 setRoutineTime(e.target.value);
@@ -382,7 +382,7 @@ export function RoutineCrudForm({
                   if (reminder?.minutesBefore != null) setReminder({ at: "" });
                 }
                 if (reminder?.atItsOwnTime && (e.target.value || reminder.at)) {
-                  setReminder({ ...reminder, atItsOwnTime: false });
+                  setReminder({ ...reminder, atItsOwnTime: false, ownTimeDate: null });
                 }
               }}
             />
@@ -394,6 +394,7 @@ export function RoutineCrudForm({
                 id="routine-form-end-time"
                 className="form-control"
                 type="time"
+                step="any"
                 value={routineEndTime}
                 min={routineTime}
                 onChange={(e) => setRoutineEndTime(e.target.value)}

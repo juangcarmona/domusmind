@@ -1,5 +1,6 @@
 export default {
   reminder: {
+    ownTimeDate: "Only for the routine on this date",
     enable: "Remind me",
     channel: "Reminders go only to the family group on Telegram.",
     before: "Before the start",
