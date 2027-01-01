@@ -13,6 +13,29 @@ namespace DomusMind.Api.Tests.Lists.Behaviours;
 public sealed class PrivateLists(ComposedApp app)
 {
     [Fact]
+    public async Task A_hidden_plan_list_is_indistinguishable_from_absence_and_does_not_mask_a_shared_list()
+    {
+        var lists = await CreateAsync(app);
+        var other = lists.Home.Adult.Client;
+        var plan = Guid.NewGuid();
+        var lookup = $"/api/shared-lists/by-entity/CalendarEvent/{plan}";
+        var empty = await other.GetAsync(lookup);
+        empty.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var hidden = await lists.CreateListAsync("Surprise", plan);
+        await SucceedsAsync(lists.Client.PatchAsJsonAsync($"/api/shared-lists/{hidden}", new { isPrivate = true }));
+        var absent = await other.GetAsync(lookup);
+        absent.StatusCode.Should().Be(empty.StatusCode);
+        (await absent.Content.ReadAsStringAsync()).Should().Be(await empty.Content.ReadAsStringAsync());
+
+        var created = await other.PostAsJsonAsync("/api/shared-lists",
+            new CreateListRequest(lists.Home.Id, "Picnic", null, null, plan));
+        var shared = (await created.Content.ReadFromJsonAsync<CreateListResponse>())!.ListId;
+        var result = await other.GetFromJsonAsync<GetListByLinkedEntityResponse>(lookup);
+        result!.ListId.Should().Be(shared);
+        result.Name.Should().Be("Picnic");
+    }
+
+    [Fact]
     public async Task Private_at_creation_hides_direct_linked_and_collection_reads_and_blocks_writes()
     {
         var lists = await CreateAsync(app);
