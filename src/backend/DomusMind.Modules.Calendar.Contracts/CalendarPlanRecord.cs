@@ -17,8 +17,14 @@ public sealed record CalendarPlanRecord(
     IReadOnlyList<int> ReminderOffsets,
     DateTime CreatedAtUtc)
 {
+    public Guid? CreatedByMemberId { get; init; }
+    public IReadOnlyList<int> OwnTimeReminders { get; init; } = [];
+
     public const string ScheduledStatus = "Scheduled";
     public const string CancelledStatus = "Cancelled";
+
+    public bool MayChange(Guid memberId, string role) =>
+        role == "Adult" || role == "Child" && CreatedByMemberId == memberId && ParticipantIds.Count == 1 && ParticipantIds.Contains(memberId);
 
     public bool IsCancelled => Status == CancelledStatus;
 

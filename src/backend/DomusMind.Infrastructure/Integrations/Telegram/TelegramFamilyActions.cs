@@ -16,10 +16,15 @@ internal sealed partial class TelegramShoppingActions
     private const string FamilyProducer = "DomusMind";
 
     /// <summary>True while a button of the message still decides something: an offer without an answer, or a change that can be undone.</summary>
-    public Task<bool> AcceptsAsync(Guid origin, string choice, CancellationToken ct) => choice == TelegramFamilyInteraction.Undo
-        ? Undoable(origin).AnyAsync(ct)
-        : db.Set<TelegramShoppingProposal>().AnyAsync(row => row.OriginExecutionId == origin && row.IsFamilyAction
-            && row.DecisionExecutionId == null, ct);
+    public async Task<bool> AcceptsAsync(Guid origin, string choice, CancellationToken ct)
+    {
+        if (choice == TelegramFamilyInteraction.Undo) return await Undoable(origin).AnyAsync(ct);
+        var pending = db.Set<TelegramShoppingProposal>().AsNoTracking().Where(row => row.OriginExecutionId == origin
+            && row.IsFamilyAction && row.DecisionExecutionId == null);
+        if (TelegramFamilyInteraction.PlanReply(choice) is null) return await pending.AnyAsync(ct);
+        var offer = await pending.SingleOrDefaultAsync(ct);
+        return offer is not null && ReadOffer(offer)?.Target is not null;
+    }
 
     /// <summary>
     /// Applies a small change at once, with Undo, and shows any other one for confirmation. <paramref name="showFirst"/> is true
@@ -41,6 +46,7 @@ internal sealed partial class TelegramShoppingActions
         {
             CreateShoppingList { Name: { } title } when ValidName(title.Trim(), ListLimits.NameMaxLength)
                 => new ProposalBody(ListName: title.Trim()),
+            ChangePlan change => new ProposalBody(Change: change),
             CreateSelfAgendaEvent agenda => new ProposalBody(Agenda: agenda),
             _ => null,
         };
@@ -49,6 +55,8 @@ internal sealed partial class TelegramShoppingActions
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var current = await LockAndCheckAsync(execution, proof, ct);
         if (current is null) return null;
+        if (body.Change is not null)
+            return await OfferPlanChangeAsync(tx, execution, current, body with { ConversationGrantId = conversationGrantId }, ct);
         if (body.ListName is not null && !showFirst && !execution.IsFamilyPolicyRequest)
             return await ApplyAsync(tx, execution, current, body with { ConversationGrantId = conversationGrantId }, Guid.Empty, null, ct);
         TelegramShoppingProposal? previous = null;
@@ -75,6 +83,8 @@ internal sealed partial class TelegramShoppingActions
             return null;
         if (snapshot.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
             return await DecideAsync(execution, proof, null, true, ct, origin);
+        if (ReadOffer(snapshot) is { Change: not null, Options: not null } change)
+            return await ChoosePlanAsync(execution, proof, snapshot, change, choice, ct);
         return ReadOffer(snapshot) is { Choice: not null } offer
             ? await RecoverAppliedAsync(execution, () => ResolveShoppingChoiceAsync(execution, proof, snapshot, offer, choice, ct), ct)
             : null;
@@ -107,12 +117,14 @@ internal sealed partial class TelegramShoppingActions
         var verb = body.Agenda is { } eventPlan ? "Añadir " + ButtonTitle(eventPlan.Title) : "Crear lista";
         if (execution.IsFamilyPolicyRequest)
         {
-            proposal += "\nAl activar las acciones, los miembros vinculados podrán crear listas de compra, añadir productos, quitarlos, marcarlos como comprados y añadir planes. Los adultos pueden planificar para cualquiera y los niños solo para sí mismos. La compra se cambia al momento y se puede deshacer; un plan se confirma antes.";
+            proposal += FamilyPolicyText;
             verb = body.Agenda is null ? "Activar y crear" : "Activar y añadir";
         }
         return FamilyReply(proposal, expires: expires,
             buttons: [Option(execution, verb, "y"), Option(execution, "Cancelar", "x")]);
     }
+
+    private const string FamilyPolicyText = "\nAl activar las acciones, los miembros vinculados podrán crear listas de compra, añadir productos, quitarlos, marcarlos como comprados y añadir, mover o cancelar planes. Los adultos pueden planificar para cualquiera y los niños solo para sí mismos. La compra se cambia al momento y se puede deshacer; un plan se confirma antes.";
 
     private async Task<(HouseholdMember[] People, TelegramProducedAnswer? Feedback)> ResolveParticipantsAsync(AuthorizedTelegramShopping actor,
         CreateSelfAgendaEvent agenda, CancellationToken ct)
@@ -186,12 +198,14 @@ internal sealed partial class TelegramShoppingActions
     private TelegramProducedAnswer AgendaCreated(Guid id, DateOnly date, TimeOnly time, string title,
         Guid[] ids, bool forOthers, IReadOnlyList<PlanOverlap>? unseenOverlaps = null)
     {
-        var link = links.InboxCaptureUrl is { } url ? new Uri(new Uri(url),
-            FormattableString.Invariant($"agenda?date={date:yyyy-MM-dd}")).AbsoluteUri : null;
+        var link = AgendaLink(date);
         var text = forOthers ? "Plan creado. Avisaré al grupo." :
             $"Añadí «{SingleLine(title)}» a tu Agenda {When(date, time)}." + OverlapText(unseenOverlaps ?? []);
         return FamilyReply(text, agendaEvidence: new(id, date, time, title, ids), buttons: OpenLink("Abrir Agenda", link));
     }
+
+    private string? AgendaLink(DateOnly date) => links.InboxCaptureUrl is { } url ? new Uri(new Uri(url),
+        FormattableString.Invariant($"agenda?date={date:yyyy-MM-dd}")).AbsoluteUri : null;
 
     private TelegramProducedAnswer ListCreated(TelegramExecutionRecord execution, Guid id, string? name) =>
         FamilyReply(name is null ? "He creado la lista de compra." : $"He creado la lista de compra «{SingleLine(name)}».",

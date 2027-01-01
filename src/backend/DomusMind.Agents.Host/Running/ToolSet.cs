@@ -313,9 +313,11 @@ internal static partial class ToolSet
                         + "For a correction, pass the matching pending Plan reference as replacesPendingPlan. Omit it for a new Plan."));
                     break;
                 case TelegramToolNames.OfferPlan:
-                    tools.Add(AIFunctionFactory.Create((string title, string date, string time, CancellationToken ct, string? replacesPendingPlan = null, string[]? participants = null) =>
-                        Telegram(name, new { title, date, time, replacesPendingPlan, participants }, ct), name,
-                        "Offer one Plan with a yyyy-MM-dd date and 24-hour HH:mm time. Pass all named participants as separate names, including the requester only if involved. Omit participants for the requester alone. Never guess a time. Ask morning or afternoon when ambiguous. If the time is absent from the request and its relevant context, call ask_clarification instead. When the current request corrects a pending Plan, pass its PendingPlanReference as replacesPendingPlan. Omit for a new Plan. Requires confirmation."));
+                    tools.Add(AIFunctionFactory.Create((string title, CancellationToken ct, string? date = null, string? time = null,
+                        string? replacesPendingPlan = null, string[]? participants = null, string? operation = null,
+                        string? originalDate = null, string? originalTime = null, bool sameTime = false) =>
+                        Telegram(name, new { title, date, time, replacesPendingPlan, participants, operation, originalDate, originalTime, sameTime }, ct), name,
+                        "For an existing Plan use operation move or cancel and its title. Use originalDate and originalTime only when specified. For cancel omit date and time. For move give the new date and time, or sameTime=true when keeping the hour. Never create a replacement. For creation omit operation and give a yyyy-MM-dd date and 24-hour HH:mm time. Pass all named participants as separate names, including the requester only if involved. Omit participants for the requester alone. Never guess a time. Ask morning or afternoon when ambiguous. If the time is absent from the request and its relevant context, call ask_clarification instead. When the current request corrects a pending Plan, pass its PendingPlanReference as replacesPendingPlan. Omit for a new Plan. Requires confirmation."));
                     break;
                 case TelegramToolNames.OfferShopping:
                     tools.Add(AIFunctionFactory.Create((string operation, string list, TelegramShoppingItem[]? items, bool? purchased, CancellationToken ct) =>

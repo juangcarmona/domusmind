@@ -13,9 +13,24 @@ public sealed partial class TelegramConversationTools
     internal sealed record StagedOffer(TelegramProducedAnswer Answer, long? FamilyActionRevision = null);
 
     private static TelegramToolResult? PlanOffer(TelegramPlanOffer? input) =>
-        input is { Date: var date } && date != default && TelegramFamilyIntentParser.BoundedText(input.Title, 800)
+        input is not null && TelegramFamilyIntentParser.BoundedText(input.Title, 800)
+            && !string.IsNullOrWhiteSpace(input.Title) && ValidPlanOperation(input)
             && (input.Participants is null || input.Participants.All(name => string.IsNullOrWhiteSpace(name) || TelegramFamilyIntentParser.BoundedText(name, 160)))
             ? Reply("A Plan may be offered for confirmation.", TelegramToolNames.OfferPlan, input) : null;
+
+    private static bool ValidPlanOperation(TelegramPlanOffer plan)
+    {
+        if (plan.Operation is null or "create")
+            return plan.Date is { } date && date != default && plan.Time.HasValue
+                && !plan.SameTime && plan.OriginalDate is null && plan.OriginalTime is null;
+        if (plan.Participants is not null || plan.ReplacesPendingPlan is not null) return false;
+        return plan.Operation switch
+        {
+            "cancel" => plan.Date is null && plan.Time is null && !plan.SameTime,
+            "move" => plan.Date is { } date && date != default && plan.SameTime != plan.Time.HasValue,
+            _ => false,
+        };
+    }
 
     private static TelegramToolResult? ShoppingOffer(TelegramShoppingOffer? input) =>
         ToShoppingIntent(input) is not null ? Reply("The core applies this shopping change or asks the requester first, and sends the answer. Do not write it yourself.", TelegramToolNames.OfferShopping, input) : null;
@@ -81,7 +96,9 @@ public sealed partial class TelegramConversationTools
         var intent = chosen.Tool switch
         {
             TelegramToolNames.OfferPlan when access.Scope.Allows("Agenda") && chosen.Data.Deserialize<TelegramPlanOffer>(Wire) is { } plan
-                => new TelegramFamilyIntent.CreateSelfAgendaEvent(plan.Title, plan.Date, plan.Time, plan.Participants),
+                => plan.Operation is "move" or "cancel"
+                    ? new TelegramFamilyIntent.ChangePlan(plan.Title, plan.OriginalDate, plan.OriginalTime, plan.Date, plan.Time, plan.SameTime)
+                    : new TelegramFamilyIntent.CreateSelfAgendaEvent(plan.Title, plan.Date!.Value, plan.Time!.Value, plan.Participants),
             TelegramToolNames.OfferShopping when access.Scope.Allows("Lists") => ToShoppingIntent(chosen.Data.Deserialize<TelegramShoppingOffer>(Wire)),
             _ => null,
         };
