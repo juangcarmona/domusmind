@@ -97,7 +97,7 @@ export default {
   },
   index: {
     heading: "Content index",
-    description: "When enabled, DomusMind sends the text extracted from this PDF to Yaker for authorized household searches.",
+    description: "When enabled, DomusMind sends the extracted PDF text to the search index for searches by people who can read the document.",
     enable: "Enable content search",
     refresh: "Index the current version",
     check: "Check publication",

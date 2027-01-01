@@ -109,7 +109,7 @@ export default {
   },
   "index": {
     "heading": "内容索引",
-    "description": "启用后，DomusMind 将从该 PDF 中提取的文本发送给 Yaker，以进行授权的家庭搜索。",
+    "description": "启用后，DomusMind 将提取的 PDF 文本发送到搜索索引，供有权阅读该文档的人搜索。",
     "enable": "启用内容搜索",
     "refresh": "索引当前版本",
     "check": "检查出版物",

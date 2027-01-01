@@ -28,5 +28,5 @@ export default {
   "passwordMismatch": "Las contraseñas no coinciden.",
   "changePasswordFailed": "No se pudo cambiar la contraseña.",
   "setNewPassword": "Establecer nueva contraseña",
-  "saving": "Ahorro…"
+  "saving": "Guardando…"
 } as const;

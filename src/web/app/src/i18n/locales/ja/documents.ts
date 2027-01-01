@@ -109,7 +109,7 @@ export default {
   },
   "index": {
     "heading": "コンテンツインデックス",
-    "description": "有効にすると、DomusMind は、承認された世帯検索のために、この PDF から抽出されたテキストを Yaker に送信します。",
+    "description": "有効にすると、DomusMind は PDF から抽出したテキストを検索インデックスに送信し、文書を閲覧できる人が検索できるようにします。",
     "enable": "コンテンツ検索を有効にする",
     "refresh": "現在のバージョンのインデックスを作成する",
     "check": "出版物をチェックする",
