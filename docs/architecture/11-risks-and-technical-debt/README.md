@@ -307,4 +307,4 @@ Gaps recorded when the Knowledge module and the removal ledger were built. The A
 
 - Starting with the configured mount absent leaves file operations unavailable. The operator verifies the mount and places its marker.
 - Member-folder reconciliation follows adults and children. Arbitrary external file edits and a general-purpose file manager need separate product slices.
-- An off-host restore for the filesystem-backed installation remains part of [#454](https://github.com/juangcarmona/domusmind/issues/454). The existing managed-volume backup and restore do not cover the configured filesystem.
+- An off-host restore for the filesystem-backed installation remains part of [#454](https://github.com/juangcarmona/domusmind/issues/454). The operator must retain the matching plaintext family archives alongside the restic snapshots and pause external writers during capture. See the [backup runbook](../../../deploy/README.md#backup-and-restore).
