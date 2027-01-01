@@ -46,17 +46,17 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             else if (command is null && addressed.row.IsFamilyAction && shopping is not null && shoppingAuthority is not null)
             {
                 execution.FamilyPromptId = addressed.row.Id;
-                execution.IsFamilyAction = true;
                 execution.IsShoppingAction = await shopping.AcceptsAsync(addressed.row.Id, message.Text, message.CallbackOrigin is null, ct);
                 if (execution.IsShoppingAction)
                 {
+                    execution.IsFamilyAction = true;
                     execution.IsFamilyPolicyRequest = addressed.row.IsFamilyPolicyRequest;
                     execution.GrantId = pairing.Id;
                     execution.GrantRevision = pairing.FamilyActionConsentRevision;
                     return await shoppingAuthority.CurrentAsync(execution, true, ct) is not null ? execution : null;
                 }
             }
-            if (message.CallbackOrigin is not null && command is null && (!execution.FamilyPromptId.HasValue || execution.IsFamilyAction)) return null;
+            if (message.CallbackOrigin is not null && command is null && (execution.FamilyPromptId is null || addressed.row.IsFamilyAction)) return null;
         }
 
         var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking()

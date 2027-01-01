@@ -62,23 +62,28 @@ public static class FamilyPlanPlanning
                     routine.Scope == "Household" ? [] : routine.TargetMemberIds.ToArray()));
         }
 
-        var settings = await household.GetSettingsAsync(familyId, ct);
-        if (TimeZoneInfo.TryFindSystemTimeZoneById(settings?.TimeZoneId ?? "", out var zone))
-        {
-            var from = DateOnly.FromDayNumber(Math.Max(0, date.DayNumber - 1));
-            var to = DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber, date.DayNumber + 2));
-            var instant = date.ToDateTime(time);
-            // The group and the private offer both use shared calendars, with busy time only.
-            foreach (var entry in await calendars.GetEntriesAsync(ids, from, to, ct))
-            {
-                if (entry.IsAllDay || entry.EndsAtUtc is not { } until || !ids.Contains(entry.MemberId)) continue;
-                var start = TimeZoneInfo.ConvertTimeFromUtc(entry.StartsAtUtc, zone);
-                var end = TimeZoneInfo.ConvertTimeFromUtc(until, zone);
-                if (start <= instant && instant < end)
-                    overlaps.Add(new(entry.Id, ExternalCalendarEntryRecord.BusyTitle, start, end, [entry.MemberId]));
-            }
-        }
+        overlaps.AddRange(await SharedCalendarOverlapsAsync(calendars, household, familyId, ids, date.ToDateTime(time), null, ct));
         return overlaps.DistinctBy(overlap => overlap.Id).ToArray();
+    }
+
+    public static async Task<PlanOverlap[]> SharedCalendarOverlapsAsync(ICalendarExternalEntryReader calendars,
+        IHouseholdReader household, Guid familyId, Guid[] ids, DateTime instant, DateTime? finish, CancellationToken ct)
+    {
+        var settings = await household.GetSettingsAsync(familyId, ct);
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(settings?.TimeZoneId ?? "", out var zone)) return [];
+        var from = DateOnly.FromDayNumber(Math.Max(0, DateOnly.FromDateTime(instant).DayNumber - 1));
+        var to = DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber, DateOnly.FromDateTime(finish ?? instant).DayNumber + 2));
+        var overlaps = new List<PlanOverlap>();
+        // The group and the private offer both use shared calendars, with busy time only.
+        foreach (var entry in await calendars.GetEntriesAsync(ids, from, to, ct))
+        {
+            if (entry.IsAllDay || entry.EndsAtUtc is not { } until || !ids.Contains(entry.MemberId)) continue;
+            var start = TimeZoneInfo.ConvertTimeFromUtc(entry.StartsAtUtc, zone);
+            var end = TimeZoneInfo.ConvertTimeFromUtc(until, zone);
+            if (instant < end && (finish is { } limit ? start < limit : start <= instant))
+                overlaps.Add(new(entry.Id, ExternalCalendarEntryRecord.BusyTitle, start, end, [entry.MemberId]));
+        }
+        return overlaps.ToArray();
     }
 
     public static Task<ScheduleEventResponse> ScheduleAsync(ICalendarWriter writer, Guid familyId, Guid owner,

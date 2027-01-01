@@ -303,7 +303,7 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
         await db.SaveCalendarAsync();
     }
 
-    private static Task ConnectAsync(TelegramDatabaseFixture f, Guid member, DateOnly day,
+    internal static Task ConnectAsync(TelegramDatabaseFixture f, Guid member, DateOnly day,
         params (string Title, string Sensitivity, int Hour)[] entries) =>
         ConnectAsync(f, member, day, ExternalCalendarProvider.Microsoft, entries);
 

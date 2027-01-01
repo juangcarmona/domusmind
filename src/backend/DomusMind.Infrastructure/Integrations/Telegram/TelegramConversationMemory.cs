@@ -111,7 +111,7 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
     {
         var reply = await db.Set<TelegramConversationTurn>().Where(x => x.ExecutionId == row.Id)
             .Select(x => x.RepliedToBotMessageId).SingleOrDefaultAsync(ct);
-        var prompt = row.IsFamilyAction ? row.FamilyPromptId : null;
+        var prompt = row.FamilyPromptId;
         var addressed = prompt.HasValue ? await TurnOriginAsync(prompt.Value, ct) : (Guid?)null;
         var eligible = db.Set<TelegramConversationTurn>().AsNoTracking().Where(x => x.PairingId == row.PairingId
             && x.Generation == row.PairingGeneration && x.BindingId == row.BindingId && x.BindingRevision == row.BindingRevision
