@@ -34,6 +34,7 @@ public sealed class TasksOpenApiContractTests(AgentApiDatabase database) : IClas
             ("/api/tasks/{id}/unassign", OperationType.Post),
             ("/api/routines", OperationType.Get),
             ("/api/routines", OperationType.Post),
+            ("/api/routines/reminder-time", OperationType.Get),
             ("/api/routines/{id}", OperationType.Put),
             ("/api/routines/{id}", OperationType.Delete),
             ("/api/routines/{id}/occurrences/{date}/skip", OperationType.Put),
@@ -47,6 +48,8 @@ public sealed class TasksOpenApiContractTests(AgentApiDatabase database) : IClas
             "CreateRoutineRequest", "UpdateRoutineRequest", "RoutineListResponse"]);
 
         (await host.Client.PostAsync("/api/tasks/" + Guid.NewGuid() + "/complete", null))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await host.Client.GetAsync("/api/routines/reminder-time?at=07:00&familyId=" + Guid.NewGuid()))
             .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await host.Client.GetAsync("/api/routines?familyId=" + Guid.NewGuid()))
             .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
