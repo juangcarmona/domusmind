@@ -2,6 +2,7 @@ using DomusMind.Agents.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -64,6 +65,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             title = "Dentista", operation = "move", date = h.Day.AddDays(5), sameTime = true,
             replacesPendingPlan = withReference ? origin : (Guid?)null
         });
+        RequirePlanningAuthority(f, model);
         var reply = await Accept(h, ClockReply(f, 911, f.Messages.Keyboards.Last().MessageId, text: "Mejor al sábado"), 911);
         Assert.True(await h.Produce(reply));
         await h.Deliver(reply);
@@ -155,6 +157,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             Assert.Contains("termina", turn.Answer);
             return complete(input, ct);
         };
+        RequirePlanningAuthority(f, model);
         var answer = await Accept(h, ClockReply(f, 942, question.MessageId, text: "A las 20:00"), 942);
         Assert.True(await h.Produce(answer));
         await h.Deliver(answer);
@@ -166,8 +169,27 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         Assert.Equal(new TimeOnly(20, 0), (await db.CalendarEvents.AsNoTracking().SingleAsync(x => x.Id == second.Id)).Time.EndTime);
     }
 
+    private static void RequirePlanningAuthority(TelegramDatabaseFixture f, TelegramFixtureConversation model)
+    {
+        var script = model.Script!;
+        model.Script = async (input, ct) =>
+        {
+            await using var scope = f.Services.CreateAsyncScope();
+            var provider = scope.ServiceProvider;
+            await using var db = f.Open();
+            var authority = new TelegramPlanningAuthority(db, provider.GetRequiredService<TelegramReadAuthority>(),
+                provider.GetRequiredService<TelegramInvocationAdmission>());
+            return await authority.ResolveAsync(input.Scope, ct) == f.ManagerId ? await script(input, ct) : null;
+        };
+    }
+
     [TelegramPostgreSqlFact]
-    public async Task Recheck_An_expired_confirmation_is_explained_in_French()
+    public Task Recheck_An_expired_button_is_explained_in_French() => ExpiredFrenchAsync(reply: false);
+
+    [TelegramPostgreSqlFact]
+    public Task Recheck_An_expired_reply_is_explained_in_French() => ExpiredFrenchAsync(reply: true);
+
+    private static async Task ExpiredFrenchAsync(bool reply)
     {
         var model = new TelegramFixtureConversation();
         await using var scenario = await CreateAgendaScenarioAsync(model);
@@ -183,7 +205,89 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         model.UseTool(f, TelegramToolNames.OfferPlan, new { title = "Dentiste", operation = "cancel" });
         await Reply(h, "@fixture_bot annule le dentiste", 950);
         await SetGroupClockAsync(f, f.Clock.Now.AddMinutes(11));
-        Assert.Contains("expiré", await ButtonReply(h, 951, "Oui"));
+        var decision = reply ? ClockReply(f, 951, f.Messages.Keyboards.Last().MessageId, text: "Oui") : Press(f, 951, "Oui");
+        var id = await Accept(h, decision, 951);
+        Assert.True(await h.Produce(id));
+        await h.Deliver(id);
+        Assert.Contains("expiré", f.Messages.Sent.Last().Text);
         Assert.Equal("Scheduled", (await db.CalendarEvents.AsNoTracking().SingleAsync()).Status.ToString());
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Recheck_One_group_decision_allows_another_member_to_cancel()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await CreateAgendaScenarioAsync(model);
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        await EnableAgendaActionsAsync(f, approve: false);
+        await using var db = f.Open();
+        var pairing = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync();
+        await f.Send(new TelegramGroupAssistance.Command(f.FamilyId, f.ManagerId,
+            new(pairing.Id, pairing.Generation, (await f.DisclosureAsync()).Revision, true)));
+        db.CalendarEvents.Add(Event("Dentista", EventTime.Moment(h.Day, new(17, 0)), f));
+        await db.SaveCalendarAsync();
+        model.UseTool(f, TelegramToolNames.OfferPlan, new { title = "Dentista", operation = "cancel" });
+        var id = await Accept(h, TelegramIngressPrivacyTests.Update("@fixture_bot cancela el dentista",
+            new[] { new { type = "mention", offset = 0, length = 12 } }, updateId: 960,
+            sent: f.Clock.Now.UtcDateTime, sender: TelegramDatabaseFixture.HumanId + 1), 960);
+        Assert.True(await h.Produce(id));
+        await h.Deliver(id);
+        Assert.Equal(["Sí", "No"], f.Messages.Keyboards.Last().Buttons.Select(x => x.Text));
+        var decision = await Accept(h, Press(f, 961, "Sí", sender: TelegramDatabaseFixture.HumanId + 1), 961);
+        Assert.True(await h.Produce(decision));
+        await h.Deliver(decision);
+        Assert.Equal("Cancelled", (await db.CalendarEvents.AsNoTracking().SingleAsync()).Status.ToString());
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Recheck_Advancing_a_plan_after_its_reminder_does_not_repeat_it()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await CreateAgendaScenarioAsync(model);
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        await EnableAgendaActionsAsync(f);
+        await using var db = f.Open();
+        var plan = Event("Dentista", EventTime.Moment(h.Day, new(18, 0)), f);
+        plan.AddReminder(120);
+        db.CalendarEvents.Add(plan);
+        await db.SaveCalendarAsync();
+        await SetGroupClockAsync(f, new(h.Day, new TimeOnly(15, 59), TimeSpan.FromHours(1)));
+        await SweepAsync(f);
+        await SetGroupClockAsync(f, f.Clock.Now.AddMinutes(1));
+        await SweepAsync(f);
+        Assert.Contains("18:00", Assert.Single(f.Messages.Sent).Text);
+        model.UseTool(f, TelegramToolNames.OfferPlan, new { title = "Dentista", operation = "move", date = h.Day, time = new TimeOnly(17, 30) });
+        await Reply(h, "@fixture_bot adelanta el dentista a las 17:30", 970);
+        await ButtonReply(h, 971, "Sí");
+        var count = f.Messages.Sent.Count;
+        await SweepAsync(f);
+        Assert.Equal(count, f.Messages.Sent.Count);
+        Assert.Equal(new TimeOnly(17, 30), (await db.CalendarEvents.AsNoTracking().SingleAsync()).Time.Time);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Recheck_Shared_calendar_conflicts_are_busy_and_rechecked()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await CreateAgendaScenarioAsync(model);
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        await EnableAgendaActionsAsync(f);
+        await using var db = f.Open();
+        var day = h.Day.AddDays(1);
+        db.CalendarEvents.Add(Event("Dentista", EventTime.Moment(h.Day, new(17, 0)), f));
+        await db.SaveCalendarAsync();
+        await TelegramGroupAssistantPostgreSqlTests.ConnectAsync(f, f.ManagerPersonId, day, ("Private meeting", "normal", 16));
+        model.UseTool(f, TelegramToolNames.OfferPlan, new { title = "Dentista", operation = "move", date = day, sameTime = true });
+        var question = await Reply(h, "@fixture_bot mueve el dentista a mañana a la misma hora", 980);
+        Assert.Contains("17:00", question);
+        Assert.Contains("18:00", question);
+        Assert.Contains("Ocupado", question);
+        Assert.DoesNotContain("Private meeting", question);
+        await TelegramGroupAssistantPostgreSqlTests.ConnectAsync(f, f.ManagerPersonId, day, ("Second meeting", "normal", 16));
+        Assert.Contains("cambió", await ButtonReply(h, 981, "Sí"));
+        Assert.Equal(h.Day, (await db.CalendarEvents.AsNoTracking().SingleAsync()).Time.Date);
     }
 }

@@ -35,6 +35,9 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
     internal sealed record DocumentRead(long Revision, IReadOnlyList<GroupDocumentEvidence> Evidence);
     internal sealed record Search(string Query);
 
+    internal Task<bool> IsFamilyPromptAsync(Guid id, CancellationToken ct) =>
+        db.Set<TelegramExecutionRecord>().AnyAsync(x => x.Id == id && x.IsFamilyAction, ct);
+
     internal async Task<AuthorizedTelegramRead?> AccessAsync(TelegramExecutionRecord row, CancellationToken ct)
     {
         if (!await admission.IsCurrentAsync(row, ct)) return null;

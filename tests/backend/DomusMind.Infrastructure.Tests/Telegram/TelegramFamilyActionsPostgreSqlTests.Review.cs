@@ -83,6 +83,8 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         Assert.Contains("Participant", f.Messages.Sent.Last().Text);
         Assert.Contains("Dentista", f.Messages.Sent.Last().Text);
         Assert.Contains(cancel ? "Cancelé" : "Moví", f.Messages.Sent.Last().Text);
+        var date = cancel ? plan.Time.Date : h.Day.AddDays(1);
+        Assert.EndsWith($"/agenda?date={date:yyyy-MM-dd}", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
     }
 
     [TelegramPostgreSqlFact]

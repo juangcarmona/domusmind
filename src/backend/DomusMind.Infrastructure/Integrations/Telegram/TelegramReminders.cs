@@ -14,7 +14,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 /// <summary>Publishes Plan and routine reminders in the family group (BR-REMINDER-DELIVERY).</summary>
 public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader reminders, IHouseholdReader household, TelegramReadAuthority authority,
     TelegramStreamStore streams, TelegramProcessIdentity process, TelegramSendPacer pacer, ITelegramMessages messages,
-    ITelegramPairingInvalidator invalidator, TimeProvider clock, ICalendarPlanReader plans, IRoutineReminderReader routines, IChatPublications? chats = null)
+    ITelegramPairingInvalidator invalidator, TimeProvider clock, ICalendarPlanReader plans, IRoutineReminderReader routines, IChatPublications? chats = null, ITelegramPublicLinks? links = null)
 {
     // Plan offsets are strictly positive. A routine has one reminder per local date,
     // even if its start or reminder time changes after a successful send.
@@ -117,13 +117,15 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
                 var schedule = words.Schedule(plan.Date, plan.Time, plan.EndDate, plan.EndTime);
                 var changedText = plan.IsCancelled ? string.Format(words.Cancelled, $"{description} · {schedule}")
                     : string.Format(words.Moved, description, schedule);
-                await messages.SendPlainAsync(pairing.ChatId, changedText, null, ct);
+                var buttons = TelegramShoppingActions.OpenLink(words.Agenda, TelegramShoppingActions.AgendaLink(links, plan.Date));
+                if (buttons is null) await messages.SendPlainAsync(pairing.ChatId, changedText, null, ct);
+                else await messages.SendWithButtonsAsync(pairing.ChatId, changedText, null, buttons, ct);
                 continue;
             }
             if (!privateNotice && plan.Date.ToDateTime(time) <= now) continue;
             var receipt = await ClaimNoticeAsync(offer, plan.Date.ToDateTime(time), ct);
             if (receipt is null) continue;
-            var changedTitle = TelegramAnswerText.SingleLine(plan.Title);
+            var title = TelegramAnswerText.SingleLine(plan.Title);
             var text = TelegramReminderText.PlanNotice(title, names, plan.Date, time, settings);
             var result = await messages.SendPlainAsync(pairing.ChatId, text, null, ct);
             await RecordAsync(receipt, result, ct);

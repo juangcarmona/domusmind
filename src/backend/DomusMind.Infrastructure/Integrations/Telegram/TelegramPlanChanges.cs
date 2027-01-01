@@ -1,3 +1,4 @@
+using DomusMind.Application.Abstractions.Calendar;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Family.Contracts;
@@ -124,10 +125,16 @@ internal sealed partial class TelegramShoppingActions
         if (change.Date is not { } date || (change.SameTime ? plan.Time : change.Time) is not { } start) return [];
         var candidates = await ConflictsAsync(plan, date, start, change.EndDate, change.EndTime, ct);
         var lines = new List<string>();
-        foreach (var person in members.Where(x => plan.ParticipantIds.Count == 0 || plan.ParticipantIds.Contains(x.Id)))
+        var affected = members.Where(x => plan.ParticipantIds.Count == 0 || plan.ParticipantIds.Contains(x.Id)).ToArray();
+        var busy = await FamilyPlanPlanning.SharedCalendarOverlapsAsync(calendars, household, plan.FamilyId,
+            affected.Select(x => x.Id).ToArray(), date.ToDateTime(start), change.EndDate?.ToDateTime(change.EndTime!.Value), ct);
+        foreach (var person in affected)
         {
             var matches = candidates.Where(x => x.ParticipantIds.Count == 0 || x.ParticipantIds.Contains(person.Id))
-                .Select(x => DescribePlan(x, members, words)).ToArray();
+                .Select(x => DescribePlan(x, members, words))
+                .Concat(busy.Where(x => x.ParticipantIds.Contains(person.Id)).Select(x =>
+                    $"{words.Busy} · {words.Schedule(DateOnly.FromDateTime(x.Start), TimeOnly.FromDateTime(x.Start), DateOnly.FromDateTime(x.End), TimeOnly.FromDateTime(x.End))}"))
+                .ToArray();
             if (matches.Length > 0) lines.Add($"{SingleLine(person.DisplayName)} · {words.Conflict} {string.Join("; ", matches)}");
         }
         return lines.ToArray();
@@ -184,7 +191,10 @@ internal sealed partial class TelegramShoppingActions
             foreach (var minutes in plan.ReminderOffsets)
             {
                 if (await planReminders.FindAsync(plan.FamilyId, plan.Id, minutes, ct) is { } reminder
-                    && reminder.SentAt <= now && reminder.StartsAt > now)
+                    && reminder.SentAt <= now && reminder.StartsAt > now
+                    && !await db.Set<TelegramReminderRecord>().AnyAsync(x => x.FamilyId == plan.FamilyId
+                        && x.PlanId == plan.Id && x.MinutesBefore == minutes && x.PlanStartsAt > reminder.StartsAt
+                        && (x.State == "Confirmed" || x.State == "Uncertain" || x.State == "Sending"), ct))
                     await TelegramReminders.QueueMovedReminderAsync(db, actor.Pairing, reminder, clock.GetUtcNow().UtcDateTime, ct);
             }
         }

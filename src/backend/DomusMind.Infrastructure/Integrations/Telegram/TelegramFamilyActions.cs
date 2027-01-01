@@ -23,7 +23,9 @@ internal sealed partial class TelegramShoppingActions
             && row.IsFamilyAction && row.DecisionExecutionId == null);
         if (!isReply) return await pending.AnyAsync(ct);
         var offer = await pending.SingleOrDefaultAsync(ct);
-        if (offer is null || ReadOffer(offer) is not { Target: not null, NeedsEnd: false }) return false;
+        if (offer is null || offer.ListId != Guid.Empty) return false;
+        // The encrypted details are gone at expiry. A decision can only consume the expired offer.
+        if (offer.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime && ReadOffer(offer) is not { Target: not null, NeedsEnd: false }) return false;
         var settings = await household.GetSettingsAsync(offer.FamilyId, ct);
         return PlanText.In(settings?.PrimaryLanguageCode).Decision(choice) is not null;
     }
@@ -209,7 +211,9 @@ internal sealed partial class TelegramShoppingActions
         return FamilyReply(text, agendaEvidence: new(id, date, time, title, ids), buttons: OpenLink("Abrir Agenda", link));
     }
 
-    private string? AgendaLink(DateOnly date) => links.InboxCaptureUrl is { } url ? new Uri(new Uri(url),
+    private string? AgendaLink(DateOnly date) => AgendaLink(links, date);
+
+    internal static string? AgendaLink(ITelegramPublicLinks? links, DateOnly date) => links?.InboxCaptureUrl is { } url ? new Uri(new Uri(url),
         FormattableString.Invariant($"agenda?date={date:yyyy-MM-dd}")).AbsoluteUri : null;
 
     private TelegramProducedAnswer ListCreated(TelegramExecutionRecord execution, Guid id, string? name) =>
@@ -219,7 +223,7 @@ internal sealed partial class TelegramShoppingActions
     private static TelegramInlineButton Option(TelegramExecutionRecord execution, string text, string choice) =>
         new(text, CallbackData: $"fa:{execution.Id:N}{choice}");
 
-    private static TelegramInlineButton[]? OpenLink(string label, string? url) =>
+    internal static TelegramInlineButton[]? OpenLink(string label, string? url) =>
         url is null ? null : [new(label, Url: url)];
 
     private static string ButtonTitle(string title)

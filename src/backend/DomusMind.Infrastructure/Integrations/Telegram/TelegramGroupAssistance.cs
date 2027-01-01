@@ -126,7 +126,7 @@ internal static class TelegramGroupAssistance
 
             pairing.FamilyActionAuthorizerUserId = command.UserId;
             pairing.FamilyActionConsentGeneration = pairing.Generation;
-            pairing.FamilyActionDisclosureRevision = TelegramShoppingAuthority.ShoppingDisclosure;
+            pairing.FamilyActionDisclosureRevision = TelegramShoppingAuthority.CurrentFamilyActionDisclosure;
             return grant;
         }
 

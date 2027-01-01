@@ -67,6 +67,12 @@ internal sealed record PlanText(string Culture, string Yes, string No, string Ac
             "Linked members can create shopping lists, add, remove and check off products, and create, move or cancel Plans. Shopping changes are immediate and reversible. Plan changes require confirmation."),
     };
 
+    internal string Busy => Culture switch
+    {
+        "fr-FR" => "Occupé", "de-DE" => "Belegt", "it-IT" => "Occupato", "ja-JP" => "予定あり",
+        "zh-CN" => "忙碌", "es-ES" => "Ocupado", _ => "Busy",
+    };
+
     internal string Expired => Culture switch
     {
         "fr-FR" => "Cette proposition a expiré. Je n’ai rien changé. Vous pouvez la demander à nouveau.",

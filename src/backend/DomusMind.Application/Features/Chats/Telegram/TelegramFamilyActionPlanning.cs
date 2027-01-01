@@ -1,10 +1,8 @@
 using DomusMind.Modules.Platform.Contracts;
 using System.Globalization;
-using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Calendar;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Calendar.Contracts;
-using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
