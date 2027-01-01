@@ -12,6 +12,19 @@ internal sealed record ChangePlan(string Title, DateOnly? OriginalDate, TimeOnly
 
 internal sealed partial class TelegramShoppingActions
 {
+    private async Task<TelegramProducedAnswer> CorrectPlanChangeAsync(IDbContextTransaction tx, TelegramExecutionRecord execution,
+        AuthorizedTelegramShopping current, ProposalBody body, Guid reference, string unavailable, CancellationToken ct)
+    {
+        var previous = await db.Set<TelegramShoppingProposal>().SingleOrDefaultAsync(x => x.OriginExecutionId == reference
+            && x.DecisionExecutionId == null && x.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime, ct);
+        if (previous is null || !previous.BelongsTo(execution, current.Binding)
+            || ReadOffer(previous) is not { Change: not null, Target: { } target })
+            return FamilyReply(unavailable);
+        var selected = await calendarPlans.FindAsync(execution.FamilyId, target.Id, ct);
+        if (selected is null || selected.IsCancelled) return FamilyReply(unavailable);
+        return await OfferPlanChangeAsync(tx, execution, current, body, ct, previous, selected);
+    }
+
     private async Task<TelegramProducedAnswer?> ChoosePlanAsync(TelegramExecutionRecord execution,
         AuthorizedTelegramShopping proof, TelegramShoppingProposal snapshot, ProposalBody body, string choice, CancellationToken ct)
     {
@@ -70,13 +83,20 @@ internal sealed partial class TelegramShoppingActions
         if (people.Length != selected.ParticipantIds.Count) return FamilyReply(words.Unavailable);
         var description = DescribePlan(selected, members, words);
         var question = string.Format(words.Cancel, description);
+        string[] conflicts = [];
         if (change.Date is { } date)
         {
             var time = change.SameTime ? selected.Time : change.Time;
             if (selected.Time.HasValue != time.HasValue) return FamilyReply(words.Unavailable);
             if (change.EndDate is null && selected.EndDate is { } end)
             {
-                if (time != selected.Time) return FamilyReply(words.EndNeeded);
+                if (time != selected.Time)
+                {
+                    var (_, expiry) = await RecordOfferAsync(tx, execution, current, Guid.Empty,
+                        body with { Target = selected, NeedsEnd = true }, ct, previous);
+                    return FamilyReply($"{description} → {words.Schedule(date, time)}\n{words.EndNeeded}", expires: expiry,
+                        isTimePrompt: true, buttons: OpenLink(words.Agenda, AgendaLink(selected.Date)));
+                }
                 var span = end.DayNumber - selected.Date.DayNumber;
                 if (date.DayNumber + span > DateOnly.MaxValue.DayNumber) return FamilyReply(words.Unavailable);
                 change = change with { EndDate = date.AddDays(span), EndTime = selected.EndTime };
@@ -84,27 +104,33 @@ internal sealed partial class TelegramShoppingActions
             if (change.EndDate is { } last && (last < date || time.HasValue != change.EndTime.HasValue
                 || last == date && change.EndTime <= time)) return FamilyReply(words.EndNeeded);
             question = string.Format(words.Move, description, words.Schedule(date, time, change.EndDate, change.EndTime));
-            if (time is { } start)
-            {
-                var affected = people.Length == 0 ? members : people;
-                var conflicts = await ConflictsAsync(selected, date, start, change.EndDate, change.EndTime, ct);
-                foreach (var person in affected)
-                {
-                    var matches = conflicts.Where(x => x.ParticipantIds.Count == 0 || x.ParticipantIds.Contains(person.Id));
-                    var lines = matches.Select(x => DescribePlan(x, members, words)).ToArray();
-                    if (lines.Length > 0) question += $"\n{SingleLine(person.DisplayName)} · {words.Conflict} {string.Join("; ", lines)}";
-                }
-            }
+            conflicts = await ConflictLinesAsync(selected, change, members, words, ct);
+            if (conflicts.Length > 0) question += "\n" + string.Join("\n", conflicts);
         }
         if (changed) question = words.Changed + "\n" + question;
         if (ForOthers(selected, current)) question += "\n" + words.Deferred;
         if (execution.IsFamilyPolicyRequest) question += "\n" + words.Policy;
         var (_, expires) = await RecordOfferAsync(tx, execution, current, Guid.Empty,
-            body with { Target = selected, ApprovesPolicy = execution.IsFamilyPolicyRequest,
+            body with { Target = selected, ConflictLines = conflicts, NeedsEnd = false, ApprovesPolicy = execution.IsFamilyPolicyRequest,
                 DisclosureRevision = execution.IsFamilyPolicyRequest ? TelegramShoppingAuthority.CurrentFamilyActionDisclosure : null },
             ct, previous);
         return FamilyReply(question, expires: expires,
             buttons: [Option(execution, execution.IsFamilyPolicyRequest ? words.Activate : words.Yes, "y"), Option(execution, words.No, "x")]);
+    }
+
+    private async Task<string[]> ConflictLinesAsync(CalendarPlanRecord plan, ChangePlan change,
+        IReadOnlyList<HouseholdMember> members, PlanText words, CancellationToken ct)
+    {
+        if (change.Date is not { } date || (change.SameTime ? plan.Time : change.Time) is not { } start) return [];
+        var candidates = await ConflictsAsync(plan, date, start, change.EndDate, change.EndTime, ct);
+        var lines = new List<string>();
+        foreach (var person in members.Where(x => plan.ParticipantIds.Count == 0 || plan.ParticipantIds.Contains(x.Id)))
+        {
+            var matches = candidates.Where(x => x.ParticipantIds.Count == 0 || x.ParticipantIds.Contains(person.Id))
+                .Select(x => DescribePlan(x, members, words)).ToArray();
+            if (matches.Length > 0) lines.Add($"{SingleLine(person.DisplayName)} · {words.Conflict} {string.Join("; ", matches)}");
+        }
+        return lines.ToArray();
     }
 
     private async Task<CalendarPlanRecord[]> ConflictsAsync(CalendarPlanRecord plan, DateOnly date, TimeOnly time,
@@ -117,9 +143,10 @@ internal sealed partial class TelegramShoppingActions
             ? await calendarPlans.GetPlansAsync(plan.FamilyId, ct)
             : await calendarPlans.GetActivePlansOverlappingAsync(plan.FamilyId, date, lastDay.AddDays(1), ct);
         return candidates.Where(x => x.Id != plan.Id && !x.IsCancelled && x.Time is { } otherStart
-            && x.EndTime is { } otherEnd && x.EndDate is { } otherDay
-            && otherDay.ToDateTime(otherEnd) > start
-            && (finish is { } until ? x.Date.ToDateTime(otherStart) < until : x.Date.ToDateTime(otherStart) <= start))
+            && (x.EndDate is { } otherDay && x.EndTime is { } otherEnd
+                ? otherDay.ToDateTime(otherEnd) > start
+                    && (finish is { } until ? x.Date.ToDateTime(otherStart) < until : x.Date.ToDateTime(otherStart) <= start)
+                : finish is { } rangeEnd && x.Date.ToDateTime(otherStart) >= start && x.Date.ToDateTime(otherStart) < rangeEnd))
             .OrderBy(x => x.Date).ThenBy(x => x.Time).ToArray();
     }
 
@@ -150,8 +177,8 @@ internal sealed partial class TelegramShoppingActions
             await calendarWriter.CancelPlanAsync(plan.Id, actor.Binding.UserId, ct);
         else
         {
-            var endDate = change.EndDate ?? plan.EndDate?.AddDays(date.DayNumber - plan.Date.DayNumber);
-            var endTime = change.EndDate.HasValue ? change.EndTime : plan.EndTime;
+            var endDate = change.EndDate;
+            var endTime = change.EndTime;
             await calendarWriter.ReschedulePlanAsync(plan.Id, date, time, endDate, endTime, actor.Binding.UserId, ct);
             text = string.Format(words.Moved, description, words.Schedule(date, time, endDate, endTime));
             foreach (var minutes in plan.ReminderOffsets)
@@ -161,6 +188,11 @@ internal sealed partial class TelegramShoppingActions
                     await TelegramReminders.QueueMovedReminderAsync(db, actor.Pairing, reminder, clock.GetUtcNow().UtcDateTime, ct);
             }
         }
+        // A queued notice reads the current Plan. Only the last change can announce that state.
+        await db.Set<TelegramShoppingProposal>().Where(x => x.PairingId == actor.Pairing.Id
+            && x.PairingGeneration == actor.Pairing.Generation && x.FamilyId == plan.FamilyId
+            && x.PlanNoticeRevision != null && (x.ChangedPlanId == plan.Id || x.CreatedPlanId == plan.Id))
+            .ExecuteUpdateAsync(set => set.SetProperty(x => x.PlanNoticeRevision, (long?)null), ct);
         proposal.ChangedPlanId = plan.Id;
         if (ForOthers(plan, actor) && settings.QuietHours.Contains(TimeOnly.FromDateTime(now)))
         {

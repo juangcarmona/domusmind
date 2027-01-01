@@ -43,18 +43,20 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
                 if (addressed.row.IsShoppingAction || addressed.KeyboardExpiresAtUtc.GetValueOrDefault() <= now) return null;
                 execution.FamilyPromptId = addressed.row.Id;
             }
-            else if (command is null && addressed.row.IsFamilyAction && shopping is not null && shoppingAuthority is not null
-                && await shopping.AcceptsAsync(addressed.row.Id, message.Text, message.CallbackOrigin is null, ct))
+            else if (command is null && addressed.row.IsFamilyAction && shopping is not null && shoppingAuthority is not null)
             {
                 execution.FamilyPromptId = addressed.row.Id;
-                execution.IsShoppingAction = true;
                 execution.IsFamilyAction = true;
-                execution.IsFamilyPolicyRequest = addressed.row.IsFamilyPolicyRequest;
-                execution.GrantId = pairing.Id;
-                execution.GrantRevision = pairing.FamilyActionConsentRevision;
-                return await shoppingAuthority.CurrentAsync(execution, true, ct) is not null ? execution : null;
+                execution.IsShoppingAction = await shopping.AcceptsAsync(addressed.row.Id, message.Text, message.CallbackOrigin is null, ct);
+                if (execution.IsShoppingAction)
+                {
+                    execution.IsFamilyPolicyRequest = addressed.row.IsFamilyPolicyRequest;
+                    execution.GrantId = pairing.Id;
+                    execution.GrantRevision = pairing.FamilyActionConsentRevision;
+                    return await shoppingAuthority.CurrentAsync(execution, true, ct) is not null ? execution : null;
+                }
             }
-            else if (message.CallbackOrigin is not null && command is null) return null;
+            if (message.CallbackOrigin is not null && command is null && (!execution.FamilyPromptId.HasValue || execution.IsFamilyAction)) return null;
         }
 
         var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking()

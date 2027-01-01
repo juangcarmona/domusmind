@@ -25,7 +25,7 @@ public sealed partial class TelegramConversationTools
         if (plan.Operation is null or "create")
             return plan.Date is { } date && date != default && plan.Time.HasValue
                 && !plan.SameTime && plan.OriginalDate is null && plan.OriginalTime is null;
-        if (plan.Participants is not null || plan.ReplacesPendingPlan is not null) return false;
+        if (plan.Participants is not null) return false;
         return plan.Operation switch
         {
             "cancel" => plan.Date is null && plan.Time is null && !plan.SameTime,
@@ -124,6 +124,11 @@ public sealed partial class TelegramConversationTools
         forOffer.BodyExpiresAtUtc = row.BodyExpiresAtUtc;
         var replaces = chosen.Tool == TelegramToolNames.OfferPlan
             ? chosen.Data.Deserialize<TelegramPlanOffer>(Wire)?.ReplacesPendingPlan : null;
+        if (intent is ChangePlan && row.FamilyPromptId is { } addressed)
+        {
+            if (replaces.HasValue && replaces != addressed) return new(new([copy.ReplacedOfferUnavailable], "DomusMind"));
+            replaces = addressed;
+        }
         if (await shopping.OfferAgentAsync(forOffer, intent, row.GrantId, copy.ReplacedOfferUnavailable, showFirst, ct, replaces) is not { } offerAnswer) return null;
         return offerAnswer.ForceReply
             ? new(offerAnswer)

@@ -54,10 +54,7 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
 
     internal async Task RecordAnswerAsync(TelegramExecutionRecord execution, long messageId, string text, bool proposal, CancellationToken ct)
     {
-        // A button belongs to the turn of the request, also through a choice, a confirmation and an undo.
-        var origin = execution.FamilyPromptId ?? execution.Id;
-        for (var step = 0; step < 4 && await db.Set<TelegramExecutionRecord>().Where(x => x.Id == origin)
-            .Select(x => x.FamilyPromptId).SingleOrDefaultAsync(ct) is { } earlier; step++) origin = earlier;
+        var origin = await TurnOriginAsync(execution.Id, ct);
         var turn = await db.Set<TelegramConversationTurn>().SingleOrDefaultAsync(x => x.ExecutionId == origin
             && x.PairingId == execution.PairingId && x.Generation == execution.PairingGeneration
             && x.BindingId == execution.BindingId && x.BindingRevision == execution.BindingRevision, ct);
@@ -69,7 +66,7 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
             """).AsNoTracking().SingleOrDefaultAsync(ct);
         if (current is null) return;
         turn.Answer = turn.Answer is null ? text : turn.Answer + "\n" + text;
-        if (execution.FamilyPromptId is null) turn.Proposal = proposal;
+        if (origin == execution.Id) turn.Proposal = proposal;
         await AddRecentAsync(turn.PairingId, turn.Generation, messageId, null, clock.GetUtcNow().UtcDateTime, text, ct);
     }
 
@@ -94,24 +91,39 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
         if (botLeft) await db.Set<TelegramConversationTurn>().Where(x => pairings.Any(p => p.Id == x.PairingId)).ExecuteDeleteAsync(ct);
     }
 
+    // A reply has its own turn. Buttons follow the offer chain back to the request.
+    private async Task<Guid> TurnOriginAsync(Guid id, CancellationToken ct)
+    {
+        for (var step = 0; step < 4; step++)
+        {
+            if (await db.Set<TelegramConversationTurn>().AnyAsync(x => x.ExecutionId == id, ct)) break;
+            var parent = await db.Set<TelegramExecutionRecord>().Where(x => x.Id == id)
+                .Select(x => x.FamilyPromptId).SingleOrDefaultAsync(ct);
+            if (parent is null) break;
+            id = parent.Value;
+        }
+        return id;
+    }
+
     internal sealed record Exchange(IReadOnlyList<TelegramPlanningTurn> Turns, bool GroupMessagesSinceExchange);
 
     internal async Task<Exchange> HistoryAsync(TelegramExecutionRecord row, CancellationToken ct)
     {
         var reply = await db.Set<TelegramConversationTurn>().Where(x => x.ExecutionId == row.Id)
             .Select(x => x.RepliedToBotMessageId).SingleOrDefaultAsync(ct);
-        var addressed = reply.HasValue ? db.Set<TelegramDeliveryPartRecord>()
-            .Where(x => x.MessageId == reply && x.State == "Confirmed").Select(x => x.ExecutionId) : null;
+        var prompt = row.IsFamilyAction ? row.FamilyPromptId : null;
+        var addressed = prompt.HasValue ? await TurnOriginAsync(prompt.Value, ct) : (Guid?)null;
         var eligible = db.Set<TelegramConversationTurn>().AsNoTracking().Where(x => x.PairingId == row.PairingId
             && x.Generation == row.PairingGeneration && x.BindingId == row.BindingId && x.BindingRevision == row.BindingRevision
             && x.MessageId < row.ReplyToMessageId && x.Answer != null);
-        var turns = addressed is null
-            ? await eligible.OrderByDescending(x => x.MessageId).Take(HistoryLimit).ToListAsync(ct)
-            : await eligible.OrderByDescending(x => addressed.Contains(x.ExecutionId)).ThenByDescending(x => x.MessageId)
-                .Take(HistoryLimit).ToListAsync(ct);
-        var repliedTurn = addressed is null ? null : await eligible.Where(x => addressed.Contains(x.ExecutionId))
-            .Select(x => (Guid?)x.ExecutionId).SingleOrDefaultAsync(ct);
-        var ids = turns.Where(x => x.Proposal).Select(x => x.ExecutionId).ToArray();
+        if (addressed is null && reply.HasValue)
+            addressed = await eligible.Where(x => db.Set<TelegramDeliveryPartRecord>()
+                .Any(part => part.ExecutionId == x.ExecutionId && part.MessageId == reply && part.State == "Confirmed"))
+                .Select(x => (Guid?)x.ExecutionId).SingleOrDefaultAsync(ct);
+        var turns = await eligible.OrderByDescending(x => x.ExecutionId == addressed).ThenByDescending(x => x.MessageId)
+            .Take(HistoryLimit).ToListAsync(ct);
+        var ids = turns.Where(x => x.Proposal).Select(x => x.ExecutionId).ToList();
+        if (prompt is { } id) ids.Add(id);
         var now = clock.GetUtcNow().UtcDateTime;
         var offers = await db.Set<TelegramShoppingProposal>().Where(x => ids.Contains(x.OriginExecutionId)
             && x.PairingId == row.PairingId && x.BindingId == row.BindingId && x.IsFamilyAction)
@@ -129,11 +141,12 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
             var request = Clip(turn.Request, Math.Min(500, budget));
             var answer = Clip(turn.Answer!, Math.Min(500, budget - request.Length));
             budget -= request.Length + answer.Length;
-            var known = offers.GetValueOrDefault(turn.ExecutionId);
+            var reference = turn.ExecutionId == addressed ? prompt ?? turn.ExecutionId : turn.ExecutionId;
+            var known = offers.GetValueOrDefault(reference);
             var offerState = known is not null ? known.Open ? "open" : known.ConfirmedPlan ? "confirmed" : "closed"
                 : turn.Proposal ? "historical" : null;
-            result.Add(new(turn.SentAtUtc, request, answer, offerState, turn.ExecutionId == repliedTurn,
-                known?.Open == true ? turn.ExecutionId : null));
+            result.Add(new(turn.SentAtUtc, request, answer, offerState, turn.ExecutionId == addressed,
+                known?.Open == true ? reference : null));
         }
         // This cue lets a reference to the ongoing group discussion take precedence over a completed exchange.
         var latestExchange = turns.Count == 0 ? 0 : turns.Max(turn => turn.MessageId);

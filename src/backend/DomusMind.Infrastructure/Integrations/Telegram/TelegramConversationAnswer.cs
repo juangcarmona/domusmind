@@ -20,7 +20,7 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
         var language = settings?.PrimaryLanguageCode ?? "en";
         if (row.FamilyPromptId is { } assignmentOrigin && original == TelegramFamilyInteraction.ConfirmAgendaAssignment)
             return assignments is null ? null : await assignments.ConfirmAsync(row, access, assignmentOrigin, ct);
-        if (row.FamilyPromptId is not null)
+        if (row.FamilyPromptId is not null && !row.IsFamilyAction)
             return tools is null ? null : await tools.ConfirmHomeAsync(row, original, ct);
         if (TelegramDirectCommands.Parse(original, access.Pairing.BotUsername) is { } command)
         {
