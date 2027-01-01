@@ -40,7 +40,7 @@ public sealed class TelegramMemberHistory(DomusMindDbContext db, TelegramAccess 
             turns = group.Where(x => false);
             foreach (var child in children)
             {
-                var start = child.HistoryStartGeneration ?? pairing.Generation;
+                var start = child.HistoryStartGeneration ?? 0;
                 turns = turns.Union(group.Where(x => x.Generation >= start
                     && x.DisclosedChildren != null && x.DisclosedChildren.Contains(child.Id)));
             }
@@ -131,11 +131,11 @@ public sealed class TelegramMemberHistory(DomusMindDbContext db, TelegramAccess 
         }
 
         var disclosed = await db.Set<TelegramMemoryNotice>().Where(x => x.PairingId == pairing.Id
-            && x.Generation == pairing.Generation).Select(x => x.DisclosedChildren).SingleOrDefaultAsync(ct);
+            && x.Generation == pairing.Generation && x.MessageId > 0).Select(x => x.DisclosedChildren).SingleOrDefaultAsync(ct);
         var visibleChildren = new List<TelegramIdentityBindingRecord>();
         foreach (var child in children)
         {
-            var start = child.HistoryStartGeneration ?? pairing.Generation;
+            var start = child.HistoryStartGeneration ?? 0;
             if (disclosed?.Contains(child.Id) == true || await db.Set<TelegramConversationTurn>().AnyAsync(x =>
                     x.PairingId == pairing.Id && x.Generation >= start && x.Generation <= pairing.Generation
                     && x.DisclosedChildren != null && x.DisclosedChildren.Contains(child.Id), ct))

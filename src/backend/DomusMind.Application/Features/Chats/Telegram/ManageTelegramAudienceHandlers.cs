@@ -28,9 +28,10 @@ public sealed class AttestTelegramAudienceHandler(IDomusMindDbContext db, Telegr
             {
                 if (!roster.Contains(binding.Id))
                     binding.HistoryStartGeneration = null;
-                else if (!previous.Contains(binding.Id) || pairing.EvidenceEpoch != result.Epoch)
+                else if (!previous.Contains(binding.Id) || pairing.EvidenceEpoch != result.Epoch
+                    || binding.HistoryStartGeneration == TelegramIdentityBindingRecord.PendingEntry)
                     binding.HistoryStartGeneration = pairing.Generation + 1;
-                else if (pairing.State != "Verified")
+                else if (pairing.State != "Verified" && pairing.Reason != "membership_changed")
                     binding.HistoryStartGeneration ??= pairing.Generation + 1;
             }
         }
@@ -56,15 +57,17 @@ public sealed class DisconnectTelegramGroupHandler(IDomusMindDbContext db, Teleg
             x => x.FamilyId == command.FamilyId && x.State != "Revoked", ct)
             ?? throw new TelegramOperationException("not_paired");
         var now = clock.GetUtcNow().UtcDateTime;
-        var verified = pairing.State == "Verified";
+        var hasRoster = pairing.State == "Verified" || pairing.State == "Paused"
+            && pairing.Reason == "membership_changed" && pairing.AttestedAtUtc.HasValue;
         pairing.State = "Revoked"; pairing.RevokedAtUtc = now; pairing.Reason = "disconnected";
         pairing.Generation++; pairing.Revision++;
         var bindings = await db.Set<TelegramIdentityBindingRecord>()
             .Where(x => x.PairingId == pairing.Id && x.RevokedAtUtc == null).ToListAsync(ct);
-        if (verified)
+        if (hasRoster)
         {
             var roster = JsonSerializer.Deserialize<Guid[]>(pairing.AttestedBindingIdsJson) ?? [];
-            var members = bindings.Where(x => roster.Contains(x.Id)).Select(x => x.PersonId).ToArray();
+            var members = bindings.Where(x => roster.Contains(x.Id)
+                && x.HistoryStartGeneration != TelegramIdentityBindingRecord.PendingEntry).Select(x => x.PersonId).ToArray();
             if (members.Length > 0 && members.Length == roster.Length)
                 db.Set<TelegramDisconnectedConversation>().Add(new()
                 {
