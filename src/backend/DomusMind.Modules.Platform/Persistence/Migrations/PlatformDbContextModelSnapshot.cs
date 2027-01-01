@@ -559,7 +559,6 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         .HasColumnName("lease_generation");
 
                     b.PrimitiveCollection<Guid[]>("ListEvidence")
-                        .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid[]")
                         .HasColumnName("list_evidence")

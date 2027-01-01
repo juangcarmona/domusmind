@@ -1,3 +1,6 @@
+using DomusMind.Modules.Platform.Persistence;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using DomusMind.Modules.Responsibilities;
 using DomusMind.Modules.Platform.Requests;
 using DomusMind.Modules.Family.Contracts;
@@ -218,6 +221,47 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
             request.GetProperty("answer").GetString().Should().Be(answer);
         else
             request.GetProperty("outcomeCode").GetString().Should().Be("list_changed");
+    }
+
+    [Fact]
+    public async Task An_upgrade_does_not_disclose_a_pending_answer_with_unknown_list_sources()
+    {
+        await using var host = await StartAsync();
+        await using var scope = host.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var lists = services.GetRequiredService<ListsDbContext>();
+        var creator = await services.GetRequiredService<IHouseholdReader>()
+            .FindMemberByAccountAsync(AgentApiHost.Household, AgentApiHost.Brian, default);
+        var list = Shopping(AgentApiHost.Household, "Picnic", "Apricots", creator: creator!.Id);
+        lists.Add(list);
+        await lists.SaveChangesAsync();
+
+        var sent = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests",
+            AgentApiHost.Alice, new { text = "Read shopping", agent = "squirrel" }));
+        var thread = (await sent.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("conversationId").GetGuid();
+        var claim = (await host.ClaimAsync())!;
+        (await (await ReadAsync(host, claim)).Content.ReadAsStringAsync()).Should().Contain("Apricots");
+        var completed = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+            $"/api/agent/work/{claim.Item.Id}/complete", claim.WorkToken, new { answer = "Picnic: Apricots" }));
+        completed.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Recreate the pre-upgrade schema with the completed outcome but no source tracking.
+        var platform = services.GetRequiredService<PlatformDbContext>();
+        var migrator = platform.GetService<IMigrator>();
+        var migrations = platform.Database.GetMigrations().ToArray();
+        migrations[^1].Should().EndWith("_TrackAgentListEvidence");
+        await migrator.MigrateAsync(migrations[^2]);
+        await migrator.MigrateAsync();
+
+        var commands = services.GetRequiredService<DomusMind.Application.Abstractions.Messaging.ICommandDispatcher>();
+        await commands.Dispatch(new UpdateList.Command(list.Id.Value, null, null, false, null, false, null, null,
+            false, AgentApiHost.Brian, IsPrivate: true), default);
+        var reopened = await host.Client.SendAsync(host.AsMember(HttpMethod.Get,
+            $"/api/agent-conversations/{thread}", AgentApiHost.Alice));
+        reopened.StatusCode.Should().Be(HttpStatusCode.OK);
+        var request = (await reopened.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("turns")[0].GetProperty("request");
+        request.GetRawText().Should().NotContain("Picnic").And.NotContain("Apricots");
+        request.GetProperty("outcomeCode").GetString().Should().Be("list_changed");
     }
 
     [Fact]

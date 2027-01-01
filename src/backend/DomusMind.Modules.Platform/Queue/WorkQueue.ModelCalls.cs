@@ -65,7 +65,7 @@ internal sealed partial class WorkQueue
             WITH live_root AS ({LockLiveClaimRoot})
             UPDATE platform.work_items root
             SET list_evidence = ARRAY(SELECT DISTINCT unnest(root.list_evidence || @ids))
-            FROM live_root WHERE root.id = live_root.id
+            FROM live_root WHERE root.id = live_root.id AND root.list_evidence IS NOT NULL
             """, P("id", itemId), P("generation", generation), P("now", clock.GetUtcNow()), P("ids", ids));
         return await command.ExecuteNonQueryAsync(ct) == 1;
     }

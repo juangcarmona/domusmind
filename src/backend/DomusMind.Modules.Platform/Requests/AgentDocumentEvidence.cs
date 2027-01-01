@@ -11,7 +11,7 @@ internal sealed class AgentDocumentEvidence(IEnumerable<IAgentDocumentAccess> re
 {
     internal async Task<bool> CanDiscloseAsync(WorkItem root, Guid account, CancellationToken ct, Guid? householdId = null)
     {
-        var hasLists = root.ListEvidence.Length > 0 || ChatShopping.ReceiptOf(root.Outcome)?.View.ListId is not null;
+        var hasLists = root.ListEvidence is { Length: > 0 } || ChatShopping.ReceiptOf(root.Outcome)?.View.ListId is not null;
         var alreadyRead = hasLists && root.Outcome is not null &&
             System.Text.Json.Nodes.JsonNode.Parse(root.Outcome)?["listAnswerRead"]?.GetValue<bool>() == true;
         if (!await IsCurrentAsync(root, account, ct, householdId, alreadyRead)) return false;
@@ -21,6 +21,7 @@ internal sealed class AgentDocumentEvidence(IEnumerable<IAgentDocumentAccess> re
     internal async Task<bool> IsCurrentAsync(WorkItem root, Guid account, CancellationToken ct,
         Guid? householdId = null, bool allowDeleted = false)
     {
+        if (root.ListEvidence is null) return false;
         var receipt = ChatShopping.ReceiptOf(root.Outcome)?.View.ListId;
         if (root.ListEvidence.Length > 0 || receipt.HasValue)
         {
