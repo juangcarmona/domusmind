@@ -1,4 +1,20 @@
 export default {
+  plan: {
+    confirm: "Diesen Plan erstellen?",
+    created: "Plan im Kalender erstellt.",
+    accept: "Plan erstellen",
+    open: "Kalender öffnen",
+    notify: "Die Familiengruppe wird bei Bedarf nach der Ruhezeit benachrichtigt.",
+    noGroup: "Für diese Nachricht ist keine Gruppe verfügbar.",
+    missing: "Wen meinst du?",
+    ambiguous: "Mehrere Personen passen. Wen meinst du?",
+    restricted: "Du kannst nur für dich selbst planen.",
+    invalid: "Bitte nenne Titel, Datum, Uhrzeit und Teilnehmer.",
+    changed: "Teilnehmer oder Gruppe haben sich geändert. Frag erneut.",
+    failed: "Prüfe den Kalender vor einem neuen Versuch.",
+    expired: "Das Angebot ist abgelaufen. Frag erneut.",
+    unavailable: "Die Änderung ist nicht verfügbar. Frag erneut.",
+  },
   shopping: {
     added: "Zur Einkaufsliste hinzugefügt",
     confirm: "Diese Produkte hinzufügen?",
@@ -295,6 +311,7 @@ export default {
   },
   "tools": {
     "read_shopping": "Lesen Sie gemeinsame Einkaufslisten",
+    "offer_plan": "Diesen Plan erstellen?",
     "read_agenda": "Lesen Sie die Haushaltsagenda, einschließlich der Routinen",
     "search_knowledge": "Durchsuchen Sie zulässige Dokumente",
     "ask_specialist": "Bitten Sie einen Spezialisten um Hilfe",

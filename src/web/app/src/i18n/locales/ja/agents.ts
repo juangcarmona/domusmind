@@ -1,4 +1,20 @@
 export default {
+  plan: {
+    confirm: "この予定を作成しますか？",
+    created: "予定を作成しました。",
+    accept: "予定を作成",
+    open: "予定表を開く",
+    notify: "家族グループに通知します。静かな時間帯の場合は終了後に通知します。",
+    noGroup: "通知できるグループがありません。",
+    missing: "誰のことですか？",
+    ambiguous: "同じ名前の人が複数います。誰のことですか？",
+    restricted: "自分の予定だけ作成できます。",
+    invalid: "タイトル、日付、時刻、参加者を指定してください。",
+    changed: "参加者またはグループが変更されました。もう一度依頼してください。",
+    failed: "再試行する前に予定表を確認してください。",
+    expired: "提案の期限が切れました。もう一度依頼してください。",
+    unavailable: "変更できません。もう一度依頼してください。",
+  },
   shopping: {
     added: "買い物リストに追加しました",
     confirm: "これらの商品を追加しますか？",
@@ -295,6 +311,7 @@ export default {
   },
   "tools": {
     "read_shopping": "共有ショッピングリストを読む",
+    "offer_plan": "この予定を作成しますか？",
     "read_agenda": "日課を含む家族の予定表を読む",
     "search_knowledge": "許可された文書の検索",
     "ask_specialist": "専門家に助けを求める",

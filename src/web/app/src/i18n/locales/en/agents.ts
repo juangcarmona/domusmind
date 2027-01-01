@@ -1,4 +1,20 @@
 export default {
+  plan: {
+    confirm: "Create this Plan?",
+    created: "Plan created in Agenda.",
+    accept: "Create Plan",
+    open: "Open Agenda",
+    notify: "The family group will be notified after quiet hours if needed.",
+    noGroup: "No group is available for this notice.",
+    missing: "Which person do you mean?",
+    ambiguous: "Several people match. Who do you mean?",
+    restricted: "You can only plan for yourself.",
+    invalid: "Please specify the title, date, time and participants.",
+    changed: "The participants or group changed. Please ask again.",
+    failed: "Check Agenda before trying again.",
+    expired: "The offer expired. Please ask again.",
+    unavailable: "The change is unavailable. Please ask again.",
+  },
   shopping: {
     added: "Added to the shopping list",
     confirm: "Add these products?",
@@ -295,6 +311,7 @@ export default {
   },
   "tools": {
     "read_shopping": "Read shared shopping lists",
+    "offer_plan": "Create this Plan?",
     "read_agenda": "Read the household Agenda, including routines",
     "search_knowledge": "Search permitted documents",
     "ask_specialist": "Ask a specialist for help",
