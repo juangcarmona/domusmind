@@ -10,5 +10,8 @@ public interface IMemberAccessInvitations
     Task<MemberAccessInvitation> InviteAsync(Guid familyId, Guid memberId, Guid requestedByUserId, string? email,
         CancellationToken cancellationToken);
 
+    Task<MemberAccessInvitation> RecoverAsync(Guid familyId, Guid memberId, Guid userId, bool operatorRecovery,
+        string email, CancellationToken cancellationToken);
+
     Task RevokeAsync(Guid familyId, Guid memberId, Guid requestedByUserId, CancellationToken cancellationToken);
 }

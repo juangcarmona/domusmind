@@ -13,7 +13,7 @@ namespace DomusMind.Modules.Family;
 internal static class ManageAccessInvitation
 {
     internal sealed record ManageAccessInvitationCommand(Guid FamilyId, Guid MemberId, Guid RequestedByUserId,
-        string? Email, bool Revoke = false) : ICommand<AccessInvitation?>;
+        string? Email, bool Revoke = false, bool Recovery = false, bool OperatorRecovery = false) : ICommand<AccessInvitation?>;
 
     internal sealed class ManageAccessInvitationCommandHandler(FamilyDbContext db, IFamilyAuthorizationService authorization,
         IAuthUserRepository users, IFamilyAccessGranter grants, IEventLogWriter events, IExternalIdentityAccess access, IFamilyMutationLock mutationLock)
@@ -21,6 +21,9 @@ internal static class ManageAccessInvitation
     {
         public async Task<AccessInvitation?> Handle(ManageAccessInvitationCommand command, CancellationToken cancellationToken)
         {
+            if (command.Recovery)
+                return await access.RecoverAsync(command.FamilyId, command.MemberId, command.RequestedByUserId,
+                    command.OperatorRecovery, command.Email!, cancellationToken);
             await using var mutation = await mutationLock.BeginAsync(command.FamilyId, command.RequestedByUserId, cancellationToken);
             if (!await authorization.CanAccessFamilyAsync(command.RequestedByUserId, command.FamilyId, cancellationToken))
                 throw new FamilyException(FamilyErrorCode.AccessDenied, "Access to this household is denied.");

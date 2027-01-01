@@ -8,7 +8,7 @@ using FamilyAggregate = DomusMind.Domain.Family.Family;
 namespace DomusMind.Modules.Family;
 
 /// <summary>Family-owned household facts for other modules, read without tracking.</summary>
-internal sealed class HouseholdReader(FamilyDbContext db) : IHouseholdReader, IHouseholdFileMembers
+internal sealed class HouseholdReader(FamilyDbContext db) : IHouseholdReader, IHouseholdFileMembers, IRecoveryRoster
 {
     public async Task<IReadOnlyList<HouseholdFileMember>> ListAsync(CancellationToken cancellationToken)
     {
@@ -25,6 +25,16 @@ internal sealed class HouseholdReader(FamilyDbContext db) : IHouseholdReader, IH
         var id = FamilyId.From(familyId);
         return !await db.Set<FamilyAggregate>().AsNoTracking()
             .AnyAsync(family => family.Id != id, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<HouseholdMember>?> LockMembersAsync(Guid familyId,
+        System.Data.Common.DbTransaction transaction, CancellationToken cancellationToken)
+    {
+        db.Database.SetDbConnection(transaction.Connection!, contextOwnsConnection: false);
+        await db.Database.UseTransactionAsync(transaction, cancellationToken);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM family.family_members WHERE family_id = {familyId} ORDER BY id FOR UPDATE", cancellationToken);
+        return await GetMembersAsync(familyId, cancellationToken);
     }
 
     public async Task<IReadOnlyList<HouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken cancellationToken)
