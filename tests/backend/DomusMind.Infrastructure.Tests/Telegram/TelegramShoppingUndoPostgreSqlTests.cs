@@ -18,6 +18,40 @@ public sealed class TelegramShoppingUndoPostgreSqlTests
     private static readonly object[] Products = [new { name = "leche", quantity = "2 litros" }, new { name = "turrón" }];
 
     [TelegramPostgreSqlFact]
+    public async Task Private_lists_block_a_pending_too_many_lists_reply()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenAsync(model);
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        var lists = new List<Guid>();
+        for (var index = 0; index < 6; index++)
+            lists.Add((await f.Send(new CreateList.Command(f.FamilyId, "Picnic", "shopping", null, null, f.ManagerId))).ListId);
+        model.OfferShopping(f, "add", "Picnic", Products);
+        var id = await h.Mention("@fixture_bot Synthetic request", 740);
+        Assert.True(await h.Produce(id));
+        foreach (var list in lists.Skip(1))
+            await f.Send(new UpdateList.Command(list, null, null, false, null, false, null, null, false, f.ManagerId, true));
+        await h.Deliver(id);
+        Assert.Empty(f.Messages.Sent);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Private_list_blocks_a_pending_too_many_products_reply()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await OpenAsync(model);
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        var list = await CreateShoppingListAsync(f);
+        for (var index = 0; index < 6; index++)
+            await f.Send(new AddItemToList.Command(list, "peras", null, null, f.ManagerPersonId, f.ManagerId, f.FamilyId));
+        model.OfferShopping(f, "remove", "Compra", [new { name = "peras" }]);
+        var id = await h.Mention("@fixture_bot Synthetic request", 740);
+        await AssertNoDisclosureAfterPrivacyChangeAsync(h, list, id);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task Private_list_blocks_a_pending_undo_reply()
     {
         var model = new TelegramFixtureConversation();

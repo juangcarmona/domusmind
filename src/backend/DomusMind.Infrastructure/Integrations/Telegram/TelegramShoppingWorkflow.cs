@@ -58,7 +58,8 @@ internal sealed partial class TelegramShoppingActions
         if (available.Count == 0)
             return FamilyReply("No encuentro esa lista de compra entre las listas compartidas disponibles. Indica su nombre o pide crear una.");
         if (available.Count > ShoppingChoiceLimit)
-            return FamilyReply("Hay varias listas posibles. Incluye el nombre exacto de la lista en tu petición.");
+            return FamilyReply("Hay varias listas posibles. Incluye el nombre exacto de la lista en tu petición.",
+                evidence: available.Select(list => new TelegramShoppingEvidence(list.Id, list.Name)).ToArray());
         if (available.Count > 1)
         {
             var options = available.Select(list => new ShoppingTarget(list.Id, list.Name,
@@ -88,7 +89,8 @@ internal sealed partial class TelegramShoppingActions
                         evidence: [new(chosen.Id, chosen.Name)]);
                 }
                 if (matches.Length > ShoppingChoiceLimit)
-                    return FamilyReply($"Hay demasiadas coincidencias para «{SingleLine(name)}». Distingue los productos en la lista.");
+                    return FamilyReply($"Hay demasiadas coincidencias para «{SingleLine(name)}». Distingue los productos en la lista.",
+                        evidence: [new(chosen.Id, chosen.Name)]);
                 if (matches.Length > 1)
                     return await ShoppingChoicesAsync(tx, execution, current, batch, chosen.Id, index, matches, previous, ct);
                 targets[index] = matches[0];
