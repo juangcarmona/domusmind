@@ -68,9 +68,7 @@ internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalen
             ExternalCalendarConnectionStatus.Failed, ExternalCalendarConnectionStatus.AuthExpired];
         return (await db.Set<ExternalCalendarConnection>().AsNoTracking()
                 .Where(connection => members.Contains(connection.MemberId) && stopped.Contains(connection.Status) &&
-                    (includeGoogleCalendarEntries || connection.Provider != ExternalCalendarProvider.Google) &&
-                    (connection.Provider != ExternalCalendarProvider.Google ||
-                     connection.Feeds.Any(feed => feed.IsSelected && feed.ShareWithHousehold == true)))
+                    (includeGoogleCalendarEntries || connection.Provider != ExternalCalendarProvider.Google))
                 .Select(connection => connection.MemberId).Distinct().ToListAsync(cancellationToken))
             .Select(member => member.Value).ToArray();
     }

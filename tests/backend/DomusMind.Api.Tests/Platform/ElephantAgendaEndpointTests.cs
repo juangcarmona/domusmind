@@ -53,7 +53,7 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
     [InlineData("normal", "Alice appointment")]
     [InlineData("private", "Busy")]
     [InlineData(null, "Busy")]
-    public async Task Calendars_include_owner_details_other_busy_time_and_only_Outlook_refresh_failures(string? sensitivity, string ownerTitle)
+    public async Task Calendars_include_owner_details_other_busy_time_and_all_provider_refresh_failures(string? sensitivity, string ownerTitle)
     {
         await using var host = await StartAsync("America/New_York");
         await using var scope = host.Services.CreateAsyncScope();
@@ -79,7 +79,7 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
             {
                 Id = Guid.NewGuid(), ConnectionId = id.Value, FeedId = feed.Id,
                 Provider = ExternalCalendarProviderNames.ToProviderString(provider), ExternalEventId = "event",
-                Title = provider == ExternalCalendarProvider.Google ? "Google secret" : person.DisplayName + " appointment",
+                Title = provider == ExternalCalendarProvider.Google ? person.DisplayName + " Google appointment" : person.DisplayName + " appointment",
                 Status = "confirmed", ProviderSensitivity = sensitivity,
                 StartsAtUtc = Day.AddDays(1).ToDateTime(new TimeOnly(2, 0), DateTimeKind.Utc),
                 EndsAtUtc = Day.AddDays(1).ToDateTime(new TimeOnly(3, 0), DateTimeKind.Utc),
@@ -90,15 +90,27 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
         var claim = await ClaimAsync(host, "elephant");
         var response = await host.Client.SendAsync(host.WithBearer(HttpMethod.Get, Path + "?day=2027-01-18&mine=true", claim.WorkToken));
         var result = (await response.Content.ReadFromJsonAsync<AgendaReadToolResponse>())!;
-        result.CalendarsNotUpdated.Should().BeEquivalentTo("Alice", "Brian");
+        result.CalendarsNotUpdated.Should().BeEquivalentTo("Alice", "Brian", "Oscar");
         result.Entries.Should().Contain(x => x.Kind == "external-calendar-entry" && x.Title == ownerTitle && x.People.Contains("Alice") && x.Time == new TimeOnly(21, 0));
         result.Entries.Should().Contain(x => x.Kind == "external-calendar-entry" && x.Title == "Busy" && x.People.Contains("Brian"));
-        (await response.Content.ReadAsStringAsync()).Should().NotContain("Google secret").And.NotContain("Brian appointment");
+        result.Entries.Should().Contain(x => x.Title == (sensitivity == "normal" ? "Alice Google appointment" : "Busy") && x.People.Contains("Alice"));
+        (await response.Content.ReadAsStringAsync()).Should().NotContain("Brian Google appointment").And.NotContain("Brian appointment");
         if (sensitivity != "normal")
             (await response.Content.ReadAsStringAsync()).Should().NotContain("Alice appointment");
         var shared = await ReadAsync(host, claim, "2027-01-18");
         var sharedData = (await shared.Content.ReadFromJsonAsync<AgendaReadToolResponse>())!;
         sharedData.Entries.Where(x => x.Kind == "external-calendar-entry").Should().OnlyContain(x => x.Title == "Busy");
+
+        await using var sqlConnection = new Npgsql.NpgsqlConnection(database.ConnectionString);
+        await sqlConnection.OpenAsync();
+        await using var hosted = new Npgsql.NpgsqlCommand("UPDATE platform.work_items SET routing='hosted_allowed' WHERE id=@id", sqlConnection);
+        hosted.Parameters.AddWithValue("id", claim.Item.Id);
+        await hosted.ExecuteNonQueryAsync();
+        var excluded = await host.Client.SendAsync(host.WithBearer(HttpMethod.Get, Path + "?day=2027-01-18&mine=true", claim.WorkToken));
+        var excludedData = (await excluded.Content.ReadFromJsonAsync<AgendaReadToolResponse>())!;
+        excludedData.GoogleCalendarsExcluded.Should().BeTrue();
+        excludedData.Entries.Should().NotContain(x => x.Title.Contains("Google"));
+        excludedData.CalendarsNotUpdated.Should().NotContain("Oscar");
 
     }
 

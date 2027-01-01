@@ -6,6 +6,14 @@ namespace DomusMind.Agents.Host.Tests;
 
 public sealed class AgendaCalendarCoverageTests
 {
+    [Fact]
+    public void Hosted_exclusion_is_reported_even_on_an_empty_day()
+    {
+        var response = new AgendaReadToolResponse(new DateOnly(2027, 1, 18), [], false) { GoogleCalendarsExcluded = true };
+        DirectAgendaAnswer.Format(response, false).Should().Contain("requires the local model");
+        DirectAgendaAnswer.Format(response, true).Should().Contain("requiere el modelo local");
+    }
+
     [Theory]
     [InlineData(true, "sin actualizar")]
     [InlineData(false, "not updated")]

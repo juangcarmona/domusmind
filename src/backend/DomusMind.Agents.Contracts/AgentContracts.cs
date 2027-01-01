@@ -123,6 +123,7 @@ public sealed record AgendaEntryToolItem(string Kind, string Title, TimeOnly? Ti
 public sealed record AgendaReadToolResponse(DateOnly? Day, IReadOnlyList<AgendaPlanToolItem> Plans, bool Truncated)
 {
     public IReadOnlyList<AgendaEntryToolItem> Entries { get; init; } = [];
+    public bool GoogleCalendarsExcluded { get; init; }
     public IReadOnlyList<string> CalendarsNotUpdated { get; init; } = [];
 }
 
