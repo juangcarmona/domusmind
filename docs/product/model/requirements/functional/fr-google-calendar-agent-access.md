@@ -1,7 +1,7 @@
 ---
 id: FR-GOOGLE-CALENDAR-AGENT-ACCESS
 type: functional-requirement
-title: Keep Google Calendar imports out of agent context
+title: Read imported Google calendars with local agents
 status: active
 derived-from:
   - UC-CALENDAR-CONNECT-GOOGLE
@@ -12,8 +12,8 @@ verification:
 
 ## Requirement
 
-Imported Google Calendar entries and their refresh status MUST NOT be included in any agent context or answer. Google Calendar entries remain available in the web Agenda according to the owner's sharing choices. Any future agent access to Google Calendar data MUST use Google's official Calendar MCP and be defined by an accepted product decision. This requirement does not change current Outlook access.
+Agents MUST read already synchronized Google Calendar entries alongside Outlook under BR-CALENDAR-SHARED-EXTERNAL-ENTRIES. Own-day questions cover all connected accounts; other people retain the existing busy-time disclosure. Report failed calendars from either provider. Google entries and refresh status MUST only reach the configured local model. Hosted runs MUST exclude them and explain the exclusion. No new Google API or MCP is required.
 
 ## Rationale
 
-The web import and agent access have different provider requirements and audiences. Keeping the REST-imported data out of agent context preserves the web Agenda while respecting the boundary on data consulted by an AI.
+Owner decision, 1 January 2027, explicitly approved in the F-google task: use existing imports with Outlook's conversational disclosure and local-only processing.
