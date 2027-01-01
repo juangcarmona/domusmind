@@ -87,6 +87,11 @@ export const domainApi = {
   updateRoutine: (routineId: string, body: UpdateRoutineRequest) =>
     request<RoutineListItem>(`/api/routines/${routineId}`, { method: "PUT", body: JSON.stringify(body) }),
 
+  setRoutineSkipped: (routineId: string, date: string, skipped: boolean) =>
+    request<{ skipped: boolean }>(`/api/routines/${routineId}/occurrences/${date}/skip`, {
+      method: skipped ? "PUT" : "DELETE",
+    }),
+
   deleteRoutine: (routineId: string) =>
     request<{ routineId: string }>(`/api/routines/${routineId}`, { method: "DELETE" }),
 

@@ -10,7 +10,7 @@ interface WeeklyGridCellProps {
   /** Starts something new on this day. The label names the day and the person for a screen reader. */
   onAdd?: () => void;
   addLabel?: string;
-  onItemClick?: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick?: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }
 
 export function WeeklyGridCell({ cell, isToday, onAdd, addLabel, onItemClick }: WeeklyGridCellProps) {
@@ -31,7 +31,7 @@ export function WeeklyGridCell({ cell, isToday, onAdd, addLabel, onItemClick }: 
         <CalendarEntryItem
           key={entry.id}
           entry={entry}
-          onClick={entry.sourceType === "meal" ? undefined : () => onItemClick?.(entry.sourceType, entry.id)}
+          onClick={entry.sourceType === "meal" ? undefined : () => onItemClick?.(entry.sourceType, entry.id, entry.date)}
         />
       ))}
       {onAdd && <button type="button" className="wg-cell-add" aria-label={addLabel} title={addLabel} onClick={onAdd}>+</button>}

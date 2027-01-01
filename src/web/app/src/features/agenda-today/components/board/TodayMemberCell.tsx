@@ -14,7 +14,7 @@ interface TodayMemberCellProps {
   /** Called to toggle expanded state. Caller manages single-expanded invariant. */
   onToggle: () => void;
   onMemberClick: (memberId: string) => void;
-  onItemClick: (sourceType: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick: (sourceType: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }
 
 /**
@@ -96,7 +96,7 @@ export function TodayMemberCell({
               <CalendarEntryItem
                 key={entry.id}
                 entry={entry}
-                onClick={entry.sourceType === "meal" ? undefined : () => onItemClick(entry.sourceType, entry.id)}
+                onClick={entry.sourceType === "meal" ? undefined : () => onItemClick(entry.sourceType, entry.id, entry.date)}
               />
             ))}
             {completedItems.length > 0 && (
@@ -105,7 +105,7 @@ export function TodayMemberCell({
                   <CalendarEntryItem
                     key={entry.id}
                     entry={entry}
-                    onClick={entry.sourceType === "meal" ? undefined : () => onItemClick(entry.sourceType, entry.id)}
+                    onClick={entry.sourceType === "meal" ? undefined : () => onItemClick(entry.sourceType, entry.id, entry.date)}
                   />
                 ))}
               </div>
@@ -118,7 +118,7 @@ export function TodayMemberCell({
               <CalendarEntryItem
                 key={entry.id}
                 entry={entry}
-                onClick={entry.sourceType === "meal" ? undefined : () => onItemClick(entry.sourceType, entry.id)}
+                onClick={entry.sourceType === "meal" ? undefined : () => onItemClick(entry.sourceType, entry.id, entry.date)}
               />
             ))}
             {overflowCount > 0 && (

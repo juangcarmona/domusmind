@@ -14,7 +14,7 @@ const SLOT_H_PX = 24;
 interface SharedDayViewProps {
   sharedCells: WeeklyGridCell[];
   selectedDate: string; // ISO YYYY-MM-DD
-  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
   onSlotClick?: (time: string) => void;
 }
 

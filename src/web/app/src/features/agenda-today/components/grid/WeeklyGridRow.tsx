@@ -10,7 +10,7 @@ interface WeeklyGridRowProps {
   today: string; // ISO date string
   /** Starts something new for a person, or for the household, on a day. */
   onAdd?: (date: string, memberId?: string) => void;
-  onItemClick?: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick?: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }
 
 export function WeeklyGridRow({ member, today, onAdd, onItemClick }: WeeklyGridRowProps) {

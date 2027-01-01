@@ -9,7 +9,7 @@ interface WeeklyHouseholdGridProps {
   selectedDate: string;
   onDayClick: (date: string) => void;
   onAdd: (date: string, memberId?: string) => void;
-  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }
 
 export function WeeklyHouseholdGrid({

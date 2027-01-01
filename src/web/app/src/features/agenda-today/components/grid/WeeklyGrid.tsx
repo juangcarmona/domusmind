@@ -12,7 +12,7 @@ interface WeeklyGridProps {
   onDayClick?: (date: string) => void; // Optional: handle day header click
   /** Starts something new for a person, or for the household, on a day. */
   onAdd?: (date: string, memberId?: string) => void;
-  onItemClick?: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick?: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }
 
 function SharedRow({
@@ -26,7 +26,7 @@ function SharedRow({
   label: string;
   today: string;
   onAdd?: (date: string, memberId?: string) => void;
-  onItemClick?: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
+  onItemClick?: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string, date?: string | null) => void;
 }) {
   const { t, i18n } = useTranslation("agenda");
   return (

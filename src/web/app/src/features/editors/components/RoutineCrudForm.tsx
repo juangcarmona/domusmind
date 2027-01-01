@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { createRoutine, deleteRoutine, pauseRoutine, resumeRoutine, updateRoutine } from "../../../store/routinesSlice";
 import { fetchAreas } from "../../../store/areasSlice";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
-import type { RoutineListItem } from "../../../api/domusmindApi";
+import { domusmindApi, type RoutineListItem } from "../../../api/domusmindApi";
 import { toLocalTimeInput } from "../utils";
 import { useDateFormatter } from "../../../hooks/useDateFormatter";
 import { parseDaysOfMonth } from "../routineMonthDays";
@@ -23,6 +23,7 @@ interface RoutineCrudFormProps {
     avatarInitial?: string;
   }[];
   initialRoutine?: RoutineListItem;
+  occurrenceDate?: string | null;
   /** Pre-selects the area picker when creating a new routine. */
   initialAreaId?: string;
   onCancel: () => void;
@@ -38,6 +39,7 @@ export function RoutineCrudForm({
   familyId,
   members,
   initialRoutine,
+  occurrenceDate,
   initialAreaId,
   onCancel,
   onSuccess,
@@ -84,6 +86,7 @@ export function RoutineCrudForm({
   });
   const [routineMonthOfYear, setRoutineMonthOfYear] = useState(initialRoutine?.monthOfYear ? String(initialRoutine.monthOfYear) : "");
   const [routineTime, setRoutineTime] = useState(toLocalTimeInput(initialRoutine?.time));
+  const [endDate, setEndDate] = useState(initialRoutine?.endDate ?? "");
   const [routineEndTime, setRoutineEndTime] = useState(toLocalTimeInput(initialRoutine?.endTime));
   const [routineTargetMemberIds, setRoutineTargetMemberIds] = useState<string[]>(initialRoutine?.targetMemberIds ?? []);
   const isPaused = initialRoutine?.status === "Paused";
@@ -118,6 +121,7 @@ export function RoutineCrudForm({
         routineFrequency === "Yearly" && routineMonthOfYear
           ? parseInt(routineMonthOfYear, 10)
           : null,
+      endDate: endDate || null,
       time: routineTime || null,
       endTime: (routineTime && routineEndTime) ? routineEndTime : null,
       targetMemberIds: routineScope === "Members" ? routineTargetMemberIds : [],
@@ -151,6 +155,21 @@ export function RoutineCrudForm({
       await Promise.resolve(onSuccess());
     } else {
       setError((result.payload as string) ?? tCommon("failed"));
+    }
+  }
+
+  async function handleSkip() {
+    if (!initialRoutine || !occurrenceDate) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await domusmindApi.setRoutineSkipped(initialRoutine.routineId, occurrenceDate, true);
+      await onSuccess();
+      onCancel();
+    } catch {
+      setError(tCommon("failed"));
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -367,6 +386,16 @@ export function RoutineCrudForm({
           )}
         </div>
         <div className="form-group">
+          <label htmlFor="routine-form-end-date">{tRoutines("endDateLabel")}</label>
+          <input
+            id="routine-form-end-date"
+            className="form-control"
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+          />
+        </div>
+        <div className="form-group">
           <label htmlFor="routine-form-color">{tRoutines("colorLabel")}</label>
           <input
             id="routine-form-color"
@@ -376,6 +405,11 @@ export function RoutineCrudForm({
             onChange={(e) => setRoutineColor(e.target.value.toUpperCase())}
           />
         </div>
+        {occurrenceDate && initialRoutine?.householdToday && occurrenceDate >= initialRoutine.householdToday && (
+          <button type="button" className="btn btn-ghost" onClick={() => void handleSkip()} disabled={submitting}>
+            {tRoutines("skipDay", { date: formatDate(occurrenceDate) })}
+          </button>
+        )}
         {mode === "edit" && (
           <div className="routine-form-pause">
             {isPaused ? (

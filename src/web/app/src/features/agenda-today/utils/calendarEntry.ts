@@ -286,7 +286,7 @@ export function normalizeCellItems(cell: WeeklyGridCell): CalendarEntry[] {
   }
 
   for (const r of cell.routines ?? []) {
-    entries.push(normalizeRoutineItem(r));
+    entries.push({ ...normalizeRoutineItem(r), date: cell.date });
   }
 
   for (const li of cell.listItems ?? []) {

@@ -134,6 +134,7 @@ export interface RoutineListItem {
   daysOfWeek: number[];
   daysOfMonth: number[];
   lastDayOfMonth?: boolean;
+  endDate?: string | null;
   monthOfYear: number | null;
   time: string | null;
   endTime: string | null;
@@ -141,6 +142,8 @@ export interface RoutineListItem {
   status: string;
   /** The day on which a paused routine is active again by itself. */
   pausedUntil?: string | null;
+  householdToday?: string;
+  skippedDays?: string[];
   areaId: string | null;
   createdAtUtc: string;
 }
@@ -158,6 +161,7 @@ export interface CreateRoutineRequest {
   daysOfWeek: number[];
   daysOfMonth: number[];
   lastDayOfMonth?: boolean;
+  endDate?: string | null;
   monthOfYear?: number | null;
   time?: string | null;
   endTime?: string | null;
@@ -173,6 +177,7 @@ export interface UpdateRoutineRequest {
   daysOfWeek: number[];
   daysOfMonth: number[];
   lastDayOfMonth?: boolean;
+  endDate?: string | null;
   monthOfYear?: number | null;
   time?: string | null;
   endTime?: string | null;

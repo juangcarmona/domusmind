@@ -8,6 +8,7 @@ export function useMonthGridCache(
   monthAnchor: string,
   firstDayOfWeek: string | null,
   active: boolean,
+  calendarRevision: number,
 ) {
   const [monthGridCache, setMonthGridCache] = useState<Record<string, WeeklyGridResponse>>({});
   const requestedMonthWeeks = useRef<Set<string>>(new Set());
@@ -17,7 +18,7 @@ export function useMonthGridCache(
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     setMonthGridCache({});
     requestedMonthWeeks.current.clear();
-  }, [familyId]);
+  }, [familyId, calendarRevision]);
 
   // Fetch all weeks visible in the month calendar
   useEffect(() => {
@@ -40,13 +41,16 @@ export function useMonthGridCache(
       cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 7);
     }
 
-    const missing = weekStarts.filter((ws) => !requestedMonthWeeks.current.has(ws));
+    const requested = requestedMonthWeeks.current;
+    const missing = weekStarts.filter((ws) => !requested.has(ws));
     if (missing.length === 0) return;
 
-    missing.forEach((ws) => requestedMonthWeeks.current.add(ws));
+    missing.forEach((ws) => requested.add(ws));
 
+    let stale = false;
     Promise.all(missing.map((ws) => weekApi.getWeeklyGrid(familyId, ws)))
       .then((grids) => {
+        if (stale) return;
         setMonthGridCache((prev) => {
           const next = { ...prev };
           grids.forEach((g, i) => { next[missing[i]] = g; });
@@ -54,9 +58,13 @@ export function useMonthGridCache(
         });
       })
       .catch(() => {
-        missing.forEach((ws) => requestedMonthWeeks.current.delete(ws));
+        if (!stale) missing.forEach((ws) => requested.delete(ws));
       });
-  }, [active, monthAnchor, familyId, firstDayOfWeek]);
+    return () => {
+      stale = true;
+      missing.forEach((ws) => requested.delete(ws));
+    };
+  }, [active, monthAnchor, familyId, firstDayOfWeek, calendarRevision]);
 
   const monthDaySummary = useMemo(() => {
     const summary: Record<string, DayTypeSummary> = {};

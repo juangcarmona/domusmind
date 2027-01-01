@@ -107,6 +107,7 @@ export function AgendaInlineEntityEditor({
         familyId={familyId}
         members={members}
         initialRoutine={routine}
+        occurrenceDate={entry.date}
         onCancel={onCancel}
         onSuccess={onSaved}
       />
