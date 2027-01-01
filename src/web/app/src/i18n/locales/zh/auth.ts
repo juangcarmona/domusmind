@@ -1,4 +1,10 @@
 export default {
+  "recoverAccess": "恢复访问权限",
+  "recoveryHint": "请先尝试通过登录服务提供商恢复账户。如果无法恢复，请使用新账户已验证的邮箱。生成链接时会通知家庭中的其他成年人。接受邀请后，原登录方式及其所有会话将失效。",
+  "recoveryNotice": "已为 {{name}} 创建恢复访问权限的邀请。",
+  "closeNotice": "关闭",
+  "familyId": "家庭 ID",
+  "memberId": "成员 ID",
   "signIn": "登录",
   "email": "电子邮件",
   "password": "密码",
