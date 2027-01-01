@@ -498,3 +498,9 @@
   gap: var(--space-3);
 }
 .remembered-home-reference-items time { display: block; color: var(--lh-text-muted); margin-top: var(--space-1); }
+
+.chats-page--telegram .chats-agent-request,
+.chats-page--telegram .chat-notices { display: none; }
+.telegram-history { min-height: 0; overflow: auto; }
+.telegram-history header button { margin-top: var(--space-2); }
+.telegram-history .assistant { margin: var(--space-2) 0 0 auto; }

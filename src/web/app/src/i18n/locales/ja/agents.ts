@@ -19,6 +19,18 @@ export default {
     expired: "提案の期限が切れました。もう一度依頼してください。",
     unavailable: "変更できません。もう一度依頼してください。",
   },
+  telegramHistory: {
+    loading: "Telegram の履歴を読み込んでいます…",
+    unavailable: "表示できる Telegram の履歴はありません。",
+    failed: "Telegram の履歴を読み込めませんでした。",
+    empty: "ボットへの依頼はまだありません。",
+    managers: "世帯の管理者は、子どもが参加した時点からの履歴を読めます。",
+    remove: "会話を削除",
+    confirm: "全員分の履歴と最近のメッセージを DomusMind から削除しますか？予定、リスト、その他の記録は残ります。Telegram のコピーは残ります。バックアップには有効期限までテキストが残ります。",
+    deleting: "削除中…",
+    deleted: "会話を DomusMind から削除しました。",
+    deleteFailed: "削除を確認できませんでした。Telegram をもう一度開いて確認してください。",
+  },
   shopping: {
     added: "買い物リストに追加しました",
     confirm: "これらの商品を追加しますか？",

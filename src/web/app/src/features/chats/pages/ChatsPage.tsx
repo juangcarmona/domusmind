@@ -8,6 +8,7 @@ import { ManagedConversations } from "../agents/ManagedConversations";
 import { ChatSections } from "../ChatSections";
 import { AgentRequestPanel } from "../agents/AgentRequestPanel";
 import { RememberedHomeReferences } from "../homes/RememberedHomeReferences";
+import { TelegramHistory } from "./TelegramHistory";
 import "./chats.css";
 
 export function ChatsPage() {
@@ -19,7 +20,7 @@ export function ChatsPage() {
   const { t } = useTranslation("agents");
   const frame = useRef<HTMLDivElement>(null);
   const [params, setParams] = useSearchParams();
-  const [view, setView] = useState<"chat" | "notices" | "managed">("chat");
+  const [view, setView] = useState<"chat" | "notices" | "managed" | "telegram">("chat");
 
   useEffect(() => {
     const element = frame.current;
@@ -61,6 +62,10 @@ export function ChatsPage() {
       <div className="chats-header-actions">
         {canAsk && <button className="chats-secondary" type="button" aria-pressed={showRemembered}
           onClick={toggleRemembered}>{t(showRemembered ? "backToChat" : "homeReferences.title")}</button>}
+        {!showRemembered && canAsk && <button className="chats-secondary" type="button"
+          aria-pressed={view === "telegram"} onClick={() => setView(value => value === "telegram" ? "chat" : "telegram")}>
+          {view === "telegram" ? t("backToChat") : "Telegram"}
+        </button>}
         {!showRemembered && familyId && <button className="chats-secondary chats-notice-toggle" type="button" aria-controls="chat-notices"
           aria-pressed={view === "notices"} onClick={() => setView(value => value === "notices" ? "chat" : "notices")}>
           {t(view === "notices" ? "backToChat" : "notices")}
@@ -72,6 +77,8 @@ export function ChatsPage() {
       </div>
     </header>
     {canAsk && <AgentRequestPanel key={`${member.memberId}:${member.role}`} child={member.role === "Child"} />}
+    {!showRemembered && view === "telegram" && canAsk &&
+      <TelegramHistory key={member.memberId} familyId={familyId} />}
     {showRemembered && <RememberedHomeReferences key={member.memberId} />}
     {!showRemembered && view === "managed" && children.length > 0 && <ManagedConversations key={familyId} children={children} />}
     {familyId && <div className="chat-notices" id="chat-notices" hidden={!showNotices}>

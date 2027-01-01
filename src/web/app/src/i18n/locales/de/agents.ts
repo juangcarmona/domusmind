@@ -19,6 +19,18 @@ export default {
     expired: "Das Angebot ist abgelaufen. Frag erneut.",
     unavailable: "Die Änderung ist nicht verfügbar. Frag erneut.",
   },
+  telegramHistory: {
+    loading: "Telegram-Verlauf wird geladen…",
+    unavailable: "Kein Telegram-Verlauf verfügbar.",
+    failed: "Der Telegram-Verlauf konnte nicht geladen werden.",
+    empty: "Noch keine Anfragen an den Bot.",
+    managers: "Haushaltsverwalter können den Verlauf ab dem Beitritt eines Kindes lesen.",
+    remove: "Unterhaltung löschen",
+    confirm: "Verlauf und letzte Nachrichten für alle aus DomusMind löschen? Pläne, Listen und andere Einträge bleiben erhalten. Telegram behält seine Kopie. Sicherungen enthalten den Text bis zu ihrem Ablauf.",
+    deleting: "Wird gelöscht…",
+    deleted: "Unterhaltung aus DomusMind gelöscht.",
+    deleteFailed: "Das Löschen konnte nicht bestätigt werden. Öffne Telegram erneut, um es zu prüfen.",
+  },
   shopping: {
     added: "Zur Einkaufsliste hinzugefügt",
     confirm: "Diese Produkte hinzufügen?",

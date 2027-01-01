@@ -19,6 +19,18 @@ export default {
     expired: "The offer expired. Please ask again.",
     unavailable: "The change is unavailable. Please ask again.",
   },
+  telegramHistory: {
+    loading: "Loading Telegram history…",
+    unavailable: "No Telegram history available.",
+    failed: "Could not load Telegram history.",
+    empty: "No requests to the bot yet.",
+    managers: "Household managers can read the history from when a child joined.",
+    remove: "Delete conversation",
+    confirm: "Delete the history and recent messages from DomusMind for everyone? Plans, lists and other records stay. Telegram keeps its copy. Backups keep the text until they expire.",
+    deleting: "Deleting…",
+    deleted: "Conversation deleted from DomusMind.",
+    deleteFailed: "Could not confirm deletion. Reopen Telegram to check.",
+  },
   shopping: {
     added: "Added to the shopping list",
     confirm: "Add these products?",

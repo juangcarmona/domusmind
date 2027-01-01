@@ -19,6 +19,18 @@ export default {
     expired: "提议已过期，请重新提出请求。",
     unavailable: "无法更改，请重新提出请求。",
   },
+  telegramHistory: {
+    loading: "正在加载 Telegram 历史记录…",
+    unavailable: "没有可查看的 Telegram 历史记录。",
+    failed: "无法加载 Telegram 历史记录。",
+    empty: "尚未向机器人发送请求。",
+    managers: "家庭管理员可以查看儿童加入后的历史记录。",
+    remove: "删除会话",
+    confirm: "要从 DomusMind 中删除所有人的历史记录和最近的消息吗？计划、清单和其他记录会保留。Telegram 会保留自己的副本。备份中的文本会保留到备份过期。",
+    deleting: "正在删除…",
+    deleted: "已从 DomusMind 删除会话。",
+    deleteFailed: "无法确认是否已删除。请重新打开 Telegram 查看。",
+  },
   shopping: {
     added: "已添加到购物清单",
     confirm: "添加这些商品吗？",
