@@ -41,6 +41,10 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
                 HexColor.From("#AABBCC"), schedule, targets, now);
         var paused = MemberRoutine("PAUSED-ROUTINE", RoutineSchedule.Daily(), child.Id);
         paused.Pause(DateOnly.FromDateTime(now));
+        var day = DateOnly.FromDateTime(now);
+        var skipped = MemberRoutine("SKIPPED-ROUTINE", RoutineSchedule.Daily(), child.Id);
+        skipped.SetSkipped(day, day, true);
+        var ended = MemberRoutine("ENDED-ROUTINE", RoutineSchedule.Daily().WithEndDate(day.AddDays(-1)), child.Id);
         var routines = new[]
         {
             MemberRoutine("Uniforme de prueba", RoutineSchedule.Weekly([DayOfWeek.Tuesday], new TimeOnly(7, 30)),
@@ -48,9 +52,9 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
             MemberRoutine("Merienda de prueba", RoutineSchedule.Monthly([22], new TimeOnly(17, 0), new TimeOnly(17, 30)), child.Id),
             MemberRoutine("WEDNESDAY-ROUTINE", RoutineSchedule.Weekly([DayOfWeek.Wednesday]), child.Id),
             MemberRoutine("STALE-TARGETS-ROUTINE", RoutineSchedule.Daily(), foreignMember.Id, MemberId.New()),
-            paused,
+            paused, skipped, ended,
             Routine.Create(RoutineId.New(), family, RoutineName.Create("Reciclaje del hogar"),
-                RoutineScope.Household, HexColor.From("#AABBCC"), RoutineSchedule.Daily(), [], now),
+                RoutineScope.Household, HexColor.From("#AABBCC"), RoutineSchedule.Daily().WithEndDate(day), [], now),
             Routine.Create(RoutineId.New(), otherHome.Id, RoutineName.Create("FOREIGN-ROUTINE"),
                 RoutineScope.Household, HexColor.From("#AABBCC"), RoutineSchedule.Daily(), [], now),
         };
@@ -99,7 +103,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
             Assert.Contains("07:30 · Uniforme de prueba (Rutina) · Ana, Leo", uniformLine);
             Assert.Contains("17:00–17:30 · Merienda de prueba (Rutina) · Ana", message.Text);
             Assert.Contains("Reciclaje del hogar (Rutina)", message.Text);
-            foreach (var excluded in new[] { "WEDNESDAY-ROUTINE", "STALE-TARGETS-ROUTINE", "PAUSED-ROUTINE",
+            foreach (var excluded in new[] { "WEDNESDAY-ROUTINE", "STALE-TARGETS-ROUTINE", "PAUSED-ROUTINE", "SKIPPED-ROUTINE", "ENDED-ROUTINE",
                          "FOREIGN-ROUTINE", "FOREIGN-MEMBER", "NEXT-DAY-MEAL", "OWNER-ONLY-EXTERNAL-SENTINEL" })
                 Assert.DoesNotContain(excluded, message.Text);
         });

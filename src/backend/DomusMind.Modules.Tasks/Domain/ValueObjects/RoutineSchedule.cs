@@ -13,6 +13,10 @@ public sealed class RoutineSchedule : ValueObject
     public bool LastDayOfMonth { get; }
     public TimeOnly? Time { get; }
     public TimeOnly? EndTime { get; }
+    public DateOnly? EndDate { get; }
+
+    internal RoutineSchedule WithEndDate(DateOnly? endDate) =>
+        new(Frequency, DaysOfWeek, DaysOfMonth, MonthOfYear, Time, EndTime, LastDayOfMonth, endDate);
 
     private RoutineSchedule(
         RoutineFrequency frequency,
@@ -21,8 +25,10 @@ public sealed class RoutineSchedule : ValueObject
         int? monthOfYear,
         TimeOnly? time,
         TimeOnly? endTime,
-        bool lastDayOfMonth = false)
+        bool lastDayOfMonth = false,
+        DateOnly? endDate = null)
     {
+        EndDate = endDate;
         LastDayOfMonth = lastDayOfMonth;
         Frequency = frequency;
         DaysOfWeek = daysOfWeek;
@@ -87,6 +93,7 @@ public sealed class RoutineSchedule : ValueObject
 
     public bool OccursOn(DateOnly date)
     {
+        if (date > EndDate) return false;
         return Frequency switch
         {
             RoutineFrequency.Daily => true,
@@ -114,6 +121,7 @@ public sealed class RoutineSchedule : ValueObject
         yield return LastDayOfMonth;
         yield return Time;
         yield return EndTime;
+        yield return EndDate;
     }
 
 #pragma warning disable CS8618

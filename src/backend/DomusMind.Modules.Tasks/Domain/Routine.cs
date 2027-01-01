@@ -30,6 +30,8 @@ internal sealed class Routine : AggregateRoot<RoutineId>
     /// <summary>How the routine was before. A change or a pause does not alter the days that have passed.</summary>
     public IReadOnlyList<RoutinePeriod> PastPeriods { get; private set; } = [];
 
+    internal IReadOnlyList<RoutineException> Exceptions { get; private set; } = [];
+
     public IReadOnlyCollection<MemberId> TargetMemberIds =>
         _targetMembers.Select(x => x.MemberId).ToArray();
 
@@ -197,9 +199,31 @@ internal sealed class Routine : AggregateRoot<RoutineId>
             Guid.NewGuid(), Id.Value, FamilyId.Value, previousAreaId.Value, DateTime.UtcNow));
     }
 
+    internal void SetSkipped(DateOnly date, DateOnly today, bool skipped)
+    {
+        if (date < today) throw new InvalidOperationException("Past occurrences cannot change.");
+        var existing = Exceptions.SingleOrDefault(item => item.OriginalDate == date);
+        if (skipped)
+        {
+            if (existing is not null) return;
+            if (OccurrenceOn(date) is null) throw new InvalidOperationException("No occurrence on this date.");
+            Exceptions = [.. Exceptions, new RoutineException(date)];
+        }
+        else
+        {
+            if (existing is null) return;
+            Exceptions = [.. Exceptions.Where(item => item != existing)];
+        }
+        RaiseDomainEvent(new RoutineSkipChanged(Guid.NewGuid(), Id.Value, date, skipped, DateTime.UtcNow));
+    }
+
     /// <summary>How the routine is on a day on which it occurs, or null when it does not occur.</summary>
-    public RoutinePeriod? OccurrenceOn(DateOnly date) =>
-        PastPeriods.Concat(ActiveFrom is { } from ? [CurrentPeriod(from, DateOnly.MaxValue)] : []).FirstOrDefault(period => period.OccursOn(date));
+    public RoutinePeriod? OccurrenceOn(DateOnly date)
+    {
+        if (Exceptions.Any(item => item.OriginalDate == date)) return null;
+        var periods = PastPeriods.Concat(ActiveFrom is { } from ? [CurrentPeriod(from, DateOnly.MaxValue)] : []);
+        return periods.FirstOrDefault(period => period.OccursOn(date));
+    }
 
     public RoutineStatus StatusOn(DateOnly today) => ActiveFrom <= today ? RoutineStatus.Active : RoutineStatus.Paused;
 

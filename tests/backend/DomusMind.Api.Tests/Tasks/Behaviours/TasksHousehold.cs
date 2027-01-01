@@ -97,8 +97,9 @@ internal sealed class TasksHousehold(Household home, ComposedApp app)
     {
         using var scope = app.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<TasksDbContext>().Database.ExecuteSqlAsync($"""
-            UPDATE tasks.routines SET shown_from = shown_from - {days}, paused_until = paused_until - {days}, past_periods = (
+            UPDATE tasks.routines SET schedule_end_date = schedule_end_date - {days}, shown_from = shown_from - {days}, paused_until = paused_until - {days}, past_periods = (
                 SELECT coalesce(jsonb_agg(period || jsonb_build_object(
+                    'EndDate', (period->>'EndDate')::date - {days},
                     'From', (period->>'From')::date - {days}, 'Until', (period->>'Until')::date - {days}) ORDER BY position), '[]')
                 FROM jsonb_array_elements(past_periods) WITH ORDINALITY AS periods(period, position))
             WHERE id = {routine}

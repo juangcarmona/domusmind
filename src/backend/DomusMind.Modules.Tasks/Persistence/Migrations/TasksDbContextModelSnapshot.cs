@@ -80,6 +80,12 @@ namespace DomusMind.Modules.Tasks.Persistence.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Exceptions")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("occurrence_exceptions");
+
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
@@ -224,6 +230,10 @@ namespace DomusMind.Modules.Tasks.Persistence.Migrations
                                 .IsRequired()
                                 .HasColumnType("text")
                                 .HasColumnName("schedule_days_of_week");
+
+                            b1.Property<DateOnly?>("EndDate")
+                                .HasColumnType("date")
+                                .HasColumnName("schedule_end_date");
 
                             b1.Property<TimeOnly?>("EndTime")
                                 .HasColumnType("time without time zone")

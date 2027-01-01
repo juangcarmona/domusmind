@@ -24,6 +24,7 @@ public static class TasksModule
         services.AddScoped<ICommandHandler<UnassignTask.UnassignTaskCommand, UnassignTaskResponse>, UnassignTask.UnassignTaskCommandHandler>();
         services.AddScoped<ICommandHandler<CreateRoutine.CreateRoutineCommand, CreateRoutineResponse>, CreateRoutine.CreateRoutineCommandHandler>();
         services.AddScoped<ICommandHandler<UpdateRoutine.UpdateRoutineCommand, UpdateRoutineResponse>, UpdateRoutine.UpdateRoutineCommandHandler>();
+        services.AddScoped<ICommandHandler<SkipRoutineDay.Command, bool>, SkipRoutineDay.Handler>();
         services.AddScoped<ICommandHandler<PauseRoutine.PauseRoutineCommand, PauseRoutineResponse>, PauseRoutine.PauseRoutineCommandHandler>();
         services.AddScoped<ICommandHandler<ResumeRoutine.ResumeRoutineCommand, ResumeRoutineResponse>, ResumeRoutine.ResumeRoutineCommandHandler>();
         services.AddScoped<ICommandHandler<DeleteRoutine.DeleteRoutineCommand, DeleteRoutineResponse>, DeleteRoutine.DeleteRoutineCommandHandler>();
@@ -54,6 +55,7 @@ public static class TasksModule
         GetRoutinesByFamily.MapEndpoint(routes);
         CreateRoutine.MapEndpoint(routes);
         UpdateRoutine.MapEndpoint(routes);
+        SkipRoutineDay.MapEndpoint(routes);
         PauseRoutine.MapEndpoint(routes);
         ResumeRoutine.MapEndpoint(routes);
         DeleteRoutine.MapEndpoint(routes);

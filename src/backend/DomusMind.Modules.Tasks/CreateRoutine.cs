@@ -28,7 +28,7 @@ internal static class CreateRoutine
             if (!currentUser.IsAuthenticated || currentUser.UserId is null) return Results.Unauthorized();
             try
             {
-                var result = await commands.Dispatch(new CreateRoutineCommand(request.Name, request.FamilyId, request.Scope, request.Color, request.Frequency, request.DaysOfWeek, request.DaysOfMonth, request.MonthOfYear, request.Time, request.EndTime, request.TargetMemberIds, request.AreaId, currentUser.UserId.Value, request.LastDayOfMonth), ct);
+                var result = await commands.Dispatch(new CreateRoutineCommand(request.Name, request.FamilyId, request.Scope, request.Color, request.Frequency, request.DaysOfWeek, request.DaysOfMonth, request.MonthOfYear, request.Time, request.EndTime, request.TargetMemberIds, request.AreaId, currentUser.UserId.Value, request.LastDayOfMonth, request.EndDate), ct);
                 return Results.Created($"/api/routines/{result.RoutineId}", result);
             }
             catch (TasksException ex)
@@ -52,7 +52,8 @@ internal static class CreateRoutine
         IReadOnlyCollection<Guid> TargetMemberIds,
         Guid? AreaId,
         Guid RequestedByUserId = default,
-        bool LastDayOfMonth = false)
+        bool LastDayOfMonth = false,
+        DateOnly? EndDate = null)
         : ICommand<CreateRoutineResponse>;
 
     internal sealed class CreateRoutineCommandHandler
@@ -116,7 +117,7 @@ internal static class CreateRoutine
                 var name = RoutineName.Create(command.Name);
                 var scope = ParseScope(command.Scope);
                 var color = HexColor.From(command.Color);
-                var schedule = BuildSchedule(command);
+                var schedule = BuildSchedule(command).WithEndDate(command.EndDate);
                 var targetMembers = (command.TargetMemberIds ?? Array.Empty<Guid>())
                     .Distinct()
                     .Select(MemberId.From)
@@ -158,7 +159,8 @@ internal static class CreateRoutine
                     routine.Status.ToString(),
                     routine.AreaId?.Value,
                     routine.CreatedAtUtc,
-                    schedule.LastDayOfMonth);
+                    schedule.LastDayOfMonth,
+                    routine.Schedule.EndDate);
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
             {

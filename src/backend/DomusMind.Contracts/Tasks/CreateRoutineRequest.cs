@@ -13,4 +13,5 @@ public sealed record CreateRoutineRequest(
     TimeOnly? EndTime,
     IReadOnlyCollection<Guid> TargetMemberIds,
     Guid? AreaId,
-    bool LastDayOfMonth = false);
+    bool LastDayOfMonth = false,
+    DateOnly? EndDate = null);
