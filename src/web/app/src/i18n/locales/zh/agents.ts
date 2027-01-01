@@ -1,5 +1,6 @@
 export default {
   plan: {
+    time: "具体是几点？请使用24小时制，例如20:00。",
     cancel: "拒绝",
     cancelled: "已拒绝提议",
     confirm: "创建这个计划吗？",

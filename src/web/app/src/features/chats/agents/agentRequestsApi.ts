@@ -5,7 +5,7 @@ export type RequestStatus = "queued" | "claimed" | "completed" | "failed" | "exp
 type RequestReceipt = { id: string; status: RequestStatus; conversationId?: string | null };
 
 export interface AgentRequest extends RequestReceipt {
-  plan?: { status: string; canConfirm: boolean; date: string | null; name: string | null; notifyGroup: boolean; groupUnavailable: boolean };
+  plan?: { replacesPendingPlan?: string | null; status: string; canConfirm: boolean; date: string | null; name: string | null; notifyGroup: boolean; groupUnavailable: boolean };
   shopping?: { listId: string | null; status: string; detail: string | null; canUndo: boolean; canConfirm: boolean };
   agent: string;
   documentsConsulted: boolean;

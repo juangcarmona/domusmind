@@ -21,7 +21,8 @@ export function ChatTurn({ turn, agentName, latest, cancel, cancelling, readOnly
   const [decision, setDecision] = useState<ConversationTurn["request"]>();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const request = decision?.id === turn.request.id ? decision : turn.request;
+  const request = decision?.id === turn.request.id && turn.request.plan?.canConfirm !== false
+    ? decision : turn.request;
   const shopping = request.shopping;
   const plan = request.plan;
 

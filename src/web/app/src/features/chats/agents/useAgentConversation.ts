@@ -34,7 +34,12 @@ export function useAgentConversation(id?: string, childId?: string) {
         const response = await agentRequestsApi.get(requestId, controller.signal);
         if (controller.signal.aborted) return;
         setSnapshot(old => old?.id === conversationId
-          ? { ...old, turns: old.turns.map(turn => turn.request.id === requestId ? { ...turn, request: response } : turn) }
+          ? { ...old, turns: old.turns.map(turn => {
+            if (turn.request.id === requestId) return { ...turn, request: response };
+            if (turn.request.id !== response.plan?.replacesPendingPlan || !turn.request.plan?.canConfirm) return turn;
+            const plan = { ...turn.request.plan, canConfirm: false, status: "cancelled" };
+            return { ...turn, request: { ...turn.request, plan } };
+          }) }
           : old);
         setConnectionLost(false);
         if (isPending(response.status)) timer = setTimeout(() => { void read(conversationId, requestId); }, 1500);

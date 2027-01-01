@@ -22,9 +22,9 @@ namespace DomusMind.Modules.Platform.Requests;
 internal sealed record ShoppingView(Guid? ListId, string Status, string? Detail, bool CanUndo, bool CanConfirm);
 
 /// <summary>Serialize private decisions on the turn and commit the receipt with the household change.</summary>
-internal sealed class ChatActions(PlatformDbContext db, WorkQueue queue, TimeProvider clock,
+internal sealed class ChatActions(PlatformDbContext db, WorkQueue queue, TimeProvider clock, AgentDocumentEvidence evidence,
     IUserFamilyAccessReader households, IHouseholdReader members, IShoppingLists? lists = null,
-    IListWriter? writer = null, IShoppingWriteSession? writes = null, IListChangePublisher? changes = null, AgentDocumentEvidence? evidence = null, ChatPlans? plans = null)
+    IListWriter? writer = null, IShoppingWriteSession? writes = null, IListChangePublisher? changes = null, ChatPlans? plans = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     internal sealed record Decision(Guid Id, bool Confirm, bool Plan = false) : ICommand<CallResult<AgentRequestResponse>>;
@@ -163,6 +163,8 @@ internal sealed class ChatActions(PlatformDbContext db, WorkQueue queue, TimePro
         var family = AgentRequestPayload.FamilyIdOf(item.Payload)!.Value;
         if (command.Plan)
         {
+            if (!await evidence.IsCurrentAsync(item, owner, ct))
+                return CallResult<AgentRequestResponse>.Ok(AgentDocumentEvidence.Withhold(GetAgentRequest.ToResponse(item, [])));
             if (ChatPlans.ReceiptOf(item.Outcome) is not { } offer)
                 return CallResult<AgentRequestResponse>.Failed(CallStatus.NotFound);
             if (offer.View.CanConfirm)
@@ -177,7 +179,7 @@ internal sealed class ChatActions(PlatformDbContext db, WorkQueue queue, TimePro
             }
             return CallResult<AgentRequestResponse>.Ok(GetAgentRequest.ToResponse(item, []));
         }
-        if (ReceiptOf(item.Outcome) is not { } receipt || evidence is null || !await evidence.IsCurrentAsync(item, owner, ct))
+        if (ReceiptOf(item.Outcome) is not { } receipt || !await evidence.IsCurrentAsync(item, owner, ct))
             return CallResult<AgentRequestResponse>.Failed(CallStatus.NotFound);
         if (command.Confirm && receipt.View.CanConfirm)
         {
