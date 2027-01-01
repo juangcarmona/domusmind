@@ -1590,6 +1590,7 @@ AddItemToListRequest.name?: string
 AddItemToListRequest.note?: string
 AddItemToListRequest.quantity?: string
 AddItemToListResponse.checked: boolean
+AddItemToListResponse.createdByMemberId?: string(uuid)
 AddItemToListResponse.dueDate?: string(date)
 AddItemToListResponse.importance: boolean
 AddItemToListResponse.itemId: string(uuid)
@@ -1876,6 +1877,7 @@ CreateListRequest.linkedPlanId?: string(uuid)
 CreateListRequest.name?: string
 CreateListResponse.areaId?: string(uuid)
 CreateListResponse.createdAtUtc: string(date-time)
+CreateListResponse.createdByMemberId?: string(uuid)
 CreateListResponse.familyId: string(uuid)
 CreateListResponse.kind?: string
 CreateListResponse.linkedPlanId?: string(uuid)
@@ -2179,6 +2181,7 @@ GetListByLinkedEntityResponse.name?: string
 GetListByLinkedEntityResponse.uncheckedCount: integer(int32)
 GetListDetailResponse.areaId?: string(uuid)
 GetListDetailResponse.color?: string
+GetListDetailResponse.createdByMemberId?: string(uuid)
 GetListDetailResponse.isArchived: boolean
 GetListDetailResponse.items?: ListItemDetail[]
 GetListDetailResponse.kind?: string
@@ -2338,6 +2341,7 @@ HomeSetupToolResponse.status?: string
 HomeSetupToolResponse.truncated: boolean
 HouseholdAreaItem.areaId: string(uuid)
 HouseholdAreaItem.color?: string
+HouseholdAreaItem.createdByMemberId?: string(uuid)
 HouseholdAreaItem.isArchived: boolean
 HouseholdAreaItem.name?: string
 HouseholdAreaItem.primaryOwnerId?: string(uuid)
@@ -2377,6 +2381,7 @@ LinkListResponse.listId: string(uuid)
 LinkMemberAccountRequest.temporaryPassword?: string
 LinkMemberAccountRequest.username?: string
 ListItemDetail.checked: boolean
+ListItemDetail.createdByMemberId?: string(uuid)
 ListItemDetail.dueDate?: string(date)
 ListItemDetail.importance: boolean
 ListItemDetail.itemAreaId?: string(uuid)
@@ -2418,6 +2423,7 @@ ListRecipesRecipeNodeModel.recipes?: ListRecipesRecipeModel[]
 ListRecipesRecipeNodeModel.runs?: RecipeRunModel[]
 ListRecipesRecipeNodeModel.state?: string
 ListSummary.areaId?: string(uuid)
+ListSummary.createdByMemberId?: string(uuid)
 ListSummary.id: string(uuid)
 ListSummary.itemCount: integer(int32)
 ListSummary.kind?: string
@@ -2977,6 +2983,7 @@ ReviewHomeReadStateBody.observedDefinitionHash?: string
 RoutineListItem.areaId?: string(uuid)
 RoutineListItem.color?: string
 RoutineListItem.createdAtUtc: string(date-time)
+RoutineListItem.createdByMemberId?: string(uuid)
 RoutineListItem.daysOfMonth?: integer(int32)[]
 RoutineListItem.daysOfWeek?: DayOfWeek[]
 RoutineListItem.endDate?: string(date)
