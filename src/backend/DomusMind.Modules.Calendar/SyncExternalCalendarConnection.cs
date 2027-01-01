@@ -1,3 +1,4 @@
+using DomusMind.Modules.Calendar.Integrations.Google;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Calendar.Integrations;
 using DomusMind.Application.Abstractions.Messaging;
@@ -51,6 +52,8 @@ internal static class SyncExternalCalendarConnection
         private readonly IExternalCalendarProviderClient _providerClient;
         private readonly IExternalCalendarSyncLeaseService _leaseService;
         private readonly ILogger<Handler> _logger;
+        private readonly GoogleCalendarAuthService? _googleAuth;
+        private readonly GoogleCalendarSnapshotClient? _googleClient;
 
         public Handler(
             CalendarDbContext dbContext,
@@ -60,7 +63,9 @@ internal static class SyncExternalCalendarConnection
             IExternalCalendarAuthService authService,
             IExternalCalendarProviderClient providerClient,
             IExternalCalendarSyncLeaseService leaseService,
-            ILogger<Handler> logger)
+            ILogger<Handler> logger,
+            GoogleCalendarAuthService? googleAuth = null,
+            GoogleCalendarSnapshotClient? googleClient = null)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
@@ -70,6 +75,8 @@ internal static class SyncExternalCalendarConnection
             _providerClient = providerClient;
             _leaseService = leaseService;
             _logger = logger;
+            _googleAuth = googleAuth;
+            _googleClient = googleClient;
         }
 
         public async Task<SyncExternalCalendarConnectionResponse> Handle(
@@ -174,7 +181,10 @@ internal static class SyncExternalCalendarConnection
             connection.MarkSyncing(now);
             await _dbContext.SaveChangesAsync(cancellationToken);
 
-            var accessToken = await _authService.GetAccessTokenAsync(connection.Id.Value, cancellationToken);
+            var auth = connection.Provider == ExternalCalendarProvider.Google
+                ? _googleAuth ?? throw new CalendarException(CalendarErrorCode.ProviderNotConfigured, "Google Calendar is not configured.")
+                : _authService;
+            var accessToken = await auth.GetAccessTokenAsync(connection.Id.Value, cancellationToken);
             if (accessToken is null)
             {
                 connection.RecordSyncFailure("auth_expired", "Access token could not be refreshed.", true, DateTime.UtcNow);
@@ -300,20 +310,24 @@ internal static class SyncExternalCalendarConnection
                     cancellationToken);
             // The provider reports changes only inside the dates of the last full load, so a window that falls behind is loaded again.
             var windowFellBehind = feed.WindowEndUtc is not { } loadedUntil || windowEnd - loadedUntil > TimeSpan.FromDays(1);
-            bool useInitialSync = feed.LastDeltaToken is null || needsPrivacyRecovery || windowFellBehind;
+            var snapshotOnly = connection.Provider == ExternalCalendarProvider.Google;
+            bool useInitialSync = snapshotOnly || feed.LastDeltaToken is null || needsPrivacyRecovery || windowFellBehind;
             string syncMode = needsPrivacyRecovery ? "privacy-recovery" : useInitialSync ? "initial" : "delta";
 
             _logger.LogInformation(
                 "Feed sync mode resolved. SyncMode={SyncMode}",
                 syncMode);
 
-            (List<ExternalCalendarProviderEvent> Events, string Cursor) result;
+            (List<ExternalCalendarProviderEvent> Events, string? Cursor) result;
             try
             {
-                var pages = useInitialSync
+                var pages = snapshotOnly
+                    ? (_googleClient ?? throw new CalendarException(CalendarErrorCode.ProviderNotConfigured, "Google Calendar is not configured."))
+                        .GetEventsAsync(accessToken, feed.ProviderCalendarId, windowStart, windowEnd, cancellationToken)
+                    : useInitialSync
                     ? _providerClient.GetInitialEventsAsync(accessToken, feed.ProviderCalendarId, windowStart, windowEnd, cancellationToken)
                     : _providerClient.GetDeltaEventsAsync(accessToken, feed.ProviderCalendarId, feed.LastDeltaToken!, cancellationToken);
-                result = await ReadCompletePagesAsync(pages, cancellationToken);
+                result = await ReadCompletePagesAsync(pages, cancellationToken, requiresCursor: !snapshotOnly);
             }
             catch (HttpRequestException ex) when (!useInitialSync && ex.StatusCode == System.Net.HttpStatusCode.Gone)
             {
@@ -351,14 +365,16 @@ internal static class SyncExternalCalendarConnection
                 feed.RecordSyncWindow(windowStart, windowEnd, now);
             }
 
-            feed.RecordDeltaToken(result.Cursor, now);
+            if (result.Cursor is { } cursor)
+                feed.RecordDeltaToken(cursor, now);
 
             feed.RecordSuccessfulSync(now);
             return (imported, updated, deleted, syncMode);
         }
 
-        private static async Task<(List<ExternalCalendarProviderEvent> Events, string Cursor)> ReadCompletePagesAsync(
-            IAsyncEnumerable<ExternalCalendarProviderDeltaPage> pages, CancellationToken cancellationToken)
+        private static async Task<(List<ExternalCalendarProviderEvent> Events, string? Cursor)> ReadCompletePagesAsync(
+            IAsyncEnumerable<ExternalCalendarProviderDeltaPage> pages, CancellationToken cancellationToken,
+            bool requiresCursor = true)
         {
             var events = new List<ExternalCalendarProviderEvent>();
             string? cursor = null;
@@ -369,8 +385,8 @@ internal static class SyncExternalCalendarConnection
                 if (page.NextDeltaToken is not null) cursor = page.NextDeltaToken;
                 sawLastPage |= page.IsLastPage;
             }
-            if (!sawLastPage || string.IsNullOrWhiteSpace(cursor))
-                throw new InvalidOperationException("Calendar synchronization did not complete with a new cursor.");
+            if (!sawLastPage || (requiresCursor && string.IsNullOrWhiteSpace(cursor)))
+                throw new InvalidOperationException("Calendar synchronization did not complete.");
             return (events, cursor);
         }
     }

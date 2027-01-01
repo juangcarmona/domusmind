@@ -23,7 +23,7 @@ internal static class GetWeeklyGrid
 {
     internal static void MapEndpoint(IEndpointRouteBuilder routes)
     {
-        routes.MapGet("/api/families/{familyId:guid}/weekly-grid", async (Guid familyId, string? weekStart,
+        routes.MapGet("/api/families/{familyId:guid}/weekly-grid", async (Guid familyId, string? weekStart, Guid? personalMemberId,
             ICurrentUser currentUser, IQueryDispatcher queries, CancellationToken ct) =>
         {
             if (!currentUser.IsAuthenticated || currentUser.UserId is null) return Results.Unauthorized();
@@ -32,7 +32,7 @@ internal static class GetWeeklyGrid
                 : DateOnly.FromDateTime(DateTime.UtcNow);
             try
             {
-                var response = await queries.Dispatch(new GetWeeklyGridQuery(familyId, start, currentUser.UserId.Value), ct);
+                var response = await queries.Dispatch(new GetWeeklyGridQuery(familyId, start, currentUser.UserId.Value, personalMemberId), ct);
                 return Results.Ok(response);
             }
             catch (FamilyException ex)
@@ -45,7 +45,8 @@ internal static class GetWeeklyGrid
     internal sealed record GetWeeklyGridQuery(
         Guid FamilyId,
         DateOnly WeekStart,
-        Guid RequestedByUserId) : IQuery<WeeklyGridResponse>;
+        Guid RequestedByUserId,
+        Guid? PersonalMemberId = null) : IQuery<WeeklyGridResponse>;
 
     internal sealed class GetWeeklyGridQueryHandler
         : IQueryHandler<GetWeeklyGridQuery, WeeklyGridResponse>
@@ -122,8 +123,11 @@ internal static class GetWeeklyGrid
             var coordinators = family.Members.Where(m => !m.Role.Equals(MemberRole.Pet)).ToList();
             var rowIds = coordinators.Select(m => m.Id.Value).ToHashSet();
             var memberIds = family.Members.Select(m => m.Id.Value).ToList();
+            var privateOwner = family.Members.FirstOrDefault(m => m.Role.Equals(MemberRole.Adult)
+                && m.AuthUserId == query.RequestedByUserId && m.Id.Value == query.PersonalMemberId)?.Id.Value;
             // One more day on each side, because an instant can fall on another day in the household's time zone.
-            var externalEntries = await _externalEntries.GetEntriesAsync(memberIds, weekStart.AddDays(-1), weekEnd.AddDays(1), cancellationToken);
+            var externalEntries = await _externalEntries.GetEntriesAsync(
+                memberIds, weekStart.AddDays(-1), weekEnd.AddDays(1), cancellationToken, privateOwner);
             var externalEntriesByMember = externalEntries
                 .Select(e => (e.MemberId, Entry: e, Times: ExternalEntryTimes.For(e.StartsAtUtc, e.EndsAtUtc, e.IsAllDay, family.TimeZoneId)))
                 .GroupBy(e => e.MemberId)

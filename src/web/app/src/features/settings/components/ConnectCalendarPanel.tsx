@@ -1,20 +1,19 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppDispatch } from "../../../store/hooks";
-import { connectOutlook } from "../../../store/externalCalendarSlice";
-import { externalCalendarApi } from "../../../api/externalCalendarApi";
+import { connectCalendar } from "../../../store/externalCalendarSlice";
+import { CALENDAR_CALLBACK_PATHS, externalCalendarApi, type CalendarOAuthProvider } from "../../../api/externalCalendarApi";
 import type { ApiError } from "../../../api/request";
 
 interface Props {
   familyId: string;
   memberId: string;
+  provider: CalendarOAuthProvider;
   onConnected: () => void;
   onCancel: () => void;
 }
 
-export const OUTLOOK_CALLBACK_PATH = "/settings/oauth/outlook/callback";
-
-export function ConnectOutlookPanel({ familyId, memberId, onConnected, onCancel }: Props) {
+export function ConnectCalendarPanel({ familyId, memberId, provider, onConnected, onCancel }: Props) {
   const { t } = useTranslation("settings");
   const { t: tCommon } = useTranslation("common");
   const dispatch = useAppDispatch();
@@ -31,12 +30,12 @@ export function ConnectOutlookPanel({ familyId, memberId, onConnected, onCancel 
     const state = url.searchParams.get("state");
     const providerError = url.searchParams.get("error");
 
-    if (window.location.pathname !== OUTLOOK_CALLBACK_PATH) return;
+    if (window.location.pathname !== CALENDAR_CALLBACK_PATHS[provider]) return;
 
     window.history.replaceState({}, "", window.location.pathname);
 
     if (providerError) {
-      if (state) sessionStorage.removeItem(`outlook-oauth:${state}`);
+      if (state) sessionStorage.removeItem(`${provider}-oauth:${state}`);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       setError(tCommon("failed"));
       return;
@@ -47,7 +46,7 @@ export function ConnectOutlookPanel({ familyId, memberId, onConnected, onCancel 
       return;
     }
 
-    const transactionKey = `outlook-oauth:${state}`;
+    const transactionKey = `${provider}-oauth:${state}`;
     const stored = sessionStorage.getItem(transactionKey);
     sessionStorage.removeItem(transactionKey);
 
@@ -56,7 +55,7 @@ export function ConnectOutlookPanel({ familyId, memberId, onConnected, onCancel 
       return;
     }
 
-    let context: { familyId: string; memberId: string; redirectUri: string };
+    let context: { familyId: string; memberId: string; redirectUri: string; label?: string };
     try {
       context = JSON.parse(stored) as typeof context;
     } catch {
@@ -66,10 +65,11 @@ export function ConnectOutlookPanel({ familyId, memberId, onConnected, onCancel 
 
     setLoading(true);
     dispatch(
-      connectOutlook({
+      connectCalendar({
+        provider,
         familyId: context.familyId,
         memberId: context.memberId,
-        body: { authorizationCode: code, state, redirectUri: context.redirectUri },
+        body: { authorizationCode: code, state, redirectUri: context.redirectUri, accountDisplayLabel: context.label || undefined },
       }),
     )
       .unwrap()
@@ -82,16 +82,16 @@ export function ConnectOutlookPanel({ familyId, memberId, onConnected, onCancel 
     setLoading(true);
     setError(null);
     try {
-      const redirectUri = `${window.location.origin}${OUTLOOK_CALLBACK_PATH}`;
-      const { authUrl } = await externalCalendarApi.getOutlookAuthUrl(familyId, memberId, redirectUri);
+      const redirectUri = `${window.location.origin}${CALENDAR_CALLBACK_PATHS[provider]}`;
+      const authUrl = await externalCalendarApi.getAuthUrl(familyId, memberId, provider, redirectUri);
       const state = new URL(authUrl).searchParams.get("state");
-      if (!state) throw new Error("Microsoft authorization URL did not include state.");
+      if (!state) throw new Error("Calendar authorization URL did not include state.");
 
       sessionStorage.setItem(
-        `outlook-oauth:${state}`,
-        JSON.stringify({ familyId, memberId, redirectUri }),
+        `${provider}-oauth:${state}`,
+        JSON.stringify({ familyId, memberId, redirectUri, label: label.trim() }),
       );
-      // Redirect to Microsoft OAuth
+      // Redirect to the selected provider.
       window.location.href = authUrl;
     } catch (err) {
       setError((err as ApiError).message ?? tCommon("failed"));
@@ -101,10 +101,10 @@ export function ConnectOutlookPanel({ familyId, memberId, onConnected, onCancel 
 
   return (
     <div className="connect-outlook-panel">
-      <h4 className="connect-outlook-title">{t("connectedCalendars.connectOutlookTitle")}</h4>
-      <p className="connect-outlook-description">{t("connectedCalendars.connectOutlookDescription")}</p>
+      <h4 className="connect-outlook-title">{t(provider === "google" ? "connectedCalendars.connectGoogle" : "connectedCalendars.connectOutlookTitle")}</h4>
+      <p className="connect-outlook-description">{t(provider === "google" ? "connectedCalendars.connectGoogleDescription" : "connectedCalendars.connectOutlookDescription")}</p>
       <p className="connect-outlook-description">
-        {t("connectedCalendars.sharingExplanation", "Eligible events are shared with your household by default. You can choose a label for each calendar and override individual events. Outlook-private events and events awaiting a privacy check show only Busy and their time.")}
+        {provider === "google" ? t("connectedCalendars.googleSharingExplanation") : t("connectedCalendars.sharingExplanation", "Eligible events are shared with your household by default. You can choose a label for each calendar and override individual events. Outlook-private events and events awaiting a privacy check show only Busy and their time.")}
       </p>
 
       {error && <p className="form-error">{error}</p>}
@@ -129,7 +129,7 @@ export function ConnectOutlookPanel({ familyId, memberId, onConnected, onCancel 
           onClick={handleConnect}
           disabled={loading}
         >
-          {loading ? tCommon("loading") : t("connectedCalendars.authorizeWithMicrosoft")}
+          {loading ? tCommon("loading") : t(provider === "google" ? "connectedCalendars.authorizeWithGoogle" : "connectedCalendars.authorizeWithMicrosoft")}
         </button>
         <button
           type="button"

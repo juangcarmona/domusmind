@@ -1,4 +1,7 @@
 export default {
+  "googleCalendarPartial": "{{account}} の Google カレンダーが最新でないため、予定表が不完全な場合があります。",
+  "calendarLastRefresh": "最終更新成功日時: {{time}}。",
+  "calendarConnections": "カレンダー接続",
   "outlookExpired": "Outlook の再接続が必要です。それまで予定は更新されません。",
   "outlookReconnect": "再接続する",
   "addFor": "{{name}}、{{date}} に追加",

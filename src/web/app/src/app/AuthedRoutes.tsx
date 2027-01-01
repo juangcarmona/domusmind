@@ -112,6 +112,8 @@ export function AuthedRoutes() {
         <Route path="/administration/*" element={<AdministrationPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/settings/oauth/outlook/callback" element={<AccountPage initial="calendars" />} />
+        <Route path="/settings/oauth/gmail/callback" element={<AccountPage initial="gmail" />} />
+        <Route path="/settings/oauth/google-calendar/callback" element={<AccountPage initial="calendars" />} />
 
         {/* Default redirect */}
         <Route path="/" element={<Navigate to="/agenda" replace />} />

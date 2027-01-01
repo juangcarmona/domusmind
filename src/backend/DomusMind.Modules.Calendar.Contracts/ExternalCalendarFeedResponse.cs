@@ -8,4 +8,5 @@ public sealed record ExternalCalendarFeedResponse(
     DateTime? WindowStartUtc,
     DateTime? WindowEndUtc,
     Guid FeedId = default,
-    string? DefaultSharingLabel = null);
+    string? DefaultSharingLabel = null,
+    bool? ShareWithHousehold = null);

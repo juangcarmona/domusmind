@@ -268,6 +268,11 @@ namespace DomusMind.Modules.Calendar.Persistence.Migrations
                     b.HasIndex("NextScheduledSyncUtc")
                         .HasDatabaseName("ix_external_calendar_connections_next_sync");
 
+                    b.HasIndex("ProviderAccountId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_external_calendar_active_google_account")
+                        .HasFilter("provider = 'Google' AND status <> 'Disconnected'");
+
                     b.HasIndex("SyncLeaseExpiresAtUtc")
                         .HasDatabaseName("ix_external_calendar_connections_lease_expires");
 
@@ -468,6 +473,10 @@ namespace DomusMind.Modules.Calendar.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("provider_calendar_id");
+
+                    b.Property<bool?>("ShareWithHousehold")
+                        .HasColumnType("boolean")
+                        .HasColumnName("share_with_household");
 
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone")

@@ -170,7 +170,22 @@ export default {
     "prerelease": "Pre-rilascio",
     "stable": "Stabile"
   },
+  "gmail": {
+    "title": "Account Gmail",
+    "permissionNotice": "La disconnessione rimuove il collegamento Gmail da DomusMind. Per revocare l’autorizzazione Google, usa l’account che l’ha concessa.",
+    "googleAccountAccess": "Gestisci l’accesso nel tuo Account Google",
+    "description": "Collega i tuoi account per cercare email in una chat privata con il tuo agente Mail. L’accesso è di sola lettura e non include il contenuto degli allegati.",
+    "connect": "Collega un account",
+    "disconnect": "Disconnetti",
+    "disconnectConfirm": "Disconnettere {{address}}?",
+    "error": "Impossibile completare l’operazione Gmail."
+  },
   "connectedCalendars": {
+    "connectGoogle": "Collega Google Calendar",
+    "connectGoogleDescription": "Collega un account Google per importare i calendari selezionati.",
+    "googleSharingExplanation": "I nuovi calendari sono condivisi con la famiglia per impostazione predefinita. Puoi limitare ogni calendario alla tua Agenda personale.",
+    "authorizeWithGoogle": "Autorizza con Google",
+    "shareWithHousehold": "Mostra anche nell’Agenda di famiglia",
     "tabTitle": "Connected Calendars",
     "title": "Connected Calendars",
     "description": "Collega il tuo calendario Microsoft Outlook. I suoi eventi appaiono nell'agenda, dove si possono leggere ma non modificare.",

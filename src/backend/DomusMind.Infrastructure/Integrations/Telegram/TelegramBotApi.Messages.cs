@@ -17,6 +17,10 @@ public sealed partial class TelegramBotApi
         IReadOnlyList<TelegramInlineButton>? buttons, IReadOnlyList<TelegramBoldSpan> bold, bool forceReply, CancellationToken ct) =>
         SendAsync(chatId, text, replyToMessageId, buttons, ct, bold, forceReply);
 
+    public Task<TelegramSendResult> SendPrivateTopicAsync(long chatId, long threadId, long replyToMessageId,
+        string text, CancellationToken ct) =>
+        SendAsync(chatId, text, replyToMessageId, null, ct, threadId: threadId);
+
     public Task AnswerCallbackAsync(string id, CancellationToken ct) =>
         CallAsync("answerCallbackQuery", new { callback_query_id = id }, ct);
 
@@ -25,12 +29,20 @@ public sealed partial class TelegramBotApi
             reply_markup = new { inline_keyboard = Array.Empty<object>() } }, ct);
 
     private async Task<TelegramSendResult> SendAsync(long chatId, string text, long? replyToMessageId,
-        IReadOnlyList<TelegramInlineButton>? buttons, CancellationToken ct, IReadOnlyList<TelegramBoldSpan>? bold = null, bool forceReply = false)
+        IReadOnlyList<TelegramInlineButton>? buttons, CancellationToken ct,
+        IReadOnlyList<TelegramBoldSpan>? bold = null, bool forceReply = false, long? threadId = null)
     {
-        if (chatId >= 0 || string.IsNullOrWhiteSpace(text) || text.Length > 3500)
+        var privateTopic = threadId.HasValue;
+        var validDestination = privateTopic ? chatId > 0 && threadId > 0 && replyToMessageId > 0 : chatId < 0;
+        if (!validDestination || string.IsNullOrWhiteSpace(text) || text.Length > 3500)
             return new("Rejected", "message_invalid");
         var body = new Dictionary<string, object> { ["chat_id"] = TelegramNumber(chatId), ["text"] = text,
             ["link_preview_options"] = new { is_disabled = true } };
+        if (privateTopic)
+        {
+            body["message_thread_id"] = threadId!.Value;
+            body["protect_content"] = true;
+        }
         if (replyToMessageId is > 0) body["reply_parameters"] = new { message_id = replyToMessageId, allow_sending_without_reply = false };
         if (bold is { Count: > 0 })
             body["entities"] = bold.Select(span => new { type = "bold", offset = span.Offset, length = span.Length }).ToArray();
@@ -79,7 +91,10 @@ public sealed partial class TelegramBotApi
                     var result = data.GetProperty("result");
                     var id = result.GetProperty("message_id").GetInt64();
                     var destination = result.GetProperty("chat").GetProperty("id").GetInt64();
-                    return id > 0 && destination == chatId ? new("Confirmed", "telegram_accepted", id)
+                    var matchesTopic = !privateTopic ||
+                        result.GetProperty("chat").GetProperty("type").GetString() == "private"
+                        && result.GetProperty("message_thread_id").GetInt64() == threadId;
+                    return id > 0 && destination == chatId && matchesTopic ? new("Confirmed", "telegram_accepted", id)
                         : new("Uncertain", "acknowledgement_invalid", PausePairing: true);
                 }
             }

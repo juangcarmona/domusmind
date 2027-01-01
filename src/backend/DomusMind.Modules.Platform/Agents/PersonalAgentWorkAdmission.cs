@@ -11,7 +11,7 @@ namespace DomusMind.Modules.Platform.Agents;
 
 /// <summary>The admission boundary for personal work. Shared household-agent tools and grants cannot confer access here.</summary>
 internal sealed class PersonalAgentWorkAdmission(
-    PlatformDbContext db, IUserFamilyAccessReader access, IHouseholdReader members, WorkQueue queue, PersonalAgentRetirement retirement)
+    PlatformDbContext db, IUserFamilyAccessReader access, IHouseholdReader members, WorkQueue queue, PersonalAgentRetirement retirement, TimeProvider clock)
 {
     internal sealed record StoredRequest(Guid AgentId, Guid Revision, Guid HouseholdId, Guid MemberId, Guid OwnerAccountId,
         Guid ConversationId, Guid ExecutionAuthorizationId, Guid HouseholdExecutionId, string Text);
@@ -27,8 +27,20 @@ internal sealed class PersonalAgentWorkAdmission(
             return null;
 
         var definition = await ResolveAsync(request, false, ct);
-        return definition is null ? null : new ClaimInput(new PersonalAgentInput(definition.Name, definition.Purpose, request.Text),
-            PersonalAgentTypes.Tools(definition.AgentType, definition.DisclosedChildDraft));
+        if (definition is null) return null;
+
+        var tools = PersonalAgentTypes.Tools(definition.AgentType, definition.DisclosedChildDraft);
+        PersonalAgentCivilTime? civilTime = null;
+        if (tools.Contains(GmailTools.Search))
+        {
+            var settings = await members.GetSettingsAsync(request.HouseholdId, ct);
+            var zone = settings?.TimeZoneId is { } zoneId && TimeZoneInfo.TryFindSystemTimeZoneById(zoneId, out var found)
+                ? found : TimeZoneInfo.Utc;
+            var now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone);
+            civilTime = new(DateOnly.FromDateTime(now.DateTime), zone.Id, settings?.FirstDayOfWeek);
+        }
+
+        return new ClaimInput(new PersonalAgentInput(definition.Name, definition.Purpose, request.Text, civilTime), tools);
     }
 
     public async Task<AgentDerivation> AuthorizeAsync(WorkItem item, int generation, CancellationToken ct)

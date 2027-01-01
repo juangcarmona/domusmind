@@ -35,7 +35,8 @@ internal static class GetMemberAgenda
         Guid MemberId,
         string? From,
         string? To,
-        Guid RequestedByUserId)
+        Guid RequestedByUserId,
+        bool IncludeGoogleCalendarEntries = true)
         : IQuery<MemberAgendaResponse>;
 
     internal sealed class Handler
@@ -129,13 +130,20 @@ internal static class GetMemberAgenda
                 .Set<ExternalCalendarConnection>()
                 .AsNoTracking()
                 .Include(c => c.Feeds)
-                .Where(c => c.MemberId == memberId && c.Status != ExternalCalendarConnectionStatus.Disconnected)
+                .Where(c => c.MemberId == memberId && c.Status != ExternalCalendarConnectionStatus.Disconnected &&
+                    (query.IncludeGoogleCalendarEntries || c.Provider != ExternalCalendarProvider.Google))
                 .ToListAsync(cancellationToken);
 
             if (feedsByConnection.Count > 0)
             {
+                var viewer = feedsByConnection.Any(c => c.Provider == ExternalCalendarProvider.Google)
+                    ? await _household.FindMemberByAccountAsync(query.FamilyId, query.RequestedByUserId, cancellationToken)
+                    : null;
+                bool CanRead(ExternalCalendarConnection connection, ExternalCalendarFeed feed) =>
+                    ExternalCalendarDisclosure.IsShared(connection, feed) || viewer?.Id == connection.MemberId.Value;
+
                 var selectedFeedIds = feedsByConnection
-                    .SelectMany(c => c.Feeds.Where(f => f.IsSelected).Select(f => f.Id))
+                    .SelectMany(c => c.Feeds.Where(f => f.IsSelected && CanRead(c, f)).Select(f => f.Id))
                     .ToHashSet();
 
                 // Build lookup for provider info

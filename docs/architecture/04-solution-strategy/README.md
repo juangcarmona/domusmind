@@ -19,7 +19,7 @@ in the linked ADRs; structure and behaviour live in the linked views.
 | Delegated access for external assistants | The API host maps a separate SDK-owned MCP endpoint. An adult can grant a named integration access to selected children's agenda; each request checks the grant, household and member selection. | [ADR-0011](../09-architecture-decisions/ADR-0011-expose-mcp-through-an-in-process-sdk-endpoint.md), [runtime view](../06-runtime-view/README.md) |
 | Today understood at a glance; read surfaces never own data | **Read projections**: cross-module surfaces such as the Agenda are queries that project from each owning module with EF Core directly and without change tracking, and never write back. | [ADR-0007](../09-architecture-decisions/ADR-0007-use-ef-core-directly-without-generic-repositories.md), [runtime view](../06-runtime-view/README.md) |
 | Household data isolation | **Local authentication** issues JWT access and refresh tokens to a user identity that is separate from household membership. Every household request is authorized against the caller's access to that family on the server. | [ADR-0002](../09-architecture-decisions/ADR-0002-keep-authentication-local-and-separate-from-member-identity.md), [crosscutting concepts](../08-crosscutting-concepts/README.md) |
-| Read-only Outlook ingestion, pull only | An **integration adapter** in Infrastructure, behind an Application abstraction, imports entries into a separate read-only model owned by the Calendar module. Members trigger refreshes manually and a hosted worker runs scheduled ones. | [ADR-0003](../09-architecture-decisions/ADR-0003-use-delegated-graph-auth-for-outlook-calendar-ingestion.md), [runtime view](../06-runtime-view/README.md) |
+| Read-only external calendar import, pull only | Provider adapters in Calendar import entries into a separate read-only model owned by the Calendar module. Members trigger refreshes manually and a hosted worker runs scheduled ones. | [ADR-0003](../09-architecture-decisions/ADR-0003-use-delegated-graph-auth-for-outlook-calendar-ingestion.md), [runtime view](../06-runtime-view/README.md) |
 | Operable by a single household | **One container image** in which the API serves the built web app, with PostgreSQL alongside and schema migrations applied at startup. .NET Aspire orchestrates the same parts for local development. | [Deployment view](../07-deployment-view/README.md) |
 
 Each implemented area owns its records, and read projections combine data across
@@ -29,14 +29,14 @@ Household Assets remains accepted product intent without an implementation modul
 <!-- pdac:cite id="CON-PRODUCT-SEPARATE-AXES" digest="sha256:52907608cc98a5b9cdc0a9ecbf43c840741d24e8661c610c28bc77560295741f" -->
 <!-- pdac:cite id="BC-FAMILY" digest="sha256:f47f348c87f368e4a3d46c89283bd61b72a986caf2e7fa91b11552280c6a7adb" -->
 <!-- pdac:cite id="BC-RESPONSIBILITIES" digest="sha256:c960605b0a6dcebd6e95fd0cfb817d1e21b0348d2ef69ecee3c3b24e4536c6d7" -->
-<!-- pdac:cite id="BC-CALENDAR" digest="sha256:283eda1802d647a654aa32336b7acad606ba5a94348bacee13854d3b0b3e48bb" -->
+<!-- pdac:cite id="BC-CALENDAR" digest="sha256:051227020eb4d45b90e91525bdde6a73353cbeaf246f872ed3fae2a8a9f07617" -->
 <!-- pdac:cite id="BC-TASKS" digest="sha256:30abcef1a1eaa3f38dfcb0ada4d54bb3a4f83b4b9c50f1ae3d68b0faa4f835d3" -->
 <!-- pdac:cite id="BC-LISTS" digest="sha256:bd0f492e6188f760d1ffe0a07797473807864bda3812a8208e1945b1b14a88ec" -->
 <!-- pdac:cite id="BC-MEAL-PLANNING" digest="sha256:bb3de4faf9d7ae3434d0db4180f005236ef81bc3ab84875aaa364e97ac3e66bd" -->
 
 The Outlook adapter realises the pull-only, read-only integration constraint:
 
-<!-- pdac:cite id="CON-CALENDAR-OUTLOOK-PULL-ONLY" digest="sha256:40409af1356ed5c373b88263278b045e34cb851f417140d60eeaa5f221cc9fea" -->
+<!-- pdac:cite id="CON-CALENDAR-OUTLOOK-PULL-ONLY" digest="sha256:17e3880e60aaecd67315eefd09cc8fe714df1864fb9b45de8f6a68f39ec174a7" -->
 
 Identifiers are strongly typed value objects backed by GUIDs
 ([ADR-0009](../09-architecture-decisions/ADR-0009-use-guid-backed-strongly-typed-identifiers.md)); the mechanism
@@ -46,4 +46,4 @@ The assistant uses configured provider adapters. A member decides each change in
 same conversation, and the owning area's command performs it. Additional capabilities follow the same module, slice and adapter
 structure when their Product Changes are accepted. The Telegram Product Change now defines a bounded channel. Its [accepted transport and ownership decision](../09-architecture-decisions/ADR-0015-keep-one-telegram-receiver-and-store-conversations.md) keeps polling, audience policy and read-only publications inside the monolith while preserving Herd sends and MCP scope. The pairing/identity foundation and fenced continuous ingress are implemented; authorized answers and interactive delivery now exist; proactive publications, usable settings and installed-runtime acceptance remain delivery work under epic #391.
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:712cd316aac1fd24611302e73d6ea6188ac716501d36a7ecad9072f8bfc9d0c4" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:092339e3eb642e334d1235333ded06064b5b8a0facb10276149d0d06c6f1de90" -->

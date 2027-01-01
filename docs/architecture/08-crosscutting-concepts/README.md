@@ -254,7 +254,7 @@ Standard ASP.NET Core configuration with sections `Authentication`, `Bff`, `Conn
 OAuth state is a cryptographically random opaque value. The API persists its hash with the initiating user, family, member, exact redirect URI, encrypted PKCE verifier and ten-minute expiry. It atomically consumes this record before exchanging the authorization code, so a callback cannot be replayed or moved to another signed-in user/member. PKCE uses S256. Serialized MSAL cache data and cached access tokens use versioned AES-GCM envelopes with the configured 256-bit key. The OAuth verifier uses the same authenticated encryption while pending.
 
 Only the delegated `Calendars.Read` Graph permission is accepted; write or other Graph scopes are rejected.
-<!-- pdac:cite id="CON-CALENDAR-OUTLOOK-PULL-ONLY" digest="sha256:40409af1356ed5c373b88263278b045e34cb851f417140d60eeaa5f221cc9fea" -->
+<!-- pdac:cite id="CON-CALENDAR-OUTLOOK-PULL-ONLY" digest="sha256:17e3880e60aaecd67315eefd09cc8fe714df1864fb9b45de8f6a68f39ec174a7" -->
 
 Every model call goes through the core ([ADR-0028](../09-architecture-decisions/ADR-0028-route-every-model-call-through-the-core.md)). The installation configures the endpoints, and their credentials stay on the server. There is no fallback: if the model in use cannot answer, the request is unavailable. A hosted endpoint is never used, because a manager cannot select one yet. Members see the model in use in Settings, each answer in Chats records its endpoint, and a change of model invalidates the Telegram consent. <!-- pdac:cite id="QR-ASSISTANT-PROVIDER-PRIVACY" digest="sha256:e5af6ef8d8e25413ac0c33b55148bd260e722b82deefb5953b2c6027a3668e1d" -->
 

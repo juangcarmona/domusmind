@@ -9,9 +9,9 @@ import {
   disconnectConnection,
   clearDetail,
 } from "../../../store/externalCalendarSlice";
-import { externalCalendarApi, type CalendarSharingChoice, type ExternalCalendarConnectionDetail } from "../../../api/externalCalendarApi";
+import { CALENDAR_CALLBACK_PATHS, externalCalendarApi, type CalendarOAuthProvider, type CalendarSharingChoice, type ExternalCalendarConnectionDetail } from "../../../api/externalCalendarApi";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
-import { ConnectOutlookPanel, OUTLOOK_CALLBACK_PATH } from "./ConnectOutlookPanel";
+import { ConnectCalendarPanel } from "./ConnectCalendarPanel";
 import { CalendarFeedSelector } from "./CalendarFeedSelector";
 import { HouseholdCalendarStatuses } from "./HouseholdCalendarStatuses";
 
@@ -29,8 +29,9 @@ export function ConnectedCalendarsSection() {
   // Find the member that corresponds to the currently authenticated user.
   const myMember = members.find((m) => m.isCurrentUser);
 
-  const [showConnectPanel, setShowConnectPanel] = useState(
-    window.location.pathname === OUTLOOK_CALLBACK_PATH,
+  const [connectProvider, setConnectProvider] = useState<CalendarOAuthProvider | null>(() =>
+    window.location.pathname === CALENDAR_CALLBACK_PATHS.google ? "google"
+      : window.location.pathname === CALENDAR_CALLBACK_PATHS.outlook ? "outlook" : null,
   );
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [disconnecting, setDisconnecting] = useState<string | null>(null);
@@ -311,26 +312,34 @@ export function ConnectedCalendarsSection() {
         <p className="settings-empty">{t("connectedCalendars.noConnections")}</p>
       )}
 
-      {!showConnectPanel && (
+      {!connectProvider && (
+        <div className="calendar-connection-actions">
         <button
           className="btn btn-primary"
           style={{ marginTop: "1rem" }}
-          onClick={() => setShowConnectPanel(true)}
+          onClick={() => setConnectProvider("outlook")}
           type="button"
         >
           {t("connectedCalendars.connectOutlook")}
         </button>
+        {myMember.role === "Adult" && (
+          <button type="button" className="btn btn-primary" onClick={() => setConnectProvider("google")}>
+            {t("connectedCalendars.connectGoogle")}
+          </button>
+        )}
+        </div>
       )}
 
-      {showConnectPanel && (
-        <ConnectOutlookPanel
+      {connectProvider && (
+        <ConnectCalendarPanel
+          provider={connectProvider}
           familyId={family.familyId}
           memberId={myMember.memberId}
           onConnected={() => {
-            setShowConnectPanel(false);
+            setConnectProvider(null);
             dispatch(fetchConnections({ familyId: family.familyId, memberId: myMember.memberId }));
           }}
-          onCancel={() => setShowConnectPanel(false)}
+          onCancel={() => setConnectProvider(null)}
         />
       )}
     </section>

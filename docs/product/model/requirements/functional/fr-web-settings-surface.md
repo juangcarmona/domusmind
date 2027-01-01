@@ -27,7 +27,7 @@ The product MUST offer Settings, inside the standard shell, as two entries of th
 
 | Entry | Sections |
 |---|---|
-| **My account** | Profile (who the person is, which they can edit there), Calendars (their connections and their private links) and Access (their account) |
+| **My account** | Profile (who the person is, which they can edit there), Calendars (their connections and their private links) Gmail (their own mailbox connections, for adults only) and Access (their account) |
 | **Family settings** | Household, People, Telegram, Storage and Models in use |
 
 My account MUST show the calendar connections in one step, and a person whose calendar has to be connected again MUST reach them directly from their Agenda. Storage is shown only to household managers. Each section keeps the permissions of the use case that owns it.

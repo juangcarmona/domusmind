@@ -21,7 +21,7 @@ import { InspectorPanel } from "../../../components/InspectorPanel";
 import { BottomSheetDetail } from "../../../components/BottomSheetDetail";
 import { AgendaTimelineNotes } from "../components/AgendaTimelineNotes";
 import { AgendaHeader, type AgendaView } from "../components/AgendaHeader";
-import { OutlookExpiredNotice } from "../components/OutlookExpiredNotice";
+import { CalendarRefreshNotice } from "../components/CalendarRefreshNotice";
 import { MemberDayView } from "../components/MemberDayView";
 import { MemberWeekView } from "../components/MemberWeekView";
 import { MemberMonthView } from "../components/MemberMonthView";
@@ -82,7 +82,10 @@ export function AgendaPage() {
     if (familyId) void dispatch(fetchFamilySharedLists(familyId));
   }, [dispatch, familyId]);
 
-  const [grid, setGrid] = useState<WeeklyGridResponse | null>(null);
+  const privateMemberId = householdMember?.isCurrentUser ? householdMember.memberId : undefined;
+  const [loadedGrid, setGrid] = useState<{ data: WeeklyGridResponse; scope?: string } | null>(null);
+  const grid = loadedGrid && loadedGrid.scope === privateMemberId ? loadedGrid.data : null;
+  const gridRequest = useRef(0);
   const [gridLoading, setGridLoading] = useState(false);
   const [gridError, setGridError] = useState<string | null>(null);
 
@@ -123,12 +126,13 @@ export function AgendaPage() {
   const fetchGrid = useCallback(
     async (weekStart: string) => {
       if (!familyId) return;
+      const requestId = ++gridRequest.current;
       setGridLoading(true);
       setGridError(null);
       try {
         const today = toIsoDate(new Date());
         const [week, late, mealAgendas] = await Promise.all([
-          weekApi.getWeeklyGrid(familyId, weekStart),
+          weekApi.getWeeklyGrid(familyId, weekStart, privateMemberId),
           weekStart <= today && today < addDays(weekStart, 7)
             ? familyApi.getEnrichedTimeline(familyId, { types: "Task", statuses: "Pending", to: addDays(today, -1) })
             : null,
@@ -164,15 +168,16 @@ export function AgendaPage() {
           ...cell,
           meals: mealsByDate.get(cell.date.slice(0, 10)) ?? [],
         }));
-        setGrid(data);
+        if (requestId === gridRequest.current) setGrid({ data, scope: privateMemberId });
       } catch (err) {
+        if (requestId !== gridRequest.current) return;
         const apiErr = err as Partial<ApiError>;
         setGridError(apiErr.message ?? t("error"));
       } finally {
-        setGridLoading(false);
+        if (requestId === gridRequest.current) setGridLoading(false);
       }
     },
-    [familyId, mealPlanWeekStarts, t, tMeals],
+    [familyId, privateMemberId, mealPlanWeekStarts, t, tMeals],
   );
 
   useEffect(() => {
@@ -506,7 +511,7 @@ export function AgendaPage() {
 
           {!gridLoading && !gridError && (
             <>
-              {familyId && memberId && householdMember?.isCurrentUser && <OutlookExpiredNotice familyId={familyId} memberId={memberId} />}
+              {familyId && memberId && householdMember?.isCurrentUser && <CalendarRefreshNotice key={`${familyId}:${memberId}`} familyId={familyId} memberId={memberId} />}
               {isHousehold && familyId && (
                 <AgendaTimelineNotes key={`${familyId}:${selectedDate}`} familyId={familyId} date={selectedDate} editable={view === "day"} />
               )}

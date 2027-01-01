@@ -1,7 +1,10 @@
 using DomusMind.Api.Auth;
 using DomusMind.Api.Tests.Calendar.Behaviours;
 using DomusMind.Api.Tests.Languages;
+using DomusMind.Api.Tests.Platform;
 using DomusMind.Modules.Calendar.Integrations;
+using DomusMind.Modules.Calendar.Integrations.Google;
+using DomusMind.Modules.Platform.Agents.Gmail;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -52,8 +55,24 @@ public sealed class ComposedApp : IAsyncLifetime
             builder.UseSetting("Jwt:SigningKey", "dev-only-signing-key-for-the-end-to-end-test-0001");
             builder.ConfigureServices(services => Registrations = [.. services]);
             builder.UseSetting("ExternalCalendarRefresh:JitterMaxSeconds", "0");
-            // The tests run the refresh themselves. One that starts on its own would read the connected accounts between their steps.
+            // Tests request sync explicitly and must not race a startup refresh.
             builder.UseSetting("ExternalCalendarRefresh:StartupDelaySeconds", "86400");
+            builder.UseSetting("Gmail:ClientId", "synthetic-gmail-client");
+            builder.UseSetting("Gmail:ClientSecret", "synthetic-gmail-secret");
+            builder.UseSetting("Gmail:AllowedRedirectUris:0", GmailConnectionBehaviours.Callback);
+
+            builder.UseSetting("GoogleCalendar:ClientId", "synthetic-calendar-client");
+            builder.UseSetting("GoogleCalendar:ClientSecret", "synthetic-calendar-secret");
+            builder.UseSetting("GoogleCalendar:AllowedRedirectUris:0", GoogleCalendarBehaviours.Callback);
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddHttpClient<GmailOAuthClient>()
+                    .ConfigurePrimaryHttpMessageHandler(() => new GmailConnectionBehaviours.Wire());
+                services.AddHttpClient<GoogleCalendarOAuthClient>()
+                    .ConfigurePrimaryHttpMessageHandler(() => new GoogleCalendarBehaviours.Wire());
+                services.AddHttpClient<GoogleCalendarSnapshotClient>()
+                    .ConfigurePrimaryHttpMessageHandler(() => new GoogleCalendarBehaviours.Wire());
+            });
             // No test calls Microsoft: each one controls its own simulated account.
             builder.ConfigureTestServices(services => services.AddScoped<IExternalCalendarAuthService, SimulatedOutlook>()
                 .AddScoped<IExternalCalendarProviderClient, SimulatedOutlook>());

@@ -1,7 +1,7 @@
 ---
 id: CON-CALENDAR-OUTLOOK-PULL-ONLY
 type: constraint
-title: Phase 1 external calendar import is Outlook only and pull only
+title: External calendar import from Outlook and Google Calendar is pull-only
 status: active
 applies-to:
   - BC-CALENDAR
@@ -19,15 +19,14 @@ provenance:
 
 ## Constraint
 
-For importing external calendar entries in Phase 1, Microsoft Outlook is the only provider. Synchronization from Outlook is pull-only: no provider push notifications (webhooks), no two-way sync and no write-back to Outlook (observed: calendar spec, Note 6; legacy calendar.md; legacy system-spec.md). This constraint governs external calendar import; the outbound DomusMind Calendar Subscription described by CHG-CALENDAR-SUBSCRIPTIONS is separate.
+External calendar import supports Microsoft Outlook and Google Calendar. DomusMind pulls selected calendars into Agenda as read-only entries. Provider-side changes arrive through refresh. Provider push notifications, two-way synchronization and write-back are outside this capability.
 
 ## Rationale
 
-A deliberate Phase 1 scope decision; legacy system-spec.md lists external integrations beyond Outlook ingestion and bidirectional sync as out of scope for V1 (observed). Other providers may be added later without changing plans (observed: legacy calendar.md).
+The member can see commitments together while their provider remains authoritative for imported events.
 
 ## Consequences
 
-- Freshness of imported Outlook entries depends on manual sync and the hourly background refresh; changes in Outlook are not seen instantly (inferred).
-- People using Google or other calendars cannot connect them to DomusMind for import in Phase 1 (inferred).
-- Plans created in DomusMind are not written back to Outlook (observed: no write-back).
-- An outbound Calendar Subscription shares only the calendar information authorized by its owner and does not enable import or write-back (proposed by CHG-CALENDAR-SUBSCRIPTIONS).
+- The current refresh result determines how fresh each source is.
+- Imported entries retain their source and do not become DomusMind plans.
+- Calendar subscriptions remain a separate outbound read-only capability.

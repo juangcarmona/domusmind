@@ -1,5 +1,7 @@
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AgentPortrait } from "../AgentPortrait";
@@ -82,6 +84,8 @@ function PrivateChat({ agentId }: { agentId: string }) {
     });
   }
 
+  const canReadMail = chat?.tools?.includes("search_gmail") === true;
+
   return <div className="chats-page personal-agent-chat">
     <header className="chats-header">
       <Link to="/chats">{uiText("literal.chats")}</Link>
@@ -104,7 +108,7 @@ function PrivateChat({ agentId }: { agentId: string }) {
           </div>
           {chat.disclosedToManagers && <p>{copy.shared}</p>}
           {chat.canConfirm && <div>
-            <p>{chat.tools?.includes("read_agenda") ? copy.agendaScope : copy.scope}</p>
+            <p>{canReadMail ? copy.mailScope : chat.tools?.includes("read_agenda") ? copy.agendaScope : copy.scope}</p>
             <button type="button" className="c-button" disabled={busy}
               onClick={() => { void change(() => api.confirm(agentId, chat.revision)); }}>{copy.confirm}</button>
           </div>}
@@ -120,7 +124,7 @@ function PrivateChat({ agentId }: { agentId: string }) {
             {chat.turns.map(turn => <article className="chats-message" key={turn.id}>
               <strong>{copy.you}</strong>
               <p>{turn.question}</p>
-              {turn.answer ? <><strong>{chat.name}</strong><p>{turn.answer}</p></>
+              {turn.answer ? <><strong>{chat.name}</strong>{canReadMail ? <GmailAnswer text={turn.answer} /> : <p>{turn.answer}</p>}</>
                 : <small>{copy.status[turn.status]}</small>}
             </article>)}
           </div>
@@ -136,4 +140,21 @@ function PrivateChat({ agentId }: { agentId: string }) {
         </section>
       </>}
   </div>;
+}
+
+
+function GmailAnswer({ text }: { text: string }) {
+  return (
+    <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]}
+      urlTransform={value => {
+        if (!URL.canParse(value)) return "";
+        const url = new URL(value);
+        return url.origin === "https://mail.google.com" && !url.username && !url.password ? url.href : "";
+      }}
+      components={{ a: ({ href, children }) => href
+        ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
+        : <>{children}</> }}>
+      {text}
+    </ReactMarkdown>
+  );
 }

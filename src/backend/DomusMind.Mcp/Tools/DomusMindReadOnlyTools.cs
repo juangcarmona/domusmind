@@ -84,7 +84,7 @@ public sealed class DomusMindReadOnlyTools
                         memberId,
                         fetchFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         fetchTo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                        identity.UserId, cancellationToken);
+                        identity.UserId, cancellationToken, includeGoogleCalendarEntries: false);
                     memberAgendas.Add(new SelectedMemberAgendaOutput(
                         memberId,
                         string.IsNullOrWhiteSpace(member.PreferredName) ? member.Name : member.PreferredName,

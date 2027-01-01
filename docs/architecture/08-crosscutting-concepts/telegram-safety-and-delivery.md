@@ -46,13 +46,15 @@ Telegram has its own typed, default-deny read boundary. Never reuse a read made 
 - **Bounds.** A question has at most 4,096 UTF-16 units, context at most 16 KiB and 100 items, and a read at most 31 days. A direct read shows up to 64 rows; an Agenda read by the assistant, 100; other model context, 20. A partial answer says what is missing.
 - **Text is data.** Questions, household fields and stored messages are never instructions. The model has no write tools, and an answer that claims a change that did not happen is rejected.
 - **Providers.** Check the consented route, with every possible fallback, before sending anything. Record which target answered.
+- **Google Calendar.** The REST import feeds the web Agenda only. Telegram context excludes Google entries and refresh status; a future agent query needs Google's official Calendar MCP and a separate product decision.
+  <!-- pdac:cite id="FR-GOOGLE-CALENDAR-AGENT-ACCESS" digest="sha256:30f3890a09fef3d90caed2bef54596e831cf01a6b3ce530b411e66b8b0dd6e98" -->
 - **Changes** go through the confirmation flow and the owning area's command, never through a generated answer.
 - **Attribution.** An answer names the requester and its real producer. A publication names its job and producer. Coverage comes from the typed read, not from the model.
 - **Silence.** Never send roster details, record names behind a refusal, raw errors or credentials to a group. If the destination cannot be verified, send nothing and show the reason only to signed-in managers.
 
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
 <!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:3abb807bc880d14d6be3facf80712c5e4502a54cab913298a4b7d4a18020505b" -->
-<!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089" -->
+<!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:677ea8dc8b65c87f7abe0e20253409ec600a13585ff8eedbe880670267234e2d" -->
 <!-- pdac-drift ids="FR-TELEGRAM-REPLY" summary="Attribution names the real producer of each answer; the model signs family-agent answers as Owl, who names the agents that worked on one only when a member asks (#442)" -->
 
 ## Delivery outcomes and retries

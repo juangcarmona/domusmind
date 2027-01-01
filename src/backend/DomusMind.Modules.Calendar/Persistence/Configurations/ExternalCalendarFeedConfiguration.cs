@@ -40,6 +40,8 @@ internal sealed class ExternalCalendarFeedConfiguration
             .HasColumnName("is_selected")
             .IsRequired();
 
+        builder.Property(f => f.ShareWithHousehold).HasColumnName("share_with_household");
+
         builder.Property(f => f.DefaultSharingLabel)
             .HasColumnName("default_sharing_label")
             .HasMaxLength(120);

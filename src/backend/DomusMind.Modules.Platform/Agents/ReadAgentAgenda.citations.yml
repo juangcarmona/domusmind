@@ -1,8 +1,8 @@
 citations:
   - id: FR-TASKS-AGENDA-PROJECTION
     digest: sha256:8572917c3b3370cc4d0a38f4d81fd8c6c8e96a7ea010934d28491fb5afcb19cd
-  # The agent read currently excludes imported calendars; channel disclosure is separately scoped.
-  - id: BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
-    digest: sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089
+  # This agent read does not import provider calendars, and Google access stays excluded across agent contexts.
+  - id: FR-GOOGLE-CALENDAR-AGENT-ACCESS
+    digest: sha256:30f3890a09fef3d90caed2bef54596e831cf01a6b3ce530b411e66b8b0dd6e98
   - id: BR-AGENT-WORK-IS-GRANTED
     digest: sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698

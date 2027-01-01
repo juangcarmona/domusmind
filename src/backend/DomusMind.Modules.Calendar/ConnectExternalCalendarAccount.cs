@@ -1,3 +1,5 @@
+using DomusMind.Modules.Calendar.Integrations.Google;
+using Npgsql;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Calendar.Integrations;
 using DomusMind.Application.Abstractions.Messaging;
@@ -15,7 +17,7 @@ using Microsoft.Extensions.Logging;
 
 namespace DomusMind.Modules.Calendar;
 
-internal static class ConnectOutlookAccount
+internal static class ConnectExternalCalendarAccount
 {
     internal static void MapEndpoint(IEndpointRouteBuilder routes) =>
         routes.MapPost("/api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook", async (Guid familyId, Guid memberId, ConnectOutlookAccountRequest request, ICurrentUser user, ICommandDispatcher commands, CancellationToken ct) =>
@@ -36,6 +38,27 @@ internal static class ConnectOutlookAccount
         .Produces(StatusCodes.Status403Forbidden)
         .Produces(StatusCodes.Status409Conflict);
 
+    internal static void MapGoogleEndpoint(IEndpointRouteBuilder routes) =>
+        routes.MapPost("/api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/google",
+            async (Guid familyId, Guid memberId, ConnectGoogleCalendarRequest request, ICurrentUser user, ICommandDispatcher commands, CancellationToken ct) =>
+            {
+                try
+                {
+                    var result = await commands.Dispatch(new Command(familyId, memberId, request.AuthorizationCode, request.State,
+                        request.RedirectUri, request.AccountDisplayLabel, user.UserId!.Value, ExternalCalendarProvider.Google), ct);
+                    return Results.Created($"/api/families/{familyId}/members/{memberId}/external-calendar-connections/{result.ConnectionId}", result);
+                }
+                catch (CalendarException ex) { return CalendarEndpoints.Error(ex); }
+            })
+            .RequireAuthorization()
+            .WithTags(CalendarEndpoints.ExternalCalendarConnections)
+            .Produces<ExternalCalendarConnectionDetailResponse>(StatusCodes.Status201Created)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status503ServiceUnavailable);
+
     internal sealed record Command(
         Guid FamilyId,
         Guid MemberId,
@@ -43,7 +66,8 @@ internal static class ConnectOutlookAccount
         string State,
         string RedirectUri,
         string? AccountDisplayLabel,
-        Guid RequestedByUserId)
+        Guid RequestedByUserId,
+        ExternalCalendarProvider Provider = ExternalCalendarProvider.Microsoft)
         : ICommand<ExternalCalendarConnectionDetailResponse>;
 
     internal sealed class Handler
@@ -56,6 +80,8 @@ internal static class ConnectOutlookAccount
         private readonly IExternalCalendarAuthService _authService;
         private readonly IExternalCalendarProviderClient _providerClient;
         private readonly ILogger<Handler> _logger;
+        private readonly GoogleCalendarAuthService? _googleAuth;
+        private readonly GoogleCalendarSnapshotClient? _googleClient;
 
         public Handler(
             CalendarDbContext dbContext,
@@ -64,7 +90,9 @@ internal static class ConnectOutlookAccount
             IHouseholdReader household,
             IExternalCalendarAuthService authService,
             IExternalCalendarProviderClient providerClient,
-            ILogger<Handler> logger)
+            ILogger<Handler> logger,
+            GoogleCalendarAuthService? googleAuth = null,
+            GoogleCalendarSnapshotClient? googleClient = null)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
@@ -73,6 +101,8 @@ internal static class ConnectOutlookAccount
             _authService = authService;
             _providerClient = providerClient;
             _logger = logger;
+            _googleAuth = googleAuth;
+            _googleClient = googleClient;
         }
 
         public async Task<ExternalCalendarConnectionDetailResponse> Handle(
@@ -91,10 +121,14 @@ internal static class ConnectOutlookAccount
             await CalendarSharingOwnership.EnsureOwnerAsync(_authorizationService, _household,
                 command.FamilyId, command.MemberId, command.RequestedByUserId, cancellationToken);
 
+            var google = command.Provider == ExternalCalendarProvider.Google;
+            var auth = google
+                ? _googleAuth ?? throw new CalendarException(CalendarErrorCode.ProviderNotConfigured, "Google Calendar is not configured.")
+                : _authService;
             ExternalCalendarProviderAccount providerAccount;
             try
             {
-                providerAccount = await _authService.ExchangeAuthorizationCodeAsync(
+                providerAccount = await auth.ExchangeAuthorizationCodeAsync(
                     command.AuthorizationCode,
                     command.State,
                     command.FamilyId,
@@ -103,7 +137,7 @@ internal static class ConnectOutlookAccount
                     command.RedirectUri,
                     cancellationToken);
             }
-            catch (Exception ex) when (ex is not CalendarException)
+            catch (Exception ex) when (ex is not (CalendarException or OperationCanceledException))
             {
                 _logger.LogWarning(
                     "OAuth code exchange failed for member {MemberId} with error type {ErrorType}",
@@ -119,7 +153,7 @@ internal static class ConnectOutlookAccount
                 .Set<ExternalCalendarConnection>()
                 .Include(c => c.Feeds)
                 .FirstOrDefaultAsync(c =>
-                    c.Provider == ExternalCalendarProvider.Microsoft &&
+                    c.Provider == command.Provider &&
                     c.ProviderAccountId == providerAccount.ProviderAccountId &&
                     c.Status != ExternalCalendarConnectionStatus.Disconnected,
                     cancellationToken);
@@ -140,7 +174,7 @@ internal static class ConnectOutlookAccount
                     ExternalCalendarConnectionId.New(),
                     familyId,
                     memberId,
-                    ExternalCalendarProvider.Microsoft,
+                    command.Provider,
                     providerAccount.ProviderAccountId,
                     providerAccount.AccountEmail,
                     command.AccountDisplayLabel,
@@ -174,14 +208,17 @@ internal static class ConnectOutlookAccount
                     connection.Id.Value, isReconnect ? "reconnected" : "created", command.MemberId);
 
                 // Discover available calendars using a fresh access token
-                accessToken = await _authService.GetAccessTokenAsync(connection.Id.Value, cancellationToken);
+                accessToken = await auth.GetAccessTokenAsync(connection.Id.Value, cancellationToken);
                 IReadOnlyCollection<ExternalCalendarProviderCalendar> availableCalendars = [];
 
                 if (accessToken is not null)
                 {
                     try
                     {
-                        availableCalendars = await _providerClient.GetCalendarsAsync(accessToken, cancellationToken);
+                        availableCalendars = google
+                            ? await (_googleClient ?? throw new InvalidOperationException("Google Calendar is not configured."))
+                                .GetCalendarsAsync(accessToken, cancellationToken)
+                            : await _providerClient.GetCalendarsAsync(accessToken, cancellationToken);
                         foreach (var cal in availableCalendars)
                         {
                             var isSelected = connection.Feeds.Any(feed => feed.ProviderCalendarId == cal.CalendarId && feed.IsSelected);
@@ -193,9 +230,9 @@ internal static class ConnectOutlookAccount
                             "Discovered {CalendarCount} provider calendar(s) for connection {ConnectionId}",
                             availableCalendars.Count, connection.Id.Value);
                     }
-                    catch (Exception ex)
+                    catch (Exception ex) when (ex is not OperationCanceledException)
                     {
-                        _logger.LogWarning(ex, "Calendar discovery failed for connection {ConnectionId}, continuing without feed list", connection.Id.Value);
+                        _logger.LogWarning("Calendar discovery failed for connection {ConnectionId}, continuing without feed list", connection.Id.Value);
                     }
                 }
                 else
@@ -207,7 +244,8 @@ internal static class ConnectOutlookAccount
 
                 var feedResponses = connection.Feeds.Select(f => new ExternalCalendarFeedResponse(
                     f.ProviderCalendarId, f.CalendarName, f.IsSelected,
-                    f.LastSuccessfulSyncUtc, f.WindowStartUtc, f.WindowEndUtc, f.Id, f.DefaultSharingLabel)).ToList();
+                    f.LastSuccessfulSyncUtc, f.WindowStartUtc, f.WindowEndUtc, f.Id, f.DefaultSharingLabel,
+                connection.Provider == ExternalCalendarProvider.Google ? f.ShareWithHousehold == true : null)).ToList();
 
                 var availableResponses = availableCalendars.Select(c => new AvailableExternalCalendarResponse(
                     c.CalendarId, c.CalendarName, c.IsDefault, false)).ToList();
@@ -238,9 +276,15 @@ internal static class ConnectOutlookAccount
             {
                 throw;
             }
-            catch (Exception ex)
+            catch (DbUpdateException ex) when (google && ex.InnerException is PostgresException
+                { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ux_external_calendar_active_google_account" })
             {
-                _logger.LogError(ex, "Failed to persist external calendar connection for member {MemberId}", command.MemberId);
+                throw new CalendarException(CalendarErrorCode.ConnectionAlreadyExists,
+                    "An active connection for this provider account already exists.");
+            }
+            catch (Exception ex) when (ex is not (CalendarException or OperationCanceledException))
+            {
+                _logger.LogError("Failed to persist external calendar connection for member {MemberId}", command.MemberId);
                 throw new CalendarException(CalendarErrorCode.ProviderApiError, "Failed to complete connection setup.");
             }
         }

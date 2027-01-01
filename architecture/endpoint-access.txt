@@ -49,6 +49,8 @@ POST /api/agent/work/{id:guid}/complete | agent | ADR-0022
 POST /api/agent/work/{id:guid}/delegate | agent | ADR-0022
 GET /api/agent/work/{id:guid}/delegations/{key} | agent | ADR-0022
 POST /api/agent/work/{id:guid}/fail | agent | ADR-0022
+POST /api/agent/work/{id:guid}/gmail/search | agent | ADR-0022
+POST /api/agent/work/{id:guid}/gmail/thread | agent | ADR-0022
 POST /api/agent/work/{id:guid}/heartbeat | agent | ADR-0022
 POST /api/agent/work/{id:guid}/operator-notices | agent | ADR-0022
 POST /api/agent/work/{id:guid}/telegram-tools | agent | ADR-0022
@@ -150,7 +152,9 @@ GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda | by-rule | BR-
 POST /api/families/{familyId:guid}/members/{memberId:guid}/disable-access | manager | BR-FAMILY-MANAGERS-ADMINISTER
 POST /api/families/{familyId:guid}/members/{memberId:guid}/enable-access | manager | BR-FAMILY-MANAGERS-ADMINISTER
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/google | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/google/auth-url | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook/auth-url | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
 DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid} | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
@@ -378,3 +382,7 @@ POST /api/operator-agents/suricata/application/proposals/{id:guid}/confirm | ope
 GET /api/operator-agents/suricata/application/requests/{id:guid} | operator | BR-OPERATOR-ARTIFACT-APPLICATION
 POST /api/operator-agents/suricata/application/requests/{id:guid}/cancel | operator | BR-OPERATOR-ARTIFACT-APPLICATION
 POST /api/agent/operation/repository-application | agent | BR-OPERATOR-ARTIFACT-APPLICATION
+GET /api/personal/gmail/connections | owner | BR-PERSONAL-AGENT-LIMITS
+GET /api/personal/gmail/connections/auth-url | owner | BR-PERSONAL-AGENT-LIMITS
+POST /api/personal/gmail/connections | owner | BR-PERSONAL-AGENT-LIMITS
+DELETE /api/personal/gmail/connections/{id:guid} | owner | BR-PERSONAL-AGENT-LIMITS

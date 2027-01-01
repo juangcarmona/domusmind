@@ -6,4 +6,5 @@ public static class PersonalAgentWork
     public const string Kind = "personal-agent-request";
 }
 
-public sealed record PersonalAgentInput(string Name, string Purpose, string Text);
+public sealed record PersonalAgentInput(string Name, string Purpose, string Text, PersonalAgentCivilTime? CivilTime = null);
+public sealed record PersonalAgentCivilTime(DateOnly Today, string TimeZone, string? FirstDayOfWeek);

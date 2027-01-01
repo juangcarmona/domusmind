@@ -3,6 +3,6 @@ citations:
     digest: sha256:8572917c3b3370cc4d0a38f4d81fd8c6c8e96a7ea010934d28491fb5afcb19cd
   # The agent read currently excludes imported calendars; channel disclosure is separately scoped.
   - id: BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
-    digest: sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089
+    digest: sha256:677ea8dc8b65c87f7abe0e20253409ec600a13585ff8eedbe880670267234e2d
   - id: BR-AGENT-WORK-IS-GRANTED
     digest: sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698

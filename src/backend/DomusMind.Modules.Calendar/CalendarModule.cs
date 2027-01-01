@@ -4,6 +4,7 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Calendar.Integrations;
 using DomusMind.Modules.Calendar.Integrations.Microsoft;
+using DomusMind.Modules.Calendar.Integrations.Google;
 using DomusMind.Modules.Calendar.Jobs;
 using DomusMind.Modules.Calendar.Persistence;
 using DomusMind.Modules.Platform.Contracts;
@@ -25,7 +26,7 @@ public static class CalendarModule
         services.AddScoped<ICommandHandler<AddTimelineNote.Command, TimelineNoteItem>, AddTimelineNote.Handler>();
         services.AddScoped<ICommandHandler<CancelEvent.Command, CancelEventResponse>, CancelEvent.Handler>();
         services.AddScoped<ICommandHandler<ConfigureExternalCalendarConnection.Command, ConfigureExternalCalendarConnectionResponse>, ConfigureExternalCalendarConnection.Handler>();
-        services.AddScoped<ICommandHandler<ConnectOutlookAccount.Command, ExternalCalendarConnectionDetailResponse>, ConnectOutlookAccount.Handler>();
+        services.AddScoped<ICommandHandler<ConnectExternalCalendarAccount.Command, ExternalCalendarConnectionDetailResponse>, ConnectExternalCalendarAccount.Handler>();
         services.AddScoped<ICommandHandler<CreateCalendarSubscription.Command, CreateCalendarSubscription.CreatedCalendarSubscription>, CreateCalendarSubscription.Handler>();
         services.AddScoped<IQueryHandler<DetectCalendarConflicts.Query, CalendarConflictsResponse>, DetectCalendarConflicts.Handler>();
         services.AddScoped<ICommandHandler<DisconnectExternalCalendarConnection.Command, bool>, DisconnectExternalCalendarConnection.Handler>();
@@ -71,6 +72,19 @@ public static class CalendarModule
             .ValidateOnStart();
         services.AddScoped<IExternalCalendarAuthService, MicrosoftGraphCalendarAuthService>();
         services.AddScoped<IExternalCalendarProviderClient, MicrosoftGraphCalendarClient>();
+        services.AddOptions<GoogleCalendarOptions>()
+            .Bind(configuration.GetSection(GoogleCalendarOptions.SectionName))
+            .Validate(options => options.IsValid(), "GoogleCalendar requires both credentials and allowed callback URIs.")
+            .ValidateOnStart();
+        services.AddHttpClient<GoogleCalendarOAuthClient>()
+            .RemoveAllLoggers()
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddHttpClient<GoogleCalendarSnapshotClient>()
+            .RemoveAllLoggers()
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddScoped<GoogleCalendarAuthService>();
+        services.AddScoped<ICommandHandler<StartGoogleCalendarAuthorization.Command, GoogleCalendarAuthorizationResponse>,
+            StartGoogleCalendarAuthorization.Handler>();
         services.AddScoped<IExternalCalendarSyncLeaseService, ExternalCalendarConnectionLeaseService>();
         services.AddHttpClient("MicrosoftGraph")
             .ConfigureHttpClient(c => c.BaseAddress = new Uri("https://graph.microsoft.com/"));
@@ -90,7 +104,8 @@ public static class CalendarModule
         AddTimelineNote.MapEndpoint(routes);
         CancelEvent.MapEndpoint(routes);
         ConfigureExternalCalendarConnection.MapEndpoint(routes);
-        ConnectOutlookAccount.MapEndpoint(routes);
+        ConnectExternalCalendarAccount.MapEndpoint(routes);
+        ConnectExternalCalendarAccount.MapGoogleEndpoint(routes);
         CreateCalendarSubscription.MapEndpoint(routes);
         DetectCalendarConflicts.MapEndpoint(routes);
         DisconnectExternalCalendarConnection.MapEndpoint(routes);
@@ -112,6 +127,7 @@ public static class CalendarModule
         RevokeCalendarSubscription.MapEndpoint(routes);
         ScheduleEvent.MapEndpoint(routes);
         StartOutlookAuthorization.MapEndpoint(routes);
+        StartGoogleCalendarAuthorization.MapEndpoint(routes);
         SuggestEventParticipants.MapEndpoint(routes);
         SyncExternalCalendarConnection.MapEndpoint(routes);
         SyncMemberExternalCalendarConnections.MapEndpoint(routes);

@@ -17,7 +17,7 @@ It owns:
 
 - plans: time-bound commitments that affect one or more people in the household, with their schedule, participants, reminders and status (observed: calendar spec, Purpose; legacy calendar.md, Aggregate Roots);
 - standalone dated family timeline notes, which record household context without changing a plan, task or other area record (proposed by CHG-INBOX-EXPAND-PROPOSALS);
-- external calendar connections: a person's delegated, read-only link to a third-party calendar (Phase 1: Microsoft Outlook), with the provider calendars they selected, the sync horizon and the refresh settings (observed: calendar spec, Outlook Account Connection; legacy calendar.md, ExternalCalendarConnection);
+- external calendar connections: a person's delegated, read-only link to a third-party calendar (Microsoft Outlook and Google Calendar), with the provider calendars they selected, the sync horizon and the refresh settings (observed: calendar spec, Outlook Account Connection; legacy calendar.md, ExternalCalendarConnection);
 - imported external calendar entries held for projection into that person's Agenda (observed: legacy calendar.md, ExternalCalendarEntry);
 - private, revocable subscriptions that provide an external calendar client with a read-only feed of DomusMind calendar information, subject to the subscription's authorized scope (proposed by CHG-CALENDAR-SUBSCRIPTIONS).
 
@@ -49,5 +49,6 @@ Legacy calendar.md asks to avoid ambiguous synonyms such as appointment, booking
 - **Responsibilities**: a plan may carry an optional area reference (observed: calendar spec; domain code keeps an optional area on the plan).
 - **Tasks** and **Lists**: sources, together with Calendar, of the Agenda and the household timeline (observed: calendar spec, Household Timeline Projection). A plan may have a related list, shown in the Agenda as a compact cue (observed: agenda.md, Lists in Agenda).
 - **Microsoft Outlook** (ACT-MICROSOFT-OUTLOOK): read through the person's delegated access; nothing is ever written back (observed: calendar spec, Outlook Account Connection; legacy system-spec.md).
+- **Google Calendar**: read through the adult owner’s delegated access and import only the calendars they select.
 - **External Calendar Client** (ACT-EXTERNAL-CALENDAR-CLIENT): reads a member-authorized Calendar Subscription feed; it cannot change DomusMind plans (proposed by CHG-CALENDAR-SUBSCRIPTIONS).
 - **Calendar Sync Scheduler** (ACT-CALENDAR-SYNC-SCHEDULER): refreshes stale connections in the background, by default every 60 minutes (observed: calendar spec, Background Feed Refresh).

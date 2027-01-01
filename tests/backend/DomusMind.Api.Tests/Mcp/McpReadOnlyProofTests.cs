@@ -1136,7 +1136,7 @@ public sealed class McpReadOnlyProofTests
             Dispatch<FamilyTimelineResponse>(new GetFamilyTimeline.Query(familyId, from, to, requestedByUserId), cancellationToken);
 
         public Task<MemberAgendaResponse> GetMemberAgendaAsync(Guid familyId, Guid memberId, string? from, string? to,
-            Guid requestedByUserId, CancellationToken cancellationToken) => throw new NotSupportedException();
+            Guid requestedByUserId, CancellationToken cancellationToken, bool includeGoogleCalendarEntries = true) => throw new NotSupportedException();
 
         public Task<FamilyPlansResponse> GetFamilyPlansAsync(Guid familyId, Guid? memberId, DateOnly? from, DateOnly? to,
             Guid requestedByUserId, CancellationToken cancellationToken) => throw new NotSupportedException();

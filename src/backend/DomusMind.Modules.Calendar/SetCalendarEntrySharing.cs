@@ -18,6 +18,8 @@ internal static class SetCalendarEntrySharing
     {
         public async Task<bool> Handle(Command command, CancellationToken cancellationToken)
         {
+            if (command.Request.ShareWithHousehold is not null)
+                throw new CalendarException(CalendarErrorCode.InvalidInput, "Audience is configurable on the calendar feed.");
             var (mode, label) = CalendarSharingOwnership.Validate(command.Request, allowInherit: true);
             var connection = await CalendarSharingOwnership.GetAsync(db, authorization, household, command.FamilyId,
                 command.MemberId, command.ConnectionId, command.RequestedByUserId, cancellationToken);

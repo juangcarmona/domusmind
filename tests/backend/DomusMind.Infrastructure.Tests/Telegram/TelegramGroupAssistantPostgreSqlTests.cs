@@ -104,6 +104,32 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task Google_calendar_entries_and_refresh_failures_stay_out_of_telegram_agent_context()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
+        var h = await TelegramAnswerHarness.CreateAsync(f, inference: true);
+        await ConnectAsync(f, f.ManagerPersonId, h.Day, ("OUTLOOK EVENT", "normal", 7));
+        await ConnectAsync(f, f.ManagerPersonId, h.Day, ExternalCalendarProvider.Google, ("GOOGLE EVENT", "normal", 9));
+
+        await using (var db = f.Open())
+        {
+            await db.CalendarContext.Set<ExternalCalendarConnection>().Where(connection => connection.Provider == ExternalCalendarProvider.Google)
+                .ExecuteUpdateAsync(set => set.SetProperty(connection => connection.Status, ExternalCalendarConnectionStatus.AuthExpired));
+        }
+
+        var household = await ReadAsync(f, h, model, h.Day, h.Day, mine: false, 523);
+        var own = await ReadAsync(f, h, model, h.Day, h.Day, mine: true, 524);
+
+        Assert.Contains(household.Rows, row => row.Title == "Ocupado" && row.Kind == "Calendario personal");
+        Assert.Contains(own.Rows, row => row.Title == "OUTLOOK EVENT");
+        Assert.DoesNotContain(household.Rows, row => row.Title == "GOOGLE EVENT");
+        Assert.DoesNotContain(own.Rows, row => row.Title == "GOOGLE EVENT");
+        Assert.DoesNotContain("sin actualizar", household.Coverage, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("sin actualizar", own.Coverage, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task A_mention_inside_a_question_is_answered_in_the_group_and_kept_in_its_history()
     {
         var model = new TelegramFixtureConversation();
@@ -234,12 +260,17 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
         await db.SaveCalendarAsync();
     }
 
-    private static async Task ConnectAsync(TelegramDatabaseFixture f, Guid member, DateOnly day, params (string Title, string Sensitivity, int Hour)[] entries)
+    private static Task ConnectAsync(TelegramDatabaseFixture f, Guid member, DateOnly day,
+        params (string Title, string Sensitivity, int Hour)[] entries) =>
+        ConnectAsync(f, member, day, ExternalCalendarProvider.Microsoft, entries);
+
+    private static async Task ConnectAsync(TelegramDatabaseFixture f, Guid member, DateOnly day, ExternalCalendarProvider provider,
+        params (string Title, string Sensitivity, int Hour)[] entries)
     {
         var now = f.Clock.Now.UtcDateTime;
         await using var db = f.Open();
         var connection = ExternalCalendarConnection.Connect(ExternalCalendarConnectionId.New(), FamilyId.From(f.FamilyId), MemberId.From(member),
-            ExternalCalendarProvider.Microsoft, Guid.NewGuid().ToString(), "calendar@fixture.invalid", null, null, now);
+            provider, Guid.NewGuid().ToString(), "calendar@fixture.invalid", null, null, now);
         connection.AddOrUpdateFeed("synthetic-feed", "Calendar", true, true, now);
         db.ExternalCalendarConnections.Add(connection);
         foreach (var (title, sensitivity, hour) in entries)
@@ -247,7 +278,8 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
             var start = day.ToDateTime(new(hour, 0), DateTimeKind.Utc);
             db.CalendarContext.Set<ExternalCalendarEntry>().Add(new()
             {
-                Id = Guid.NewGuid(), ConnectionId = connection.Id.Value, FeedId = connection.Feeds.Single().Id, Provider = "microsoft",
+                Id = Guid.NewGuid(), ConnectionId = connection.Id.Value, FeedId = connection.Feeds.Single().Id,
+                Provider = provider == ExternalCalendarProvider.Google ? "google" : "microsoft",
                 ExternalEventId = title, Title = title, ProviderSensitivity = sensitivity, StartsAtUtc = start, EndsAtUtc = start.AddHours(1),
                 Status = "busy", LastSeenAtUtc = now, CreatedAtUtc = now, UpdatedAtUtc = now,
             });

@@ -67,6 +67,7 @@ export default {
       "readFailed": "Ce chat n'est pas disponible.",
       "actionFailed": "Le changement n'a pas pu être effectué.",
       "changed": "La disponibilité ou la définition de l’agent a changé. Vérifiez son état actuel.",
+      "mailScope": "Cet agent utilise le modèle local pour rechercher et résumer en privé les messages de vos comptes Gmail connectés. L’accès est en lecture seule et ne comprend pas le contenu des pièces jointes.",
       "agendaScope": "Cet agent utilise le modèle local et peut lire l'Agenda du ménage autorisé pour votre réponse privée. Il ne peut pas modifier les registres des ménages.",
       "scope": "Cette version utilise le modèle local du ménage avec l’objectif de votre agent et chaque question. Il n’a aucun outil ni accès aux registres des ménages. Les messages antérieurs sont visibles ci-dessous.",
       "shared": "Les adultes qui gèrent votre foyer peuvent lire vos questions et réponses.",

@@ -3,7 +3,8 @@ import {
   externalCalendarApi,
   type ExternalCalendarConnectionSummary,
   type ExternalCalendarConnectionDetail,
-  type ConnectOutlookAccountRequest,
+  type ConnectCalendarAccountRequest,
+  type CalendarOAuthProvider,
   type ConfigureConnectionRequest,
 } from "../api/externalCalendarApi";
 
@@ -40,17 +41,19 @@ export const fetchConnectionDetail = createAsyncThunk(
   }) => externalCalendarApi.getConnectionDetail(familyId, memberId, connectionId),
 );
 
-export const connectOutlook = createAsyncThunk(
-  "externalCalendar/connectOutlook",
+export const connectCalendar = createAsyncThunk(
+  "externalCalendar/connectCalendar",
   async ({
     familyId,
     memberId,
+    provider,
     body,
   }: {
     familyId: string;
     memberId: string;
-    body: ConnectOutlookAccountRequest;
-  }) => externalCalendarApi.connectOutlook(familyId, memberId, body),
+    provider: CalendarOAuthProvider;
+    body: ConnectCalendarAccountRequest;
+  }) => externalCalendarApi.connectCalendar(familyId, memberId, provider, body),
 );
 
 export const configureConnection = createAsyncThunk(
@@ -125,7 +128,7 @@ const externalCalendarSlice = createSlice({
       .addCase(fetchConnectionDetail.rejected, (state, action) => {
         state.error = action.error.message ?? "Failed to load connection detail";
       })
-      .addCase(connectOutlook.fulfilled, (state) => {
+      .addCase(connectCalendar.fulfilled, (state) => {
         state.status = "idle";
       })
       .addCase(disconnectConnection.fulfilled, (state, action) => {

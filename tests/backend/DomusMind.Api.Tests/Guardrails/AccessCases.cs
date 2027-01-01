@@ -29,8 +29,11 @@ internal sealed class AccessCases(Household home, Household neighbours)
     private const string HomeClassification = "/api/home/classification-offers/{id:guid}";
     private const string Event = "/api/events/{id:guid}";
 
+    private const string Gmail = "/api/personal/gmail/connections";
+
     public IReadOnlyList<AccessCase> All =>
     [
+        .. GmailCalls(home.Child),
         // BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
         .. ImportedEntryReads("another adult", home.Adult, home.Manager),
         .. ImportedEntryReads("a child", home.Adult, home.Child),
@@ -94,6 +97,18 @@ internal sealed class AccessCases(Household home, Household neighbours)
             using var response = await home.Manager.Client.PostAsync($"/api/agent-requests/{id}/shopping/{action}", null);
             return Unrefused(response);
         });
+    private static IEnumerable<AccessCase> GmailCalls(Person child)
+    {
+        const string callback = "https://app.example.test/settings/oauth/gmail/callback";
+        yield return new($"GET {Gmail}", "a child", async () =>
+            Unrefused(await child.Client.GetAsync(Gmail)));
+        yield return new($"GET {Gmail}/auth-url", "a child", async () =>
+            Unrefused(await child.Client.GetAsync($"{Gmail}/auth-url?redirectUri={Uri.EscapeDataString(callback)}")));
+        yield return new($"POST {Gmail}", "a child", async () =>
+            Unrefused(await child.Client.PostAsJsonAsync(Gmail, new { authorizationCode = "code", state = "state", redirectUri = callback })));
+        yield return new($"DELETE {Gmail}/{{id:guid}}", "a child", async () =>
+            Unrefused(await child.Client.DeleteAsync($"{Gmail}/{Guid.NewGuid():D}")));
+    }
 
     private AccessCase RevokesSubscription(string caller, Person actor) => new("DELETE /api/calendar/subscriptions/{subscriptionId:guid}", caller, async () =>
         Unrefused(await actor.Client.DeleteAsync($"/api/calendar/subscriptions/{await SubscriptionAsync()}")));
@@ -278,6 +293,12 @@ internal sealed class AccessCases(Household home, Household neighbours)
         yield return new($"POST {Connections}/outlook", caller, async () =>
             Unrefused(await actor.Client.PostAsJsonAsync($"{connections}/outlook",
                 new ConnectOutlookAccountRequest("authorization-code", "state", redirect, null, null))));
+        const string googleCallback = "https://app.example.test/settings/oauth/google-calendar/callback";
+        yield return new($"GET {Connections}/google/auth-url", caller, async () =>
+            Unrefused(await actor.Client.GetAsync($"{connections}/google/auth-url?redirectUri={Uri.EscapeDataString(googleCallback)}")));
+        yield return new($"POST {Connections}/google", caller, async () =>
+            Unrefused(await actor.Client.PostAsJsonAsync($"{connections}/google",
+                new ConnectGoogleCalendarRequest("authorization-code", "state", googleCallback, null))));
         yield return Call($"GET {Connection}", entry => actor.Client.GetAsync($"{connections}/{entry.ConnectionId}"));
         yield return Call($"PUT {Connection}", entry => actor.Client.PutAsJsonAsync($"{connections}/{entry.ConnectionId}",
             new ConfigureExternalCalendarConnectionRequest([], 90, true, 60)));
