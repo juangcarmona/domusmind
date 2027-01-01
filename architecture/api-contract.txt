@@ -46,6 +46,7 @@ POST /api/agent-requests/{id}/shopping/undo -> 200: AgentRequestResponse
 POST /api/agent-requests/{id}/shopping/undo -> 401:
 POST /api/agent-requests/{id}/shopping/undo -> 404:
 GET /api/agent/agenda/read query day?: string
+GET /api/agent/agenda/read query mine?: boolean
 GET /api/agent/agenda/read -> 200: AgendaReadToolResponse
 POST /api/agent/handoffs body application/json: SealHandoffRequest
 POST /api/agent/handoffs -> 200: HandoffSealed
@@ -1626,6 +1627,7 @@ AgendaPlanToolItem.people?: string[]
 AgendaPlanToolItem.planId: string(uuid)
 AgendaPlanToolItem.time?: string(time)
 AgendaPlanToolItem.title?: string
+AgendaReadToolResponse.calendarsNotUpdated?: string[]
 AgendaReadToolResponse.day?: string(date)
 AgendaReadToolResponse.entries?: AgendaEntryToolItem[]
 AgendaReadToolResponse.plans?: AgendaPlanToolItem[]
