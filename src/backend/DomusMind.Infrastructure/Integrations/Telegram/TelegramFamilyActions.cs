@@ -138,7 +138,7 @@ internal sealed partial class TelegramShoppingActions
         if (!other) return question + OverlapText(overlaps);
         foreach (var person in people)
         {
-            var conflicts = overlaps.Where(item => item.ParticipantIds.Contains(person.Id)).ToArray();
+            var conflicts = overlaps.Where(item => item.ParticipantIds.Count == 0 || item.ParticipantIds.Contains(person.Id)).ToArray();
             if (conflicts.Length > 0) question += $"\n{SingleLine(person.DisplayName)}:" + OverlapText(conflicts);
         }
         return question + "\nAvisaré al grupo, al terminar las horas de silencio si están activas.";

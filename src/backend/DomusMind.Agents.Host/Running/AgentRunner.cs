@@ -48,8 +48,13 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
             var state = new RunState(run);
             var hasEarlierQuestions = input.RootElement.TryGetProperty("earlierQuestions", out var history)
                 && history.GetArrayLength() > 0;
-            if (!telegram && claim.AllowedTools.Contains(TelegramToolNames.OfferPlan) && input.RootElement.TryGetProperty("today", out var today))
-                text = $"Today in the household is {today.GetString()}.\n{text}";
+            if (!telegram && claim.AllowedTools.Contains(TelegramToolNames.OfferPlan))
+            {
+                if (input.RootElement.TryGetProperty("today", out var today) && today.ValueKind == JsonValueKind.String)
+                    text = $"Today in the household is {today.GetString()}.\n{text}";
+                if (input.RootElement.TryGetProperty("pendingPlan", out var pending) && pending.ValueKind == JsonValueKind.Object)
+                    text = $"Pending Plan for reference only: {pending.GetRawText()}\n{text}";
+            }
             AgentResponse response;
             var current = new TelegramTurnContext.Input(hasEarlierQuestions
                 ? JsonSerializer.Serialize(new { currentRequest = text, earlierQuestions = history })

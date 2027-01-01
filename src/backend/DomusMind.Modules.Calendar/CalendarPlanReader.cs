@@ -101,7 +101,7 @@ internal sealed class CalendarPlanReader(CalendarDbContext db) : ICalendarPlanRe
             && (item.Time.EndDate > date || item.Time.EndDate == date && item.Time.EndTime > time))
             .OrderBy(item => item.Time.Date).ThenBy(item => item.Time.Time).ThenBy(item => item.Id)
             .ToListAsync(cancellationToken);
-        return candidates.Where(item => item.ParticipantIds.Contains(member)).Select(item => item.ToRecord()).ToArray();
+        return candidates.Where(item => item.ParticipantIds.Count == 0 || item.ParticipantIds.Contains(member)).Select(item => item.ToRecord()).ToArray();
     }
 
     public async Task<IReadOnlyList<CalendarTimelineNoteRecord>> GetNotesAsync(Guid familyId, DateOnly day, int take,

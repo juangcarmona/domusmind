@@ -15,7 +15,7 @@ internal sealed class RunState(CancellationTokenSource run)
 
     public ChatPlanOffer? Plan { get; private set; }
 
-    public string ProposePlan(string title, string date, string time, string[]? participants)
+    public string ProposePlan(string title, string date, string time, string[]? participants, Guid? replacesPendingPlan)
     {
         if (Plan is not null || Shopping is not null)
             throw new InvalidOperationException("Only one proposal per turn.");
@@ -24,7 +24,7 @@ internal sealed class RunState(CancellationTokenSource run)
             !TimeOnly.TryParseExact(time, "HH:mm", System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.None, out var hour))
             return "Ask the member for the missing date or time.";
-        Plan = new(title, day, hour, participants);
+        Plan = new(title, day, hour, participants, replacesPendingPlan);
         return "The core will show the proposal for confirmation.";
     }
 
@@ -306,10 +306,11 @@ internal static partial class ToolSet
                     break;
                 case TelegramToolNames.OfferPlan when !telegram:
                     tools.Add(AIFunctionFactory.Create(
-                        (string title, string date, string time, string[]? participants = null) =>
-                            state.ProposePlan(title, date, time, participants), name,
+                        (string title, string date, string time, string[]? participants = null, Guid? replacesPendingPlan = null) =>
+                            state.ProposePlan(title, date, time, participants, replacesPendingPlan), name,
                         "Propose one Plan for confirmation. Use yyyy-MM-dd and HH:mm. Ask about ambiguous hours. "
-                        + "Pass all named participants separately. Omit participants only for the requester alone."));
+                        + "Pass all named participants separately. Omit participants only for the requester alone. "
+                        + "For a correction, pass the matching pending Plan reference as replacesPendingPlan. Omit it for a new Plan."));
                     break;
                 case TelegramToolNames.OfferPlan:
                     tools.Add(AIFunctionFactory.Create((string title, string date, string time, CancellationToken ct, string? replacesPendingPlan = null, string[]? participants = null) =>

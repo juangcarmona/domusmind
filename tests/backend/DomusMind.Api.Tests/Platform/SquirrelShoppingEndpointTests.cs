@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using DomusMind.Modules.Responsibilities;
 using DomusMind.Modules.Platform.Requests;
+using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Responsibilities;
@@ -381,6 +383,102 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
         (await reader.GetPlansAsync(AgentApiHost.Household, default)).Single().ParticipantIds.Should().Equal(child!.Id);
     }
 
+    [Fact]
+    public async Task A_household_plan_overlaps_every_members_offer()
+    {
+        await using var host = await StartAsync(plans: true);
+        await using var scope = host.Services.CreateAsyncScope();
+        var writer = scope.ServiceProvider.GetRequiredService<ICalendarWriter>();
+        await writer.SchedulePlanAsync("Dinner", AgentApiHost.Household, "2030-05-04", "19:30", "2030-05-04",
+            "21:00", null, null, [], null, AgentApiHost.Alice, default);
+        var path = await OfferAsync(host, AgentApiHost.Alice, "Alice");
+        var result = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, path, AgentApiHost.Alice));
+        (await result.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("answer").GetString().Should().Contain("Dinner");
+    }
+
+    [Fact]
+    public async Task A_declined_offer_stays_closed_after_reopening_and_cannot_create_a_plan()
+    {
+        await using var host = await StartAsync(plans: true);
+        var path = await OfferAsync(host, AgentApiHost.Alice, "Alice");
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, path + "/plan/cancel", AgentApiHost.Brian)))
+            .StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, path + "/plan/cancel", AgentApiHost.Alice)))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, path + "/plan/confirm", AgentApiHost.Alice));
+        (await result.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("plan").GetProperty("status").GetString().Should().Be("cancelled");
+        await using var scope = host.Services.CreateAsyncScope();
+        (await scope.ServiceProvider.GetRequiredService<ICalendarPlanReader>().GetPlansAsync(AgentApiHost.Household, default)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_correction_closes_the_replaced_offer_before_either_button_is_pressed()
+    {
+        await using var host = await StartAsync(plans: true);
+        var conversation = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests",
+            AgentApiHost.Alice, new { text = "Schedule a practice" }));
+        var thread = (await conversation.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("conversationId").GetGuid();
+        var claim = (await host.ClaimAsync())!;
+        var complete = $"/api/agent/work/{claim.Item.Id}/complete";
+        var proposal = new { answer = "Proposed", plan = new { title = "practice", date = "2030-05-04", time = "19:00" } };
+        (await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, complete, claim.WorkToken, proposal))).EnsureSuccessStatusCode();
+        host.Clock!.Advance(TimeSpan.FromSeconds(1));
+        var next = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests",
+            AgentApiHost.Alice, new { text = "Better at 20:00", conversationId = thread }));
+        next.EnsureSuccessStatusCode();
+        var correction = (await host.ClaimAsync())!;
+        correction.Item.Input.Should().Contain(claim.Item.Id.ToString());
+        var replacement = new { answer = "Proposed", plan = new { title = "practice", date = "2030-05-04", time = "20:00", replacesPendingPlan = claim.Item.Id } };
+        (await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{correction.Item.Id}/complete",
+            correction.WorkToken, replacement))).EnsureSuccessStatusCode();
+        var updated = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, $"/api/agent-requests/{correction.Item.Id}", AgentApiHost.Alice));
+        (await updated.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("plan").GetProperty("status").GetString().Should().Be("confirm");
+        foreach (var id in new[] { claim.Item.Id, correction.Item.Id })
+            (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, $"/api/agent-requests/{id}/plan/confirm", AgentApiHost.Alice))).EnsureSuccessStatusCode();
+        await using var scope = host.Services.CreateAsyncScope();
+        var reader = scope.ServiceProvider.GetRequiredService<ICalendarPlanReader>();
+        (await reader.GetPlansAsync(AgentApiHost.Household, default)).Single().Time.Should().Be(new TimeOnly(20, 0));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_private_confirmation_queues_one_notice_only_for_the_offered_audience(bool changed)
+    {
+        await using var host = await StartAsync(plans: true);
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
+        var group = new TelegramPairingRecord
+        {
+            Id = Guid.NewGuid(), FamilyId = AgentApiHost.Household, State = "Verified", BotId = 51, ChatId = -62,
+            BotUsername = "fixture_bot", ChatTitle = "Example", ManagerUserId = AgentApiHost.Alice,
+        };
+        db.Add(group);
+        db.Add(new TelegramReadGrantRecord
+        {
+            Id = Guid.NewGuid(), PairingId = group.Id, FamilyId = group.FamilyId, PairingGeneration = group.Generation,
+            AuthorizerUserId = AgentApiHost.Alice, CapabilitiesJson = """["Agenda"]""", ReadTimeZone = "Europe/Madrid",
+        });
+        await db.SaveChangesAsync();
+        var path = await OfferAsync(host, AgentApiHost.Alice, "Brian");
+        var preview = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, path, AgentApiHost.Alice));
+        (await preview.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("plan").GetProperty("notifyGroup").GetBoolean().Should().BeTrue();
+        if (changed)
+        {
+            group.Generation++;
+            group.ChatId = -63;
+            await db.SaveChangesAsync();
+            await db.Set<TelegramReadGrantRecord>().ExecuteUpdateAsync(set => set.SetProperty(row => row.PairingGeneration, group.Generation));
+        }
+        for (var attempt = 0; attempt < 2; attempt++)
+            (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, path + "/plan/confirm", AgentApiHost.Alice))).EnsureSuccessStatusCode();
+        var reader = scope.ServiceProvider.GetRequiredService<ICalendarPlanReader>();
+        var plans = await reader.GetPlansAsync(group.FamilyId, default);
+        plans.Should().HaveCount(changed ? 0 : 1);
+        var notices = await db.Database.SqlQueryRaw<Guid>("SELECT created_plan_id AS \"Value\" FROM telegram_shopping_proposals WHERE plan_notice_revision IS NOT NULL").ToListAsync();
+        notices.Should().BeEquivalentTo(plans.Select(plan => plan.Id));
+    }
+
     private static async Task<string> OfferAsync(AgentApiHost host, Guid user, string participant)
     {
         var request = host.AsMember(HttpMethod.Post, "/api/agent-requests", user, new
@@ -424,6 +522,9 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
                 services.AddResponsibilitiesPersistence(configuration);
                 services.AddResponsibilitiesHandlers();
                 services.AddCalendarHandlers(configuration);
+                var telegram = new ServiceCollection();
+                telegram.AddTelegramInfrastructure(configuration);
+                ((ICollection<ServiceDescriptor>)services).Add(telegram.Single(entry => entry.ServiceType == typeof(DomusMind.Application.Abstractions.Integrations.Telegram.IChatPlanNotices)));
             }
             services.AddDbContext<DomusMindDbContext>(options => options.UseNpgsql(database.ConnectionString));
             services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogWriter, DomusMind.Infrastructure.Events.EventLogWriter>();
@@ -442,6 +543,7 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
             if (plans)
             {
                 await CalendarModule.MigrateCalendarAsync(app.Services, CancellationToken.None);
+                await core.Database.ExecuteSqlRawAsync("TRUNCATE telegram_pairings, telegram_read_grants, telegram_shopping_proposals CASCADE");
                 await core.Database.ExecuteSqlRawAsync("TRUNCATE calendar.calendar_events CASCADE");
             }
         });
