@@ -12,6 +12,8 @@ internal static class FamilyEndpointErrors
         FamilyErrorCode.MemberAlreadyExists or FamilyErrorCode.FamilyAlreadyExists => Results.Conflict(new { error = error.Message }),
         FamilyErrorCode.TimeZoneAlreadyConfigured =>
             Results.Conflict(new { code = "household_time_zone_changed", error = error.Message }),
+        FamilyErrorCode.PetConversionRestricted =>
+            Results.BadRequest(new { code = "pet_conversion_restricted", error = error.Message }),
         FamilyErrorCode.InvalidInput => Results.BadRequest(new { error = error.Message }),
         _ => Results.Json(new { error = error.Message }, statusCode: StatusCodes.Status500InternalServerError),
     };

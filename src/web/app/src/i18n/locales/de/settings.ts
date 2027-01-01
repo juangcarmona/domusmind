@@ -92,6 +92,7 @@ export default {
       "managerBadge": "Admin",
       "youBadge": "Du",
       "linkAccountError": "Konto konnte nicht verknüpft werden.",
+      "petConversionRestricted": "Diese Person kann kein Haustier werden, solange sie Zugang, zugewiesene Aufgaben oder Bereiche hat. Entferne diese zuerst.",
       "updateError": "Mitglied konnte nicht aktualisiert werden.",
       "addMember": "Mitglied hinzufügen",
       "addError": "Mitglied konnte nicht hinzugefügt werden.",

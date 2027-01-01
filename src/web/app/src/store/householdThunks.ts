@@ -207,7 +207,8 @@ export const updateMember = createAsyncThunk(
     try {
       return await domusmindApi.updateMember(familyId, memberId, body);
     } catch (err: unknown) {
-      return rejectWithValue((err as { message?: string }).message ?? "Failed to update member");
+      const error = err as { code?: string; message?: string };
+      return rejectWithValue(error.code === "pet_conversion_restricted" ? error.code : error.message ?? "Failed to update member");
     }
   },
 );

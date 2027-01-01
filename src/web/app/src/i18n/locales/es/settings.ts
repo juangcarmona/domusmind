@@ -350,6 +350,7 @@ export default {
       "managerBadge": "Admin",
       "youBadge": "Tú",
       "linkAccountError": "No se pudo vincular la cuenta.",
+      "petConversionRestricted": "Esta persona no puede convertirse en mascota mientras tenga acceso, tareas asignadas o áreas. Retíralos primero.",
       "updateError": "No se pudo actualizar el miembro.",
       "addMember": "Agregar miembro",
       "addError": "No se pudo agregar el miembro.",

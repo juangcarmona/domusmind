@@ -92,6 +92,7 @@ export default {
       "managerBadge": "管理者",
       "youBadge": "あなた",
       "linkAccountError": "アカウントを連携できませんでした。",
+      "petConversionRestricted": "アクセス権、割り当てられたタスク、担当エリアがある人をペットに変更することはできません。先にそれらを解除してください。",
       "updateError": "メンバーを更新できませんでした。",
       "addMember": "メンバーを追加",
       "addError": "メンバーを追加できませんでした。",

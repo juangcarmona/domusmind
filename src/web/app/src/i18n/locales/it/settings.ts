@@ -92,6 +92,7 @@ export default {
       "managerBadge": "Admin",
       "youBadge": "Tu",
       "linkAccountError": "Impossibile collegare l'account.",
+      "petConversionRestricted": "Questa persona non può diventare un animale domestico finché ha accesso, compiti assegnati o aree. Rimuovili prima.",
       "updateError": "Impossibile aggiornare il membro.",
       "addMember": "Aggiungi membro",
       "addError": "Impossibile aggiungere il membro.",

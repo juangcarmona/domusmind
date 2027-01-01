@@ -1,3 +1,5 @@
+using DomusMind.Modules.Tasks.Contracts;
+using DomusMind.Modules.Responsibilities.Contracts;
 using static DomusMind.Modules.Family.UpdateMember;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Domain.Family;
@@ -17,9 +19,9 @@ public sealed class UpdateMemberCommandHandlerTests
 
     private static UpdateMemberCommandHandler BuildHandler(
         FamilyDbContext db,
-        StubFamilyAuthorizationService? auth = null)
+        StubFamilyAuthorizationService? auth = null, PetRestrictionTasks? tasks = null, PetRestrictionAreas? areas = null)
         => new(db, new FamilyEventLogWriter(db), auth ?? new StubFamilyAuthorizationService(),
-            new DomusMind.Application.Tests.Features.Auth.InMemoryAuthUserRepository());
+            new DomusMind.Application.Tests.Features.Auth.InMemoryAuthUserRepository(), tasks ?? new(), areas ?? new());
 
     private static async Task<(FamilyDbContext Db, Domain.Family.Family Family, Guid ManagerUserId, MemberId TargetMemberId)> BuildFamilyWithManagerAndMemberAsync()
     {
@@ -54,6 +56,46 @@ public sealed class UpdateMemberCommandHandlerTests
         await db.SaveChangesAsync();
         family.ClearDomainEvents();
         return (db, family, managerUserId, targetMemberId);
+    }
+
+    [Theory]
+    [InlineData("task")]
+    [InlineData("area")]
+    public async Task Handle_PersonWithAssignments_CannotBecomePet(string assignment)
+    {
+        var (db, family, manager, target) = await BuildFamilyWithManagerAndMemberAsync();
+        var tasks = new PetRestrictionTasks();
+        var areas = new PetRestrictionAreas();
+        if (assignment == "task") tasks.Items = [new TaskItem(Guid.NewGuid(), family.Id.Value, "Task", null, null, "Completed", "#112233", null, target.Value)];
+        else areas.Assignments = [new MemberAreaAssignment(Guid.NewGuid(), "Area", "PrimaryOwner")];
+        var act = () => BuildHandler(db, tasks: tasks, areas: areas).Handle(new UpdateMemberCommand(
+            family.Id.Value, target.Value, "Pet", "Pet", null, false, manager), CancellationToken.None);
+        await act.Should().ThrowAsync<FamilyException>()
+            .Where(e => e.Code == FamilyErrorCode.PetConversionRestricted && e.Message.Contains("access, assigned tasks or areas"));
+        family.Members.Single(m => m.Id == target).Role.Should().Be(MemberRole.Adult);
+    }
+
+    [Fact]
+    public async Task Handle_PersonWithoutAccessOrAssignments_CanBecomePet()
+    {
+        var (db, family, manager, target) = await BuildFamilyWithManagerAndMemberAsync();
+        var result = await BuildHandler(db).Handle(new UpdateMemberCommand(
+            family.Id.Value, target.Value, "Pet", "Pet", null, false, manager), CancellationToken.None);
+        result.Role.Should().Be("Pet");
+    }
+
+    // BR-FAMILY-PET-RESTRICTIONS
+    [Fact]
+    public async Task Handle_PersonWithAccess_CannotBecomePet()
+    {
+        var (db, family, manager, target) = await BuildFamilyWithManagerAndMemberAsync();
+        family.Members.Single(m => m.Id == target).LinkAccount(Guid.NewGuid());
+        await db.SaveChangesAsync();
+        var act = () => BuildHandler(db).Handle(new UpdateMemberCommand(
+            family.Id.Value, target.Value, "Pet", "Pet", null, false, manager), CancellationToken.None);
+        await act.Should().ThrowAsync<FamilyException>()
+            .Where(e => e.Code == FamilyErrorCode.PetConversionRestricted && e.Message.Contains("access, assigned tasks or areas"));
+        family.Members.Single(m => m.Id == target).Role.Should().Be(MemberRole.Adult);
     }
 
     [Fact]
@@ -284,4 +326,23 @@ public sealed class UpdateMemberCommandHandlerTests
         await act.Should().ThrowAsync<FamilyException>()
             .Where(e => e.Code == FamilyErrorCode.InvalidInput);
     }
+}
+
+internal sealed class PetRestrictionTasks : ITaskReader
+{
+    public IReadOnlyList<TaskItem> Items { get; set; } = [];
+    public Task<IReadOnlyList<TaskItem>> ListAsync(Guid familyId, TaskListFilter filter, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<TaskItem>>(Items.Where(x => x.FamilyId == familyId && x.AssigneeId == filter.AssigneeId).ToList());
+    public Task<IReadOnlyList<RoutineItem>> ListRoutinesAsync(Guid familyId, CancellationToken ct) => Task.FromResult<IReadOnlyList<RoutineItem>>([]);
+    public Task<IReadOnlyList<RoutineOccurrence>> ListRoutineOccurrencesAsync(Guid familyId, DateOnly from, DateOnly to, CancellationToken ct) => throw new NotSupportedException();
+    public Task<IReadOnlyCollection<Guid>> GetExistingTaskIdsAsync(Guid familyId, IReadOnlyCollection<Guid> ids, CancellationToken ct) => throw new NotSupportedException();
+}
+internal sealed class PetRestrictionAreas : IResponsibilityAreaReader
+{
+    public IReadOnlyList<MemberAreaAssignment> Assignments { get; set; } = [];
+    public Task<IReadOnlyList<MemberAreaAssignment>> GetAssignmentsAsync(Guid familyId, Guid memberId, CancellationToken ct) => Task.FromResult(Assignments);
+    public Task<bool> ExistsAsync(Guid familyId, Guid areaId, CancellationToken ct) => throw new NotSupportedException();
+    public Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(Guid familyId, CancellationToken ct) => throw new NotSupportedException();
+    public Task<IReadOnlyList<ActiveArea>> GetActiveAsync(Guid familyId, IReadOnlyCollection<Guid>? ids, int limit, CancellationToken ct) => throw new NotSupportedException();
+    public Task<IReadOnlyCollection<Guid>> GetExistingIdsAsync(Guid familyId, IReadOnlyCollection<Guid> ids, CancellationToken ct) => throw new NotSupportedException();
 }
