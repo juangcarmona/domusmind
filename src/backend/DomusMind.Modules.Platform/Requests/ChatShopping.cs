@@ -63,11 +63,17 @@ internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimePr
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM platform.work_items WHERE id = {id} FOR UPDATE", ct);
         var item = await queue.GetAsync(new WorkItemId(id), ct);
         if (item is not { Kind: AgentRequestPayload.Kind, Depth: 0, CancelledAt: null } ||
-            item.Requester != owner || !AgentRequestPayload.IsAdultConversation(item.Payload) ||
+            item.Requester != owner || AgentRequestPayload.ConversationIdOf(item.Payload) is null ||
             AgentRequestPayload.FamilyIdOf(item.Payload) != family) return null;
         await writes.JoinAsync(Session(), family, owner, ct);
-        return await households.GetFamilyIdForUserAsync(owner, ct) == family &&
-            await members.FindMemberByAccountAsync(family, owner, ct) is { Role: "Adult" } ? item : null;
+        if (await households.GetFamilyIdForUserAsync(owner, ct) != family) return null;
+        var member = await members.FindMemberByAccountAsync(family, owner, ct);
+        return member?.Role switch
+        {
+            "Adult" when AgentRequestPayload.IsAdultConversation(item.Payload) => item,
+            "Child" when AgentRequestPayload.IsChildConversation(item.Payload) => item,
+            _ => null
+        };
     }
 
     private ListsSession Session() => new(db.Database.GetDbConnection(), db.Database.CurrentTransaction!.GetDbTransaction());
@@ -132,7 +138,7 @@ internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimePr
         var list = await lists.GetAsync(family, id, Session(), ct);
         if (list is null || list.Name != receipt.Name) return Failure("missing");
         var member = await members.FindMemberByAccountAsync(family, owner, ct);
-        if (member is not { Role: "Adult" }) return Failure("unavailable");
+        if (member is not { Role: "Adult" or "Child" }) return Failure("unavailable");
         var products = receipt.Pending!.Items.Select(x => new ShoppingProduct(x.Name, x.Quantity, x.Note));
         var ids = await ShoppingChanges.AddAsync(writer!, family, id, member.Id, owner, products, ct);
         var saved = await lists.GetAsync(family, id, Session(), ct);

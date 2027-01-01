@@ -10,6 +10,7 @@ internal sealed class ListItemConfiguration : IEntityTypeConfiguration<ListItem>
 {
     public void Configure(EntityTypeBuilder<ListItem> builder)
     {
+        builder.Property(entry => entry.CreatedByMemberId).HasColumnName("created_by_member_id");
         builder.ToTable("shared_list_items");
 
         builder.HasKey(i => i.Id);

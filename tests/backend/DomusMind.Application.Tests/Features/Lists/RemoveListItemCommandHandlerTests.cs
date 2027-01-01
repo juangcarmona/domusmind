@@ -23,7 +23,7 @@ public sealed class RemoveListItemCommandHandlerTests
         var context = db ?? CreateDb();
         return new RemoveListItem.Handler(
             context, new StubListEventLogWriter(),
-            auth ?? new StubListAuthorizationService());
+            auth ?? new StubListAuthorizationService(), new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
     }
 
     private static async Task<(ListsDbContext db, SharedList list, ListItemId itemId)> SeedListWithItemAsync()

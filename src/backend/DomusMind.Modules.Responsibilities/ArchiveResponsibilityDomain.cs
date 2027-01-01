@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
@@ -37,12 +38,16 @@ internal static class ArchiveResponsibilityDomain
 
     /// <remarks>Tasks and Routines clear their Area links in a reaction to the archived event.</remarks>
     internal sealed class Handler(ResponsibilitiesDbContext db, IEventLogWriter events,
-        IFamilyAuthorizationService authorization) : ICommandHandler<Command, ArchiveResponsibilityDomainResponse>
+        IFamilyAuthorizationService authorization, IHouseholdReader household) : ICommandHandler<Command, ArchiveResponsibilityDomainResponse>
     {
         public async Task<ArchiveResponsibilityDomainResponse> Handle(Command command, CancellationToken cancellationToken)
         {
             var area = await AreaAccess.Load(db, authorization, command.ResponsibilityDomainId,
                 command.RequestedByUserId, "Area was not found.", cancellationToken);
+            var actor = await household.FindMemberByAccountAsync(area.FamilyId.Value, command.RequestedByUserId, cancellationToken);
+            if (actor?.CanRemove(area.CreatedByMemberId) != true)
+                throw new ResponsibilitiesException(ResponsibilitiesErrorCode.AccessDenied, "Access to this family is denied.");
+
             if (area.IsArchived)
                 throw new ResponsibilitiesException(ResponsibilitiesErrorCode.AlreadyArchived, "Area is already archived.");
 

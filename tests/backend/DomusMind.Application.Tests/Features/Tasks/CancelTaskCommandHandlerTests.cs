@@ -20,7 +20,7 @@ public sealed class CancelTaskCommandHandlerTests
     private static CancelTaskCommandHandler BuildHandler(
         TasksDbContext db,
         StubTasksAuthorizationService? auth = null)
-        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService());
+        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService(), new StubHouseholdReader());
 
     private static async Task<(TasksDbContext Db, HouseholdTask Task)> BuildWithTaskAsync()
     {

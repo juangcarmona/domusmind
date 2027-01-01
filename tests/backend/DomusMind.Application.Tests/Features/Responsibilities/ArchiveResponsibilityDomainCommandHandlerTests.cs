@@ -29,7 +29,7 @@ public sealed class ArchiveResponsibilityDomainCommandHandlerTests
         await db.SaveChangesAsync();
         area.ClearDomainEvents();
         var writer = new SavingEventLogWriter(db);
-        var handler = new ArchiveResponsibilityDomain.Handler(db, writer, new StubResponsibilitiesAuthorizationService());
+        var handler = new ArchiveResponsibilityDomain.Handler(db, writer, new StubResponsibilitiesAuthorizationService(), new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
 
         var result = await handler.Handle(
             new ArchiveResponsibilityDomain.Command(area.Id.Value, Guid.NewGuid()), CancellationToken.None);
@@ -49,7 +49,7 @@ public sealed class ArchiveResponsibilityDomainCommandHandlerTests
         db.Areas.Add(area);
         await db.SaveChangesAsync();
         var handler = new ArchiveResponsibilityDomain.Handler(
-            db, new SavingEventLogWriter(db), new StubResponsibilitiesAuthorizationService());
+            db, new SavingEventLogWriter(db), new StubResponsibilitiesAuthorizationService(), new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
 
         var act = () => handler.Handle(
             new ArchiveResponsibilityDomain.Command(area.Id.Value, Guid.NewGuid()), CancellationToken.None);
@@ -68,7 +68,7 @@ public sealed class ArchiveResponsibilityDomainCommandHandlerTests
         area.ClearDomainEvents();
         var writer = new SavingEventLogWriter(db);
         var handler = new ArchiveResponsibilityDomain.Handler(
-            db, writer, new StubResponsibilitiesAuthorizationService { CanAccess = false });
+            db, writer, new StubResponsibilitiesAuthorizationService { CanAccess = false }, new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
 
         var act = () => handler.Handle(
             new ArchiveResponsibilityDomain.Command(area.Id.Value, Guid.NewGuid()), CancellationToken.None);

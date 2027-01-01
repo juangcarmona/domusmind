@@ -25,7 +25,7 @@ public sealed class CreateLinkedListForEventCommandHandlerTests
         var context = db ?? CreateDb();
         return new CreateLinkedListForEvent.Handler(
             context, new StubListEventLogWriter(),
-            auth ?? new StubListAuthorizationService(),
+            auth ?? new StubListAuthorizationService(), new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader(),
             plans ?? new StubCalendarPlanReader());
     }
 

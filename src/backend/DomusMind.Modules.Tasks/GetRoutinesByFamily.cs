@@ -102,7 +102,7 @@ internal static class GetRoutinesByFamily
                     r.Schedule.EndDate,
                     today,
                     r.Exceptions.Where(item => item.OriginalDate >= today && item.ReplacementDate == null)
-                        .Select(item => item.OriginalDate).Order().ToArray()))
+                        .Select(item => item.OriginalDate).Order().ToArray(), r.CreatedByMemberId))
                 .ToList();
 
             return new RoutineListResponse(items);

@@ -1,3 +1,5 @@
+using DomusMind.Modules.Platform.Requests;
+using DomusMind.Modules.Family.Contracts;
 using System.Net;
 using Microsoft.Extensions.Configuration;
 using System.Text.Json;
@@ -195,7 +197,36 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
         (await ReadAsync(host, squirrel)).StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
-    private Task<AgentApiHost> StartAsync() => AgentApiHost.StartAsync(database,
+    [Fact]
+    public async Task A_child_can_add_to_a_shared_list_and_undo_their_own_addition_in_Chat()
+    {
+        await using var host = await StartAsync(child: true);
+        await using var scope = host.Services.CreateAsyncScope();
+        var lists = scope.ServiceProvider.GetRequiredService<ListsDbContext>();
+        lists.Add(Shopping(AgentApiHost.Household, "Picnic", "Bread"));
+        await lists.SaveChangesAsync();
+
+        var request = host.AsMember(HttpMethod.Post, "/api/agent-requests", AgentApiHost.Carol,
+            new { text = "Add pears to Picnic", childDisclosureRevision = ChildChatDisclosure.For("en").Revision });
+        (await host.Client.SendAsync(request)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var claim = (await host.ClaimAsync())!;
+        claim.AllowedTools.Should().Contain(ToolNames.AddShopping).And.NotContain(ToolNames.ReadAgenda);
+        var body = new { answer = "Proposed", shopping = new { list = "Picnic", items = new[] { new { name = "pears" } } } };
+        var path = $"/api/agent/work/{claim.Item.Id}/complete";
+        (await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, path, claim.WorkToken, body))).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var roster = scope.ServiceProvider.GetRequiredService<IHouseholdReader>();
+        var child = await roster.FindMemberByAccountAsync(AgentApiHost.Household, AgentApiHost.Carol, default);
+        var items = await lists.Set<SharedList>().AsNoTracking().Include(l => l.Items).SingleAsync();
+        items.Items.Single(i => i.Name.Value == "pears").CreatedByMemberId.Should().Be(child!.Id);
+        var undo = $"/api/agent-requests/{claim.Item.Id}/shopping/undo";
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, undo, AgentApiHost.Alice))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, undo, AgentApiHost.Carol))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await lists.Set<SharedList>().AsNoTracking().Include(l => l.Items).SingleAsync()).Items.Should().ContainSingle();
+    }
+
+    private Task<AgentApiHost> StartAsync(bool child = false) => AgentApiHost.StartAsync(database,
+        settings: new Dictionary<string, string?> { ["Tests:ChildInHousehold"] = child.ToString() },
         configureServices: services =>
         {
             services.AddControllers().AddApplicationPart(typeof(AgentShoppingController).Assembly);

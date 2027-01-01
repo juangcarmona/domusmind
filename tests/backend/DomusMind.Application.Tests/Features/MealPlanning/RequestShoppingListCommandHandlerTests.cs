@@ -21,7 +21,7 @@ public sealed class RequestShoppingListCommandHandlerTests
             db,
             new SavingEventLogWriter(db),
             new StubMealPlanningAuthService { CanAccess = false },
-            new FixedItemCounter());
+            new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader(), new FixedItemCounter());
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => handler.Handle(
             new RequestShoppingList.RequestShoppingListCommand(plan.Id.Value, familyId.Value, null, Guid.NewGuid()),

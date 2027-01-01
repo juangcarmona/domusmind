@@ -10,6 +10,7 @@ namespace DomusMind.Domain.Tasks;
 
 internal sealed class HouseholdTask : AggregateRoot<TaskId>
 {
+    public Guid? CreatedByMemberId { get; private set; }
     public FamilyId FamilyId { get; private set; }
     public TaskTitle Title { get; private set; }
     public string? Description { get; private set; }
@@ -49,10 +50,11 @@ internal sealed class HouseholdTask : AggregateRoot<TaskId>
         TaskSchedule schedule,
         HexColor color,
         ResponsibilityDomainId? areaId,
-        DateTime? createdAtUtc = null)
+        DateTime? createdAtUtc = null, Guid? createdByMemberId = null)
     {
         var effectiveCreatedAtUtc = createdAtUtc ?? DateTime.UtcNow;
         var task = new HouseholdTask(id, familyId, title, description, schedule, color, areaId, effectiveCreatedAtUtc);
+        task.CreatedByMemberId = createdByMemberId;
         task.RaiseDomainEvent(new TaskCreated(
             Guid.NewGuid(), id.Value, familyId.Value, title.Value, schedule, effectiveCreatedAtUtc));
         return task;

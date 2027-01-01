@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
@@ -45,15 +46,18 @@ internal static class DeleteRoutine
         private readonly TasksDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public DeleteRoutineCommandHandler(
             TasksDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<DeleteRoutineResponse> Handle(
@@ -69,6 +73,10 @@ internal static class DeleteRoutine
             var canAccess = await _authorizationService.CanAccessFamilyAsync(
                 command.RequestedByUserId, routine.FamilyId.Value, cancellationToken);
             if (!canAccess)
+                throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
+
+            var actor = await _household.FindMemberByAccountAsync(routine.FamilyId.Value, command.RequestedByUserId, cancellationToken);
+            if (actor?.CanRemove(routine.CreatedByMemberId) != true)
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
             routine.Delete();

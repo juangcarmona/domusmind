@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Persistence;
@@ -48,15 +49,18 @@ internal static class AddItemToList
         private readonly ListsDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public Handler(
             ListsDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<AddItemToListResponse> Handle(
@@ -100,9 +104,13 @@ internal static class AddItemToList
             }
 
             var itemId = ListItemId.New();
+            var actor = await _household.FindMemberByAccountAsync(list.FamilyId.Value, command.RequestedByUserId, cancellationToken);
+            if (actor is null || actor.Role == "Pet")
+                throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+
             var now = DateTime.UtcNow;
 
-            var item = list.AddItem(itemId, itemName, command.Quantity, command.Note, now);
+            var item = list.AddItem(itemId, itemName, command.Quantity, command.Note, now, actor.Id);
 
             await _eventLogWriter.WriteAsync([list], cancellationToken);
             list.ClearDomainEvents();
@@ -119,7 +127,7 @@ internal static class AddItemToList
                 item.Importance,
                 item.DueDate,
                 item.Reminder,
-                item.Repeat);
+                item.Repeat, item.CreatedByMemberId);
         }
     }
 }

@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
@@ -47,15 +48,18 @@ internal static class CancelTask
         private readonly TasksDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public CancelTaskCommandHandler(
             TasksDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<CancelTaskResponse> Handle(
@@ -75,6 +79,10 @@ internal static class CancelTask
                 command.RequestedByUserId, task.FamilyId.Value, cancellationToken);
 
             if (!canAccess)
+                throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
+
+            var actor = await _household.FindMemberByAccountAsync(task.FamilyId.Value, command.RequestedByUserId, cancellationToken);
+            if (actor?.CanRemove(task.CreatedByMemberId) != true)
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
             try

@@ -31,6 +31,10 @@ internal static class AgentRequestPayload
         ConversationIdOf(payloadJson) is not null &&
         JsonNode.Parse(payloadJson)?["disclosedChildConversation"]?.GetValue<bool>() == false;
 
+    public static bool IsChildConversation(string payloadJson) =>
+        ConversationIdOf(payloadJson) is not null &&
+        JsonNode.Parse(payloadJson)?["disclosedChildConversation"]?.GetValue<bool>() == true;
+
     public static bool IsHomeSetupManager(string payloadJson) =>
         JsonNode.Parse(payloadJson)?["homeSetupManager"]?.GetValue<bool>() == true;
 

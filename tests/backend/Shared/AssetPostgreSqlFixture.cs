@@ -82,6 +82,7 @@ public sealed class AssetPostgreSqlFixture : IAsyncLifetime
             await using var households = CreateFamilyContext();
             var family = Domain.Family.Family.Create(FamilyId, FamilyName.Create("Assets household"), "en", DateTime.UtcNow);
             family.AddMember(MemberId, MemberName.Create("Responsible member"), MemberRole.Adult, DateTime.UtcNow);
+            family.LinkMemberAccount(MemberId, UserId, DateTime.UtcNow);
             var other = Domain.Family.Family.Create(ForeignFamilyId, FamilyName.Create("Other household"), "en", DateTime.UtcNow);
             other.AddMember(ForeignMemberId, MemberName.Create("Other member"), MemberRole.Adult, DateTime.UtcNow);
             households.Families.AddRange(family, other);

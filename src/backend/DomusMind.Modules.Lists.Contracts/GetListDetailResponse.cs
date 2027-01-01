@@ -12,7 +12,8 @@ public sealed record ListItemDetail(
     DateTimeOffset? Reminder,
     string? Repeat,
     Guid? ItemAreaId = null,
-    Guid? TargetMemberId = null);
+    Guid? TargetMemberId = null,
+    Guid? CreatedByMemberId = null);
 
 public sealed record GetListDetailResponse(
     Guid ListId,
@@ -27,4 +28,5 @@ public sealed record GetListDetailResponse(
     string? LinkedEntityType = null,
     Guid? LinkedEntityId = null,
     DateOnly? LinkedMealPlanWeekStart = null,
-    bool IsArchived = false);
+    bool IsArchived = false,
+    Guid? CreatedByMemberId = null);

@@ -13,3 +13,5 @@ citations:
     digest: sha256:54467261da0f94589cf0b6170471dcd54df6cee2939cf5202e8098204928fb61
   - id: SB-FAMILY-ACTION-REPEATED
     digest: sha256:ff738a94a2d5cecdf9f23e92cdf27028f60923662dcb9984baf19bab01331ca8
+  - id: SB-LISTS-REMOVE-ITEM
+    digest: sha256:c3f9ff2377c28efb75b99aca195cc104e1df62f2e6c8d8c8a18a158023bb7ba0

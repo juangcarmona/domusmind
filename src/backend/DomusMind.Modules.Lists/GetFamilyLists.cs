@@ -73,7 +73,7 @@ internal static class GetFamilyLists
                     l.Items.Count(item => !item.Checked),
                     l.Items.Count,
                     l.LinkedEntityType,
-                    l.LinkedEntityId))
+                    l.LinkedEntityId, l.CreatedByMemberId))
                 .ToListAsync(cancellationToken);
 
             return new GetFamilyListsResponse(summaries);

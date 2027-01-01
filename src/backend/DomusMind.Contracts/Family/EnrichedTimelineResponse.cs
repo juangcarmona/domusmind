@@ -17,7 +17,8 @@ public sealed record EnrichedTimelineEntry(
     string Color,
     Guid? AreaId,
     string? EffectiveTime = null,
-    string? Description = null);
+    string? Description = null,
+    Guid? CreatedByMemberId = null);
 
 public sealed record TimelineGroup(
     string GroupKey,

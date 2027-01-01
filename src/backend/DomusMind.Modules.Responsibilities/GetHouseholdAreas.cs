@@ -57,7 +57,7 @@ internal static class GetHouseholdAreas
                         ? name
                         : null,
                     d.SecondaryOwnerIds.Select(s => s.Value).ToList(),
-                    d.IsArchived))
+                    d.IsArchived, d.CreatedByMemberId))
                 .ToList();
             return new HouseholdAreasResponse(items);
         }
