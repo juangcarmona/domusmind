@@ -17,11 +17,11 @@ uses-terms:
 
 ## Goal
 
-The same person can enter with a replacement account.
+The person regains access to their original DomusMind account with all their information.
 
 ## Trigger
 
-A person loses the account they used to sign in.
+A person loses access to the account they used to sign in.
 
 ## Preconditions
 
@@ -29,18 +29,21 @@ The person has an existing household record and a previously bound sign-in accou
 
 ## Main Flow
 
-1. A household manager sends a new single-use invitation tied to the person and their replacement sign-in email.
-2. DomusMind notifies the other adults in the household.
-3. The person accepts through UC-FAMILY-ACCEPT-ACCESS-INVITATION with the replacement account.
+1. The person first tries to recover access through the sign-in provider.
+2. If provider recovery is impossible, a household manager sends a new single-use invitation tied to the existing DomusMind account and the replacement sign-in email.
+3. DomusMind notifies the other adults in the household.
+4. The person accepts through UC-FAMILY-ACCEPT-ACCESS-INVITATION. DomusMind links the new provider identity to the same DomusMind account and invalidates the previous identity binding, including existing sessions.
 
 ## Alternative Flows
 
-If the person is the sole manager, the platform operator sends the invitation in step 1. The same notification and acceptance steps apply.
+If provider recovery succeeds, the person uses their existing provider identity and DomusMind binding, subject to the current access state. Provider recovery alone does not re-enable Disabled household access.
+
+If provider recovery is impossible and the person is the sole manager, the platform operator sends the invitation in step 2. The same notification and acceptance steps apply.
 
 ## Failure Conditions
 
-The ordinary invitation checks apply. The previous account cannot serve as the replacement.
+The ordinary invitation checks apply. A replacement binding must use a different provider identity.
 
 ## Postconditions
 
-The replacement account has active access to the original person's record. The previous account cannot enter or continue using an open session. The person keeps their role and any manager designation. The operator's involvement grants no access to household content.
+Recovery creates neither another person nor another DomusMind account. When the invitation is accepted, the new provider identity has active access to the same DomusMind account with all its information as before. The old provider identity cannot enter or continue using an open session. The person keeps their role and any manager designation. The operator's involvement grants no access to household content.

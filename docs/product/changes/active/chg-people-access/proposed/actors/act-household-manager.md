@@ -20,7 +20,7 @@ A household member designated as manager, which grants authority over the househ
 
 ## Responsibilities
 
-- Adds people and pets, removes pets and records departures.
+- Adds people and pets and removes pets.
 - Changes the household settings (decided: Q-0025).
 - Updates other members' core details (name, role and birth date) and permitted role changes (observed: family spec, Update Member; decided: Q-0023).
 - Invites people to use DomusMind with copyable single-use links, replaces or revokes pending links, and disables or re-enables their application access.
