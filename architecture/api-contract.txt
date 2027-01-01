@@ -646,6 +646,19 @@ POST /api/families/{familyId}/homes/{homeId}/open path familyId: string(uuid)
 POST /api/families/{familyId}/homes/{homeId}/open path homeId: string(uuid)
 POST /api/families/{familyId}/homes/{homeId}/open body application/json: OpenHomeOpenBody
 POST /api/families/{familyId}/homes/{homeId}/open -> 200:
+PUT /api/families/{familyId}/leave path familyId: string(uuid)
+PUT /api/families/{familyId}/leave body application/json: LeaveHouseholdConfirmation
+PUT /api/families/{familyId}/leave -> 200: string(uuid)
+PUT /api/families/{familyId}/leave -> 204:
+PUT /api/families/{familyId}/leave -> 400:
+PUT /api/families/{familyId}/leave -> 403:
+POST /api/families/{familyId}/leave path familyId: string(uuid)
+POST /api/families/{familyId}/leave -> 200: string(uuid)
+POST /api/families/{familyId}/leave -> 400:
+POST /api/families/{familyId}/leave -> 403:
+DELETE /api/families/{familyId}/leave path familyId: string(uuid)
+DELETE /api/families/{familyId}/leave -> 204:
+DELETE /api/families/{familyId}/leave -> 403:
 GET /api/families/{familyId}/members path familyId: string(uuid)
 GET /api/families/{familyId}/members -> 200:
 POST /api/families/{familyId}/members path familyId: string(uuid)
@@ -2387,6 +2400,8 @@ JsonNode.options: JsonNodeOptions
 JsonNode.parent: JsonNode
 JsonNode.root: JsonNode
 JsonNodeOptions.propertyNameCaseInsensitive: boolean
+LeaveHouseholdConfirmation.step: integer(int32)
+LeaveHouseholdConfirmation.token: string(uuid)
 LinkListRequest.linkedEntityId: string(uuid)
 LinkListRequest.linkedEntityType?: string
 LinkListResponse.linkedEntityId: string(uuid)

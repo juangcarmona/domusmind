@@ -95,13 +95,14 @@ public sealed class AuthUserRepository : IAuthUserRepository
 
     public async Task DisableUserAsync(Guid userId, CancellationToken cancellationToken)
     {
-        await _db.Set<AuthUser>()
-            .Where(u => u.UserId == userId)
-            .ExecuteUpdateAsync(
+        await DisableAsync(_db.AuthUsers.Where(u => u.UserId == userId), cancellationToken);
+    }
+
+    internal static Task<int> DisableAsync(IQueryable<AuthUser> users, CancellationToken cancellationToken) =>
+        users.ExecuteUpdateAsync(
                 s => s.SetProperty(u => u.IsDisabled, true)
                     .SetProperty(u => u.SessionVersion, u => u.SessionVersion + 1),
                 cancellationToken);
-    }
 
     public async Task EnableUserAsync(Guid userId, CancellationToken cancellationToken)
     {
