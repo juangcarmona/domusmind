@@ -17,6 +17,45 @@ public sealed class OwlSpecialistRoundTripTests(AgentsDatabase database) : IClas
     private const string NoAccess = "I cannot check those parts from this chat.";
 
     [Fact]
+    public async Task Owl_shows_a_plan_before_one_confirmation_even_with_concurrent_presses()
+    {
+        var scripted = new ScriptedModel
+        {
+            ChatScript = (request, _) =>
+            {
+                var model = request.GetProperty("model").GetString()!;
+                var proposed = request.GetProperty("messages").EnumerateArray()
+                    .Any(message => message.GetProperty("role").GetString() == "tool");
+                return Task.FromResult(proposed ? ScriptedModel.Text(model, "Proposal sent.")
+                    : ScriptedModel.ToolCalls(model, [(TelegramToolNames.OfferPlan,
+                        """{"title":"Rehearsal","date":"2030-05-04","time":"20:00"}""")]));
+            }
+        };
+        await using var trip = await CoordinationTrip.StartAsync(database, scripted, new(), useRealGrants: true);
+        await using var connection = new NpgsqlConnection(trip.CoreConnection);
+        await connection.OpenAsync();
+        await using var count = new NpgsqlCommand("SELECT count(*) FROM calendar.calendar_events WHERE title = 'Rehearsal'", connection);
+        var id = await trip.PostAsync("Schedule Rehearsal for me on 2030-05-04 at 20:00");
+        await trip.StartHostAsync();
+        var answer = await trip.WaitForAsync(id, Terminal);
+        answer.GetProperty("answer").GetString().Should().Contain("Rehearsal").And.Contain("20:00");
+        answer.GetProperty("plan").GetProperty("canConfirm").GetBoolean().Should().BeTrue();
+        (await count.ExecuteScalarAsync()).Should().Be(0L);
+
+        async Task Confirm()
+        {
+            using var response = await trip.Member.PostAsync($"/api/agent-requests/{id}/plan/confirm", null);
+            response.EnsureSuccessStatusCode();
+            var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+            result.GetProperty("plan").GetProperty("canConfirm").GetBoolean().Should().BeFalse();
+            result.GetProperty("plan").GetProperty("status").GetString().Should().Be("created");
+        }
+
+        await Task.WhenAll(Confirm(), Confirm());
+        (await count.ExecuteScalarAsync()).Should().Be(1L);
+    }
+
+    [Fact]
     public async Task Owl_submits_one_shopping_proposal_and_the_core_reports_the_saved_products()
     {
         var scripted = new ScriptedModel

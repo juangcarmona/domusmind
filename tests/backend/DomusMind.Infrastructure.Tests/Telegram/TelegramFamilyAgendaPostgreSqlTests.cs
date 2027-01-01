@@ -38,6 +38,34 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task A_private_plan_notifies_the_group_once_after_quiet_hours_without_group_action_consent()
+    {
+        await using var scenario = await CreateAgendaScenarioAsync(new TelegramFixtureConversation());
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        await EnableAgendaActionsAsync(f, approve: false);
+        await using var db = f.Open();
+        var plan = Event("Practice", EventTime.Moment(h.Day, new(17, 0)), f);
+        db.CalendarEvents.Add(plan);
+        await db.SaveCalendarAsync();
+        var queue = new ChatPlanNotices(db, f.Clock);
+        var group = await queue.GroupAsync(f.FamilyId, default);
+        Assert.NotNull(group);
+        await queue.QueueAsync(f.FamilyId, group.Value, plan.Id.Value, default);
+        await using var scope = f.Services.CreateAsyncScope();
+        var worker = scope.ServiceProvider.GetRequiredService<TelegramReminders>();
+        await worker.RunAsync(group.Value, default);
+        Assert.Empty(f.Messages.Sent);
+        f.Clock.Now = f.Clock.Now.AddHours(4);
+        await db.Set<TelegramStreamRecord>().ExecuteUpdateAsync(set => set
+            .SetProperty(x => x.LeaseExpiresAtUtc, f.Clock.Now.UtcDateTime.AddSeconds(60))
+            .SetProperty(x => x.LastPollAtUtc, f.Clock.Now.UtcDateTime));
+        await worker.RunAsync(group.Value, default);
+        await worker.RunAsync(group.Value, default);
+        Assert.Contains("Practice", Assert.Single(f.Messages.Sent).Text);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task Stale_notices_release_the_batch_but_quiet_hours_preserve_a_future_notice()
     {
         await using var scenario = await CreateAgendaScenarioAsync(new TelegramFixtureConversation());

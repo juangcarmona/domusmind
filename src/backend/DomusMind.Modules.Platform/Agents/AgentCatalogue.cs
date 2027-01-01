@@ -21,7 +21,7 @@ internal static class AgentCatalogue
 
     private static readonly Entry[] Entries =
     [
-        new(Owl, [ToolNames.AddShopping, ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult, ToolNames.ReadHome, ToolNames.OfferHomeAction, ToolNames.ReadAgenda], ["beaver", Elephant, Squirrel, Gecko]),
+        new(Owl, [TelegramToolNames.OfferPlan, ToolNames.AddShopping, ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult, ToolNames.ReadHome, ToolNames.OfferHomeAction, ToolNames.ReadAgenda], ["beaver", Elephant, Squirrel, Gecko]),
         new("beaver", [ToolNames.SearchKnowledge], []),
         new(Elephant, [ToolNames.ReadAgenda], []),
         new(Squirrel, [ToolNames.ReadShopping, ToolNames.AddShopping], []),
@@ -49,6 +49,6 @@ internal static class AgentCatalogue
         .Where(entry => adultChat || !RequiresAdultChat(entry.Name))
         .SelectMany(entry => entry.Tools)
         .Where(tool => adultChat || tool != ToolNames.ReadAgenda)
-        .Where(tool => adultChat || childChat || tool != ToolNames.AddShopping)
+        .Where(tool => adultChat || childChat || tool is not (ToolNames.AddShopping or TelegramToolNames.OfferPlan))
         .ToHashSet(StringComparer.Ordinal);
 }

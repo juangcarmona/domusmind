@@ -133,8 +133,10 @@ public sealed record HeartbeatResponse(DateTimeOffset LeaseExpiresAt);
 public sealed record AnsweredBy(string Endpoint, string Kind);
 
 /// <summary>The answer text. Who answered is not part of it: the core reads that from its own record of the model calls.</summary>
+public sealed record ChatPlanOffer(string Title, DateOnly Date, TimeOnly? Time, string[]? Participants = null);
+
 public sealed record CompleteWorkRequest(
-    string Answer, SkillReviewEvidence? SkillReview = null, SkillRollbackPoint? SkillRollback = null, ShoppingAddition? Shopping = null);
+    string Answer, SkillReviewEvidence? SkillReview = null, SkillRollbackPoint? SkillRollback = null, ShoppingAddition? Shopping = null, ChatPlanOffer? Plan = null);
 
 public sealed record ShoppingAddition(string? List, TelegramShoppingItem[] Items, bool FromEarlierQuestions = false);
 

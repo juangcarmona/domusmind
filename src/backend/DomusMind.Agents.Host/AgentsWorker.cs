@@ -176,7 +176,7 @@ internal sealed class AgentsWorker(
             case RunOutcome.Completed done:
                 run.PromptTokens = done.PromptTokens;
                 run.CompletionTokens = done.CompletionTokens;
-                var completed = await core.CompleteAsync(claim.WorkToken, item.Id, done.Answer, cancellationToken, done.SkillReview, done.SkillRollback, done.Shopping);
+                var completed = await core.CompleteAsync(claim.WorkToken, item.Id, done.Answer, cancellationToken, done.SkillReview, done.SkillRollback, done.Shopping, done.Plan);
                 logger.LogInformation("Completed work item {ItemId}.", item.Id);
                 return completed == LeaseCall.Lost ? RunStatuses.LeaseLost : RunStatuses.Completed;
             case RunOutcome.Failed failed:

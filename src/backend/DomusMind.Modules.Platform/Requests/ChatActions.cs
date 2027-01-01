@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using DomusMind.Agents.Contracts;
+using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Security;
@@ -20,18 +21,18 @@ namespace DomusMind.Modules.Platform.Requests;
 
 internal sealed record ShoppingView(Guid? ListId, string Status, string? Detail, bool CanUndo, bool CanConfirm);
 
-/// <summary>One private turn owns the receipt. Only the core writes it, in the same transaction as the list.</summary>
-internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimeProvider clock,
+/// <summary>Serialize private decisions on the turn and commit the receipt with the household change.</summary>
+internal sealed class ChatActions(PlatformDbContext db, WorkQueue queue, TimeProvider clock,
     IUserFamilyAccessReader households, IHouseholdReader members, IShoppingLists? lists = null,
-    IListWriter? writer = null, IShoppingWriteSession? writes = null, IListChangePublisher? changes = null, AgentDocumentEvidence? evidence = null)
+    IListWriter? writer = null, IShoppingWriteSession? writes = null, IListChangePublisher? changes = null, AgentDocumentEvidence? evidence = null, ChatPlans? plans = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    internal sealed record Decision(Guid Id, bool Confirm) : ICommand<CallResult<AgentRequestResponse>>;
-    internal sealed class DecisionHandler(ICurrentUser user, ChatShopping shopping)
+    internal sealed record Decision(Guid Id, bool Confirm, bool Plan = false) : ICommand<CallResult<AgentRequestResponse>>;
+    internal sealed class DecisionHandler(ICurrentUser user, ChatActions actions)
         : ICommandHandler<Decision, CallResult<AgentRequestResponse>>
     {
         public Task<CallResult<AgentRequestResponse>> Handle(Decision command, CancellationToken ct) =>
-            user.UserId is { } owner ? shopping.DecideAsync(command, owner, ct)
+            user.UserId is { } owner ? actions.DecideAsync(command, owner, ct)
                 : Task.FromResult(CallResult<AgentRequestResponse>.Failed(CallStatus.Unauthorized));
     }
 
@@ -44,6 +45,10 @@ internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimePr
     internal static void MapEndpoints(IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("/api/agent-requests/{id:guid}/shopping").RequireAuthorization().WithTags("Agent requests");
+        routes.MapPost("/api/agent-requests/{id:guid}/plan/confirm", async (Guid id, ICommandDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Dispatch(new Decision(id, true, Plan: true), ct)).ToHttp(Results.Ok))
+            .RequireAuthorization().WithTags("Agent requests").Produces<AgentRequestResponse>()
+            .Produces(StatusCodes.Status401Unauthorized).Produces(StatusCodes.Status404NotFound);
         MapDecision("/undo", false);
         MapDecision("/confirm", true);
 
@@ -55,9 +60,9 @@ internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimePr
                 .Produces(StatusCodes.Status404NotFound);
     }
 
-    private async Task<WorkItem?> LockAsync(Guid id, Guid owner, CancellationToken ct)
+    private async Task<WorkItem?> LockAsync(Guid id, Guid owner, bool plan, CancellationToken ct)
     {
-        if (lists is null || writer is null || writes is null || changes is null ||
+        if (writes is null || (plan ? plans is null : lists is null || writer is null || changes is null) ||
             await households.GetFamilyIdForUserAsync(owner, ct) is not { } family) return null;
         await queue.LockFamilyAdmissionAsync(family, ct);
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM platform.work_items WHERE id = {id} FOR UPDATE", ct);
@@ -78,21 +83,23 @@ internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimePr
 
     private ListsSession Session() => new(db.Database.GetDbConnection(), db.Database.CurrentTransaction!.GetDbTransaction());
 
-    internal async Task<CallResult<bool>> CompleteAsync(AgentPrincipal agent, ShoppingAddition addition, string outcome, CancellationToken ct)
+    internal async Task<CallResult<bool>> CompleteAsync(AgentPrincipal agent, ShoppingAddition? addition, ChatPlanOffer? plan, string outcome, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var item = await LockAsync(agent.ItemId, agent.MemberId, ct);
+        var item = await LockAsync(agent.ItemId, agent.MemberId, plan is not null, ct);
         if (item is null || item.LeaseGeneration != agent.Generation) return CallResult<bool>.Failed(CallStatus.Conflict);
         if (item.Status == WorkStatus.Completed) return CallResult<bool>.Ok(true);
         var family = AgentRequestPayload.FamilyIdOf(item.Payload)!.Value;
         if (item.Status != WorkStatus.Claimed || item.LeaseExpiresAt <= clock.GetUtcNow() ||
             !await queue.IsFamilyAgentAdmittedAsync(family, item.Agent, ct)) return CallResult<bool>.Failed(CallStatus.Conflict);
-        var receipt = await PrepareAsync(item, family, agent.MemberId, addition, ct);
+        var receipt = addition is null ? null : await PrepareAsync(item, family, agent.MemberId, addition, ct);
+        var result = receipt is not null ? Result(outcome, receipt)
+            : ChatPlans.Result(outcome, await plans!.PrepareAsync(item, family, agent.MemberId, plan!, ct));
         if (item.LeaseExpiresAt <= clock.GetUtcNow() ||
-            await queue.CompleteAsync(item.Id, agent.Generation, Result(outcome, receipt), ct) != LeaseResult.Applied)
+            await queue.CompleteAsync(item.Id, agent.Generation, result, ct) != LeaseResult.Applied)
             return CallResult<bool>.Failed(CallStatus.Conflict);
         await tx.CommitAsync(ct);
-        if (receipt.Applied) changes!.Publish(receipt.View.ListId!.Value);
+        if (receipt?.Applied == true) changes!.Publish(receipt.View.ListId!.Value);
         return CallResult<bool>.Ok(true);
     }
 
@@ -127,7 +134,7 @@ internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimePr
         if (candidates.Count != 1) return Failure(candidates.Count == 0 ? "missing" : "ambiguous");
         var target = candidates[0];
         var preview = new Receipt(new(target.Id, "confirm", null, false, true), target.Name, Pending: addition,
-            Expires: clock.GetUtcNow().AddMinutes(10));
+            Expires: clock.GetUtcNow().Add(TelegramFamilyActionPlanning.OfferLifetime));
         return review ? preview : await ApplyAsync(family, owner, preview, ct);
     }
 
@@ -151,11 +158,26 @@ internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimePr
     private async Task<CallResult<AgentRequestResponse>> DecideAsync(Decision command, Guid owner, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var item = await LockAsync(command.Id, owner, ct);
-        if (item is not { Status: WorkStatus.Completed } || ReceiptOf(item.Outcome) is not { } receipt)
+        var item = await LockAsync(command.Id, owner, command.Plan, ct);
+        if (item is not { Status: WorkStatus.Completed })
             return CallResult<AgentRequestResponse>.Failed(CallStatus.NotFound);
         var family = AgentRequestPayload.FamilyIdOf(item.Payload)!.Value;
-        if (evidence is null || !await evidence.IsCurrentAsync(item, owner, ct))
+        if (command.Plan)
+        {
+            if (ChatPlans.ReceiptOf(item.Outcome) is not { } offer)
+                return CallResult<AgentRequestResponse>.Failed(CallStatus.NotFound);
+            if (offer.View.CanConfirm)
+            {
+                var decision = offer.Expires <= clock.GetUtcNow() ? offer.Close("expired")
+                    : !await queue.IsFamilyAgentAdmittedAsync(family, item.Agent, ct) ? offer.Close("unavailable")
+                    : await plans!.ConfirmAsync(family, owner, offer, ct);
+                item.Outcome = ChatPlans.Result(item.Outcome!, decision);
+                await queue.SaveChatDecisionAsync(item.Id, item.Outcome, ct);
+                await tx.CommitAsync(ct);
+            }
+            return CallResult<AgentRequestResponse>.Ok(GetAgentRequest.ToResponse(item, []));
+        }
+        if (ReceiptOf(item.Outcome) is not { } receipt || evidence is null || !await evidence.IsCurrentAsync(item, owner, ct))
             return CallResult<AgentRequestResponse>.Failed(CallStatus.NotFound);
         if (command.Confirm && receipt.View.CanConfirm)
         {
@@ -169,7 +191,7 @@ internal sealed class ChatShopping(PlatformDbContext db, WorkQueue queue, TimePr
             return CallResult<AgentRequestResponse>.Ok(GetAgentRequest.ToResponse(item, []));
 
         item.Outcome = Result(item.Outcome!, receipt);
-        await queue.SaveShoppingDecisionAsync(item.Id, item.Outcome, ct);
+        await queue.SaveChatDecisionAsync(item.Id, item.Outcome, ct);
         await tx.CommitAsync(ct);
         if (receipt.View.Status is "added" or "undone") changes!.Publish(receipt.View.ListId!.Value);
         return CallResult<AgentRequestResponse>.Ok(GetAgentRequest.ToResponse(item, []));

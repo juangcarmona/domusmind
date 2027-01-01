@@ -77,7 +77,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
             StreamEpoch = execution.StreamEpoch, BindingId = current.Binding.Id, BindingRevision = current.Binding.Revision,
             UserId = current.Binding.UserId, PersonId = current.Binding.PersonId, ListId = listId,
             IsFamilyAction = execution.IsFamilyAction,
-            CodeDigest = Digest(code), ExpiresAtUtc = clock.GetUtcNow().UtcDateTime.AddMinutes(10),
+            CodeDigest = Digest(code), ExpiresAtUtc = clock.GetUtcNow().UtcDateTime.Add(TelegramFamilyActionPlanning.OfferLifetime),
         };
     }
 
