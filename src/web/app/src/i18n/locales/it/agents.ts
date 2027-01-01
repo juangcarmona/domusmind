@@ -1,4 +1,20 @@
 export default {
+  plan: {
+    confirm: "Creare questo piano?",
+    created: "Piano creato in Agenda.",
+    accept: "Crea piano",
+    open: "Apri Agenda",
+    notify: "Il gruppo familiare sarà avvisato dopo le ore di silenzio, se necessario.",
+    noGroup: "Nessun gruppo disponibile per questo avviso.",
+    missing: "A chi ti riferisci?",
+    ambiguous: "Ci sono più persone con questo nome. A chi ti riferisci?",
+    restricted: "Puoi pianificare solo per te.",
+    invalid: "Indica titolo, data, ora e partecipanti.",
+    changed: "I partecipanti o il gruppo sono cambiati. Ripeti la richiesta.",
+    failed: "Controlla l’Agenda prima di riprovare.",
+    expired: "La proposta è scaduta. Ripeti la richiesta.",
+    unavailable: "Modifica non disponibile. Ripeti la richiesta.",
+  },
   shopping: {
     added: "Aggiunti alla lista della spesa",
     confirm: "Aggiungere questi prodotti?",
@@ -295,6 +311,7 @@ export default {
   },
   "tools": {
     "read_shopping": "Leggi le liste della spesa condivise",
+    "offer_plan": "Creare questo piano?",
     "read_agenda": "Leggi l'agenda domestica, comprese le routine",
     "search_knowledge": "Cerca documenti consentiti",
     "ask_specialist": "Chiedi aiuto ad uno specialista",

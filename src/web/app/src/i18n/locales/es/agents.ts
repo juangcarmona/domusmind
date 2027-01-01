@@ -1,4 +1,20 @@
 export default {
+  plan: {
+    confirm: "¿Creo este Plan?",
+    created: "Plan creado en la Agenda.",
+    accept: "Crear Plan",
+    open: "Abrir Agenda",
+    notify: "Avisaré al grupo familiar al terminar las horas de silencio si están activas.",
+    noGroup: "No hay un grupo disponible para este aviso.",
+    missing: "¿A quién te refieres?",
+    ambiguous: "Hay varias personas con ese nombre. ¿A quién te refieres?",
+    restricted: "Solo puedes crear Planes para ti.",
+    invalid: "Indica el título, la fecha, la hora y quién participa.",
+    changed: "Han cambiado los participantes o el grupo. Vuelve a pedirlo.",
+    failed: "Consulta la Agenda antes de volver a intentarlo.",
+    expired: "La propuesta ha caducado. Vuelve a pedirlo.",
+    unavailable: "No se puede aplicar el cambio. Vuelve a pedirlo.",
+  },
   shopping: {
     added: "Añadido a la lista de la compra",
     confirm: "¿Añado estos productos?",
@@ -282,6 +298,7 @@ export default {
   },
   "tools": {
     "read_shopping": "Consultar las listas de compra compartidas",
+    "offer_plan": "¿Creo este Plan?",
     "read_agenda": "Consultar la Agenda del hogar, incluidas las rutinas",
     "search_knowledge": "Buscar en documentos autorizados",
     "ask_specialist": "Pedir ayuda a un especialista",

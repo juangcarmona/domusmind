@@ -5,6 +5,7 @@ export type RequestStatus = "queued" | "claimed" | "completed" | "failed" | "exp
 type RequestReceipt = { id: string; status: RequestStatus; conversationId?: string | null };
 
 export interface AgentRequest extends RequestReceipt {
+  plan?: { status: string; canConfirm: boolean; date: string | null; name: string | null; notifyGroup: boolean; groupUnavailable: boolean };
   shopping?: { listId: string | null; status: string; detail: string | null; canUndo: boolean; canConfirm: boolean };
   agent: string;
   documentsConsulted: boolean;
@@ -30,6 +31,9 @@ export const agentRequestsApi = {
   },
   get(id: string, signal: AbortSignal) {
     return request<AgentRequest>(`/api/agent-requests/${encodeURIComponent(id)}`, { signal });
+  },
+  confirmPlan(id: string) {
+    return request<AgentRequest>(`/api/agent-requests/${encodeURIComponent(id)}/plan/confirm`, { method: "POST" });
   },
   decideShopping(id: string, action: "undo" | "confirm") {
     return request<AgentRequest>(`/api/agent-requests/${encodeURIComponent(id)}/shopping/${action}`, { method: "POST" });

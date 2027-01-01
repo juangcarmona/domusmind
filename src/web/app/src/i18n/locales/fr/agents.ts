@@ -1,4 +1,20 @@
 export default {
+  plan: {
+    confirm: "Créer ce plan ?",
+    created: "Plan créé dans l’agenda.",
+    accept: "Créer le plan",
+    open: "Ouvrir l’agenda",
+    notify: "Le groupe familial sera prévenu après les heures de silence si nécessaire.",
+    noGroup: "Aucun groupe disponible pour cet avis.",
+    missing: "De qui parles-tu ?",
+    ambiguous: "Plusieurs personnes correspondent. De qui parles-tu ?",
+    restricted: "Tu peux seulement planifier pour toi.",
+    invalid: "Précise le titre, la date, l’heure et les participants.",
+    changed: "Les participants ou le groupe ont changé. Renouvelle ta demande.",
+    failed: "Vérifie l’agenda avant de réessayer.",
+    expired: "La proposition a expiré. Renouvelez votre demande.",
+    unavailable: "Modification indisponible. Renouvelez votre demande.",
+  },
   shopping: {
     added: "Ajout à la liste de courses effectué",
     confirm: "Ajouter ces produits ?",
@@ -295,6 +311,7 @@ export default {
   },
   "tools": {
     "read_shopping": "Lire les listes de courses partagées",
+    "offer_plan": "Créer ce plan ?",
     "read_agenda": "Lire l'agenda du ménage, y compris les routines",
     "search_knowledge": "Rechercher des documents autorisés",
     "ask_specialist": "Demandez de l'aide à un spécialiste",

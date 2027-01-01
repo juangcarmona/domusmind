@@ -22,12 +22,13 @@ export function ChatTurn({ turn, agentName, latest, cancel, cancelling }: {
   const [failed, setFailed] = useState(false);
   const request = decision?.id === turn.request.id ? decision : turn.request;
   const shopping = request.shopping;
+  const plan = request.plan;
 
   async function decide(action: "undo" | "confirm") {
     setBusy(true);
     setFailed(false);
     try {
-      setDecision(await agentRequestsApi.decideShopping(request.id, action));
+      setDecision(await (plan ? agentRequestsApi.confirmPlan(request.id) : agentRequestsApi.decideShopping(request.id, action)));
     } catch {
       setFailed(true);
     } finally {
@@ -42,7 +43,19 @@ export function ChatTurn({ turn, agentName, latest, cancel, cancelling }: {
         <strong>{agentName?.(request.agent) ?? t(`catalog.${request.agent}.name`, { defaultValue: request.agent })}</strong>
         <time dateTime={createdAt}>{new Date(createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
       </div>
-      {shopping ? <section className="chat-answer">
+      {plan ? <section className="chat-answer">
+        <p role="status">{t(`plan.${plan.status}`)} {plan.name}</p>
+        {plan.date && <p style={{ whiteSpace: "pre-line" }}>{request.answer}</p>}
+        {plan.canConfirm && <>
+          {plan.notifyGroup && <p>{t("plan.notify")}</p>}
+          {plan.groupUnavailable && <p>{t("plan.noGroup")}</p>}
+          <button className="chats-secondary" type="button" disabled={busy} onClick={() => void decide("confirm")}>
+            {t("plan.accept")}
+          </button>
+        </>}
+        {plan.status === "created" && <Link to={`/agenda?date=${plan.date}`}>{t("plan.open")}</Link>}
+        {failed && <p role="alert">{t("plan.failed")}</p>}
+      </section> : shopping ? <section className="chat-answer">
         <p role="status">{t(`shopping.${shopping.status}`)} {shopping.detail}</p>
         {shopping.listId && <>
           <p style={{ whiteSpace: "pre-line" }}>{request.answer}</p>

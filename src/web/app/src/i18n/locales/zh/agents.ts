@@ -1,4 +1,20 @@
 export default {
+  plan: {
+    confirm: "创建这个计划吗？",
+    created: "已在日程中创建计划。",
+    accept: "创建计划",
+    open: "打开日程",
+    notify: "将通知家庭群组。如处于静音时段，将在结束后通知。",
+    noGroup: "没有可接收此通知的群组。",
+    missing: "你指的是谁？",
+    ambiguous: "有多位同名成员。你指的是谁？",
+    restricted: "你只能为自己创建计划。",
+    invalid: "请提供标题、日期、时间和参与者。",
+    changed: "参与者或群组已更改，请重新提出请求。",
+    failed: "重试前请查看日程。",
+    expired: "提议已过期，请重新提出请求。",
+    unavailable: "无法更改，请重新提出请求。",
+  },
   shopping: {
     added: "已添加到购物清单",
     confirm: "添加这些商品吗？",
@@ -295,6 +311,7 @@ export default {
   },
   "tools": {
     "read_shopping": "阅读共享购物清单",
+    "offer_plan": "创建这个计划吗？",
     "read_agenda": "阅读家庭议程，包括日常事务",
     "search_knowledge": "搜索许可文件",
     "ask_specialist": "向专家寻求帮助",
