@@ -44,6 +44,8 @@ public sealed class TelegramDisconnectedConversation
 
 public sealed class TelegramIdentityBindingRecord
 {
+    // Null means a legacy binding with an unknown start. A known interruption must never regain that fallback.
+    public const long PendingEntry = long.MaxValue;
     public Guid Id { get; set; }
     public Guid PairingId { get; set; }
     public Guid FamilyId { get; set; }

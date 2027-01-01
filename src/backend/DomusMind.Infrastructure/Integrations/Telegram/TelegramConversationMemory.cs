@@ -23,9 +23,9 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
         var language = (await household.GetSettingsAsync(execution.FamilyId, ct))?.PrimaryLanguageCode;
         // Reserve before sending. A lost acknowledgement or a crash cannot authorize storage or a second send.
         var claimed = await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO telegram_memory_notices (pairing_id, generation, message_id)
-            VALUES ({execution.PairingId}, {execution.PairingGeneration}, 0)
-            ON CONFLICT (pairing_id) DO UPDATE SET generation = EXCLUDED.generation, message_id = 0, "DisclosedChildren" = NULL
+            INSERT INTO telegram_memory_notices (pairing_id, generation, message_id, "DisclosedChildren")
+            VALUES ({execution.PairingId}, {execution.PairingGeneration}, 0, {children})
+            ON CONFLICT (pairing_id) DO UPDATE SET generation = EXCLUDED.generation, message_id = 0, "DisclosedChildren" = EXCLUDED."DisclosedChildren"
             WHERE telegram_memory_notices.generation < EXCLUDED.generation
                 OR telegram_memory_notices.generation = EXCLUDED.generation AND telegram_memory_notices.message_id > 0
                     AND telegram_memory_notices."DisclosedChildren" IS DISTINCT FROM {children}
@@ -66,17 +66,6 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
                 AND state = 'Verified' AND evidence_epoch = {epoch} FOR UPDATE
             """).AsNoTracking().SingleOrDefaultAsync(ct);
         if (pairing is null) return;
-        var notice = await db.Set<TelegramMemoryNotice>().FromSqlInterpolated($"""
-            SELECT * FROM telegram_memory_notices WHERE pairing_id = {pairing.Id}
-                AND generation = {pairing.Generation} FOR SHARE
-            """).AsNoTracking().SingleOrDefaultAsync(ct);
-        if (announced is not null && execution?.PairingId == pairing.Id && execution.PairingGeneration == pairing.Generation)
-        {
-            await db.Set<TelegramMemoryNotice>().Where(x => x.PairingId == pairing.Id).ExecuteDeleteAsync(ct);
-            notice = announced;
-            db.Add(notice);
-        }
-        if (notice?.DisclosedChildren is null) return;
         // Check only the disclosure authority. Ordinary text must not open the household directory.
         var roster = System.Text.Json.JsonSerializer.Deserialize<Guid[]>(pairing.AttestedBindingIdsJson) ?? [];
         var children = await db.Database.SqlQuery<Guid>($"""
@@ -86,6 +75,21 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
                 AND m.role = 'Child'
             ORDER BY b.id FOR SHARE OF m
             """).ToArrayAsync(ct);
+        var notice = await db.Set<TelegramMemoryNotice>().FromSqlInterpolated($"""
+            SELECT * FROM telegram_memory_notices WHERE pairing_id = {pairing.Id}
+                AND generation = {pairing.Generation} FOR SHARE
+            """).AsNoTracking().SingleOrDefaultAsync(ct);
+        if (announced is not null && execution?.PairingId == pairing.Id && execution.PairingGeneration == pairing.Generation)
+        {
+            if (notice?.MessageId != 0) return;
+            await db.Set<TelegramMemoryNotice>().Where(x => x.PairingId == pairing.Id).ExecuteDeleteAsync(ct);
+            // The role-change trigger can invalidate an in-flight reservation before its acknowledgement is applied.
+            if (notice.DisclosedChildren?.SequenceEqual(announced.DisclosedChildren!) != true
+                || !children.SequenceEqual(announced.DisclosedChildren!)) return;
+            notice = announced;
+            db.Add(notice);
+        }
+        if (notice?.DisclosedChildren is null || notice.MessageId <= 0) return;
         if (!notice.DisclosedChildren.SequenceEqual(children)) return;
         if (execution is { BindingId: { } binding } && execution.PairingId == pairing.Id && execution.PairingGeneration == pairing.Generation)
             db.Add(new TelegramConversationTurn
@@ -145,7 +149,7 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
         var affected = db.Set<TelegramIdentityBindingRecord>().Where(x => pairings.Any(p => p.Id == x.PairingId));
         if (!botLeft && changedMembers is not null)
             affected = affected.Where(x => changedMembers.Contains(x.TelegramUserId));
-        await affected.ExecuteUpdateAsync(set => set.SetProperty(x => x.HistoryStartGeneration, (long?)null), ct);
+        await affected.ExecuteUpdateAsync(set => set.SetProperty(x => x.HistoryStartGeneration, (long?)TelegramIdentityBindingRecord.PendingEntry), ct);
         if (botLeft)
         {
             var removed = await db.Set<TelegramConversationTurn>().Where(x => x.BotId == botId && x.ChatId == chatId)
