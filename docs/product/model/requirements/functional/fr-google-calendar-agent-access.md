@@ -12,7 +12,7 @@ verification:
 
 ## Requirement
 
-Agents MUST read already synchronized Google Calendar entries alongside Outlook under BR-CALENDAR-SHARED-EXTERNAL-ENTRIES. Own-day questions cover all connected accounts; other people retain the existing busy-time disclosure. Report failed calendars from either provider. Google entries and refresh status MUST only reach the configured local model. Hosted runs MUST exclude them and explain the exclusion. No new Google API or MCP is required.
+Agents MUST read already synchronized Google Calendar entries alongside Outlook under BR-CALENDAR-SHARED-EXTERNAL-ENTRIES. Own-day questions in Chats and verified private bot conversations cover all the requester’s accounts. Telegram groups see only household-shared calendars, even on an own-day question. Other people’s shared entries appear as busy time. Report failed calendars from either provider only within the same audience. Google entries and refresh status MUST only reach the configured local model. Hosted runs MUST exclude them and explain the exclusion. No new Google API or MCP is required.
 
 ## Rationale
 

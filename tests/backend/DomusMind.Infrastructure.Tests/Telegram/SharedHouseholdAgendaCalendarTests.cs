@@ -72,7 +72,7 @@ public sealed class SharedHouseholdAgendaCalendarTests
         }
 
         public Task<IReadOnlyList<Guid>> GetMembersWithStoppedCalendarsAsync(IReadOnlyCollection<Guid> memberIds,
-            CancellationToken cancellationToken, bool includeGoogleCalendarEntries = true)
+            CancellationToken cancellationToken, bool includeGoogleCalendarEntries = true, Guid? privateOwner = null)
         {
             IncludeGoogleCalendarStatus = includeGoogleCalendarEntries;
             return Task.FromResult<IReadOnlyList<Guid>>([]);

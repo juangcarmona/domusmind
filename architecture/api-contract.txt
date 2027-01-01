@@ -1630,6 +1630,7 @@ AgendaPlanToolItem.title?: string
 AgendaReadToolResponse.calendarsNotUpdated?: string[]
 AgendaReadToolResponse.day?: string(date)
 AgendaReadToolResponse.entries?: AgendaEntryToolItem[]
+AgendaReadToolResponse.googleCalendarsExcluded: boolean
 AgendaReadToolResponse.plans?: AgendaPlanToolItem[]
 AgendaReadToolResponse.truncated: boolean
 AgentContribution.agent?: string

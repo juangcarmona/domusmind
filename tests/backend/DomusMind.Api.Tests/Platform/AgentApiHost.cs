@@ -269,7 +269,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
             Task.FromResult<IReadOnlyList<DomusMind.Modules.Calendar.Contracts.ExternalCalendarEntryRecord>>([]);
 
         public Task<IReadOnlyList<Guid>> GetMembersWithStoppedCalendarsAsync(IReadOnlyCollection<Guid> members,
-            CancellationToken ct, bool includeGoogleCalendarEntries = true) => Task.FromResult<IReadOnlyList<Guid>>([]);
+            CancellationToken ct, bool includeGoogleCalendarEntries = true, Guid? privateOwner = null) => Task.FromResult<IReadOnlyList<Guid>>([]);
     }
 
     private sealed class Roster(IConfiguration settings) : IHouseholdReader

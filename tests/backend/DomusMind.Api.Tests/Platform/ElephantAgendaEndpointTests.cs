@@ -74,6 +74,7 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
             connection.RecordSyncFailure("synthetic", "Synthetic failure", false, now);
             db.Set<ExternalCalendarConnection>().Add(connection);
             var feed = ExternalCalendarFeed.Create(id, "calendar", "Calendar", true, true, now);
+            feed.SetHouseholdVisibility(person.AuthUserId == AgentApiHost.Brian, now);
             db.Set<ExternalCalendarFeed>().Add(feed);
             db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
             {
@@ -90,7 +91,7 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
         var claim = await ClaimAsync(host, "elephant");
         var response = await host.Client.SendAsync(host.WithBearer(HttpMethod.Get, Path + "?day=2027-01-18&mine=true", claim.WorkToken));
         var result = (await response.Content.ReadFromJsonAsync<AgendaReadToolResponse>())!;
-        result.CalendarsNotUpdated.Should().BeEquivalentTo("Alice", "Brian", "Oscar");
+        result.CalendarsNotUpdated.Should().BeEquivalentTo("Alice", "Brian");
         result.Entries.Should().Contain(x => x.Kind == "external-calendar-entry" && x.Title == ownerTitle && x.People.Contains("Alice") && x.Time == new TimeOnly(21, 0));
         result.Entries.Should().Contain(x => x.Kind == "external-calendar-entry" && x.Title == "Busy" && x.People.Contains("Brian"));
         result.Entries.Should().Contain(x => x.Title == (sensitivity == "normal" ? "Alice Google appointment" : "Busy") && x.People.Contains("Alice"));
@@ -99,7 +100,9 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
             (await response.Content.ReadAsStringAsync()).Should().NotContain("Alice appointment");
         var shared = await ReadAsync(host, claim, "2027-01-18");
         var sharedData = (await shared.Content.ReadFromJsonAsync<AgendaReadToolResponse>())!;
-        sharedData.Entries.Where(x => x.Kind == "external-calendar-entry").Should().OnlyContain(x => x.Title == "Busy");
+        sharedData.Entries.Where(x => x.Kind == "external-calendar-entry").Should().HaveCount(2)
+            .And.OnlyContain(x => x.Title == "Busy" && x.People.Contains("Brian"));
+        sharedData.CalendarsNotUpdated.Should().Equal("Brian");
 
         await using var sqlConnection = new Npgsql.NpgsqlConnection(database.ConnectionString);
         await sqlConnection.OpenAsync();

@@ -5,7 +5,7 @@ namespace DomusMind.Modules.Calendar;
 internal static class ExternalCalendarDisclosure
 {
     internal static bool IsShared(ExternalCalendarConnection connection, ExternalCalendarFeed feed) =>
-        connection.Provider != ExternalCalendarProvider.Google || feed.ShareWithHousehold == true;
+        feed.ShareWithHousehold ?? connection.Provider != ExternalCalendarProvider.Google;
 
     internal static bool IsWithinRecordedWindow(ExternalCalendarEntry entry, ExternalCalendarFeed feed)
     {

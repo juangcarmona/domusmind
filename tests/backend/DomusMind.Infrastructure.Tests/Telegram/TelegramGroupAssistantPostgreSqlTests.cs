@@ -104,6 +104,44 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task Personal_calendars_and_failures_are_visible_only_in_the_owners_private_read()
+    {
+        var model = new TelegramFixtureConversation();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
+        var h = await TelegramAnswerHarness.CreateAsync(f, inference: true);
+        await ConnectAsync(f, f.ManagerPersonId, h.Day, ("Personal Outlook", "normal", 7));
+        await ConnectAsync(f, f.ManagerPersonId, h.Day, ExternalCalendarProvider.Google, ("Personal Google", "normal", 9));
+        await using (var db = f.Open())
+        {
+            foreach (var connection in await db.CalendarContext.Set<ExternalCalendarConnection>().Include(x => x.Feeds).ToListAsync())
+            {
+                connection.Feeds.Single().SetHouseholdVisibility(false, f.Clock.Now.UtcDateTime);
+                connection.RecordSyncFailure("synthetic", "Synthetic failure", false, f.Clock.Now.UtcDateTime);
+            }
+            await db.SaveCalendarAsync();
+        }
+
+        var group = await ReadAsync(f, h, model, h.Day, h.Day, mine: true, 525);
+        Assert.DoesNotContain(group.Rows, row => row.Kind == "Calendario personal");
+        Assert.DoesNotContain("sin actualizar", group.Coverage);
+
+        await using var scope = f.Services.CreateAsyncScope();
+        var household = scope.ServiceProvider.GetRequiredService<DomusMind.Modules.Family.Contracts.IHouseholdReader>();
+        var calendars = scope.ServiceProvider.GetRequiredService<ICalendarExternalEntryReader>();
+        var access = new AuthorizedTelegramRead(new TelegramPairingRecord
+        {
+            FamilyId = f.FamilyId, ChatId = TelegramDatabaseFixture.HumanId, State = "Verified"
+        }, new TelegramReadGrantRecord(), new TelegramReadScope(["Agenda"], TimeZoneInfo.Utc), "Manager", f.ManagerId);
+        var question = new TelegramQuestion(null, h.Day, h.Day, false, true, null,
+            PersonalCalendars: TelegramPersonalCalendars.Requester);
+        var rows = new List<TelegramReadRow>();
+        var stopped = await SharedHouseholdAgendaProjection.AddCalendarsAsync(household, calendars, access, question, rows, default);
+        Assert.Contains(rows, row => row.Title == "Personal Google");
+        Assert.Contains(rows, row => row.Title == "Personal Outlook");
+        Assert.Single(stopped);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task Google_calendar_accounts_and_refresh_failures_join_telegram_agent_context()
     {
         var model = new TelegramFixtureConversation();
@@ -277,6 +315,7 @@ public sealed class TelegramGroupAssistantPostgreSqlTests
         var connection = ExternalCalendarConnection.Connect(ExternalCalendarConnectionId.New(), FamilyId.From(f.FamilyId), MemberId.From(member),
             provider, Guid.NewGuid().ToString(), "calendar@fixture.invalid", null, null, now);
         connection.AddOrUpdateFeed("synthetic-feed", "Calendar", true, true, now);
+        connection.Feeds.Single().SetHouseholdVisibility(true, now);
         db.ExternalCalendarConnections.Add(connection);
         foreach (var (title, sensitivity, hour) in entries)
         {
