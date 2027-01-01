@@ -19,6 +19,18 @@ export default {
     expired: "La proposta è scaduta. Ripeti la richiesta.",
     unavailable: "Modifica non disponibile. Ripeti la richiesta.",
   },
+  telegramHistory: {
+    loading: "Caricamento della cronologia di Telegram…",
+    unavailable: "Nessuna cronologia di Telegram disponibile.",
+    failed: "Impossibile caricare la cronologia di Telegram.",
+    empty: "Ancora nessuna richiesta al bot.",
+    managers: "I responsabili del nucleo familiare possono leggere la cronologia dall’ingresso di un minore.",
+    remove: "Elimina conversazione",
+    confirm: "Eliminare da DomusMind la cronologia e i messaggi recenti per tutti? I piani, le liste e gli altri dati restano. Telegram conserva la propria copia. Le copie di sicurezza conservano il testo fino alla scadenza.",
+    deleting: "Eliminazione in corso…",
+    deleted: "Conversazione eliminata da DomusMind.",
+    deleteFailed: "Eliminazione non confermata. Riapri Telegram per verificare.",
+  },
   shopping: {
     added: "Aggiunti alla lista della spesa",
     confirm: "Aggiungere questi prodotti?",

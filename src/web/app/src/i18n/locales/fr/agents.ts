@@ -19,6 +19,18 @@ export default {
     expired: "La proposition a expiré. Renouvelez votre demande.",
     unavailable: "Modification indisponible. Renouvelez votre demande.",
   },
+  telegramHistory: {
+    loading: "Chargement de l’historique Telegram…",
+    unavailable: "Aucun historique Telegram disponible.",
+    failed: "Impossible de charger l’historique Telegram.",
+    empty: "Aucune demande au bot pour le moment.",
+    managers: "Les gestionnaires du foyer peuvent lire l’historique depuis l’arrivée d’un enfant.",
+    remove: "Supprimer la conversation",
+    confirm: "Supprimer de DomusMind l’historique et les messages récents pour tout le monde ? Les plans, listes et autres éléments sont conservés. Telegram garde sa copie. Les sauvegardes conservent le texte jusqu’à leur expiration.",
+    deleting: "Suppression en cours…",
+    deleted: "Conversation supprimée de DomusMind.",
+    deleteFailed: "Suppression non confirmée. Rouvre Telegram pour vérifier.",
+  },
   shopping: {
     added: "Ajout à la liste de courses effectué",
     confirm: "Ajouter ces produits ?",

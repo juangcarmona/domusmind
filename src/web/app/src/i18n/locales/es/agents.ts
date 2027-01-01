@@ -19,6 +19,18 @@ export default {
     expired: "La propuesta ha caducado. Vuelve a pedirlo.",
     unavailable: "No se puede aplicar el cambio. Vuelve a pedirlo.",
   },
+  telegramHistory: {
+    loading: "Cargando el historial de Telegram…",
+    unavailable: "No hay historial de Telegram disponible.",
+    failed: "No se pudo cargar el historial de Telegram.",
+    empty: "Todavía no hay peticiones al bot.",
+    managers: "Los gestores pueden leer el historial desde que entró un menor.",
+    remove: "Borrar conversación",
+    confirm: "¿Borrar de DomusMind el historial y los mensajes recientes para todos? Se conservan los planes, las listas y los demás registros. Telegram conserva su copia. Las copias de seguridad conservan el texto hasta que caducan.",
+    deleting: "Borrando…",
+    deleted: "Conversación borrada de DomusMind.",
+    deleteFailed: "No se pudo confirmar el borrado. Vuelve a abrir Telegram para comprobarlo.",
+  },
   shopping: {
     added: "Añadido a la lista de la compra",
     confirm: "¿Añado estos productos?",
