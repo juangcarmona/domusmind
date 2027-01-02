@@ -27,12 +27,22 @@ public sealed class AttestTelegramAudienceHandler(IDomusMindDbContext db, Telegr
             foreach (var binding in bindings)
             {
                 if (!roster.Contains(binding.Id))
+                {
                     binding.HistoryStartGeneration = null;
+                    binding.AllowEarlierOwnTurns = false;
+                }
                 else if (!previous.Contains(binding.Id) || pairing.EvidenceEpoch != result.Epoch
                     || binding.HistoryStartGeneration == TelegramIdentityBindingRecord.PendingEntry)
+                {
                     binding.HistoryStartGeneration = pairing.Generation + 1;
-                else if (pairing.State != "Verified" && pairing.Reason != "membership_changed")
-                    binding.HistoryStartGeneration ??= pairing.Generation + 1;
+                    binding.AllowEarlierOwnTurns = false;
+                }
+                else if (binding.HistoryStartGeneration is null)
+                {
+                    // A legacy binding proves authorship, not the audience of earlier generations.
+                    binding.HistoryStartGeneration = pairing.Generation;
+                    binding.AllowEarlierOwnTurns = pairing.State == "Verified" || pairing.Reason == "membership_changed";
+                }
             }
         }
         pairing.AttestedBindingIdsJson = JsonSerializer.Serialize(roster);
@@ -68,11 +78,11 @@ public sealed class DisconnectTelegramGroupHandler(IDomusMindDbContext db, Teleg
             var roster = JsonSerializer.Deserialize<Guid[]>(pairing.AttestedBindingIdsJson) ?? [];
             var members = bindings.Where(x => roster.Contains(x.Id)
                 && x.HistoryStartGeneration != TelegramIdentityBindingRecord.PendingEntry).Select(x => x.PersonId).ToArray();
-            if (members.Length > 0 && members.Length == roster.Length)
+            if (members.Length > 0)
                 db.Set<TelegramDisconnectedConversation>().Add(new()
                 {
                     PairingId = pairing.Id, FamilyId = pairing.FamilyId, Revision = pairing.Revision,
-                    DisconnectedAtUtc = now, MemberIds = members,
+                    DisconnectedAtUtc = now, MemberIds = members, CompleteRoster = members.Length == roster.Length,
                 });
         }
         foreach (var binding in bindings)

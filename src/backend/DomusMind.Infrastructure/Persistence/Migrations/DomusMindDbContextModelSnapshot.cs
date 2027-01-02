@@ -158,6 +158,9 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("CompleteRoster")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("DisconnectedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -493,6 +496,9 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<bool>("AllowEarlierOwnTurns")
+                        .HasColumnType("boolean");
+
                     b.Property<long>("BotId")
                         .HasColumnType("bigint")
                         .HasColumnName("bot_id");
@@ -500,6 +506,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
+
+                    b.Property<long?>("HistoryStartGeneration")
+                        .HasColumnType("bigint")
+                        .HasColumnName("history_start_generation");
 
                     b.Property<Guid>("PairingId")
                         .HasColumnType("uuid")
@@ -1347,11 +1357,26 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<string>("Answer")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("AuthorPersonId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("BindingId")
                         .HasColumnType("uuid");
 
                     b.Property<long>("BindingRevision")
                         .HasColumnType("bigint");
+
+                    b.Property<long>("BotId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ChatId")
+                        .HasColumnType("bigint");
+
+                    b.PrimitiveCollection<Guid[]>("DisclosedChildren")
+                        .HasColumnType("uuid[]");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
 
                     b.Property<long>("Generation")
                         .HasColumnType("bigint");
@@ -1377,6 +1402,8 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
 
                     b.HasKey("ExecutionId");
 
+                    b.HasIndex("FamilyId", "BotId", "ChatId");
+
                     b.HasIndex("PairingId", "Generation", "BindingId", "BindingRevision", "MessageId");
 
                     b.ToTable("telegram_conversation_history", (string)null);
@@ -1387,6 +1414,9 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PairingId")
                         .HasColumnType("uuid")
                         .HasColumnName("pairing_id");
+
+                    b.PrimitiveCollection<Guid[]>("DisclosedChildren")
+                        .HasColumnType("uuid[]");
 
                     b.Property<long>("Generation")
                         .HasColumnType("bigint")
@@ -1902,15 +1932,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasOne("DomusMind.Infrastructure.Auth.AuthUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("DomusMind.Infrastructure.Persistence.Configurations.Chats.TelegramConversationTurn", b =>
-                {
-                    b.HasOne("DomusMind.Application.Features.Chats.Telegram.TelegramPairingRecord", null)
-                        .WithMany()
-                        .HasForeignKey("PairingId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

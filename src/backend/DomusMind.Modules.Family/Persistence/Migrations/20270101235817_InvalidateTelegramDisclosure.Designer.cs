@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace DomusMind.Modules.Family.Persistence.Migrations
 {
     [DbContext(typeof(FamilyDbContext))]
-    [Migration("20270101212654_InvalidateTelegramDisclosure")]
+    [Migration("20270101235817_InvalidateTelegramDisclosure")]
     partial class InvalidateTelegramDisclosure
     {
         /// <inheritdoc />
@@ -157,6 +157,30 @@ namespace DomusMind.Modules.Family.Persistence.Migrations
                     b.HasIndex("FamilyId");
 
                     b.ToTable("family_members", "family");
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Family.Persistence.Departure", b =>
+                {
+                    b.Property<Guid>("MemberId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<int>("SessionVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("session_version");
+
+                    b.Property<int>("Step")
+                        .HasColumnType("integer")
+                        .HasColumnName("step");
+
+                    b.Property<Guid>("Token")
+                        .HasColumnType("uuid")
+                        .HasColumnName("token");
+
+                    b.HasKey("MemberId");
+
+                    b.ToTable("departures", "family");
                 });
 
             modelBuilder.Entity("DomusMind.Domain.Family.FamilyMember", b =>

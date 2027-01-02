@@ -40,6 +40,7 @@ public sealed class TelegramDisconnectedConversation
     public long Revision { get; set; }
     public DateTime DisconnectedAtUtc { get; set; }
     public Guid[] MemberIds { get; set; } = [];
+    public bool CompleteRoster { get; set; }
 }
 
 public sealed class TelegramIdentityBindingRecord
@@ -55,6 +56,7 @@ public sealed class TelegramIdentityBindingRecord
     public long TelegramUserId { get; set; }
     public long Revision { get; set; } = 1;
     public long? HistoryStartGeneration { get; set; }
+    public bool AllowEarlierOwnTurns { get; set; }
     public DateTime ProvedAtUtc { get; set; }
     public DateTime? RevokedAtUtc { get; set; }
 }

@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace DomusMind.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(DomusMindDbContext))]
-    [Migration("20270101212651_TelegramDisconnectedHistory")]
-    partial class TelegramDisconnectedHistory
+    [Migration("20270102000051_TelegramMemberHistory")]
+    partial class TelegramMemberHistory
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -160,6 +160,9 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PairingId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("CompleteRoster")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTime>("DisconnectedAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -495,6 +498,9 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<bool>("AllowEarlierOwnTurns")
+                        .HasColumnType("boolean");
 
                     b.Property<long>("BotId")
                         .HasColumnType("bigint")
@@ -1048,6 +1054,12 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("ExpiresAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("OperatorRecovery")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("RecoveryFamilyId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("TokenHash")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -1060,6 +1072,31 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("external_access_invitations", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Infrastructure.Auth.RecoveryNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RecipientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipientId");
+
+                    b.ToTable("recovery_notices", (string)null);
                 });
 
             modelBuilder.Entity("DomusMind.Infrastructure.Auth.RefreshTokenRecord", b =>
@@ -1201,6 +1238,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<long>("BotId")
                         .HasColumnType("bigint")
                         .HasColumnName("bot_id");
+
+                    b.Property<Guid?>("ChangedPlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("changed_plan_id");
 
                     b.Property<long>("ChatId")
                         .HasColumnType("bigint")
