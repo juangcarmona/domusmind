@@ -217,7 +217,6 @@ unmoved-source | Features/Chats/Telegram/ConfirmTelegramIdentityHandler.cs | #47
 unmoved-source | Features/Chats/Telegram/DocumentTelegramImportActivity.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/GetTelegramIntegrationHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/GetTelegramSetupHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
-unmoved-source | Features/Chats/Telegram/ManageTelegramAudienceHandlers.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/ObserveTelegramIdentityHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/PairTelegramGroupHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Features/Chats/Telegram/RevokeTelegramIdentityHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)

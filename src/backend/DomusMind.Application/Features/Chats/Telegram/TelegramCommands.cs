@@ -5,10 +5,6 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record PairTelegramGroupCommand(Guid FamilyId, Guid UserId, string ChatId)
     : ICommand<TelegramMutationResult>;
-public sealed record DisconnectTelegramGroupCommand(Guid FamilyId, Guid UserId)
-    : ICommand<TelegramMutationResult>;
-public sealed record AttestTelegramAudienceCommand(Guid FamilyId, Guid UserId, IReadOnlyList<Guid> BindingIds)
-    : ICommand<TelegramMutationResult>;
 public sealed record BeginTelegramIdentityCommand(Guid FamilyId, Guid UserId)
     : ICommand<TelegramChallengeIssued>;
 public sealed record ConfirmTelegramIdentityCommand(Guid FamilyId, Guid UserId, Guid ChallengeId)
