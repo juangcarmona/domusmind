@@ -3,9 +3,11 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Infrastructure.BackgroundJobs.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace DomusMind.Api.Tests.Guardrails;
 
@@ -18,6 +20,10 @@ public sealed class TelegramHistoryAccessTests(ComposedApp app)
         var home = await Household.CreateAsync(app);
         using var host = app.WithTestServices(services =>
         {
+            // The synthetic roster already has stream evidence. A live receiver would pause
+            // the pairing on its first lease, racing the HTTP requests.
+            services.Remove(services.Single(service => service.ServiceType == typeof(IHostedService)
+                && service.ImplementationType == typeof(TelegramIngressWorker)));
             services.AddSingleton<ITelegramBotApi, Group>();
             services.AddSingleton<ITelegramStreamEvidence, Group>();
         });
