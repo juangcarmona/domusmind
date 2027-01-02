@@ -4,6 +4,7 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Contracts.Chats.Telegram;
+using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

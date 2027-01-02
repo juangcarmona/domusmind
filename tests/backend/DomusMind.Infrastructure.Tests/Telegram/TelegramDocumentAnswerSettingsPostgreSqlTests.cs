@@ -1,5 +1,6 @@
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Contracts.Chats.Telegram;
+using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
