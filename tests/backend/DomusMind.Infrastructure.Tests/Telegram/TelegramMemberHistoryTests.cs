@@ -6,6 +6,8 @@ using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Infrastructure.Persistence.Configurations.Chats;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
@@ -669,7 +671,15 @@ public sealed class TelegramMemberHistoryTests
     public Task AContinuingAdultCanEraseAfterAnIncompleteReverification() =>
         EraseAfterMemberReturnsAsync(reverify: true);
 
-    private static async Task EraseAfterMemberReturnsAsync(bool reverify)
+    [TelegramPostgreSqlFact]
+    public Task MigratedAdultCanEraseAfterAnIncompleteReverification() =>
+        EraseAfterMemberReturnsAsync(reverify: true, migrate: true);
+
+    [TelegramPostgreSqlFact]
+    public Task BothReturningAdultsCanEraseAfterDisconnectingBeforeReverification() =>
+        EraseAfterMemberReturnsAsync(reverify: false, bothReturn: true);
+
+    private static async Task EraseAfterMemberReturnsAsync(bool reverify, bool migrate = false, bool bothReturn = false)
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services => services.AddScoped<TelegramConversationMemory>());
         var harness = await TelegramAnswerHarness.CreateAsync(f);
@@ -681,11 +691,22 @@ public sealed class TelegramMemberHistoryTests
         var pairing = await db.Set<TelegramPairingRecord>().SingleAsync();
         db.Add(Turn(pairing, first.Id, 10));
         await db.SaveChangesAsync();
+        if (migrate)
+        {
+            var migrator = db.GetService<IMigrator>();
+            var previous = db.Database.GetMigrations().TakeWhile(name => !name.EndsWith("_TelegramMemberHistory")).Last();
+            await migrator.MigrateAsync(previous);
+            await migrator.MigrateAsync();
+            await db.Entry(first).ReloadAsync();
+            Assert.Null(first.HistoryStartGeneration);
+        }
+        var changed = bothReturn ? new[] { first.TelegramUserId, TelegramDatabaseFixture.HumanId + 1 }
+            : new[] { TelegramDatabaseFixture.HumanId + 1 };
         await using var scope = f.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<TelegramUpdateProcessor>().ProcessAsync(
             new(pairing.BotId, "fixture_bot"), harness.Lease.OwnerId, harness.Lease.Epoch,
-            [new(100, pairing.ChatId, null, ChangedMembers: [TelegramDatabaseFixture.HumanId + 1]),
-             new(101, pairing.ChatId, null, ChangedMembers: [TelegramDatabaseFixture.HumanId + 1])], default);
+            [new(100, pairing.ChatId, null, ChangedMembers: changed),
+             new(101, pairing.ChatId, null, ChangedMembers: changed)], default);
         if (reverify)
         {
             var result = await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [first.Id]));
@@ -697,8 +718,18 @@ public sealed class TelegramMemberHistoryTests
         await f.Send(new DisconnectTelegramGroupCommand(f.FamilyId, f.ManagerId));
         await db.Entry(pairing).ReloadAsync();
         var history = scope.ServiceProvider.GetRequiredService<TelegramMemberHistory>();
-        Assert.Null(await history.ReadAsync(f.FamilyId, f.MemberId, default));
-        Assert.False(await history.DeleteAsync(f.FamilyId, f.MemberId, pairing.Id, pairing.Revision, default));
+        var other = await history.ReadAsync(f.FamilyId, f.MemberId, default);
+        if (bothReturn)
+        {
+            Assert.NotNull(other);
+            Assert.Empty(other.Exchanges);
+            Assert.Equal(pairing.Id, Assert.Single(other.DisconnectedConversations).PairingId);
+        }
+        else
+        {
+            Assert.Null(other);
+            Assert.False(await history.DeleteAsync(f.FamilyId, f.MemberId, pairing.Id, pairing.Revision, default));
+        }
         var view = await history.ReadAsync(f.FamilyId, f.ManagerId, default);
         Assert.NotNull(view);
         Assert.Empty(view.Exchanges);
