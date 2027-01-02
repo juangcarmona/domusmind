@@ -149,7 +149,9 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
         var affected = db.Set<TelegramIdentityBindingRecord>().Where(x => pairings.Any(p => p.Id == x.PairingId));
         if (!botLeft && changedMembers is not null)
             affected = affected.Where(x => changedMembers.Contains(x.TelegramUserId));
-        await affected.ExecuteUpdateAsync(set => set.SetProperty(x => x.HistoryStartGeneration, (long?)TelegramIdentityBindingRecord.PendingEntry), ct);
+        await affected.ExecuteUpdateAsync(set => set
+            .SetProperty(x => x.HistoryStartGeneration, (long?)TelegramIdentityBindingRecord.PendingEntry)
+            .SetProperty(x => x.AllowEarlierOwnTurns, false), ct);
         if (botLeft)
         {
             var removed = await db.Set<TelegramConversationTurn>().Where(x => x.BotId == botId && x.ChatId == chatId)

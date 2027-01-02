@@ -636,6 +636,62 @@ public sealed class TelegramMemberHistoryTests
         Assert.Equal(2, f.Messages.Sent.Count);
     }
 
+    [TelegramPostgreSqlFact]
+    public async Task LegacyDisclosureBeforeTheCurrentEntryIsNotEvidenceForAManager()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        await f.Pair();
+        var binding = await f.Bind(f.MemberId);
+        f.Stream.Snapshot = new(true, 1);
+        await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [binding]));
+        await using var db = f.Open();
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE family.family_members SET role = 'Child' WHERE auth_user_id = {f.MemberId}");
+        var pairing = await db.Set<TelegramPairingRecord>().SingleAsync();
+        var earlier = Turn(pairing, Guid.NewGuid(), 10);
+        earlier.DisclosedChildren = [binding];
+        db.Add(earlier);
+        await db.SaveChangesAsync();
+        // A pre-migration departure and return left the binding unchanged and advanced the generation.
+        await db.Set<TelegramPairingRecord>().ExecuteUpdateAsync(set => set.SetProperty(x => x.Generation, x => x.Generation + 2));
+        await db.Set<TelegramIdentityBindingRecord>().ExecuteUpdateAsync(set => set.SetProperty(x => x.HistoryStartGeneration, (long?)null));
+        await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [binding]));
+        await using var scope = f.Services.CreateAsyncScope();
+        var history = scope.ServiceProvider.GetRequiredService<TelegramMemberHistory>();
+        Assert.Empty((await history.ReadAsync(f.FamilyId, f.ManagerId, default))!.Exchanges);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task AContinuingAdultCanEraseAfterAnotherMemberLeavesDuringPause()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services => services.AddScoped<TelegramConversationMemory>());
+        var harness = await TelegramAnswerHarness.CreateAsync(f);
+        await using var db = f.Open();
+        var first = await db.Set<TelegramIdentityBindingRecord>().SingleAsync();
+        var second = await f.Bind(f.MemberId, TelegramDatabaseFixture.HumanId + 1);
+        f.Bot.Count = 3;
+        await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [first.Id, second]));
+        var pairing = await db.Set<TelegramPairingRecord>().SingleAsync();
+        db.Add(Turn(pairing, first.Id, 10));
+        await db.SaveChangesAsync();
+        await using var scope = f.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<TelegramUpdateProcessor>().ProcessAsync(
+            new(pairing.BotId, "fixture_bot"), harness.Lease.OwnerId, harness.Lease.Epoch,
+            [new(100, pairing.ChatId, null, ChangedMembers: [TelegramDatabaseFixture.HumanId + 1]),
+             new(101, pairing.ChatId, null, ChangedMembers: [TelegramDatabaseFixture.HumanId + 1])], default);
+        await f.Send(new DisconnectTelegramGroupCommand(f.FamilyId, f.ManagerId));
+        await db.Entry(pairing).ReloadAsync();
+        var history = scope.ServiceProvider.GetRequiredService<TelegramMemberHistory>();
+        Assert.Null(await history.ReadAsync(f.FamilyId, f.MemberId, default));
+        Assert.False(await history.DeleteAsync(f.FamilyId, f.MemberId, pairing.Id, pairing.Revision, default));
+        var view = await history.ReadAsync(f.FamilyId, f.ManagerId, default);
+        Assert.NotNull(view);
+        Assert.Empty(view.Exchanges);
+        Assert.Equal(pairing.Id, Assert.Single(view.DisconnectedConversations).PairingId);
+        Assert.True(await history.DeleteAsync(f.FamilyId, f.ManagerId, pairing.Id, pairing.Revision, default));
+        Assert.Empty(await db.Set<TelegramConversationTurn>().ToListAsync());
+    }
+
     private static async Task PromoteAsync(TelegramDatabaseFixture f, TelegramStreamRecord lease, long userId)
     {
         var user = new { id = userId };

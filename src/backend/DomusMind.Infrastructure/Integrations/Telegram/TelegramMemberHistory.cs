@@ -31,7 +31,7 @@ public sealed class TelegramMemberHistory(DomusMindDbContext db, TelegramAccess 
         if (participant is not null)
         {
             var start = participant.HistoryStartGeneration ?? pairing.Generation;
-            turns = turns.Where(x => x.Generation >= start || participant.HistoryStartGeneration == null
+            turns = turns.Where(x => x.Generation >= start || (participant.HistoryStartGeneration == null || participant.AllowEarlierOwnTurns)
                 && x.BindingId == participant.Id && x.BindingRevision == participant.Revision);
         }
         else
@@ -40,7 +40,7 @@ public sealed class TelegramMemberHistory(DomusMindDbContext db, TelegramAccess 
             turns = group.Where(x => false);
             foreach (var child in children)
             {
-                var start = child.HistoryStartGeneration ?? 0;
+                var start = child.HistoryStartGeneration ?? pairing.Generation;
                 turns = turns.Union(group.Where(x => x.Generation >= start
                     && x.DisclosedChildren != null && x.DisclosedChildren.Contains(child.Id)));
             }
@@ -90,7 +90,7 @@ public sealed class TelegramMemberHistory(DomusMindDbContext db, TelegramAccess 
                 || db.Set<TelegramRecentMessage>().Any(t => t.PairingId == x.PairingId)))
             .OrderByDescending(x => x.DisconnectedAtUtc).ToArrayAsync(ct);
         return candidates.Where(x => x.MemberIds.Contains(member.PersonId)
-                || member.IsManager && x.MemberIds.Length > 0
+                || member.IsManager && x.CompleteRoster && x.MemberIds.Length > 0
                     && x.MemberIds.All(id => members.Any(m => m.Id == id && m.Role == "Child")))
             .Select(x => new Disconnected(x.PairingId, x.Revision, x.DisconnectedAtUtc)).ToArray();
     }
@@ -135,7 +135,7 @@ public sealed class TelegramMemberHistory(DomusMindDbContext db, TelegramAccess 
         var visibleChildren = new List<TelegramIdentityBindingRecord>();
         foreach (var child in children)
         {
-            var start = child.HistoryStartGeneration ?? 0;
+            var start = child.HistoryStartGeneration ?? pairing.Generation;
             if (disclosed?.Contains(child.Id) == true || await db.Set<TelegramConversationTurn>().AnyAsync(x =>
                     x.PairingId == pairing.Id && x.Generation >= start && x.Generation <= pairing.Generation
                     && x.DisclosedChildren != null && x.DisclosedChildren.Contains(child.Id), ct))
