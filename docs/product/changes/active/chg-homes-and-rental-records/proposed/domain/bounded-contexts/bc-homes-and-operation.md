@@ -22,4 +22,4 @@ An **integration connection** links an external system. A **security device** is
 ## External Relationships
 
 - Home Assistant keeps device integration, states and local automation execution. This context exposes authorized reads, actions and automation management through DomusMind.
-- Agents use a connection only for operations that were allowed to them.
+- Agents use a connection only for operations that were allowed to them. Local monitoring follows CHG-LOCAL-SURVEILLANCE.

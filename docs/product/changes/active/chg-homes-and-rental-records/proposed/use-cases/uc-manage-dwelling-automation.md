@@ -15,7 +15,7 @@ Configure and run a device workflow for the intended dwelling from DomusMind.
 
 ## Trigger
 
-A member wants to configure, revise, arm or stop a workflow for one dwelling.
+A member wants to configure, revise, enable or stop a workflow for one dwelling.
 
 ## Preconditions
 
@@ -30,11 +30,11 @@ The member may manage the dwelling's automations and the connection provides the
 
 ## Alternative Flows
 
-For an away workflow, a person explicitly arms the selected dwelling. While armed, person detection can trigger recording, an authorized alarm, delivery of the clip to approved recipients and copies to configured destinations.
+A later away workflow may use a recording from an already armed dwelling for separately approved effects. Managers change monitoring only through UC-MONITOR-DWELLING.
 
 ## Failure Conditions
 
-Show unavailable or unsupported capabilities and distinguish failure to arm, detect, record, alert, deliver or copy. No acknowledgement of arming based on the request alone.
+Show unavailable or unsupported capabilities and distinguish failures to alert, deliver or copy.
 
 ## Postconditions
 

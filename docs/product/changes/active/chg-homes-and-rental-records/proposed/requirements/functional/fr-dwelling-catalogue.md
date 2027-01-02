@@ -10,7 +10,7 @@ verification:
 
 ## Requirement
 
-DomusMind MUST expose the discovered rooms, devices, entities and available operations per dwelling to its manager, with classification, availability, access and support status. Authorized members and agents MUST be able to resolve targets by dwelling and consult current readings or available history. A new capability MUST be reviewed before it is usable.
+DomusMind MUST expose the discovered rooms, devices, entities and available operations per dwelling to its manager, with classification, availability, access and support status. Authorized members and agents MUST be able to resolve targets by dwelling and consult current readings or available history. Local monitoring follows CHG-LOCAL-SURVEILLANCE. A new capability MUST be reviewed before it is usable.
 
 ## Rationale
 

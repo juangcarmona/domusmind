@@ -20,4 +20,4 @@ A member can approve a named routine to set a specific thermostat within a chose
 
 ## Exceptions
 
-Security devices, security mode changes, recording and third-party disclosure retain explicit human approval until separate eligibility rules are accepted. A reviewed and explicitly armed monitoring automation may carry out the declared event responses under that arming policy.
+Security devices, security mode changes, recording and third-party disclosure retain explicit human approval until separate eligibility rules are accepted. Local monitoring follows CHG-LOCAL-SURVEILLANCE.
