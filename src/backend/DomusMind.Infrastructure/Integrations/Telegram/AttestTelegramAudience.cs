@@ -22,9 +22,10 @@ internal sealed class AttestTelegramAudienceHandler(IDomusMindDbContext db, Tele
             ?? throw new TelegramOperationException("not_paired");
         pairing.ManagerUserId = command.UserId;
         var result = await policy.EvaluateAsync(pairing, command.BindingIds, ct);
-        var roster = command.BindingIds.Distinct().Order().ToArray();
+        var now = clock.GetUtcNow().UtcDateTime;
         if (result.Reason is null)
         {
+            var roster = command.BindingIds.Distinct().Order().ToArray();
             var previous = JsonSerializer.Deserialize<Guid[]>(pairing.AttestedBindingIdsJson) ?? [];
             var bindings = await db.Set<TelegramIdentityBindingRecord>()
                 .Where(x => x.PairingId == pairing.Id && x.RevokedAtUtc == null).ToListAsync(ct);
@@ -48,14 +49,15 @@ internal sealed class AttestTelegramAudienceHandler(IDomusMindDbContext db, Tele
                     binding.AllowEarlierOwnTurns = pairing.State == "Verified" || pairing.Reason == "membership_changed";
                 }
             }
+            // Only a successful check can replace the last verified roster.
+            pairing.AttestedBindingIdsJson = JsonSerializer.Serialize(roster);
+            pairing.AttestedAtUtc = now;
         }
-        pairing.AttestedBindingIdsJson = JsonSerializer.Serialize(roster);
-        pairing.AttestedAtUtc = clock.GetUtcNow().UtcDateTime;
         pairing.EvidenceEpoch = result.Epoch;
         pairing.State = result.Reason is null ? "Verified" : "Paused";
         pairing.Reason = result.Reason;
         pairing.Generation++; pairing.Revision++;
-        TelegramAccess.Audit(db, pairing.Id, command.UserId, "audience_attested", pairing.AttestedAtUtc.Value);
+        TelegramAccess.Audit(db, pairing.Id, command.UserId, "audience_attested", now);
         await TelegramAccess.SaveAsync(db, ct);
         return new(pairing.Id, pairing.State, pairing.Reason);
     }
