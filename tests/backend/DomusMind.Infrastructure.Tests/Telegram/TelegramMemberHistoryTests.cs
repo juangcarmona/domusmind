@@ -662,7 +662,14 @@ public sealed class TelegramMemberHistoryTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task AContinuingAdultCanEraseAfterAnotherMemberLeavesDuringPause()
+    public Task AContinuingAdultCanEraseAfterAnotherMemberLeavesDuringPause() =>
+        EraseAfterMemberReturnsAsync(reverify: false);
+
+    [TelegramPostgreSqlFact]
+    public Task AContinuingAdultCanEraseAfterAnIncompleteReverification() =>
+        EraseAfterMemberReturnsAsync(reverify: true);
+
+    private static async Task EraseAfterMemberReturnsAsync(bool reverify)
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services => services.AddScoped<TelegramConversationMemory>());
         var harness = await TelegramAnswerHarness.CreateAsync(f);
@@ -679,6 +686,14 @@ public sealed class TelegramMemberHistoryTests
             new(pairing.BotId, "fixture_bot"), harness.Lease.OwnerId, harness.Lease.Epoch,
             [new(100, pairing.ChatId, null, ChangedMembers: [TelegramDatabaseFixture.HumanId + 1]),
              new(101, pairing.ChatId, null, ChangedMembers: [TelegramDatabaseFixture.HumanId + 1])], default);
+        if (reverify)
+        {
+            var result = await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [first.Id]));
+            Assert.Equal(("Paused", "audience_changed"), (result.State, result.Reason));
+            var verifiedRoster = pairing.AttestedBindingIdsJson;
+            await db.Entry(pairing).ReloadAsync();
+            Assert.Equal(verifiedRoster, pairing.AttestedBindingIdsJson);
+        }
         await f.Send(new DisconnectTelegramGroupCommand(f.FamilyId, f.ManagerId));
         await db.Entry(pairing).ReloadAsync();
         var history = scope.ServiceProvider.GetRequiredService<TelegramMemberHistory>();

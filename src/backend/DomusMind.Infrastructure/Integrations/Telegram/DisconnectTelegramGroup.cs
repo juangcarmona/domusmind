@@ -22,20 +22,25 @@ internal sealed class DisconnectTelegramGroupHandler(IDomusMindDbContext db, Tel
         var now = clock.GetUtcNow().UtcDateTime;
         var hasRoster = pairing.State == "Verified" || pairing.State == "Paused"
             && pairing.Reason == "membership_changed" && pairing.AttestedAtUtc.HasValue;
+        // A failed attestation clears the epoch. A live audience check can pause the group
+        // for the same reason without confirming any of the remaining participants.
+        var incomplete = pairing.State == "Paused" && pairing.Reason == "audience_changed"
+            && pairing.EvidenceEpoch == 0 && pairing.AttestedAtUtc.HasValue;
         pairing.State = "Revoked"; pairing.RevokedAtUtc = now; pairing.Reason = "disconnected";
         pairing.Generation++; pairing.Revision++;
         var bindings = await db.Set<TelegramIdentityBindingRecord>()
             .Where(x => x.PairingId == pairing.Id && x.RevokedAtUtc == null).ToListAsync(ct);
-        if (hasRoster)
+        if (hasRoster || incomplete)
         {
             var roster = JsonSerializer.Deserialize<Guid[]>(pairing.AttestedBindingIdsJson) ?? [];
             var members = bindings.Where(x => roster.Contains(x.Id)
-                && x.HistoryStartGeneration != TelegramIdentityBindingRecord.PendingEntry).Select(x => x.PersonId).ToArray();
+                && x.HistoryStartGeneration != TelegramIdentityBindingRecord.PendingEntry
+                && (!incomplete || x.HistoryStartGeneration.HasValue)).Select(x => x.PersonId).ToArray();
             if (members.Length > 0)
                 db.Set<TelegramDisconnectedConversation>().Add(new()
                 {
                     PairingId = pairing.Id, FamilyId = pairing.FamilyId, Revision = pairing.Revision,
-                    DisconnectedAtUtc = now, MemberIds = members, CompleteRoster = members.Length == roster.Length,
+                    DisconnectedAtUtc = now, MemberIds = members, CompleteRoster = !incomplete && members.Length == roster.Length,
                 });
         }
         foreach (var binding in bindings)
