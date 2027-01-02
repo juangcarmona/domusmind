@@ -25,8 +25,6 @@ public static class TelegramApplicationRegistration
         services.AddScoped<TelegramAgendaOccurrences>();
         services.AddScoped<ICommandHandler<SaveTelegramSharedAgendaCommand, TelegramMutationResult>, SaveTelegramSharedAgendaHandler>();
         services.AddScoped<ICommandHandler<PairTelegramGroupCommand, TelegramMutationResult>, PairTelegramGroupHandler>();
-        services.AddScoped<ICommandHandler<DisconnectTelegramGroupCommand, TelegramMutationResult>, DisconnectTelegramGroupHandler>();
-        services.AddScoped<ICommandHandler<AttestTelegramAudienceCommand, TelegramMutationResult>, AttestTelegramAudienceHandler>();
         services.AddScoped<ICommandHandler<BeginTelegramIdentityCommand, TelegramChallengeIssued>, BeginTelegramIdentityHandler>();
         services.AddScoped<ICommandHandler<ConfirmTelegramIdentityCommand, TelegramMutationResult>, ConfirmTelegramIdentityHandler>();
         services.AddScoped<ICommandHandler<RevokeTelegramIdentityCommand, TelegramMutationResult>, RevokeTelegramIdentityHandler>();

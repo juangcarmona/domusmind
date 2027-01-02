@@ -32,8 +32,7 @@ public static class TelegramMentionFilter
                     && changedChat is null) throw new TelegramTransportUnavailableException();
                 var (pdf, help) = changedChat is null && (allowPdfImports || allowPdfHelp)
                     ? TelegramPdfCaption.Read(update, bot, allowPdfImports) : default;
-                normalized.Add(new(id, changedChat, Read(update, bot) ?? (allowPdfHelp ? help : null), allowPdfImports ? pdf : null, TelegramFamilyInteraction.ReadCallback(update, bot),
-                    ChangedMembers: changedChat is not null ? ChangedMembers(update) : null));
+                normalized.Add(new(id, changedChat, Read(update, bot) ?? (allowPdfHelp ? help : null), allowPdfImports ? pdf : null, TelegramFamilyInteraction.ReadCallback(update, bot)));
             }
             if (normalized.Select(x => x.Id).Distinct().Count() != normalized.Count)
                 throw new TelegramTransportUnavailableException();
@@ -115,38 +114,6 @@ public static class TelegramMentionFilter
         return false;
     }
 
-    private static long[]? ChangedMembers(JsonElement update)
-    {
-        if (update.TryGetProperty("chat_member", out var change)
-            && change.ValueKind == JsonValueKind.Object
-            && change.TryGetProperty("new_chat_member", out var member) && member.ValueKind == JsonValueKind.Object
-            && member.TryGetProperty("user", out var user) && Number(user, "id", out var id))
-        {
-            if (change.TryGetProperty("old_chat_member", out var old) && Present(old) && Present(member)
-                && old.TryGetProperty("user", out var previous) && Number(previous, "id", out var oldId) && oldId == id)
-                return [];
-            return [id];
-        }
-        if (!update.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.Object) return null;
-        if (message.TryGetProperty("left_chat_member", out var left) && Number(left, "id", out var departed))
-            return [departed];
-        if (!message.TryGetProperty("new_chat_members", out var joined) || joined.ValueKind != JsonValueKind.Array) return null;
-        var ids = new List<long>();
-        foreach (var person in joined.EnumerateArray())
-        {
-            if (!Number(person, "id", out var added)) return null;
-            ids.Add(added);
-        }
-        return ids.Count > 0 ? ids.ToArray() : null;
-    }
-
-    private static bool Present(JsonElement member) =>
-        member.ValueKind == JsonValueKind.Object && member.TryGetProperty("status", out var status)
-        && status.ValueKind == JsonValueKind.String
-        && (status.GetString() is "creator" or "administrator" or "member"
-            || status.GetString() == "restricted" && member.TryGetProperty("is_member", out var present)
-                && present.ValueKind == JsonValueKind.True);
-
     public static long? ChangedChat(JsonElement update)
     {
         foreach (var key in new[] { "chat_member", "my_chat_member" })
@@ -164,7 +131,7 @@ public static class TelegramMentionFilter
     public static long UpdateId(JsonElement update) => update.ValueKind == JsonValueKind.Object
         && Number(update, "update_id", out var id) && id is >= 0 and < long.MaxValue
         ? id : throw new TelegramTransportUnavailableException();
-    internal static bool Number(JsonElement e, string key, out long value)
+    public static bool Number(JsonElement e, string key, out long value)
     { value = 0; return e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out value); }
     private static string? Type(JsonElement e) => e.ValueKind == JsonValueKind.Object
         && e.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String ? type.GetString() : null;

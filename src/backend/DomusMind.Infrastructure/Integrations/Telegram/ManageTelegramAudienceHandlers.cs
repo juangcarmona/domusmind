@@ -1,10 +1,11 @@
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
+using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Contracts.Chats.Telegram;
 using Microsoft.EntityFrameworkCore;
 
-namespace DomusMind.Application.Features.Chats.Telegram;
+namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class AttestTelegramAudienceHandler(IDomusMindDbContext db, TelegramAccess access,
     TelegramAudiencePolicy policy, TimeProvider clock)
